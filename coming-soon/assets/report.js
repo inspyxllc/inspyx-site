@@ -62,6 +62,8 @@
   /* The only places a photo, the PDF or the pay page may come from. */
   var FILE_ORIGINS = [HERE, 'https://btxlrfvqifnrnxffohsz.supabase.co'];
   var PAY_ORIGINS = [HERE, 'https://inspyx.com', 'https://btxlrfvqifnrnxffohsz.supabase.co'];
+  /* The signing page is Inspyx's own, and nowhere else. */
+  var SIGN_ORIGINS = [HERE, 'https://inspyx.com'];
   /* A sample's photos and PDF are kept beside the sample, wherever the page showing it keeps that. */
   if (CFG.sample) {
     try {
@@ -85,6 +87,12 @@
     plainMore: 'The PDF has all of it.',
     locked: 'This report opens once the inspection is paid.',
     lockedMore: 'Paid another way? Ask your inspector to open it for you.',
+    /* What still holds the report (the server's waiting_for): the agreement, the payment, or both. */
+    lockedSign: 'This report opens once the agreement is signed.',
+    lockedBoth: 'This report opens once the agreement is signed and the inspection is paid.',
+    lockedSignMore: 'Signed another way? Ask your inspector to open it for you.',
+    lockedBothMore: 'Signed or paid another way? Ask your inspector to open it for you.',
+    sign: 'Sign the agreement',
     pay: 'Pay now',
     /* With what is due (the server's due_cents, 2026-11-23): "Pay $425.00". */
     payAmount: function (dollars) { return 'Pay ' + dollars; },
@@ -1252,11 +1260,18 @@
   /* A whole number from the server, or null. */
   function count(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && Math.floor(n) === n ? n : null; }
 
-  /* A report that opens once paid (2026-11-23, the lead's design pass: what the email has): the inspector's brand
-     on top, the house and where, who inspected it, what is inside as counts only, then the Pay button. */
+  /* A report held until its agreement is signed and its inspection paid, as the email says: the inspector's brand
+     on top, the house and where, who inspected it, what is inside as counts only, then the Sign and Pay buttons for
+     whatever still holds it. */
   function lockedPage(answer) {
     var a = answer.about || {};
     var pay = ownUrl(answer.pay_url, PAY_ORIGINS);
+    var sign = ownUrl(answer.sign_url, SIGN_ORIGINS);
+    // What holds it, as the server says; a server that doesn't say holds by payment alone.
+    var waiting = Array.isArray(answer.waiting_for) ? answer.waiting_for : ['pay'];
+    var needsSign = waiting.indexOf('sign') >= 0, needsPay = waiting.indexOf('pay') >= 0;
+    var why = needsSign && needsPay ? WORDS.lockedBoth : needsSign ? WORDS.lockedSign : WORDS.locked;
+    var whyMore = needsSign && needsPay ? WORDS.lockedBothMore : needsSign ? WORDS.lockedSignMore : WORDS.lockedMore;
     var photo = ownUrl(a.photo), logo = ownUrl(a.logo), face = ownUrl(a.inspector_photo);
     var brandName = a.company || a.inspector || '';
     doc.title = a.address || doc.title;
@@ -1291,12 +1306,15 @@
           ) : null,
           h('div', { class: 'lk-lock' },
             h('span', { class: 'lk-lockmark', 'aria-hidden': 'true' }, icon('lock')),
-            h('h1', { class: 'lk-t' }, WORDS.locked)
+            h('h1', { class: 'lk-t' }, why)
           ),
-          // A look shows the button as the client sees it, and it goes nowhere: nothing is paid from a look.
-          pay && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-pay': true }, payWords(answer.due_cents))
-            : pay ? h('a', { class: 'btn btn-wide lk-pay', href: pay, rel: 'noopener', 'data-pay': true }, payWords(answer.due_cents)) : null,
-          h('p', { class: 'lk-m' }, WORDS.lockedMore)
+          // Sign first, then pay: the order the client is asked in everywhere else. A look shows the buttons as the
+          // client sees them, and they go nowhere: nothing is signed or paid from a look.
+          needsSign && sign && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-sign': true }, WORDS.sign)
+            : needsSign && sign ? h('a', { class: 'btn btn-wide lk-pay', href: sign, rel: 'noopener', 'data-sign': true }, WORDS.sign) : null,
+          needsPay && pay && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-pay': true }, payWords(answer.due_cents))
+            : needsPay && pay ? h('a', { class: 'btn btn-wide lk-pay', href: pay, rel: 'noopener', 'data-pay': true }, payWords(answer.due_cents)) : null,
+          h('p', { class: 'lk-m' }, whyMore)
         )
       )
     );
