@@ -820,6 +820,28 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     ok('a locked report shows where and when, says why it is closed, and offers the pay page; none of the report itself is there',
       l.state === 'locked' && l.text.includes(report.cover.address) && l.text.includes('This report opens once the inspection is paid.') && l.pay === base + '/pay/AAAAAAAAAAAAAAAAAAAAAA' && l.findings === 0 && l.pdf === 0, l.text.replace(/\n+/g, ' / ').slice(0, 120));
     await locked.ctx.close();
+    // Held by the agreement too: the words say what is missing, Sign comes before Pay, and only Inspyx's own
+    // signing page is offered.
+    const SIGN = 'https://inspyx.com/sign#3f2504e0-4f89-41d3-9a0c-0305e82c3301.AAAAAAAAAAAAAAAAAAAAAA';
+    const both = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500, sign_url: SIGN, waiting_for: ['sign', 'pay'] } }) });
+    const hb = await both.page.evaluate(() => ({ text: document.querySelector('main').innerText, buttons: [...document.querySelectorAll('main a.btn')].map((a) => [a.hasAttribute('data-sign') ? 'sign' : a.hasAttribute('data-pay') ? 'pay' : '?', a.href]) }));
+    ok('held for both: the words say signed and paid, and Sign comes before Pay',
+      hb.text.includes('This report opens once the agreement is signed and the inspection is paid.') && hb.text.includes('Signed or paid another way?')
+        && same(hb.buttons, [['sign', SIGN], ['pay', base + '/pay/AAAAAAAAAAAAAAAAAAAAAA']]), JSON.stringify(hb.buttons));
+    await both.ctx.close();
+    const signOnly = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: null, due_cents: null, sign_url: SIGN, waiting_for: ['sign'] } }) });
+    const so = await signOnly.page.evaluate(() => ({ text: document.querySelector('main').innerText, buttons: [...document.querySelectorAll('main a.btn')].map((a) => a.hasAttribute('data-sign') ? 'sign' : 'pay') }));
+    ok('held for the agreement only: its own words, and the Sign button alone',
+      so.text.includes('This report opens once the agreement is signed.') && !so.text.includes('paid.') && same(so.buttons, ['sign']), JSON.stringify(so));
+    await signOnly.ctx.close();
+    const paidSigned = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500, sign_url: SIGN, waiting_for: ['pay'] } }) });
+    const ps = await paidSigned.page.evaluate(() => [...document.querySelectorAll('main a.btn')].map((a) => a.hasAttribute('data-sign') ? 'sign' : 'pay'));
+    ok('signed already: only Pay is offered, with today\'s words', same(ps, ['pay']));
+    await paidSigned.ctx.close();
+    const badSign = await open(browser, { answer: () => ({ body: { state: 'locked', about, sign_url: 'https://evil.example/sign#x', waiting_for: ['sign'] } }) });
+    const bs = await badSign.page.evaluate(() => document.querySelectorAll('main a.btn').length);
+    ok('a signing page anywhere but Inspyx is never offered', bs === 0, String(bs));
+    await badSign.ctx.close();
 
     for (const [cents, words] of [[42500, 'Pay $425.00'], [123456, 'Pay $1,234.56'], [null, 'Pay now'], [-5, 'Pay now'], [1.5, 'Pay now'], ['425', 'Pay now']]) {
       const due = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: cents } }) });
