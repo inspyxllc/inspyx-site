@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your home inspection</title>
+<!-- A client's own page for one inspection (inspyx.com/c#<key>): the job, then its three steps (sign the agreement,
+     pay, open the report), each through the function that already keeps it. The key stays after "#", so it never
+     reaches a server or a Referer. Search engines are asked to leave it alone. Every word is here; client.js says
+     none. Draft words (Moises's standing rule). -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0F2B45">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css" data-own>
+<link rel="stylesheet" href="/assets/client.css" data-own>
+<script src="/assets/client.js" defer></script>
+</head>
+<body>
+<main class="cp" data-cp>
+<div class="cp-state">
+<p role="status" data-state="loading">Opening your inspection…</p>
+<section data-state="gone" hidden>
+<h1>This link isn’t open</h1>
+<p>It may have been replaced by a newer one. The link in your newest email from your inspector works.</p>
+</section>
+<p role="alert" data-state="slow" hidden>Too many tries in a short time. Please wait a few minutes and try again.</p>
+<p role="alert" data-state="down" hidden>This page can’t be reached right now. Please try again in a minute.</p>
+<p><button class="cp-again" type="button" data-again hidden>Try again</button></p>
+</div>
+
+<div class="wrap" data-state="open" hidden>
+<header class="cp-hero">
+<div class="co"><div class="co-mark" aria-hidden="true" data-v="company-initials"></div><div class="co-name" data-v="company"></div></div>
+<p class="kicker">Your home inspection</p>
+<p class="when" data-when><span data-v="day"></span><small data-v="time"></small></p>
+<p class="where" data-where><span data-v="street"></span><span class="loc" data-v="locality"></span></p>
+<div class="chips">
+<a class="chip" href="#" data-calendar download="inspection.ics"><span aria-hidden="true">＋</span> Add to calendar</a>
+<a class="chip" href="#" data-directions target="_blank" rel="noopener noreferrer">Directions</a>
+</div>
+</header>
+
+<div class="side">
+<nav class="rail" aria-label="Your steps" data-rail>
+<div class="node" data-node="sign"><div class="dot"><span data-v="n-sign"></span><span class="tick" aria-hidden="true">✓</span></div><div class="lab">Agreement</div>
+<div class="sub"><span data-sub="to_sign">To sign</span><span data-sub="signed">Signed</span></div></div>
+<div class="node" data-node="pay"><div class="dot"><span data-v="n-pay"></span><span class="tick" aria-hidden="true">✓</span></div><div class="lab">Payment</div>
+<div class="sub"><span data-sub="due">Due now</span><span data-sub="paid">Paid</span></div></div>
+<div class="node" data-node="report"><div class="dot"><span data-v="n-report"></span><span class="tick" aria-hidden="true">✓</span></div><div class="lab">Report</div>
+<div class="sub"><span data-sub="waiting">After the visit</span><span data-sub="locked-both">After both</span><span data-sub="locked-sign">After signing</span><span data-sub="locked-pay">After payment</span><span data-sub="ready">Ready</span></div></div>
+</nav>
+
+<article class="step" data-step="sign">
+<div data-show="to_sign">
+<h2><span class="n" data-v="n-sign"></span>Sign your agreement<span class="cp-badge b-due">To do</span></h2>
+<p>Read the agreement for this inspection, initial where it asks, and sign with your finger or mouse. It takes about two minutes.</p>
+<a class="cp-btn" href="#sign" data-go="sign">Review and sign</a>
+</div>
+<div data-show="signed">
+<h2><span class="n">✓</span>Agreement signed<span class="cp-badge b-ok">Done</span></h2>
+<p class="folded">Signed <span data-v="signed-on"></span><span data-signed-by> by <span data-v="signer"></span></span></p>
+</div>
+</article>
+
+<article class="step" data-step="pay">
+<div data-show="due">
+<h2><span class="n" data-v="n-pay"></span>Pay for your inspection<span class="cp-badge b-due">Due</span></h2>
+<div class="lines">
+<div class="line" data-paid-part><span>Inspection total</span><span data-v="total"></span></div>
+<div class="line total"><span data-due-label>Total</span><span data-paid-label hidden>Still due</span><span data-v="due"></span></div>
+</div>
+<a class="cp-btn" href="#" data-pay><span>Pay <span data-v="due"></span> by card</span></a>
+<p class="fine">Card payments are handled by Stripe. Your inspector never sees your card.</p>
+</div>
+<div data-show="after-sign">
+<h2><span class="n" data-v="n-pay"></span>Pay for your inspection<span class="cp-badge b-wait">Next</span></h2>
+<p class="folded"><span data-v="due"></span>, after you sign.</p>
+</div>
+<div data-show="paid">
+<h2><span class="n">✓</span>Paid <span data-v="total"></span><span class="cp-badge b-ok">Done</span></h2>
+<p class="folded">Nothing more to pay.</p>
+</div>
+</article>
+
+<article class="step" data-step="report">
+<h2><span class="n" data-v="n-report"></span><span data-show="title-ready">Your report is ready</span><span data-show="title-other">Your report</span>
+<span class="cp-badge b-ok" data-show="badge-ready">Ready</span><span class="cp-badge b-wait" data-show="badge-waiting">After the visit</span><span class="cp-badge b-wait" data-show="badge-locked">Locked</span></h2>
+<div class="rep" data-rep>
+<div class="cover">
+<div class="pg"><i>Home inspection report</i><b data-v="street"></b><em data-for>Prepared for <span data-v="client"></span></em></div>
+<div class="lockmsg" data-lockmsg>Your report opens here</div>
+<span class="tag" data-published>Published <span data-v="published"></span></span>
+</div>
+<div class="rep-say">
+<p data-show="waiting-ready">You’re all set. Your inspector will publish the report here after the inspection, usually within 24 hours. We’ll email you the moment it’s ready.</p>
+<p data-show="waiting-owed">Your inspector will publish the report here after the inspection, usually within 24 hours. We’ll email you the moment it’s ready.</p>
+<p data-show="locked-both">It opens on this page once the agreement is signed and the inspection is paid.</p>
+<p data-show="locked-sign">It opens on this page once the agreement is signed.</p>
+<p data-show="locked-pay">It opens on this page once the inspection is paid.</p>
+<div data-show="ready">
+<div class="counts" data-counts>
+<div class="count c-red"><b data-v="safety"></b><span>Safety</span></div>
+<div class="count c-amb"><b data-v="repairs"></b><span>Repairs</span></div>
+<div class="count c-blu"><b data-v="to-watch"></b><span>To watch</span></div>
+</div>
+<a class="cp-btn" href="#report" data-go="report">Open your report</a>
+<button class="cp-btn ghost" type="button" data-pdf>Download the PDF</button>
+<p class="fine" role="alert" data-pdf-failed hidden>The PDF couldn’t be opened. Please try again.</p>
+</div>
+</div>
+</div>
+</article>
+
+<div class="who" data-who>
+<div class="av" aria-hidden="true" data-v="inspector-initials"></div>
+<div><b data-v="inspector"></b><span>Your inspector</span><span data-license> · Lic. <span data-v="license"></span></span></div>
+<a href="#" data-call>Call or text</a>
+</div>
+<p class="foot"><span data-private>Private to you: this link is for <span data-v="client"></span>.</span><br>Secured by <img src="/assets/lockup-horizontal-black.svg" alt="Inspyx"></p>
+</div>
+</div>
+</main>
+
+<nav class="cp-back" data-back hidden><a href="/c">Your inspection page</a></nav>
+<div id="app" hidden></div>
+
+<template data-t="words">
+<span data-w="ics-title">Home inspection</span>
+<span data-w="ics-with">with</span>
+</template>
+<noscript>
+<p class="cp-state">This page needs JavaScript. Please ask your inspector for help.</p>
+</noscript>
+</body>
+</html>

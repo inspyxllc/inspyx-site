@@ -1,4 +1,4 @@
-/* Signing an inspection agreement (2026-11-22, Inspyx 4; signing step 3, part 5): inspyx.com/sign#<key>.
+/* Signing an inspection agreement: inspyx.com/sign#<key>, or inside the client's page (client.js).
    Contract: the sign function's header (inspyx-mobile, backend/supabase/functions/sign/index.ts): POST /sign, no
    sign-in, {action: "view", key} then {action: "sign", key, textSha256, name, signature, initials}.
    - The key is read from after "#" (never sent to this site, never in a Referer).
@@ -31,11 +31,14 @@
   var saying = null;
   var say = function (which) { saying = which; all('[data-say]', main).forEach(function (el) { el.hidden = el.getAttribute('data-say') !== which; }); };
 
+  // A page that shows this signing inside its own (the client's page, client.js) hands the key over, and is told once
+  // the agreement is signed; on its own page, the key is the address's.
+  var CFG = window.INSPYX_SIGN && typeof window.INSPYX_SIGN.key === 'string' ? window.INSPYX_SIGN : null;
   // As written: a key needs no decoding (hex, dashes, a dot, base64url), so anything that would is not one
-  // (Codex on site PR 65: decoding "#%" threw and left the page loading).
-  var key = (location.hash || '').replace(/^#/, '');
+  // (decoding "#%" would throw and leave the page loading).
+  var key = CFG ? CFG.key : (location.hash || '').replace(/^#/, '');
   // Another key in the same tab (only the part after "#" changed, so this script isn't run again): start over.
-  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!CFG) window.addEventListener('hashchange', function () { location.reload(); });
   var view = null;
   var spots = [];       // the "Initial here" buttons
   var needed = 1;       // how many initials the server takes (its view says)
@@ -78,7 +81,7 @@
     spots.push(b);
     return b;
   }
-  // The ask to draw the initials goes as soon as they are drawn (rehearsal 3, finding 26: it stayed on screen after);
+  // The ask to draw the initials goes as soon as they are drawn (left up, it reads as still wrong);
   // the spots are still the client's to tap.
   function initialsDrawn() { if (saying === 'draw-initials') say(null); }
   function mark(b, on) {
@@ -227,8 +230,8 @@
   }
   $('[data-sign]').addEventListener('click', sign);
 
-  /* What is still owed, from the view (the lead, 2026-11-27: his Pay-to-unlock flow): only a sum above zero and a link to
-     this site's own pay link: inspyx.com/pay/<token> (rehearsal 3, finding 13: on to Stripe from there), or the
+  /* What is still owed, from the view (the report unlocks once paid): only a sum above zero and a link to
+     this site's own pay link: inspyx.com/pay/<token> (on to Stripe from there), or the
      inspyx.com/pay#<token> the server gave before. */
   function owed() {
     var p = view && view.pay;
@@ -241,6 +244,8 @@
     return '$' + whole.toLocaleString('en-US') + (part ? '.' + String(part).padStart(2, '0') : '');
   }
   function done(name, at) {
+    // On a page that holds this signing, that page shows what is next (its own steps, from the server).
+    if (CFG && typeof CFG.signed === 'function') { CFG.signed(); return; }
     setAll('signedline', words('signed-by') + ' ' + name + (at ? ' ' + words('on') + ' ' + when(at) : ''));
     // Step 2: Pay when a fee is owed; "nothing more to do" only when nothing is.
     var pay = owed();
@@ -261,9 +266,9 @@
       view = r.body;
       var company = (view.inspector && (view.inspector.company || view.inspector.name)) || '';
       setAll('company', company);
-      // The inspection's day and place, on the page and in what happens next after signing (the rehearsal,
-      // 2026-11-26: a signed page with no next step). The agreement's own name is the inspector's (his said
-      // "(starter, test)"): the page says "Your inspection agreement", and the text carries its own heading.
+      // The inspection's day and place, on the page and in what happens next after signing, so a signed page always
+      // has a next step. The agreement's own name is the inspector's working name for it: the page says "Your
+      // inspection agreement", and the text carries its own heading.
       var b = view.booking || {};
       if (typeof b.startsAt === 'number') {
         setAll('when', when(b.startsAt));

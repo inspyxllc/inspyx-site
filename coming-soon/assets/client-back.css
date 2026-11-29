@@ -1,0 +1,6 @@
+/* The way back to a client's page (inspyx.com/c), above the signing (/c#sign) or the report (/c#report) opened on it:
+   those are drawn by the sign page's and the report page's own styles; this is only the link. Words: client.html. */
+.cp-back{max-width:880px; margin:0 auto; padding:14px 16px 0}
+.cp-back a{display:inline-flex; align-items:center; min-height:44px; padding:0 4px; color:#1F4E79; font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-decoration:none}
+.cp-back a::before{content:"\2190"; margin-right:8px}
+.cp-back a:focus-visible{outline:3px solid #1F5FB8; outline-offset:2px; border-radius:8px}
