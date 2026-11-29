@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspyx — Join your company</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/page.js" defer></script>
+<script src="/assets/join.js" defer></script>
+</head>
+<body class="app">
+<div class="split">
+<main class="signin join" data-join>
+<a class="logo" href="/" aria-label="Inspyx, home">
+<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
+<span>INSPYX</span>
+</a>
+<div data-step="reading">
+<h1>Join your company</h1>
+<p class="lede">Reading your invitation…</p>
+</div>
+<div data-step="open" hidden>
+<h1>Join <span data-company></span></h1>
+<p class="lede">You were invited as <span data-role-words></span>. Sign in, or create your Inspyx account with this email address, to join.</p>
+<p class="join-to"><strong data-email></strong></p>
+<div class="join-ways" data-out>
+<a class="btn" href="/signin" data-signin>Sign in</a>
+<a class="btn quiet" href="/signup" data-signup>Create your account</a>
+</div>
+<div class="join-ways" data-in hidden>
+<p class="join-as">Signed in as <strong data-me></strong></p>
+<button class="btn" type="button" data-accept>Join <span data-company></span></button>
+</div>
+</div>
+<div data-step="joined" hidden>
+<h1>You’re in.</h1>
+<p class="lede">Open the Inspyx app and sign in with this email: <span data-company></span>’s work will be there.</p>
+<p><a class="btn" href="/today">Go to your dashboard</a></p>
+</div>
+<div class="say" role="status">
+<p data-say="gone" hidden>This invitation has ended or was cancelled. Ask whoever invited you to send a new one.</p>
+<p data-say="bad" hidden>This link isn’t a whole invitation. Open it again from the email, or ask for a new one.</p>
+<p data-say="other_email" hidden>This invitation was sent to another email address. Sign in with the address it was sent to.</p>
+<p data-say="already" hidden>You’re already part of this company.</p>
+<p data-say="in_company" hidden>You’re already part of another company on Inspyx. Leave it first, then open this invitation again.</p>
+<p data-say="has_data" hidden>Your own Inspyx account already holds inspections or business records, so it can’t join a company yet. Write to support@inspyx.com and we’ll help you move it.</p>
+<p data-say="network" hidden>Inspyx couldn’t be reached. Check your connection and try again.</p>
+<p data-say="server" hidden>That didn’t go through. Try again in a minute.</p>
+</div>
+<span hidden data-word-inspector>an inspector</span><span hidden data-word-office>office staff</span>
+</main>
+<div class="stage" data-lean aria-hidden="true">
+<div class="spot"></div>
+<div class="cloud cloud-a"></div>
+<div class="cloud cloud-b"></div>
+<div class="scene3">
+<div class="pulse"></div>
+<div class="ground"></div>
+<div class="phone-float">
+<div class="phone3">
+<div class="phone-back"></div>
+<div class="phone-frame">
+<div class="phone-bezel">
+<div class="phone-screen">
+<picture><source srcset="/assets/signin-screen.webp" type="image/webp"><img src="/assets/signin-screen.jpg" alt="" width="600" height="1298"></picture>
+<div class="glass"></div>
+<div class="band"></div>
+</div>
+</div>
+</div>
+<div class="island"></div>
+</div>
+</div>
+<div class="side side-video">
+<div class="clip">
+<picture><source srcset="/assets/report-leak.webp" type="image/webp"><img src="/assets/report-leak.jpg" alt="" width="480" height="360"></picture>
+<span class="clip-tag"><svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"></rect><path d="M15 10l6-3v10l-6-3z"></path></svg>Video</span>
+<span class="clip-play"><svg viewBox="0 0 24 24" fill="#1D1D1F" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg></span>
+<span class="clip-time">0:12</span>
+</div>
+<div class="side-text"><span class="side-kind">Recommendation</span><span class="side-title">Active leak</span><span class="side-sub">Attic · filed by Spex</span></div>
+</div>
+<div class="side side-booked">
+<span class="side-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 6a2 2 0 0 1 2-2z"></path></svg></span>
+<div class="side-two"><span class="small green">Booked by Mia</span><span class="big">Tomorrow, 9:00 AM</span></div>
+</div>
+<div class="side side-paid">
+<span class="side-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4M10 14l2 2 4-4"></path></svg></span>
+<div class="side-two"><span class="small blue">Report opened</span><span class="big">Paid, $425</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<footer class="app-foot">
+INSPYX LLC · Miami Gardens, FL<br>
+<a href="mailto:support@inspyx.com">support@inspyx.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
+<nav><a href="/about">About</a><a href="/support">Support</a><a href="/pricing">Pricing</a><a href="/refunds">Cancellation and refunds</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+</footer>
+</body>
+</html>

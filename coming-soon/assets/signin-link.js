@@ -126,7 +126,7 @@
     show('checking');
     A.linkVerify(found.key).then(function () {
       found = null;
-      window.location.replace('/today');
+      window.location.replace(window.InspyxAuth.landing());
     }, function (why) {
       var kind = why && why.kind;
       if (kind === 'network' || kind === 'server') { show(kind); return; }

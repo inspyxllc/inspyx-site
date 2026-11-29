@@ -75,9 +75,33 @@
   var ORG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   function withCompany(s) {
     return send('POST', FUNCTIONS + 'org', s.access, {}, 8000).then(function (r) {
-      if (r.status === 200 && r.json && ORG.test(String(r.json.org))) s.org = r.json.org;
+      if (r.status === 200 && r.json && ORG.test(String(r.json.org))) {
+        s.org = r.json.org;
+        var m = member(r.json);
+        if (m) s.member = m;
+      }
       return s;
     }, function () { return s; });
+  }
+  /* What the person is in the company, from the same answer: role, money and the company's size, with when it was
+     read (assets/role.js shows the dashboard by it, and reads it again now and then). Null when the answer has no
+     role the server would send. */
+  function member(j) {
+    if (!j || ['owner', 'inspector', 'office'].indexOf(j.role) < 0) return null;
+    var owner = j.role === 'owner';
+    return {
+      role: j.role,
+      money: owner || j.can_see_money === true,
+      members: typeof j.members === 'number' && j.members > 0 ? Math.floor(j.members) : (owner ? 1 : 2),
+      at: Date.now()
+    };
+  }
+  /* Keeps [m] as the signed-in person's membership, read again since they signed in (assets/role.js). */
+  function keepMember(m) {
+    var s = stored();
+    if (!s || !m) return false;
+    s.member = m;
+    return keep(s);
   }
   function keep(s) { try { root.localStorage.setItem(STORE, JSON.stringify(s)); return stored() !== null; } catch (e) { return false; } }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
@@ -158,6 +182,7 @@
       if (r.status !== 200) throw new Refusal('server', r.status);
       var next = whole(r.json);
       if (s.org !== undefined) next.org = s.org;
+      if (s.member !== undefined) next.member = s.member;
       if (!keep(next)) throw new Refusal('storage');
       return next;
     });
@@ -219,6 +244,35 @@
         if (r.status !== 401) return r;
         return current(true).then(function (fresh) { return fresh ? once(fresh) : null; });
       });
+    });
+  }
+
+  /* Joining a company (team.html's invitation, inspyx.com/join#<key>). The key comes in the address, and is kept
+     for this tab only while the person signs in or makes their account, so the sign-in brings them back to join
+     (landing). The invitation is read before anyone is signed in: it says only the company, the role and the
+     address it was sent to. Joining is the signed-in person's own: the server checks the address is theirs.
+     Once joined, the company the sign-in belongs to is read again, since it is a new one. */
+  var JOIN = 'inspyx.join';
+  var JOIN_KEY = /^[A-Za-z0-9_-]{22}$/;
+  function joinKeep(key) { try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, key); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ } }
+  function joinKept() { try { var k = root.sessionStorage.getItem(JOIN); return k && JOIN_KEY.test(k) ? k : null; } catch (e) { return null; } }
+  /* Where a fresh sign-in goes: back to joining, when that is what it was for; else What needs you. */
+  function landing() { var k = joinKept(); return k ? '/join#' + k : '/today'; }
+  function invitation(key) {
+    if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
+    return send('POST', FUNCTIONS + 'team', null, { action: 'invitation', key: key }, 15000);
+  }
+  function join(key) {
+    if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
+    return ask('team', { action: 'accept', key: key }, 15000).then(function (r) {
+      if (!r || r.status !== 200 || !r.json || r.json.state !== 'joined') return r;
+      joinKeep('');
+      return current().then(function (s) {
+        if (!s) return r;
+        delete s.org;
+        delete s.member;
+        return withCompany(s).then(function (again) { keep(again); return r; });
+      }, function () { return r; });
     });
   }
 
@@ -643,7 +697,7 @@
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { kept: KEPT, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  root.InspyxAuth = { kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
@@ -652,7 +706,7 @@
   function gate() {
     var want = root.document && root.document.documentElement.getAttribute('data-gate');
     if (want === 'in' && !stored()) root.location.replace('/signin');
-    if (want === 'out' && stored()) root.location.replace('/today');
+    if (want === 'out' && stored()) root.location.replace(landing());
   }
   gate();
   root.addEventListener('storage', function (e) { if (e.key === STORE || e.key === null) gate(); });
