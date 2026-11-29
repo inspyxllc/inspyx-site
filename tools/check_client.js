@@ -197,8 +197,11 @@ const settled = (page) => page.waitForFunction(() => !document.querySelector('[d
       ok('asked with the signing\'s own key', t.signCalls.length === 1 && t.signCalls[0].action === 'view' && t.signCalls[0].key === SIGN_KEY);
       ok('the way back to the page', (await p.locator('[data-back] a').getAttribute('href')) === '/c' && await visible(p, '[data-back]'));
       const pad = async (name) => { await p.locator('[data-pad="' + name + '"]').scrollIntoViewIfNeeded(); const b = await p.locator('[data-pad="' + name + '"]').boundingBox(); await p.mouse.move(b.x + 10, b.y + b.height / 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(b.x + 10 + i * 20, b.y + b.height / 2 + (i % 2 ? 6 : -6)); await p.mouse.up(); };
+      ok('the signing\'s own words: each spot says Initial here, and the count reads', (await said(p, '.sg-spot')) === 'Initial here' && (await said(p, '[data-v="placed"]')) === '0 initialed of 1', (await said(p, '.sg-spot')) + ' / ' + (await said(p, '[data-v="placed"]')));
+      ok('one words template on the page: the signing\'s', await p.locator('template[data-t="words"]').count() === 1);
       await pad('initials');
       await p.locator('.sg-spot').click();
+      ok('a tapped spot says Initialed', (await said(p, '.sg-spot')) === 'Initialed' && (await said(p, '[data-v="placed"]')) === '1 initialed of 1');
       await p.fill('#sg-name', CLIENT);
       await pad('signature');
       signed = true;

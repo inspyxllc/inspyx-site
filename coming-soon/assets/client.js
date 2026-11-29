@@ -30,7 +30,7 @@
   var all = function (sel, root) { return [].slice.call((root || doc).querySelectorAll(sel)); };
   var fill = function (name, value) { all('[data-v="' + name + '"]', main).forEach(function (e) { e.textContent = value; }); };
   var text = function (v) { return typeof v === 'string' ? v.trim() : ''; };
-  var words = function (k) { var w = one('template[data-t="words"]').content.querySelector('[data-w="' + k + '"]'); return w ? w.textContent : ''; };
+  var words = function (k) { var w = one('template[data-t="client-words"]').content.querySelector('[data-w="' + k + '"]'); return w ? w.textContent : ''; };
 
   /* The key, and which view (a word after the "#", put there by this page itself). */
   var mark = (location.hash || '').replace(/^#/, '');
