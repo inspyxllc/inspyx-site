@@ -128,6 +128,38 @@
 </div>
 </form>
 
+<form class="bkg-form" data-pay-form hidden novalidate>
+<section class="bkg-card">
+<h2>Paying when booking</h2>
+<p class="bkg-pay-note" data-pay-ready="no" hidden>Clients pay through your card payments: <a href="/payments">turn them on in Payments</a> first.</p>
+<fieldset class="bkg-pay-kinds"><legend>When a client books</legend>
+<label><input type="radio" name="pay" value="off" data-pf="kind"> They pay later, from their pay link</label>
+<label><input type="radio" name="pay" value="full" data-pf="kind"> They pay the full price to book</label>
+<label><input type="radio" name="pay" value="deposit" data-pf="kind"> They pay a deposit to book</label>
+</fieldset>
+<div class="bkg-pay-deposit" data-pay-deposit hidden>
+<fieldset><legend>Deposit</legend>
+<label><input type="radio" name="depositKind" value="fixed" data-pf="depositKind"> A fixed amount ($<input type="number" data-pf="fixed" min="1" max="100000" step="0.01" aria-label="Deposit in dollars">)</label>
+<label><input type="radio" name="depositKind" value="percent" data-pf="depositKind"> A percent of the fee (<input type="number" data-pf="percent" min="1" max="100" step="1" aria-label="Deposit percent">%)</label>
+</fieldset>
+<fieldset><legend>If the client cancels</legend>
+<label><input type="radio" name="cancel" value="refund" data-pf="cancel"> Refund the deposit if they cancel at least <input type="number" data-pf="hours" min="0" max="720" step="1" aria-label="Hours before the inspection"> hours before</label>
+<label><input type="radio" name="cancel" value="keep" data-pf="cancel"> Keep the deposit</label>
+</fieldset>
+<p class="bkg-pay-client">Your clients see: <span data-pay-client></span></p>
+</div>
+</section>
+<div class="bkg-problems" role="alert" data-pay-problems hidden></div>
+<div class="bkg-actions">
+<button class="btn" type="submit" data-pay-save>Save</button>
+<div class="say" role="status">
+<p class="ok" data-pay-say="saved" hidden>Saved.</p>
+<p data-pay-say="failed" hidden>That couldn’t be saved. Check your connection and try again.</p>
+<p data-pay-say="refused" hidden>Inspyx couldn’t keep that change. Check it and try again.</p>
+</div>
+</div>
+</form>
+
 </main>
 
 <template data-t="day">
@@ -155,6 +187,10 @@
 <span data-w="p-order">Each span of hours must end after it starts.</span>
 <span data-w="p-limits">Check the limits: each has its lowest and highest.</span>
 <span data-w="p-spans">That's too many spans of hours for one week (28 at most).</span>
+<span data-w="pay-refund">Your deposit is refundable if you cancel at least {hours} hours before your inspection.</span>
+<span data-w="pay-keep">Your deposit isn't refunded if you cancel.</span>
+<span data-w="pp-amount">Type the deposit: a dollar amount, or a percent from 1 to 100.</span>
+<span data-w="pp-hours">Type the hours before the inspection: 0 to 720.</span>
 </div>
 </template>
 </body>

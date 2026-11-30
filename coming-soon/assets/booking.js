@@ -15,7 +15,7 @@
   var auth = window.InspyxAuth;
   if (!main || !auth) return;
   var DEADLINE = 20000, POLL = 30000;
-  var KINDS = ['booking_settings', 'inspector_profile', 'price_services'];
+  var KINDS = ['booking_settings', 'inspector_profile', 'price_services', 'booking_pay'];
   var ID = 'booking';
   var ZONES = ['America/New_York', 'America/Detroit', 'America/Indiana/Indianapolis', 'America/Kentucky/Louisville',
     'America/Chicago', 'America/Denver', 'America/Boise', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage',
@@ -264,6 +264,84 @@
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () {});
   });
 
+
+  // ---- paying when booking (booking_pay, id "pay": its own synced row, sync/pay_rules.ts in the app's repository) ----
+  // Off, the full price, or a deposit (a fixed amount or a percent of the fee) and what a cancel gives back. Clients pay
+  // through the company's card payments: until those are on (the payments function's status), only "later" is offered.
+  var payForm = $('[data-pay-form]', main);
+  var pf = function (name) { return all('[data-pf="' + name + '"]', payForm); };
+  var checked = function (name) { var c = pf(name).filter(function (x) { return x.checked; })[0]; return c ? c.value : null; };
+  var payEditing = false, payEdits = 0, ready = null;
+  var payHeld = function () { var r = rows['booking_pay/pay']; return r && r.deleted_at === null ? r.data : null; };
+  function paySay(which) { showOne(payForm, 'data-pay-say', which || ''); }
+  function payShown() {
+    var kind = checked('kind');
+    $('[data-pay-deposit]', payForm).hidden = kind !== 'deposit';
+    var hours = pf('hours')[0].value;
+    $('[data-pay-client]', payForm).textContent = checked('cancel') === 'keep' ? words('pay-keep')
+      : words('pay-refund').split('{hours}').join(hours === '' ? '24' : hours);
+    // Not ready: only "later" can be chosen (a page can't charge without card payments).
+    $('[data-pay-ready="no"]', payForm).hidden = ready !== false;
+    pf('kind').forEach(function (r) { r.disabled = ready === false && r.value !== 'off'; });
+  }
+  function payFill(d) {
+    var kind = d && (d.kind === 'full' || d.kind === 'deposit') ? d.kind : 'off';
+    pf('kind').forEach(function (r) { r.checked = r.value === kind; });
+    var percent = d && d.kind === 'deposit' && d.percentBp != null;
+    pf('depositKind').forEach(function (r) { r.checked = r.value === (percent ? 'percent' : 'fixed'); });
+    pf('fixed')[0].value = d && d.fixedCents != null ? (d.fixedCents / 100).toFixed(2).replace(/\.00$/, '') : '100';
+    pf('percent')[0].value = d && d.percentBp != null ? String(Math.round(d.percentBp / 100)) : '25';
+    var keep = d && d.kind === 'deposit' && d.refundHoursBefore == null;
+    pf('cancel').forEach(function (r) { r.checked = r.value === (keep ? 'keep' : 'refund'); });
+    pf('hours')[0].value = d && d.refundHoursBefore != null ? String(d.refundHoursBefore) : '24';
+    payShown();
+  }
+  /** The rule as the form says it, or the name of what is wrong with it. */
+  function payRead() {
+    var kind = checked('kind') || 'off';
+    var d = { kind: kind, fixedCents: null, percentBp: null, refundHoursBefore: null };
+    if (kind !== 'deposit') return d;
+    if (checked('depositKind') === 'percent') {
+      var p = Number(pf('percent')[0].value);
+      if (!Number.isInteger(p) || p < 1 || p > 100) return 'pp-amount';
+      d.percentBp = p * 100;
+    } else {
+      var c = Math.round(Number(pf('fixed')[0].value) * 100);
+      if (!Number.isFinite(c) || c < 1 || c > 10000000) return 'pp-amount';
+      d.fixedCents = c;
+    }
+    if (checked('cancel') !== 'keep') {
+      var h = Number(pf('hours')[0].value);
+      if (!Number.isInteger(h) || h < 0 || h > 720) return 'pp-hours';
+      d.refundHoursBefore = h;
+    }
+    return d;
+  }
+  payForm.addEventListener('input', function () { payEditing = true; payEdits++; paySay(''); $('[data-pay-problems]', main).hidden = true; payShown(); });
+  payForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var rule = payRead(), box = $('[data-pay-problems]', main);
+    if (typeof rule === 'string') { box.textContent = words(rule); box.hidden = false; return; }
+    var before = payHeld() || {};
+    var at = Date.now(); if (before.updatedAt >= at) at = before.updatedAt + 1;
+    var data = { id: 'pay', ownerAccountId: me, kind: rule.kind, fixedCents: rule.fixedCents, percentBp: rule.percentBp,
+      refundHoursBefore: rule.refundHoursBefore, updatedAt: at, deletedAt: null };
+    var save = $('[data-pay-save]', payForm), sentAt = payEdits;
+    save.disabled = true;
+    exchange([{ kind: 'booking_pay', id: 'pay', updated_at: at, deleted_at: null, data: data }]).then(function (answer) {
+      if (answer === null) return;
+      var skip = (answer.skipped || []).filter(function (x) { return x.kind === 'booking_pay'; })[0];
+      if (skip) { paySay('refused'); return; }
+      take({ kind: 'booking_pay', id: 'pay', updated_at: at, deleted_at: null, data: data });
+      if (payEdits === sentAt) { payEditing = false; paySay('saved'); }
+    }, function () { paySay('failed'); }).then(function () { save.disabled = false; });
+  });
+  function payReady() {
+    return auth.ask('payments', { action: 'status' }, DEADLINE).then(function (r) {
+      ready = !!(r && r.status === 200 && r.json && r.json.state === 'ready');
+    }, function () { ready = null; }).then(payShown);
+  }
+
   function shown() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
     $('[data-state="loading"]', main).hidden = loaded || failing;
@@ -271,6 +349,8 @@
     if (!loaded) return;
     $('[data-warn="no-services"]', main).hidden = standing('price_services').some(function (s) { return s.parentId == null; });
     form.hidden = false;
+    payForm.hidden = false;
+    if (!payEditing) payFill(payHeld());
     if (editing) return;
     var s = held();
     fill(s || { on: DEFAULTS.on, slug: suggestSlug(), timeZone: guessZone(), week: DEFAULTS.week, maxPerDay: DEFAULTS.maxPerDay,
@@ -282,6 +362,7 @@
   me = who.owner;
   main.hidden = false;
   pull();
+  payReady();
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
 })();

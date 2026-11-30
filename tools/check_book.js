@@ -57,11 +57,15 @@ async function open(browser, path, o = {}) {
       // The inspector's one code (as quote.ts: the case and outer spaces aside): $25 off.
       const taken = typeof body.discountCode === 'string' && body.discountCode.trim().toUpperCase() === 'SPRING25';
       if (taken) lines.push({ kind: 'discount', id: 'd1', name: 'SPRING25', cents: -2500 });
-      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken } });
+      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: o.pay || null });
     }
     if (body.action === 'save') return reply(200, { state: 'saved', draftKey: 'a'.repeat(32) });
+    if (body.action === 'paid') return reply(200, o.paid === 'booked'
+      ? { state: 'booked', startsAt: T0, endsAt: T0 + 210 * 60000, paidCents: 10000, totalCents: 60000, kind: 'deposit' }
+      : { state: o.paid || 'unpaid' });
     if (body.action === 'book') {
       if (o.taken) return reply(409, { error: 'taken', days: [{ date: '2026-12-02', times: [T0 + 3 * 3600000] }] });
+      if (o.bookPay) return reply(200, { state: 'pay', url: 'https://checkout.stripe.com/c/pay/cs_test_1', payUntil: Date.now() + 1860000 });
       return reply(200, { state: 'booked', startsAt: body.startsAt, endsAt: body.startsAt + 210 * 60000, totalCents: 60000 });
     }
     return reply(404, { state: 'gone' });
@@ -291,6 +295,70 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.waitForSelector('[data-state="gone"]:not([hidden])');
     ok('shows "isn\'t open"', (await page.textContent('[data-state="gone"] h1')).includes('isn’t open'));
     await ctx.close();
+  });
+
+
+  // ---- paying when booking ----
+  const DEPOSIT = { kind: 'deposit', nowCents: 10000, laterCents: 50000, holdMinutes: 30, refundHoursBefore: 24, consentVersion: 'deposit-v1',
+    consentWords: 'I authorize Rivera Home Inspections to charge the remaining $500.00 to this card when my inspection report is ready. If that charge doesn\'t go through, I\'ll get a link to pay, and the report opens once it\'s paid.' };
+  const FULL = { kind: 'full', nowCents: 60000, laterCents: 0, holdMinutes: 30, refundHoursBefore: null, consentVersion: null, consentWords: null };
+  const STRIPE = 'https://checkout.stripe.com/c/pay/cs_test_1';
+  const shown = (page, sel) => page.$$eval(sel, (es) => es.filter((e) => !e.closest('[hidden]') && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+
+  await group('paying the full price to book', async () => {
+    const { ctx, page, away, calls, errs } = await open(browser, '/book/rivera', { pay: FULL, bookPay: true });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    ok('the approved words: "Pay to book your inspection", the time held 30 minutes, and the button says the amount',
+      JSON.stringify(await shown(page, '[data-pay] h2, [data-pay] p')) === JSON.stringify(['Pay to book your inspection', 'Your time is held for 30 minutes while you pay.']) &&
+      (await page.textContent('[data-book]')) === 'Pay $600.00 and book', JSON.stringify(await shown(page, '[data-pay] *')));
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('Pay sends the booking (no consent for a full price), then goes to Stripe\'s own page',
+      lastBook(calls) && lastBook(calls).depositConsent === undefined && away.some((u) => u.startsWith(STRIPE)), away.join(' | '));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('a deposit to book', async () => {
+    const { ctx, page, away, calls } = await open(browser, '/book/rivera', { pay: DEPOSIT, bookPay: true, w: 390 });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    ok('the approved deposit words: today, the balance, the refund rule, the consent, Stripe keeps the card',
+      JSON.stringify(await shown(page, '[data-pay-deposit] h2, [data-pay-deposit] li, [data-pay-refund], [data-pay-deposit] .bk-check, [data-pay-deposit] .bk-fine')) === JSON.stringify([
+        'Book with a $100.00 deposit', 'Today: $100.00 deposit', '$500.00 before your report: charged to the same card when your report is ready.',
+        'Your deposit is refundable if you cancel at least 24 hours before your inspection.', DEPOSIT.consentWords,
+        'Stripe keeps the card; Rivera Home Inspections and Inspyx never see the number.']) &&
+      (await page.textContent('[data-book]')) === 'Pay $100.00 and book', JSON.stringify(await shown(page, '[data-pay-deposit] *')));
+    await page.click('[data-book]');
+    await page.waitForTimeout(300);
+    ok('unticked: not sent, and the page asks for the yes', !lastBook(calls) && (await page.isVisible('[data-say="consent"]')));
+    await page.check('#bk-pay-ok');
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('ticked: sent with the consent\'s version, then on to Stripe', lastBook(calls) && lastBook(calls).depositConsent === 'deposit-v1' && away.some((u) => u.startsWith(STRIPE)));
+    ok('nothing runs off the side of a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await ctx.close();
+  });
+
+  await group('back from Stripe', async () => {
+    let r = await open(browser, '/book/rivera?paid=cs_test_1', { paid: 'booked' });
+    await r.page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('paid: the booked screen, the page asked first, then the payment by its page', await r.page.isVisible('[data-state="booked"]') &&
+      r.calls[0].action === 'page' && r.calls.some((c) => c.action === 'paid' && c.session === 'cs_test_1') && new URL(r.page.url()).search === '', r.page.url());
+    ok('…its time in the inspector\'s zone, with no empty address line', (await r.page.textContent('[data-state="booked"] [data-v="when"]')).length > 5 && !(await r.page.isVisible('[data-booked-email]')));
+    await r.ctx.close();
+    r = await open(browser, '/book/rivera?paid=cs_test_1', { paid: 'unpaid' });
+    await r.page.waitForSelector('[data-say="unpaid"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('not paid: the page, saying the time wasn\'t booked', await r.page.isVisible('[data-say="unpaid"]') && (await r.page.isVisible('[data-state="open"]')));
+    await r.ctx.close();
+    r = await open(browser, '/book/rivera?unpaid=1', {});
+    await r.page.waitForSelector('[data-say="unpaid"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('back with Stripe\'s Back: the page, saying the time wasn\'t booked; nothing asked of the payment',
+      await r.page.isVisible('[data-say="unpaid"]') && !r.calls.some((c) => c.action === 'paid'));
+    await r.ctx.close();
   });
 
   for (const path of ['/book/sms-consent', '/book?preview=sms-consent']) await group('the consent step\'s own page ' + path, async () => {

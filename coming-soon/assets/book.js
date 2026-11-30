@@ -38,6 +38,8 @@
   var saving = false, savedOnce = false;
   var fitting = null;    // the days for the picked services, or null for the page's own
   var code = null;       // the discount code applied (Apply), sent with every price, the draft and the booking
+  var payInfo = null;    // what is paid when booking, from the price (the company's rule), or null: nothing now
+  var BOOK_WORDS = null; // the button's own words, when nothing is paid now
 
   function call(body) {
     if (preview) return Promise.resolve({ status: 0, body: {} });
@@ -58,6 +60,24 @@
     var neg = cents < 0, c = Math.abs(cents);
     var s = '$' + Math.floor(c / 100).toLocaleString('en-US') + (c % 100 ? '.' + String(c % 100).padStart(2, '0') : '');
     return neg ? '−' + s : s;
+  }
+  // The pay step's amounts always with cents, as the approved words write them ("$425.00").
+  function cents(c) { return '$' + Math.floor(c / 100).toLocaleString('en-US') + '.' + String(c % 100).padStart(2, '0'); }
+  /* What is paid when booking (the price's "pay"): the pay step's words, and the button's. */
+  function drawPay(pay) {
+    payInfo = pay && (pay.kind === 'full' || pay.kind === 'deposit') && pay.nowCents > 0 ? pay : null;
+    var box = $('[data-pay]', main), btn = $('[data-book]', main);
+    if (BOOK_WORDS === null) BOOK_WORDS = btn.textContent;
+    box.hidden = payInfo === null;
+    $('[data-pay-full]', box).hidden = !payInfo || payInfo.kind !== 'full';
+    $('[data-pay-deposit]', box).hidden = !payInfo || payInfo.kind !== 'deposit';
+    btn.textContent = payInfo ? words('pay-button').split('{amount}').join(cents(payInfo.nowCents)) : BOOK_WORDS;
+    if (!payInfo || payInfo.kind !== 'deposit') return;
+    setAll('pay-now', cents(payInfo.nowCents));
+    setAll('pay-later', cents(payInfo.laterCents));
+    setAll('pay-consent', payInfo.consentWords || '');
+    $('[data-pay-refund]', box).textContent = payInfo.refundHoursBefore === null ? words('pay-keep')
+      : words('pay-refund').split('{hours}').join(String(payInfo.refundHoursBefore));
   }
   function length(min) {
     if (!min) return '';
@@ -230,6 +250,7 @@
       var priced = mine === asked && r.status === 200 && !!r.body.quote;
       if (priced) {
         drawQuote(r.body.quote); quotedFor = key;
+        drawPay(r.body.pay || null);
         setAll('code', code || '');
         codeSay(!code ? null : r.body.quote.discount === true ? 'on' : 'off');
       }
@@ -326,6 +347,8 @@
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
       if (now) { lockBooking(btn, false); say(now); return; }
+      // A deposit: the client's yes to the balance on their card, in the words the server keeps.
+      if (payInfo && payInfo.kind === 'deposit' && !$('#bk-pay-ok').checked) { lockBooking(btn, false); say('consent'); return; }
       send(d, btn);
     });
   }
@@ -334,8 +357,18 @@
     if (code) body.discountCode = code;
     if (draftKey) body.draftKey = draftKey;
     if (d.client.smsOk) body.smsConsentVersion = SMS_CONSENT_VERSION;
+    if (payInfo && payInfo.kind === 'deposit') body.depositConsent = payInfo.consentVersion;
     call(body).then(function (r) {
+      // Paying: on to Stripe's own page (its address only: never anywhere else).
+      if (r.status === 200 && r.body.state === 'pay' && /^https:\/\/checkout\.stripe\.com\//.test(String(r.body.url || ''))) {
+        // The address the confirmation goes to, for the booked screen when the client comes back (this tab only).
+        try { sessionStorage.setItem('bk-email', d.client.email); } catch (e) { /* none kept: the line leaves it out */ }
+        window.location.assign(r.body.url);
+        return;
+      }
       lockBooking(btn, false);
+      if (r.status === 400 && r.body.error === 'consent') { say('consent'); return; }
+      if (r.status === 502 && r.body.error === 'pay') { say('pay'); return; }
       if (r.status === 200 && r.body.state === 'booked') {
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
@@ -420,6 +453,38 @@
     return;
   }
   if (!slug) { state('gone'); return; }
+  // Back from Stripe's page: paid (?paid=<its page>) or not (?unpaid=1). The address is put back as it was.
+  var paidSession = (location.search.match(/[?&]paid=(cs_[A-Za-z0-9_]{1,250})(?:&|$)/) || [])[1] || null;
+  var unpaid = /[?&]unpaid=1(?:&|$)/.test(location.search);
+  if (paidSession || unpaid) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* an old browser keeps it */ } }
+  // The page first (the company's name and time zone), then what Stripe said of the payment.
+  function paidBack(tries) {
+    call({ action: 'paid', slug: slug, session: paidSession }).then(function (r) {
+      if (r.status === 200 && r.body.state === 'booked') {
+        setAll('when', fullLabel(r.body.startsAt));
+        var email = null;
+        try { email = sessionStorage.getItem('bk-email'); } catch (e) { /* none */ }
+        setAll('email', email || '');
+        all('[data-booked-email]', main).forEach(function (el) { el.hidden = !email; });
+        state('booked');
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (r.status === 200 && r.body.state === 'paying' && tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
+      state('open');
+      say(r.status === 200 && r.body.state === 'unpaid' ? 'unpaid' : 'failed');
+    });
+  }
+  function openPage(then) {
+    call({ action: 'page', slug: slug }).then(function (r) {
+      if (r.status === 200 && r.body.state === 'open') { show(r.body); then(); return; }
+      if (r.status === 404) { state('gone'); return; }
+      if (r.status === 429) { state('slow'); return; }
+      state('down');
+    });
+  }
+  if (paidSession) { state('paying'); openPage(function () { state('paying'); paidBack(10); }); return; }
+  if (unpaid) { openPage(function () { say('unpaid'); }); return; }
   call({ action: 'page', slug: slug }).then(function (r) {
     if (r.status === 200 && r.body.state === 'open') { show(r.body); return; }
     if (r.status === 404) { state('gone'); return; }
