@@ -42,7 +42,9 @@
 <p data-say="notsent" hidden>Invitation made, but the email didn’t go out. Use Resend to try again.</p>
 <p data-say="member" hidden>They’re already on your team.</p>
 <p data-say="full" hidden>Your team can’t take anyone else right now.</p>
+<p data-say="seat-noplan" hidden>Start your plan first: an inspector seat is added to it.</p>
 </div>
+<p class="team-seats" data-seats hidden></p>
 
 <section class="acct-card" aria-labelledby="team-people">
 <h2 id="team-people">People</h2>
@@ -102,6 +104,56 @@
 <span hidden data-word-remove-body>{who} won’t be able to sign in to your company’s work any more. Their inspections, reports and photos stay with {company}, and you can give their upcoming jobs to someone else.</span>
 <span hidden data-word-remove-yes>Remove {who}</span>
 <span hidden data-word-your-company>your company</span>
+
+<dialog class="team-remove team-seat" data-seat-sheet>
+<form method="dialog" data-seat-form>
+<h2 data-seat-title></h2>
+<p data-seat-who></p>
+<p data-seat-loading>Working out today’s amount…</p>
+<div data-seat-one hidden>
+<ul class="team-seat-lines"><li data-seat-price></li><li data-seat-rest></li><li data-seat-credit hidden></li><li data-seat-then></li></ul>
+<p>Office staff are always free.</p>
+</div>
+<div data-seat-choice hidden>
+<fieldset class="team-roles"><legend class="team-seat-legend">Pay for the seat</legend>
+<label><input type="radio" name="interval" value="month" checked> <span data-seat-monthly></span></label>
+<label><input type="radio" name="interval" value="year"> <span data-seat-yearly></span></label>
+</fieldset>
+<p>You pay yearly for your own plan; each inspector’s seat can be monthly or yearly. You can switch a seat later.</p>
+<p data-seat-today-both></p>
+</div>
+<p class="team-seat-say" data-seat-say="changed" hidden>The amount changed since it was shown. Check it, then add the seat.</p>
+<p class="team-seat-say" data-seat-say="card" hidden>Your card couldn’t be charged, so no seat was added. Update your card in Your plan, then try again.</p>
+<p class="team-seat-say" data-seat-say="noplan" hidden>Start your plan first: an inspector seat is added to it.</p>
+<p class="team-seat-say" data-seat-say="failed" hidden>That didn’t go through. Nothing was charged. Try again.</p>
+<div class="team-acts">
+<button class="btn" type="button" data-seat-add disabled></button>
+<button class="btn quiet" value="no" data-seat-cancel>Cancel</button>
+</div>
+</form>
+</dialog>
+<span hidden data-word-seat-title>Add an inspector seat</span>
+<span hidden data-word-seat-choice-title>How do you want to pay for {who}’s seat?</span>
+<span hidden data-word-seat-who>{who} will be your {nth} inspector.</span>
+<span hidden data-word-seat-next>{who} will be your next inspector.</span>
+<span hidden data-word-ordinals>first,second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth</span>
+<span hidden data-word-seat-price-month>Inspector seat: {price} a month</span>
+<span hidden data-word-seat-price-year>Inspector seat: {price} a year</span>
+<span hidden data-word-seat-rest-month>For the rest of this month ({from} to {to}): {today} today</span>
+<span hidden data-word-seat-rest-year>For the rest of your plan’s year ({from} to {to}): {today} today</span>
+<span hidden data-word-seat-credit>Credit for the unused part of your current plan: −{credit}</span>
+<span hidden data-word-seat-then-month>Then {price} a month, on your usual billing date.</span>
+<span hidden data-word-seat-then-year>Then {price} a year, on your usual billing date.</span>
+<span hidden data-word-seat-monthly>Monthly: {price} a month. Stop any time.</span>
+<span hidden data-word-seat-yearly>Yearly: {price} a year (10% off).</span>
+<span hidden data-word-seat-today-both>Today: {month} for the rest of this month (monthly), or {year} for the rest of your plan’s year (yearly).</span>
+<span hidden data-word-seat-add>Add the seat and invite {who}</span>
+<span hidden data-word-seats-line>{n} inspector seats: {people}. Office staff free.</span>
+<span hidden data-word-seats-you>you</span>
+<span hidden data-word-seats-monthly>monthly</span>
+<span hidden data-word-seats-yearly>yearly</span>
+<span hidden data-word-seats-open-1>1 more seat is paid for and open.</span>
+<span hidden data-word-seats-open>{n} more seats are paid for and open.</span>
 </main>
 <noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
 

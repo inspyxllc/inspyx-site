@@ -196,6 +196,137 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  // ---- inspector seats (billing's seat_quote and seat_add) ----
+  const quote = (interval, today) => ({ charge_cents: today, credit_cents: 0, today_cents: today, interval, proration_date: 1797271380,
+    from: '2026-12-14T18:03:00Z', to: interval === 'year' ? '2027-07-01T15:00:00Z' : '2027-01-01T16:00:00Z' });
+  const status = (plan, seats) => ({ has_plan: true, plan_interval: plan, plan_amount: plan === 'year' ? 59300 : 5495,
+    offer: { monthly_cents: 5495, yearly_cents: 59300, trial_days: 0 }, seats: seats || [] });
+  /** The team function, answering "seat" to the first inspector invitation, then "invited"; billing, as given. */
+  function seatWorld(plan, adds) {
+    let invites = 0;
+    return {
+      team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite'
+        ? (b.role === 'inspector' && invites++ === 0 ? [409, { state: 'seat' }] : [200, { state: 'invited', id: 'x', url: 'https://inspyx.com/join#k', email: 'sent' }])
+        : [200, { state: 'done' }],
+      billing: (b) => b.action === 'status' ? [200, status(plan)]
+        : b.action === 'seat_quote' ? [200, quote(b.interval, b.interval === 'year' ? 40711 : 3172)]
+        : adds.length > 1 ? adds.shift() : adds[0],
+    };
+  }
+  const inviteInspector = async (page, email) => {
+    await page.fill('[data-invite-form] input[name="email"]', email);
+    await page.check('[data-invite-form] input[value="inspector"]');
+    await page.click('[data-invite-form] button[type="submit"]');
+    await page.waitForSelector('[data-seat-sheet][open]', { timeout: 4000 });
+    await page.waitForSelector('[data-seat-add]:not([disabled])', { timeout: 4000 });
+  };
+  const text = (page, sel) => page.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const seen = (page, sel) => page.$$eval(sel, (es) => es.filter((e) => !e.closest('[hidden]') && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+
+  await group('adding an inspector seat, monthly plan', async () => {
+    const world = seatWorld('month', [[200, { added: true, interval: 'month', today_cents: 3172 }]]);
+    const { page, ctx, errs, away, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    ok('the approved words, with today\'s amount from billing',
+      (await text(page, '[data-seat-title]')) === 'Add an inspector seat' &&
+      (await text(page, '[data-seat-who]')) === 'lee@example.com will be your third inspector.' &&
+      JSON.stringify(await seen(page, '[data-seat-one] li')) === JSON.stringify([
+        'Inspector seat: $54.95 a month', 'For the rest of this month (Dec 14 to Jan 1): $31.72 today', 'Then $54.95 a month, on your usual billing date.']) &&
+      (await seen(page, '[data-seat-one] p')).join() === 'Office staff are always free.' &&
+      (await text(page, '[data-seat-add]')) === 'Add the seat and invite lee@example.com',
+      JSON.stringify(await seen(page, '[data-seat-sheet] li, [data-seat-sheet] h2, [data-seat-sheet] p')));
+    ok('nothing is added before the press', asks.filter((a) => a.body.action === 'seat_add').length === 0);
+    await page.click('[data-seat-add]');
+    await page.waitForSelector('[data-say="sent"]:not([hidden])', { timeout: 4000 });
+    ok('Add charges exactly the amount shown, then the invitation goes',
+      JSON.stringify(asks.filter((a) => a.body.action === 'seat_add').map((a) => a.body)) ===
+        JSON.stringify([{ action: 'seat_add', interval: 'month', expect_cents: 3172, proration_date: 1797271380 }]) &&
+      asks.filter((a) => a.body.action === 'invite').length === 2 && !(await page.isVisible('[data-seat-sheet]')));
+    ok('no errors, nobody else asked', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/61-team-seat-monthly.png' });
+    await ctx.close();
+  });
+
+  await group('adding an inspector seat, yearly plan: monthly or yearly', async () => {
+    const world = seatWorld('year', [[200, { added: true, interval: 'year', today_cents: 40711 }]]);
+    const { page, ctx, errs, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    ok('the choice, each with today\'s amount, in the approved words',
+      (await text(page, '[data-seat-title]')) === 'How do you want to pay for lee@example.com’s seat?' &&
+      (await text(page, '[data-seat-monthly]')) === 'Monthly: $54.95 a month. Stop any time.' &&
+      (await text(page, '[data-seat-yearly]')) === 'Yearly: $593 a year (10% off).' &&
+      (await text(page, '[data-seat-today-both]')) === 'Today: $31.72 for the rest of this month (monthly), or $407.11 for the rest of your plan’s year (yearly).');
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/62-team-seat-yearly.png' });
+    await page.check('[data-seat-sheet] input[value="year"]');
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(300);
+    ok('the one picked is the one charged', JSON.stringify(asks.filter((a) => a.body.action === 'seat_add').map((a) => [a.body.interval, a.body.expect_cents])) === '[["year",40711]]');
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('a changed amount, a refused card, Cancel', async () => {
+    const world = seatWorld('month', [[409, Object.assign({ error: 'changed' }, quote('month', 2900))], [402, { error: 'card' }]]);
+    const { page, ctx, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(300);
+    ok('a changed amount: the new one shown, said, nothing invited',
+      (await seen(page, '[data-seat-one] li'))[1] === 'For the rest of this month (Dec 14 to Jan 1): $29 today' &&
+      (await seen(page, '[data-seat-say]')).join() === 'The amount changed since it was shown. Check it, then add the seat.' &&
+      asks.filter((a) => a.body.action === 'invite').length === 1);
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(300);
+    ok('the new amount is the one confirmed; a refused card is said, and nothing invited',
+      asks.filter((a) => a.body.action === 'seat_add').pop().body.expect_cents === 2900 &&
+      (await seen(page, '[data-seat-say]')).join().startsWith('Your card couldn’t be charged') &&
+      asks.filter((a) => a.body.action === 'invite').length === 1);
+    await page.click('[data-seat-cancel]');
+    await page.waitForTimeout(150);
+    ok('Cancel closes it, inviting no one', !(await page.isVisible('[data-seat-sheet]')) && asks.filter((a) => a.body.action === 'invite').length === 1);
+    await ctx.close();
+  });
+
+  await group('the seats line', async () => {
+    const world = {
+      team: () => [200, TEAM],
+      billing: () => [200, status('year', [{ interval: 'month', state: 'held', holder: JORDAN }, { interval: 'year', state: 'free', holder: null }])],
+    };
+    const { page, ctx } = await open(browser, signin({ role: 'owner', money: true, members: 3 }, ME), 'team', world);
+    await page.waitForSelector('[data-seats]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    ok('who holds a seat and how it is paid, in the approved words',
+      (await text(page, '[data-seats]')) === '2 inspector seats: you (yearly), jordan@example.com (monthly, $54.95). Office staff free. 1 more seat is paid for and open.',
+      await text(page, '[data-seats]'));
+    await ctx.close();
+    const solo = await open(browser, signin({ role: 'owner', money: true, members: 3 }, ME), 'team', { team: () => [200, TEAM], billing: () => [200, status('month')] });
+    await solo.page.waitForSelector('[data-members] .team-row');
+    ok('no line before a second inspector holds a seat', !(await solo.page.isVisible('[data-seats]')));
+    await solo.ctx.close();
+  });
+
+  await group('the seat sheet on a phone, with a long address', async () => {
+    const long = 'christopher.montgomery-whitfield@riverainspectionservices.example.com';
+    for (const plan of ['month', 'year']) {
+      const world = seatWorld(plan, [[200, { added: true }]]);
+      const { page, ctx } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+      await page.setViewportSize({ width: 375, height: 740 });
+      await page.waitForSelector('[data-members] .team-row');
+      await inviteInspector(page, long);
+      const fits = await page.evaluate(() => {
+        const d = document.querySelector('[data-seat-sheet]');
+        return d.scrollWidth <= d.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth;
+      });
+      ok(plan + ': nothing runs off the side', fits);
+      const add = await page.$eval('[data-seat-add]', (b) => { b.scrollIntoView(); const r = b.getBoundingClientRect(); return r.height >= 44 && r.right <= window.innerWidth; });
+      ok(plan + ': Add is a finger-sized button on screen', add);
+      if (SHOTS) await page.screenshot({ path: SHOTS + '/63-team-seat-phone-' + plan + '.png' });
+      await ctx.close();
+    }
+  });
+
   await group('the Team page on a phone, with a long address', async () => {
     const long = 'christopher.montgomery-whitfield@riverainspectionservices.example.com';
     const list = JSON.parse(JSON.stringify(TEAM));

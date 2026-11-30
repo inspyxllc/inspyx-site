@@ -68,6 +68,8 @@
 
   function load() {
     return team({ action: 'list' }).then(function (list) {
+      if (list && Array.isArray(list.members)) people = list.members;
+      if (list) loadSeats();
       if (!list || !Array.isArray(list.members)) { main.hidden = false; say('failed'); return; }
       render(list);
       main.hidden = false;
@@ -96,10 +98,147 @@
     lock(true);
     team({ action: 'invite', email: email, role: role, can_see_money: money }).then(function (got) {
       var state = got && got.state;
+      // An inspector needs an open paid seat: the owner adds one, seeing today's amount first, then it goes again.
+      if (state === 'seat') {
+        lock(false);
+        addSeat(email, function () { invite(email, role, money); });
+        return null;
+      }
       say(state === 'invited' ? (got.email === 'sent' ? 'sent' : 'notsent') : state === 'member' ? 'member' : state === 'full' ? 'full' : 'changed');
       if (state === 'invited') $('[data-invite-form]').reset();
       return load();
     }).then(function () { lock(false); });
+  }
+
+  // ---- inspector seats (billing's seat_quote and seat_add; the amounts are Stripe's, confirmed exactly) ----
+
+  var seats = null;     // billing's status: the plan and its seats
+  var people = [];      // the members, for the seats line's names
+
+  function billing(body) {
+    return root.InspyxAuth.ask('billing', body, 20000).then(function (r) {
+      if (!r) { root.location.replace('/signin'); return null; }
+      return r;
+    }, function () { return null; });
+  }
+  function money(cents) {
+    var whole = cents % 100 === 0;
+    return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 });
+  }
+  function put(tpl, values) {
+    return Object.keys(values).reduce(function (t, k) { return t.split('{' + k + '}').join(values[k]); }, tpl);
+  }
+  function seatPrice(interval) {
+    var offer = seats && seats.offer;
+    var cents = offer && (interval === 'year' ? offer.yearly_cents : offer.monthly_cents);
+    return typeof cents === 'number' && cents > 0 ? cents : null;
+  }
+  function loadSeats() {
+    return billing({ action: 'status' }).then(function (r) {
+      if (r && r.status === 200 && r.json) seats = r.json;
+      showSeatsLine();
+    });
+  }
+  function showSeatsLine() {
+    var line = $('[data-seats]');
+    var list = seats && Array.isArray(seats.seats) ? seats.seats : [];
+    var held = list.filter(function (s) { return s && s.state === 'held'; });
+    if (held.length === 0) { line.hidden = true; return; }
+    var every = function (i) { return word(i === 'year' ? 'seats-yearly' : 'seats-monthly'); };
+    var own = seats.has_plan && (seats.plan_interval === 'month' || seats.plan_interval === 'year') ? word('seats-you') + ' (' + every(seats.plan_interval) + ')' : word('seats-you');
+    var names = held.map(function (s) {
+      var m = people.filter(function (p) { return p.account_id === s.holder; })[0];
+      var price = seatPrice(s.interval);
+      return (m ? m.email : word('inspector').toLowerCase()) + ' (' + every(s.interval) + (price ? ', ' + money(price) : '') + ')';
+    });
+    var open = list.length - held.length;
+    var text = put(word('seats-line'), { n: String(held.length + 1), people: [own].concat(names).join(', ') });
+    if (open === 1) text += ' ' + word('seats-open-1');
+    if (open > 1) text += ' ' + put(word('seats-open'), { n: String(open) });
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  function addSeat(email, then) {
+    var sheet = $('[data-seat-sheet]');
+    var choice = seats && seats.has_plan && seats.plan_interval === 'year';
+    var quotes = {};
+    var addButton = $('[data-seat-add]', sheet);
+    var picked = function () { return choice ? (sheet.querySelector('input[name="interval"]:checked') || {}).value || 'month' : 'month'; };
+    var sayIn = function (kind) { [].slice.call(sheet.querySelectorAll('[data-seat-say]')).forEach(function (p) { p.hidden = p.getAttribute('data-seat-say') !== kind; }); };
+    var inspectors = people.filter(function (p) { return p.role !== 'office'; }).length;
+    var ordinals = word('ordinals').split(',');
+    $('[data-seat-title]', sheet).textContent = choice ? put(word('seat-choice-title'), { who: email }) : word('seat-title');
+    $('[data-seat-who]', sheet).textContent = inspectors + 1 <= ordinals.length
+      ? put(word('seat-who'), { who: email, nth: ordinals[inspectors] }) : put(word('seat-next'), { who: email });
+    $('[data-seat-who]', sheet).hidden = choice;
+    addButton.textContent = put(word('seat-add'), { who: email });
+    addButton.disabled = true;
+    $('[data-seat-loading]', sheet).hidden = false;
+    $('[data-seat-one]', sheet).hidden = true;
+    $('[data-seat-choice]', sheet).hidden = true;
+    sayIn('');
+    var span = function (q) { return { from: day(q.from), to: day(q.to) }; };
+    function draw() {
+      var q = quotes[picked()];
+      if (choice) {
+        $('[data-seat-monthly]', sheet).textContent = put(word('seat-monthly'), { price: money(seatPrice('month') || 0) });
+        $('[data-seat-yearly]', sheet).textContent = put(word('seat-yearly'), { price: money(seatPrice('year') || 0) });
+        var both = quotes.month && quotes.year;
+        $('[data-seat-today-both]', sheet).textContent = both ? put(word('seat-today-both'), { month: money(quotes.month.today_cents), year: money(quotes.year.today_cents) }) : '';
+        $('[data-seat-choice]', sheet).hidden = false;
+      } else if (q) {
+        var price = seatPrice(q.interval);
+        $('[data-seat-price]', sheet).textContent = price ? put(word('seat-price-' + q.interval), { price: money(price) }) : '';
+        $('[data-seat-price]', sheet).hidden = !price;
+        $('[data-seat-rest]', sheet).textContent = put(word('seat-rest-' + q.interval), Object.assign(span(q), { today: money(q.today_cents) }));
+        $('[data-seat-credit]', sheet).hidden = !(q.credit_cents > 0);
+        $('[data-seat-credit]', sheet).textContent = put(word('seat-credit'), { credit: money(q.credit_cents) });
+        $('[data-seat-then]', sheet).textContent = price ? put(word('seat-then-' + q.interval), { price: money(price) }) : '';
+        $('[data-seat-then]', sheet).hidden = !price;
+        $('[data-seat-one]', sheet).hidden = false;
+      }
+      $('[data-seat-loading]', sheet).hidden = true;
+      addButton.disabled = !q;
+    }
+    var asked = choice ? ['month', 'year'] : ['month'];
+    Promise.all(asked.map(function (i) { return billing({ action: 'seat_quote', interval: i }); })).then(function (answers) {
+      var noPlan = false;
+      answers.forEach(function (r, k) {
+        if (r && r.status === 200 && r.json && typeof r.json.today_cents === 'number') quotes[asked[k]] = r.json;
+        if (r && r.status === 409 && r.json && r.json.error === 'no_plan') noPlan = true;
+      });
+      draw();
+      if (noPlan) sayIn('noplan'); else if (!quotes[picked()]) sayIn('failed');
+    });
+    [].slice.call(sheet.querySelectorAll('input[name="interval"]')).forEach(function (r) { r.onchange = draw; });
+    addButton.onclick = function () {
+      var q = quotes[picked()];
+      if (!q) return;
+      addButton.disabled = true;
+      sayIn('');
+      billing({ action: 'seat_add', interval: q.interval, expect_cents: q.today_cents, proration_date: q.proration_date }).then(function (r) {
+        if (r && r.status === 200 && r.json && r.json.added === true) {
+          sheet.close('added');
+          loadSeats();
+          then();
+          return;
+        }
+        var error = r && r.json && r.json.error;
+        if (r && r.status === 409 && error === 'changed' && typeof r.json.today_cents === 'number') {
+          // The new amount is shown; nothing is charged until it is confirmed.
+          quotes[q.interval] = r.json;
+          draw();
+          sayIn('changed');
+          return;
+        }
+        addButton.disabled = false;
+        sayIn(r && r.status === 402 ? 'card' : error === 'no_plan' ? 'noplan' : 'failed');
+        if (error === 'quote_old') addSeat(email, then);
+      });
+    };
+    sheet.returnValue = '';
+    if (!sheet.open) sheet.showModal();
   }
 
   function remove(m) {
