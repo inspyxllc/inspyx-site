@@ -149,6 +149,7 @@
     return billing({ action: 'status' }).then(function (r) {
       if (r && r.status === 200 && r.json) seats = r.json;
       showSeatsLine();
+      showSeatsNeeded();
     });
   }
   function showSeatsLine() {
@@ -170,8 +171,17 @@
     line.textContent = text;
     line.hidden = false;
   }
+  /* Inspectors already on the team with no seat (theirs ended with an earlier plan): said, with the priced sheet. */
+  function showSeatsNeeded() {
+    var box = $('[data-seats-needed]');
+    var n = seats && seats.has_plan && typeof seats.seats_needed === 'number' ? seats.seats_needed : 0;
+    if (n <= 0) { box.hidden = true; return; }
+    $('[data-seats-needed-line]', box).textContent = n === 1 ? word('seats-needed-1') : put(word('seats-needed'), { n: String(n) });
+    $('[data-seats-needed-add]', box).onclick = function () { addSeat('', function () {}, true); };
+    box.hidden = false;
+  }
 
-  function addSeat(email, then) {
+  function addSeat(email, then, forMember) {
     var sheet = $('[data-seat-sheet]');
     var choice = seats && seats.has_plan && seats.plan_interval === 'year';
     var quotes = {};
@@ -180,11 +190,12 @@
     var sayIn = function (kind) { [].slice.call(sheet.querySelectorAll('[data-seat-say]')).forEach(function (p) { p.hidden = p.getAttribute('data-seat-say') !== kind; }); };
     var inspectors = people.filter(function (p) { return p.role !== 'office'; }).length;
     var ordinals = word('ordinals').split(',');
-    $('[data-seat-title]', sheet).textContent = choice ? put(word('seat-choice-title'), { who: email }) : word('seat-title');
-    $('[data-seat-who]', sheet).textContent = inspectors + 1 <= ordinals.length
+    $('[data-seat-title]', sheet).textContent = choice
+      ? (forMember ? word('seat-choice-title-member') : put(word('seat-choice-title'), { who: email })) : word('seat-title');
+    $('[data-seat-who]', sheet).textContent = forMember ? word('seat-for-member') : inspectors + 1 <= ordinals.length
       ? put(word('seat-who'), { who: email, nth: ordinals[inspectors] }) : put(word('seat-next'), { who: email });
-    $('[data-seat-who]', sheet).hidden = choice;
-    addButton.textContent = put(word('seat-add'), { who: email });
+    $('[data-seat-who]', sheet).hidden = choice && !forMember;
+    addButton.textContent = forMember ? word('seat-add-member') : put(word('seat-add'), { who: email });
     addButton.disabled = true;
     $('[data-seat-loading]', sheet).hidden = false;
     $('[data-seat-one]', sheet).hidden = true;
@@ -197,7 +208,14 @@
         $('[data-seat-monthly]', sheet).textContent = put(word('seat-monthly'), { price: money(seatPrice('month') || 0) });
         $('[data-seat-yearly]', sheet).textContent = put(word('seat-yearly'), { price: money(seatPrice('year') || 0) });
         var both = quotes.month && quotes.year;
-        $('[data-seat-today-both]', sheet).textContent = both ? put(word('seat-today-both'), { month: money(quotes.month.today_cents), year: money(quotes.year.today_cents) }) : '';
+        // What today costs is always shown for what can be chosen: both, or the one whose amount could be worked out.
+        $('[data-seat-today-both]', sheet).textContent = both
+          ? put(word('seat-today-both'), { month: money(quotes.month.today_cents), year: money(quotes.year.today_cents) })
+          : q ? put(word('seat-rest-' + q.interval), Object.assign(span(q), { today: money(q.today_cents) })) : '';
+        [].slice.call(sheet.querySelectorAll('input[name="interval"]')).forEach(function (r) {
+          r.disabled = !quotes[r.value];
+          r.closest('label') && (r.closest('label').hidden = !quotes[r.value]);
+        });
         $('[data-seat-choice]', sheet).hidden = false;
       } else if (q) {
         var price = seatPrice(q.interval);
@@ -220,16 +238,30 @@
         if (r && r.status === 200 && r.json && typeof r.json.today_cents === 'number') quotes[asked[k]] = withConfirm(r.json);
         if (r && r.status === 409 && r.json && r.json.error === 'no_plan') noPlan = true;
       });
+      // A choice with one amount not worked out: the other, whose amount shows, is the one chosen.
+      if (choice && !quotes[picked()]) {
+        var other = quotes.month ? 'month' : quotes.year ? 'year' : null;
+        var radio = other && sheet.querySelector('input[name="interval"][value="' + other + '"]');
+        if (radio) radio.checked = true;
+      }
       draw();
       if (noPlan) sayIn('noplan'); else if (!quotes[picked()]) sayIn('failed');
     });
     [].slice.call(sheet.querySelectorAll('input[name="interval"]')).forEach(function (r) { r.onchange = draw; });
+    var buying = false;
+    var cancelButton = sheet.querySelector('[data-seat-cancel]');
+    // While a seat is being bought the sheet stays: Esc and Cancel do nothing (its answer still lands if it closes).
+    sheet.oncancel = function (e) { if (buying) e.preventDefault(); };
     addButton.onclick = function () {
       var q = quotes[picked()];
       if (!q) return;
       addButton.disabled = true;
+      buying = true;
+      if (cancelButton) cancelButton.disabled = true;
       sayIn('');
       billing({ action: 'seat_add', interval: q.interval, expect_cents: q.today_cents, proration_date: q.proration_date, confirm: q.confirm }).then(function (r) {
+        buying = false;
+        if (cancelButton) cancelButton.disabled = false;
         if (r && r.status === 200 && r.json && r.json.added === true) {
           sheet.close('added');
           loadSeats();
@@ -246,7 +278,7 @@
         }
         addButton.disabled = false;
         sayIn(r && r.status === 402 ? 'card' : error === 'no_plan' ? 'noplan' : 'failed');
-        if (error === 'quote_old') addSeat(email, then);
+        if (error === 'quote_old') addSeat(email, then, forMember);
       });
     };
     sheet.returnValue = '';

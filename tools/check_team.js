@@ -45,7 +45,7 @@ async function open(browser, kept, path, answers) {
     if (fn && answers && answers[fn]) {
       const body = JSON.parse(req.postData() || '{}');
       asks.push({ fn, body });
-      const [status, json] = answers[fn](body);
+      const [status, json] = await answers[fn](body);
       return route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(json) });
     }
     if (u === SERVER + '/auth/v1/user') return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ id: ME, email: 'pat@example.com' }) });
@@ -264,6 +264,79 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await page.click('[data-seat-add]');
     await page.waitForTimeout(300);
     ok('the one picked is the one charged', JSON.stringify(asks.filter((a) => a.body.action === 'seat_add').map((a) => [a.body.interval, a.body.expect_cents])) === '[["year",40711]]');
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('inspectors on the team with no seat: said, with the priced sheet for them', async () => {
+    const adds = [];
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : [200, { state: 'done' }],
+      billing: (b) => b.action === 'status' ? [200, Object.assign(status('month'), { seats_needed: 2 })]
+        : b.action === 'seat_quote' ? [200, quote('month', 3172)]
+        : (adds.push(b), [200, { added: true, interval: 'month', today_cents: 3172 }]),
+    };
+    const { page, ctx, errs, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-seats-needed]:not([hidden])', { timeout: 4000 });
+    ok('said, in plain words', (await text(page, '[data-seats-needed-line]')) === '2 inspectors on your team need a seat.');
+    await page.click('[data-seats-needed-add]');
+    await page.waitForSelector('[data-seat-add]:not([disabled])', { timeout: 4000 });
+    ok('the sheet, for someone already on the team, with today\'s amount before anything is charged',
+      (await text(page, '[data-seat-who]')) === 'For an inspector already on your team who has no seat.' &&
+      (await text(page, '[data-seat-add]')) === 'Add the seat' && adds.length === 0 &&
+      JSON.stringify(await seen(page, '[data-seat-sheet] li')).includes('$31.72 today'));
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(300);
+    ok('bought as any seat, with no invitation', adds.length === 1 && adds[0].expect_cents === 3172 && !asks.some((a) => a.body.action === 'invite'));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('yearly plan, one amount not worked out: the other chosen, its amount shown, and it is what is charged', async () => {
+    const adds = [];
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite'
+        ? (b.role === 'inspector' && !adds.length ? [409, { state: 'seat' }] : [200, { state: 'invited', id: 'x', url: 'https://inspyx.com/join#k', email: 'sent' }])
+        : [200, { state: 'done' }],
+      billing: (b) => b.action === 'status' ? [200, status('year')]
+        : b.action === 'seat_quote' ? (b.interval === 'year' ? [502, { error: 'stripe' }] : [200, quote('month', 3172)])
+        : (adds.push(b), [200, { added: true, interval: 'month', today_cents: 3172 }]),
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    ok('today\'s amount for the one offered', (await text(page, '[data-seat-today-both]')) === 'For the rest of this month (Dec 14 to Jan 1): $31.72 today' &&
+      await page.isChecked('[data-seat-sheet] input[value="month"]'));
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(300);
+    ok('the monthly seat charged, at its amount', adds.length === 1 && adds[0].interval === 'month' && adds[0].expect_cents === 3172);
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('while a seat is being bought, Esc and Cancel leave the sheet open; its answer still sends the invitation', async () => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    let invites = 0;
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite'
+        ? (invites++ === 0 ? [409, { state: 'seat' }] : [200, { state: 'invited', id: 'x', url: 'https://inspyx.com/join#k', email: 'sent' }])
+        : [200, { state: 'done' }],
+      billing: async (b) => b.action === 'status' ? [200, status('month')]
+        : b.action === 'seat_quote' ? [200, quote('month', 3172)]
+        : (await held, [200, { added: true, interval: 'month', today_cents: 3172 }]),
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    ok('Esc leaves it open, and Cancel can\'t be pressed', await page.isVisible('[data-seat-sheet][open]') && await page.isDisabled('[data-seat-cancel]'));
+    release();
+    await page.waitForSelector('[data-say="sent"]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    ok('the seat bought, the invitation sent', invites === 2 && !(await page.isVisible('[data-seat-sheet][open]')));
     ok('no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   });
