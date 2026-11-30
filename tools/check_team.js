@@ -240,8 +240,9 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await page.click('[data-seat-add]');
     await page.waitForSelector('[data-say="sent"]:not([hidden])', { timeout: 4000 });
     ok('Add charges exactly the amount shown, then the invitation goes',
-      JSON.stringify(asks.filter((a) => a.body.action === 'seat_add').map((a) => a.body)) ===
+      JSON.stringify(asks.filter((a) => a.body.action === 'seat_add').map((a) => { const { confirm, ...rest } = a.body; return rest; })) ===
         JSON.stringify([{ action: 'seat_add', interval: 'month', expect_cents: 3172, proration_date: 1797271380 }]) &&
+      asks.filter((a) => a.body.action === 'seat_add').every((a) => /^[A-Za-z0-9_-]{16,64}$/.test(a.body.confirm)) &&
       asks.filter((a) => a.body.action === 'invite').length === 2 && !(await page.isVisible('[data-seat-sheet]')));
     ok('no errors, nobody else asked', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/61-team-seat-monthly.png' });

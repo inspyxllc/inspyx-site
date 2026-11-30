@@ -112,6 +112,18 @@
 
   // ---- inspector seats (billing's seat_quote and seat_add; the amounts are Stripe's, confirmed exactly) ----
 
+  /* Each quote is one purchase: its id goes with every Add of it, so Add pressed again after a lost answer buys one
+     seat, never two (billing's "confirm"). A new quote is a new purchase. */
+  function withConfirm(q) {
+    var bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    var id = btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var out = {};
+    Object.keys(q).forEach(function (k) { out[k] = q[k]; });
+    out.confirm = id;
+    return out;
+  }
+
   var seats = null;     // billing's status: the plan and its seats
   var people = [];      // the members, for the seats line's names
 
@@ -205,7 +217,7 @@
     Promise.all(asked.map(function (i) { return billing({ action: 'seat_quote', interval: i }); })).then(function (answers) {
       var noPlan = false;
       answers.forEach(function (r, k) {
-        if (r && r.status === 200 && r.json && typeof r.json.today_cents === 'number') quotes[asked[k]] = r.json;
+        if (r && r.status === 200 && r.json && typeof r.json.today_cents === 'number') quotes[asked[k]] = withConfirm(r.json);
         if (r && r.status === 409 && r.json && r.json.error === 'no_plan') noPlan = true;
       });
       draw();
@@ -217,7 +229,7 @@
       if (!q) return;
       addButton.disabled = true;
       sayIn('');
-      billing({ action: 'seat_add', interval: q.interval, expect_cents: q.today_cents, proration_date: q.proration_date }).then(function (r) {
+      billing({ action: 'seat_add', interval: q.interval, expect_cents: q.today_cents, proration_date: q.proration_date, confirm: q.confirm }).then(function (r) {
         if (r && r.status === 200 && r.json && r.json.added === true) {
           sheet.close('added');
           loadSeats();
@@ -227,7 +239,7 @@
         var error = r && r.json && r.json.error;
         if (r && r.status === 409 && error === 'changed' && typeof r.json.today_cents === 'number') {
           // The new amount is shown; nothing is charged until it is confirmed.
-          quotes[q.interval] = r.json;
+          quotes[q.interval] = withConfirm(r.json);
           draw();
           sayIn('changed');
           return;
