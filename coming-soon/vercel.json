@@ -283,7 +283,7 @@
       ]
     },
     {
-      "source": "/(signin|account|plan|reset|signup|today|numbers|reports|prices|agreements|booking|payments|new)",
+      "source": "/(signin|account|plan|reset|signup|today|numbers|reports|prices|agreements|booking|payments|new|team|join)",
       "headers": [
         {
           "key": "Content-Security-Policy",

@@ -474,6 +474,34 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  await group('a seat sheet closed while its amount was on its way, then opened again: the late amount is let go', async () => {
+    let quoteAsks = 0, release;
+    const held = new Promise((r) => { release = r; });
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : [200, { state: 'done' }],
+      billing: async (b) => {
+        if (b.action === 'status') return [200, Object.assign(status('month'), { seats_needed: 1 })];
+        if (b.action === 'seat_quote') { if (++quoteAsks === 1) { await held; return [200, quote('month', 9999)]; } return [200, quote('month', 3172)]; }
+        return [200, { added: true }];
+      },
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-seats-needed]:not([hidden])', { timeout: 4000 });
+    await page.click('[data-seats-needed-add]');
+    await page.waitForSelector('[data-seat-sheet][open]', { timeout: 4000 });
+    await page.click('[data-seat-cancel]');
+    await page.waitForFunction(() => !document.querySelector('[data-seat-sheet]').open, null, { timeout: 4000 });
+    await page.click('[data-seats-needed-add]');
+    await page.waitForSelector('[data-seat-add]:not([disabled])', { timeout: 4000 });
+    release();
+    await page.waitForTimeout(400);
+    const lines = JSON.stringify(await seen(page, '[data-seat-sheet] li'));
+    ok('the sheet keeps its own amount ($31.72), never the earlier opening\'s ($99.99), and Add still buys it',
+      lines.includes('$31.72 today') && !lines.includes('$99.99') && !(await page.isDisabled('[data-seat-add]')), lines);
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('the seats line', async () => {
     const world = {
       team: () => [200, TEAM],

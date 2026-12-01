@@ -138,6 +138,12 @@ ok('only ' + FRAMED + ' may be framed, by this site alone', framed.length === 1 
 }
 
 // The reader must be able to say no, or its yes means nothing: a pattern that is wrong on purpose.
+// Every page that signs in (it loads assets/auth.js) is a private page: a private rule (its CSP, no-store) catches
+// it, so a new signed-in page can't go out under the public rule alone.
+const signedIn = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filter((f) => f.endsWith('.html') &&
+  fs.readFileSync(path.join(__dirname, '..', 'coming-soon', f), 'utf8').includes('/assets/auth.js')).map((f) => '/' + f.slice(0, -5));
+ok('each of ' + signedIn.length + ' signed-in pages has a private rule (its CSP, no-store)', signedIn.length > 0 && signedIn.every(applies), signedIn.filter((p) => !applies(p)).join(' '));
+
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
 

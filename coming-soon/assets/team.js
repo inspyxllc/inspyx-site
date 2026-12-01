@@ -126,6 +126,10 @@
   }
 
   var seats = null;     // billing's status: the plan and its seats
+
+  // Each opening of the seat sheet: an answer asked for an earlier one (closed, then opened again) is let go.
+
+  var seatOpening = 0;
   var people = [];      // the members, for the seats line's names
 
   function billing(body) {
@@ -201,8 +205,9 @@
     [].slice.call(sheet.querySelectorAll('[data-seat-say]')).forEach(function (p) { p.hidden = true; });
     sheet.returnValue = '';
     if (!sheet.open) sheet.showModal();
+    var mine = ++seatOpening;
     (seatsAsk || loadSeats()).then(function () { return seats ? null : loadSeats(); }).then(function () {
-      if (!sheet.open) return;
+      if (!sheet.open || mine !== seatOpening) return;
       if (seats) { seatSheet(email, then, forMember); return; }
       $('[data-seat-loading]', sheet).hidden = true;
       sheet.querySelector('[data-seat-say="failed"]').hidden = false;
@@ -263,7 +268,9 @@
       addButton.disabled = buying || !q || today.indexOf(money(q.today_cents)) < 0;
     }
     var asked = choice ? ['month', 'year'] : ['month'];
+    var mine = ++seatOpening;
     Promise.all(asked.map(function (i) { return billing({ action: 'seat_quote', interval: i }); })).then(function (answers) {
+      if (mine !== seatOpening || !sheet.open) return;
       var noPlan = false;
       answers.forEach(function (r, k) {
         if (r && r.status === 200 && r.json && typeof r.json.today_cents === 'number') quotes[asked[k]] = withConfirm(r.json);
