@@ -338,6 +338,30 @@ const shown = async (page, sel) => (await vis(page, sel)).join(' | ');
     }
   });
 
+  await group('a review with no usable report id, and one whose id is a name every object has', async () => {
+    const now = Date.now();
+    const odd = { kind: 'review', ref: 'r-odd', at: iso(now - HOUR), inspection_id: 'hasOwnProperty', place: '1 Elm St', inspector: 'Jordan Lee' };
+    const s = server({ needs: [
+      { kind: 'review', ref: 'r-bad', at: iso(now), inspection_id: 'not/an id', place: '2 Bad Rd', inspector: 'Jordan Lee' },
+      { kind: 'review', ref: 'r-none', at: iso(now), place: '3 No Rd', inspector: 'Jordan Lee' },
+      odd
+    ] });
+    const { page, ctx, errs } = await open(browser, { server: s });
+    const r = await rows(page);
+    ok('a review without a usable report id is not shown (its buttons could do nothing)', r.length === 1 && /1 Elm St/.test(r[0]), JSON.stringify(r));
+    const ODD = '[data-kind="review"]:has-text("1 Elm St")';
+    await page.click(ODD + ' [data-back]');
+    await page.fill(ODD + ' [data-note]', 'The garage.');
+    const before = s.calls.length;
+    await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 2 * 60000; window.dispatchEvent(new Event('focus')); });
+    await until(async () => s.calls.length > before);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 2 * 60000; window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(500);
+    ok('an id like "hasOwnProperty": refreshes keep working, and the note typed stays', errs.length === 0 && await page.inputValue(ODD + ' [data-note]') === 'The garage.', errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('what the server leaves out', async () => {
     const s = server({ needs: [
       { kind: 'callback', ref: 'call_2', at: iso(Date.now() - HOUR), caller_name: '', callback_number: 'not a number', reason: '', property_address: '' },

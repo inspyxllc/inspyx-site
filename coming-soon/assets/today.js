@@ -76,7 +76,8 @@
       var dial = dialable(need.callback_number), call = one('[data-call]', li);
       if (dial) { call.href = 'tel:' + dial; fill('phone', phoneText(dial)); call.hidden = false; }
     }
-    if (need.kind === 'review') reviewRow(need, li);
+    // A review with no usable report id would show buttons that can do nothing: it isn't shown.
+    if (need.kind === 'review' && !reviewRow(need, li)) return null;
     // A part with nothing in it is not shown (and takes no separator).
     all('.bit', li).forEach(function (b) { b.hidden = b.textContent.trim() === '' || all('[data-v]', b).some(function (v) { return v.textContent === ''; }); });
     var head = one('.need-head [data-v]', li);
@@ -91,7 +92,7 @@
      the inspector asked for go) or send it back with a note the inspector reads on their list. */
   function reviewRow(need, li) {
     var id = text(need.inspection_id);
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return false;
     li.setAttribute('data-review-id', id);
     one('[data-read]', li).href = '/look#i=' + encodeURIComponent(id) + '&as=client';
     var acts = one('[data-review-acts]', li), form = one('[data-back-form]', li), note = one('[data-note]', li);
@@ -122,13 +123,15 @@
       if (!words) { say('note'); note.focus(); return; }
       ask({ action: 'review_return', inspection_id: id, note: words.slice(0, 2000) });
     });
+    return true;
   }
 
   /* A refresh redraws the list, but a review the owner is in the middle of (a send-back note open, or an answer on
      its way) keeps its own row as it is, so the typed note and the cursor survive. Its row goes only once the report
      no longer waits for review. */
   function show(needs) {
-    var working = {};
+    // Keyed by report id with no inherited names, so an id like "constructor" is only an id.
+    var working = Object.create(null);
     all('li[data-review-id]', list).forEach(function (li) {
       if (li.hasAttribute('data-busy') || !one('[data-back-form]', li).hidden) working[li.getAttribute('data-review-id')] = li;
     });
@@ -136,7 +139,7 @@
     if (focused && list.contains(focused) && typeof focused.selectionStart === 'number') caret = [focused.selectionStart, focused.selectionEnd];
     var rows = needs.map(function (need) {
       var id = need && need.kind === 'review' ? text(need.inspection_id) : '';
-      if (id && working.hasOwnProperty(id)) { var kept = working[id]; delete working[id]; return kept; }
+      if (id && Object.prototype.hasOwnProperty.call(working, id)) { var kept = working[id]; delete working[id]; return kept; }
       return row(need);
     }).filter(Boolean);
     while (list.firstChild) list.removeChild(list.firstChild);
