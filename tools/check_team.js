@@ -474,6 +474,27 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  await group('the team stays locked while a seat is being added for an invitation', async () => {
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite' ? [409, { state: 'seat' }] : [200, { state: 'done' }],
+      billing: (b) => b.action === 'status' ? [200, status('month')] : b.action === 'seat_quote' ? [200, quote('month', 3172)] : [200, { added: true }],
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await page.fill('[data-invite-form] input[name="email"]', 'lee@example.com');
+    await page.check('[data-invite-form] input[value="inspector"]');
+    await page.click('[data-invite-form] button[type="submit"]');
+    await page.waitForSelector('[data-seat-sheet][open]', { timeout: 4000 });
+    await page.waitForTimeout(200);
+    ok('while the seat sheet is open, the invitation form can\'t send another', await page.isDisabled('[data-invite-form] button[type="submit"]'));
+    await page.click('[data-seat-cancel]');
+    await page.waitForFunction(() => !document.querySelector('[data-seat-sheet]').open, null, { timeout: 4000 });
+    await page.waitForTimeout(100);
+    ok('closed without a seat, the form can be used again', !(await page.isDisabled('[data-invite-form] button[type="submit"]')));
+    ok('no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('an older seat count landing after a newer one is let go', async () => {
     let statusAsks = 0, release;
     const held = new Promise((r) => { release = r; });

@@ -100,15 +100,18 @@
     team({ action: 'invite', email: email, role: role, can_see_money: money }).then(function (got) {
       var state = got && got.state;
       // An inspector needs an open paid seat: the owner adds one, seeing today's amount first, then it goes again.
+      // The team's controls stay locked while the seat sheet is open, so no second invitation takes its place: closed
+      // without a seat, they open again; with one, this invitation goes again.
       if (state === 'seat') {
-        lock(false);
-        addSeat(email, function () { invite(email, role, money); });
-        return null;
+        var sheet = $('[data-seat-sheet]');
+        sheet.onclose = function () { sheet.onclose = null; if (sheet.returnValue !== 'added') lock(false); };
+        addSeat(email, function () { sheet.onclose = null; lock(false); invite(email, role, money); });
+        return 'open';
       }
       say(state === 'invited' ? (got.email === 'sent' ? 'sent' : 'notsent') : state === 'member' ? 'member' : state === 'full' ? 'full' : 'changed');
       if (state === 'invited') $('[data-invite-form]').reset();
       return load();
-    }).then(function () { lock(false); });
+    }).then(function (left) { if (left !== 'open') lock(false); });
   }
 
   // ---- inspector seats (billing's seat_quote and seat_add; the amounts are Stripe's, confirmed exactly) ----
