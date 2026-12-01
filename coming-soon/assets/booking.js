@@ -324,6 +324,8 @@
     e.preventDefault();
     var rule = payRead(), box = $('[data-pay-problems]', main);
     if (typeof rule === 'string') { box.textContent = words(rule); box.hidden = false; return; }
+    // A paid rule is saved only while card payments are known to be on; one already saved stays as it is.
+    if (rule.kind !== 'off' && ready !== true) { box.textContent = words('pay-not-ready'); box.hidden = false; return; }
     var before = payHeld() || {};
     var at = Date.now(); if (before.updatedAt >= at) at = before.updatedAt + 1;
     var data = { id: 'pay', ownerAccountId: me, kind: rule.kind, fixedCents: rule.fixedCents, percentBp: rule.percentBp,

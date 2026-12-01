@@ -128,6 +128,21 @@ async function open(browser, o) {
     ok('card payments\' status couldn\'t be read: later only; full and deposit can\'t be chosen; says so',
       p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.unknown === true && p.note === false, JSON.stringify(p));
     await o.ctx.close();
+    // A paid rule already saved, with the status not known: it stays as saved (shown, not changed), and Save won't
+    // send a paid rule until card payments are known to be on.
+    {
+      const kept = { kind: 'booking_pay', id: 'pay', updated_at: 5, deleted_at: null, data: { id: 'pay', ownerAccountId: ME, kind: 'full', fixedCents: null, percentBp: null, refundHoursBefore: 24, updatedAt: 5, deletedAt: null } };
+      o = await open(browser, { rows: [profile, service, kept], payStatus: 503 });
+      await o.page.waitForTimeout(300);
+      p = await payShown(o.page);
+      o.pushes.length = 0;
+      await o.page.click('[data-pay-save]');
+      await o.page.waitForTimeout(400);
+      ok('a paid rule kept, card payments\' status unknown: shown as saved, and Save sends no paid rule, saying why',
+        p.kind === 'full' && !o.pushes.some((x) => x.kind === 'booking_pay') && !(await o.page.isHidden('[data-pay-problems]')) &&
+        (await o.page.textContent('[data-pay-problems]')).includes('Your saved rule hasn'), JSON.stringify(o.pushes));
+      await o.ctx.close();
+    }
     o = await open(browser, { rows: [profile, service], payHang: true });
     await o.page.waitForTimeout(300);
     p = await payShown(o.page);
