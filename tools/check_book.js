@@ -33,6 +33,8 @@ const PAGE = {
 
 async function open(browser, path, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
+  // The page's own waits between looks at a payment, cut short so a check doesn't sit through them.
+  if (o.fastPoll) await ctx.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 3000 ? 20 : ms, ...a); });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const errs = [], away = [], calls = [];
@@ -57,7 +59,7 @@ async function open(browser, path, o = {}) {
       // The inspector's one code (as quote.ts: the case and outer spaces aside): $25 off.
       const taken = typeof body.discountCode === 'string' && body.discountCode.trim().toUpperCase() === 'SPRING25';
       if (taken) lines.push({ kind: 'discount', id: 'd1', name: 'SPRING25', cents: -2500 });
-      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: o.pay || null });
+      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: (typeof o.pay === 'function' ? o.pay(body) : o.pay) || null });
     }
     if (body.action === 'save') return reply(200, { state: 'saved', draftKey: 'a'.repeat(32) });
     if (body.action === 'paid') return reply(200, o.paid === 'booked'
@@ -340,6 +342,64 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.waitForTimeout(500);
     ok('ticked: sent with the consent\'s version, then on to Stripe', lastBook(calls) && lastBook(calls).depositConsent === 'deposit-v1' && away.some((u) => u.startsWith(STRIPE)));
     ok('nothing runs off the side of a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await ctx.close();
+  });
+
+  // A yes is to the terms shown: a new deposit or balance (other services, so another price) unticks the box.
+  await group('a deposit whose terms change after the tick', async () => {
+    const WITHOUT_RADON = Object.assign({}, DEPOSIT, { laterCents: 35000,
+      consentWords: DEPOSIT.consentWords.replace('$500.00', '$350.00') });
+    const o = { bookPay: true, pay: (b) => (b.serviceIds.includes('radon') ? DEPOSIT : WITHOUT_RADON) };
+    const { ctx, page, calls, errs } = await open(browser, '/book/rivera', o);
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    await page.check('#bk-pay-ok');
+    await page.fill('#bk-sqft', '2100');
+    await page.dispatchEvent('#bk-sqft', 'change');
+    await page.waitForTimeout(300);
+    ok('a new price with the same terms keeps the tick', await page.isChecked('#bk-pay-ok'));
+    await page.uncheck('.bk-addons input[value="radon"]');
+    await page.waitForTimeout(300);
+    ok('new terms: the new balance and consent shown, and the box unticked',
+      !(await page.isChecked('#bk-pay-ok')) && (await shown(page, '[data-pay-deposit] .bk-check')).join() === WITHOUT_RADON.consentWords);
+    await page.click('[data-book]');
+    await page.waitForTimeout(300);
+    ok('Book with the box unticked by new terms: not sent, and the page asks for the yes', !lastBook(calls) && await page.isVisible('[data-say="consent"]'));
+    // Ticked, then the terms change while Book waits on the new price: the old tick never goes with the new terms.
+    await page.check('#bk-pay-ok');
+    await page.check('.bk-addons input[value="radon"]');
+    await page.click('[data-book]');
+    await page.waitForTimeout(400);
+    ok('terms changed as Book is pressed: not sent, the box unticked, the yes asked for again',
+      !lastBook(calls) && !(await page.isChecked('#bk-pay-ok')) && await page.isVisible('[data-say="consent"]'));
+    await page.check('#bk-pay-ok');
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('ticked again for the terms shown: sent with the consent\'s version', lastBook(calls) && lastBook(calls).depositConsent === 'deposit-v1' && lastBook(calls).serviceIds.includes('radon'));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  // Still paying after every look: not a failed booking (the form would invite a second payment), but said so, with a
+  // way to look again at the same payment.
+  await group('a payment still going through', async () => {
+    const o = { paid: 'paying', fastPoll: true };
+    const { ctx, page, calls, errs } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const looks = calls.filter((c) => c.action === 'paid').length;
+    ok('after every look: says it is still going through, with Check again; no form, no failure',
+      JSON.stringify(await shown(page, '[data-state="still-paying"] p, [data-state="still-paying"] button')) === JSON.stringify(['Your payment is still going through. This can take a minute.', 'Check again']) &&
+      !(await page.isVisible('[data-state="open"]')) && !(await page.isVisible('[data-say="failed"]')) && looks === 11,
+      JSON.stringify([looks, await shown(page, '[data-state]:not([hidden]) *')]));
+    const button = await page.$eval('[data-check-again]', (b) => { const r = b.getBoundingClientRect(); return r.height >= 44; });
+    ok('Check again is a finger-sized button', button);
+    o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('Check again looks at the same payment again, and shows the booking once it lands',
+      await page.isVisible('[data-state="booked"]') && calls.filter((c) => c.action === 'paid').length === looks + 1 && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'));
+    ok('no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   });
 

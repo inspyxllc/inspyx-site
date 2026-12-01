@@ -40,6 +40,8 @@
   var code = null;       // the discount code applied (Apply), sent with every price, the draft and the booking
   var payInfo = null;    // what is paid when booking, from the price (the company's rule), or null: nothing now
   var BOOK_WORDS = null; // the button's own words, when nothing is paid now
+  var payTerms = '';     // the deposit's terms as last drawn: the amounts, the refund rule and the consent's words
+  var payOkFor = null;   // the terms the client ticked the consent box for, or null: not ticked for these
 
   function call(body) {
     if (preview) return Promise.resolve({ status: 0, body: {} });
@@ -63,9 +65,16 @@
   }
   // The pay step's amounts always with cents, as the approved words write them ("$425.00").
   function cents(c) { return '$' + Math.floor(c / 100).toLocaleString('en-US') + '.' + String(c % 100).padStart(2, '0'); }
+  // What the client says yes to with the deposit's box: the amounts, the refund rule and the consent's words.
+  function termsOf(p) {
+    return p && p.kind === 'deposit' ? JSON.stringify([p.nowCents, p.laterCents, p.refundHoursBefore, p.consentVersion, p.consentWords]) : '';
+  }
   /* What is paid when booking (the price's "pay"): the pay step's words, and the button's. */
   function drawPay(pay) {
     payInfo = pay && (pay.kind === 'full' || pay.kind === 'deposit') && pay.nowCents > 0 ? pay : null;
+    // A yes is to the terms it was given for: new amounts or words untick the box, and need a new tick.
+    var terms = termsOf(payInfo);
+    if (terms !== payTerms) { payTerms = terms; payOkFor = null; $('#bk-pay-ok').checked = false; }
     var box = $('[data-pay]', main), btn = $('[data-book]', main);
     if (BOOK_WORDS === null) BOOK_WORDS = btn.textContent;
     box.hidden = payInfo === null;
@@ -348,7 +357,7 @@
       var d = details(), now = problem(d);
       if (now) { lockBooking(btn, false); say(now); return; }
       // A deposit: the client's yes to the balance on their card, in the words the server keeps.
-      if (payInfo && payInfo.kind === 'deposit' && !$('#bk-pay-ok').checked) { lockBooking(btn, false); say('consent'); return; }
+      if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { lockBooking(btn, false); say('consent'); return; }
       send(d, btn);
     });
   }
@@ -430,6 +439,7 @@
   });
   ['bk-sqft', 'bk-year', 'bk-found', 'bk-zip'].forEach(function (id) { $('#' + id).addEventListener('change', changed); });
   $('[data-book]', main).addEventListener('click', book);
+  $('#bk-pay-ok').addEventListener('change', function () { payOkFor = this.checked ? payTerms : null; });
   // Apply (or Enter in the box): the code as typed, the server's spaces rule aside; an empty box takes it off.
   function typedCode() { var typed = $('#bk-code').value.trim().slice(0, 60); return typed === '' ? null : typed.toUpperCase(); }
   function applyCode() {
@@ -470,7 +480,13 @@
         window.scrollTo(0, 0);
         return;
       }
-      if (r.status === 200 && r.body.state === 'paying' && tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
+      if (r.status === 200 && r.body.state === 'paying') {
+        if (tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
+        // Not a failure: the money may still land, so the form (and a second payment) is never offered here.
+        $('[data-check-again]', main).disabled = false;
+        state('still-paying');
+        return;
+      }
       state('open');
       say(r.status === 200 && r.body.state === 'unpaid' ? 'unpaid' : 'failed');
     });
@@ -483,6 +499,7 @@
       state('down');
     });
   }
+  $('[data-check-again]', main).addEventListener('click', function () { this.disabled = true; state('paying'); paidBack(10); });
   if (paidSession) { state('paying'); openPage(function () { state('paying'); paidBack(10); }); return; }
   if (unpaid) { openPage(function () { say('unpaid'); }); return; }
   call({ action: 'page', slug: slug }).then(function (r) {
