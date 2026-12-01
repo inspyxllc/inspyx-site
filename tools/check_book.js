@@ -385,6 +385,29 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
 
   // Still paying after every look: not a failed booking (the form would invite a second payment), but said so, with a
   // way to look again at the same payment.
+  // Reloaded while the payment is still being looked at: the page goes on with the same payment, never the form; once
+  // it is settled (booked), a later visit is the ordinary page again.
+  await group('a reload while the payment is still going through', async () => {
+    const o = { paid: 'paying', fastPoll: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const before = calls.filter((c) => c.action === 'paid').length;
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const after = calls.filter((c) => c.action === 'paid');
+    ok('after a reload: still the same payment, looked at again; no form',
+      new URL(page.url()).search === '' && (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) &&
+      after.length > before && after.every((c) => c.session === 'cs_test_1'), JSON.stringify([before, after.length]));
+    o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="open"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('booked, then a reload: the ordinary page, asking nothing more of the payment',
+      (await page.isVisible('[data-state="open"]')) && calls.filter((c) => c.action === 'paid').length === after.length + 1);
+    await ctx.close();
+  });
+
   await group('a payment still going through', async () => {
     const o = { paid: 'paying', fastPoll: true };
     const { ctx, page, calls, errs } = await open(browser, '/book/rivera?paid=cs_test_1', o);

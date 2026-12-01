@@ -465,12 +465,20 @@
   if (!slug) { state('gone'); return; }
   // Back from Stripe's page: paid (?paid=<its page>) or not (?unpaid=1). The address is put back as it was.
   var paidSession = (location.search.match(/[?&]paid=(cs_[A-Za-z0-9_]{1,250})(?:&|$)/) || [])[1] || null;
+  // A payment not yet settled is kept for this tab until the server says booked or not paid, so a reload goes on
+  // waiting for it instead of offering the form (and a second payment).
+  var PENDING = 'bk-paying-' + slug;
+  var pending = function (v) { try { if (v) sessionStorage.setItem(PENDING, v); else sessionStorage.removeItem(PENDING); } catch (e) { /* none */ } };
+  if (paidSession) pending(paidSession);
+  else if (/[?&]unpaid=1(?:&|$)/.test(location.search)) pending(null);
+  else { try { var kept = sessionStorage.getItem(PENDING); if (kept && /^cs_[A-Za-z0-9_]{1,250}$/.test(kept)) paidSession = kept; } catch (e) { /* none */ } }
   var unpaid = /[?&]unpaid=1(?:&|$)/.test(location.search);
   if (paidSession || unpaid) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* an old browser keeps it */ } }
   // The page first (the company's name and time zone), then what Stripe said of the payment.
   function paidBack(tries) {
     call({ action: 'paid', slug: slug, session: paidSession }).then(function (r) {
       if (r.status === 200 && r.body.state === 'booked') {
+        pending(null);
         setAll('when', fullLabel(r.body.startsAt));
         var email = null;
         try { email = sessionStorage.getItem('bk-email'); } catch (e) { /* none */ }
@@ -482,7 +490,7 @@
       }
       // Only Stripe's own "not paid" reopens the form. Still paying, or no clear answer (a timeout, the server or
       // Stripe down): the money may still land, so the form, and a second payment, is never offered on a guess.
-      if (r.status === 200 && r.body.state === 'unpaid') { state('open'); say('unpaid'); return; }
+      if (r.status === 200 && r.body.state === 'unpaid') { pending(null); state('open'); say('unpaid'); return; }
       if (tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
       $('[data-check-again]', main).disabled = false;
       state('still-paying');
