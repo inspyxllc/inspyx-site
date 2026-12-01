@@ -271,7 +271,7 @@
   var payForm = $('[data-pay-form]', main);
   var pf = function (name) { return all('[data-pf="' + name + '"]', payForm); };
   var checked = function (name) { var c = pf(name).filter(function (x) { return x.checked; })[0]; return c ? c.value : null; };
-  var payEditing = false, payEdits = 0, ready = null;
+  var payEditing = false, payEdits = 0, ready = null, payCheckFailed = false;
   var payHeld = function () { var r = rows['booking_pay/pay']; return r && r.deleted_at === null ? r.data : null; };
   function paySay(which) { showOne(payForm, 'data-pay-say', which || ''); }
   function payShown() {
@@ -280,9 +280,11 @@
     var hours = pf('hours')[0].value;
     $('[data-pay-client]', payForm).textContent = checked('cancel') === 'keep' ? words('pay-keep')
       : words('pay-refund').split('{hours}').join(hours === '' ? '24' : hours);
-    // Not ready: only "later" can be chosen (a page can't charge without card payments).
+    // Only card payments known to be on let a page charge: until the status says so (still asking, or the ask
+    // failed), only "later" can be chosen, so no paid rule is saved on a guess.
     $('[data-pay-ready="no"]', payForm).hidden = ready !== false;
-    pf('kind').forEach(function (r) { r.disabled = ready === false && r.value !== 'off'; });
+    $('[data-pay-ready="unknown"]', payForm).hidden = !(ready === null && payCheckFailed);
+    pf('kind').forEach(function (r) { r.disabled = ready !== true && r.value !== 'off'; });
   }
   function payFill(d) {
     var kind = d && (d.kind === 'full' || d.kind === 'deposit') ? d.kind : 'off';
@@ -338,8 +340,10 @@
   });
   function payReady() {
     return auth.ask('payments', { action: 'status' }, DEADLINE).then(function (r) {
-      ready = !!(r && r.status === 200 && r.json && r.json.state === 'ready');
-    }, function () { ready = null; }).then(payShown);
+      var known = !!(r && r.status === 200 && r.json);
+      ready = known ? r.json.state === 'ready' : null;
+      payCheckFailed = !known;
+    }, function () { ready = null; payCheckFailed = true; }).then(payShown);
   }
 
   function shown() {

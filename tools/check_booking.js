@@ -51,6 +51,8 @@ async function open(browser, o) {
   });
   // Card payments' status (the payments function): ready or not, as the test says.
   await page.route('**/functions/v1/payments', async (route) => {
+    if (o.payHang) return;
+    if (o.payStatus) return route.fulfill({ status: o.payStatus, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ state: o.payState || 'none', payouts: false, card_fee: null }) });
   });
   await page.route('**/functions/v1/booking', async (route) => {
@@ -105,6 +107,7 @@ async function open(browser, o) {
       kind: [...document.querySelectorAll('[data-pf="kind"]')].filter((r) => r.checked).map((r) => r.value)[0],
       disabled: [...document.querySelectorAll('[data-pf="kind"]')].filter((r) => r.disabled).map((r) => r.value),
       note: !document.querySelector('[data-pay-ready="no"]').hidden,
+      unknown: !document.querySelector('[data-pay-ready="unknown"]').hidden,
       deposit: !document.querySelector('[data-pay-deposit]').hidden,
       client: document.querySelector('[data-pay-client]').textContent,
     }));
@@ -115,6 +118,21 @@ async function open(browser, o) {
     let p = await payShown(o.page);
     ok('paying when booking, card payments off: later, chosen; full and deposit can\'t be chosen; says where to turn them on',
       p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.note === true && p.deposit === false, JSON.stringify(p));
+    await o.ctx.close();
+
+    // Card payments' status not known (the ask failed, or hasn't answered): only "later", so no paid rule is saved on
+    // a guess; a failed ask says so.
+    o = await open(browser, { rows: [profile, service], payStatus: 503 });
+    await o.page.waitForTimeout(300);
+    p = await payShown(o.page);
+    ok('card payments\' status couldn\'t be read: later only; full and deposit can\'t be chosen; says so',
+      p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.unknown === true && p.note === false, JSON.stringify(p));
+    await o.ctx.close();
+    o = await open(browser, { rows: [profile, service], payHang: true });
+    await o.page.waitForTimeout(300);
+    p = await payShown(o.page);
+    ok('card payments\' status still on its way: later only; full and deposit can\'t be chosen yet',
+      p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.unknown === false, JSON.stringify(p));
     await o.ctx.close();
 
     // Ready: a deposit of $100, refunded 24 hours before; the client's line; one row the rules keep.
