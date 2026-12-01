@@ -271,7 +271,17 @@
         if (!s) return r;
         delete s.org;
         delete s.member;
-        return withCompany(s).then(function (again) { keep(again); return r; });
+        return withCompany(s).then(function (again) {
+          // The company not read just now (offline, a timeout): the accept's own answer says the company and the
+          // role, kept without money and as long out of date, so the next page reads it again rather than taking
+          // the person for a one-person company of their own.
+          if (again.org === undefined && ORG.test(String(r.json.org))) {
+            var m = member({ role: r.json.role, can_see_money: false, members: 2 });
+            if (m) { again.org = r.json.org; m.at = 0; again.member = m; }
+          }
+          keep(again);
+          return r;
+        });
       }, function () { return r; });
     });
   }

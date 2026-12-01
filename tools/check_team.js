@@ -83,6 +83,14 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  await group('every page the role guard keeps from someone loads the guard', async () => {
+    const fs = require('fs');
+    const role = fs.readFileSync('coming-soon/assets/role.js', 'utf8');
+    const paths = [...role.matchAll(/var NOT_[A-Z_]+ = \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'\/([a-z-]+)'/g)].map((x) => x[1]));
+    const missing = paths.filter((p) => !/<script src="\/assets\/role\.js"/.test(fs.readFileSync('coming-soon/' + p + '.html', 'utf8')));
+    ok('each of ' + paths.length + ' guarded pages loads role.js', paths.length > 0 && missing.length === 0, missing.join(' '));
+  });
+
   await group('an inspector who doesn\'t see money', async () => {
     const kept = signin({ role: 'inspector', money: false, members: 3 }, '44444444-4444-4444-8444-444444444444');
     const { page, ctx } = await open(browser, kept, 'today');
@@ -90,7 +98,7 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     ok('Inspections stays', (await shownLinks(page, '/inspections')) > 0);
     ok('no Team', (await page.$$('nav.dash a[href="/team"]')).length === 0);
     await ctx.close();
-    for (const p of ['prices', 'payments', 'team']) {
+    for (const p of ['prices', 'payments', 'numbers', 'plan', 'team']) {
       const o = await open(browser, kept, p);
       await o.page.waitForURL(/\/today$/, { timeout: 4000 }).catch(() => {});
       ok('/' + p + ' sends them to What needs you', at(o.page) === '/today', at(o.page));
@@ -571,6 +579,23 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
         ok(state + ': says so', await o.page.isVisible('.say [data-say="' + see + '"]'));
       }
       ok(state + ': no errors, and asks nobody else', o.errs.length === 0 && o.away.length === 0, o.errs.concat(o.away).join(' | '));
+      await o.ctx.close();
+    }
+
+    // Joined, but the company couldn't be read just then: the sign-in still knows the company and role (from the
+    // accept's answer), without money, and out of date so the next page reads it again.
+    {
+      const o = await open(browser, signin({ role: 'owner', money: true, members: 1 }, ME), 'join#' + KEYV, {
+        team: (b) => b.action === 'invitation' ? [200, open1] : b.action === 'accept' ? [200, { state: 'joined', org: '44444444-4444-4444-8444-444444444444', role: 'inspector' }] : [400, {}],
+        org: () => [503, { error: 'database' }],
+      });
+      await o.page.waitForSelector('[data-accept]:not([hidden])', { timeout: 4000 }).catch(() => {});
+      await o.page.click('[data-accept]');
+      await o.page.waitForTimeout(400);
+      const kept = JSON.parse(await o.page.evaluate(() => localStorage.getItem('inspyx.signin')));
+      ok('joined while the company couldn\'t be read: the sign-in keeps the new company and role, no money, to be read again',
+        kept.org === '44444444-4444-4444-8444-444444444444' && kept.member && kept.member.role === 'inspector' && kept.member.money === false && kept.member.at === 0,
+        JSON.stringify({ org: kept.org, member: kept.member }));
       await o.ctx.close();
     }
 
