@@ -50,3 +50,9 @@
 .bk-book:disabled{opacity:.55; cursor:default}
 .bk-done h1{color:var(--ink)}
 @media (max-width:520px){ .bk h1{font-size:26px} .bk-step{padding:14px} }
+/* Paying when booking: the step before Stripe's page. */
+.bk-pay{margin:18px 0 0; padding:16px 18px; border-radius:16px; background:rgba(2,132,199,.06); box-shadow:inset 0 0 0 1px rgba(2,132,199,.18)}
+.bk-pay[hidden], .bk-pay [hidden]{display:none}
+.bk-pay h2{font-size:18px; margin:0 0 6px}
+.bk-pay p{font-size:15px; line-height:1.45; margin:6px 0 0}
+.bk-pay-lines{margin:6px 0 0; padding-left:20px; display:grid; gap:4px; font-size:15px; line-height:1.45}

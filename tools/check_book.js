@@ -33,6 +33,9 @@ const PAGE = {
 
 async function open(browser, path, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
+  // The page's own waits between looks at a payment, cut short so a check doesn't sit through them.
+  if (o.noStorage) await ctx.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException('refused', 'SecurityError'); }; });
+  if (o.fastPoll) await ctx.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 3000 ? 20 : ms, ...a); });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const errs = [], away = [], calls = [];
@@ -57,11 +60,17 @@ async function open(browser, path, o = {}) {
       // The inspector's one code (as quote.ts: the case and outer spaces aside): $25 off.
       const taken = typeof body.discountCode === 'string' && body.discountCode.trim().toUpperCase() === 'SPRING25';
       if (taken) lines.push({ kind: 'discount', id: 'd1', name: 'SPRING25', cents: -2500 });
-      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken } });
+      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: (typeof o.pay === 'function' ? o.pay(body) : o.pay) || null });
     }
     if (body.action === 'save') return reply(200, { state: 'saved', draftKey: 'a'.repeat(32) });
+    if (body.action === 'paid' && o.paidDown === 'abort') return route.abort('failed');
+    if (body.action === 'paid' && o.paidDown) return reply(o.paidDown, { error: 'stripe' });
+    if (body.action === 'paid') return reply(200, o.paid === 'booked'
+      ? { state: 'booked', startsAt: T0, endsAt: T0 + 210 * 60000, paidCents: 10000, totalCents: 60000, kind: 'deposit' }
+      : { state: o.paid || 'unpaid' });
     if (body.action === 'book') {
       if (o.taken) return reply(409, { error: 'taken', days: [{ date: '2026-12-02', times: [T0 + 3 * 3600000] }] });
+      if (o.bookPay) return reply(200, { state: 'pay', url: 'https://checkout.stripe.com/c/pay/cs_test_1', payUntil: Date.now() + 1860000 });
       return reply(200, { state: 'booked', startsAt: body.startsAt, endsAt: body.startsAt + 210 * 60000, totalCents: 60000 });
     }
     return reply(404, { state: 'gone' });
@@ -291,6 +300,183 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.waitForSelector('[data-state="gone"]:not([hidden])');
     ok('shows "isn\'t open"', (await page.textContent('[data-state="gone"] h1')).includes('isn’t open'));
     await ctx.close();
+  });
+
+
+  // ---- paying when booking ----
+  const DEPOSIT = { kind: 'deposit', nowCents: 10000, laterCents: 50000, holdMinutes: 30, refundHoursBefore: 24, consentVersion: 'deposit-v1',
+    consentWords: 'I authorize Rivera Home Inspections to charge the remaining $500.00 to this card when my inspection report is ready. If that charge doesn\'t go through, I\'ll get a link to pay, and the report opens once it\'s paid.' };
+  const FULL = { kind: 'full', nowCents: 60000, laterCents: 0, holdMinutes: 30, refundHoursBefore: null, consentVersion: null, consentWords: null };
+  const STRIPE = 'https://checkout.stripe.com/c/pay/cs_test_1';
+  const shown = (page, sel) => page.$$eval(sel, (es) => es.filter((e) => !e.closest('[hidden]') && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+
+  await group('paying the full price to book', async () => {
+    const { ctx, page, away, calls, errs } = await open(browser, '/book/rivera', { pay: FULL, bookPay: true });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    ok('the approved words: "Pay to book your inspection", the time held 30 minutes, and the button says the amount',
+      JSON.stringify(await shown(page, '[data-pay] h2, [data-pay] p')) === JSON.stringify(['Pay to book your inspection', 'Your time is held for 30 minutes while you pay.']) &&
+      (await page.textContent('[data-book]')) === 'Pay $600.00 and book', JSON.stringify(await shown(page, '[data-pay] *')));
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('Pay sends the booking (no consent for a full price), then goes to Stripe\'s own page',
+      lastBook(calls) && lastBook(calls).depositConsent === undefined && away.some((u) => u.startsWith(STRIPE)), away.join(' | '));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('a deposit to book', async () => {
+    const { ctx, page, away, calls } = await open(browser, '/book/rivera', { pay: DEPOSIT, bookPay: true, w: 390 });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    ok('the approved deposit words: today, the balance, the refund rule, the consent, Stripe keeps the card',
+      JSON.stringify(await shown(page, '[data-pay-deposit] h2, [data-pay-deposit] li, [data-pay-refund], [data-pay-deposit] .bk-check, [data-pay-deposit] .bk-fine')) === JSON.stringify([
+        'Book with a $100.00 deposit', 'Today: $100.00 deposit', '$500.00 before your report: charged to the same card when your report is ready.',
+        'Your deposit is refundable if you cancel at least 24 hours before your inspection.', DEPOSIT.consentWords,
+        'Stripe keeps the card; Rivera Home Inspections and Inspyx never see the number.']) &&
+      (await page.textContent('[data-book]')) === 'Pay $100.00 and book', JSON.stringify(await shown(page, '[data-pay-deposit] *')));
+    await page.click('[data-book]');
+    await page.waitForTimeout(300);
+    ok('unticked: not sent, and the page asks for the yes', !lastBook(calls) && (await page.isVisible('[data-say="consent"]')));
+    await page.check('#bk-pay-ok');
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('ticked: sent with the consent\'s version, then on to Stripe', lastBook(calls) && lastBook(calls).depositConsent === 'deposit-v1' && away.some((u) => u.startsWith(STRIPE)));
+    ok('nothing runs off the side of a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await ctx.close();
+  });
+
+  // A yes is to the terms shown: a new deposit or balance (other services, so another price) unticks the box.
+  await group('a deposit whose terms change after the tick', async () => {
+    const WITHOUT_RADON = Object.assign({}, DEPOSIT, { laterCents: 35000,
+      consentWords: DEPOSIT.consentWords.replace('$500.00', '$350.00') });
+    const o = { bookPay: true, pay: (b) => (b.serviceIds.includes('radon') ? DEPOSIT : WITHOUT_RADON) };
+    const { ctx, page, calls, errs } = await open(browser, '/book/rivera', o);
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForTimeout(300);
+    await page.check('#bk-pay-ok');
+    await page.fill('#bk-sqft', '2100');
+    await page.dispatchEvent('#bk-sqft', 'change');
+    await page.waitForTimeout(300);
+    ok('a new price with the same terms keeps the tick', await page.isChecked('#bk-pay-ok'));
+    await page.uncheck('.bk-addons input[value="radon"]');
+    await page.waitForTimeout(300);
+    ok('new terms: the new balance and consent shown, and the box unticked',
+      !(await page.isChecked('#bk-pay-ok')) && (await shown(page, '[data-pay-deposit] .bk-check')).join() === WITHOUT_RADON.consentWords);
+    await page.click('[data-book]');
+    await page.waitForTimeout(300);
+    ok('Book with the box unticked by new terms: not sent, and the page asks for the yes', !lastBook(calls) && await page.isVisible('[data-say="consent"]'));
+    // Ticked, then the terms change while Book waits on the new price: the old tick never goes with the new terms.
+    await page.check('#bk-pay-ok');
+    await page.check('.bk-addons input[value="radon"]');
+    await page.click('[data-book]');
+    await page.waitForTimeout(400);
+    ok('terms changed as Book is pressed: not sent, the box unticked, the yes asked for again',
+      !lastBook(calls) && !(await page.isChecked('#bk-pay-ok')) && await page.isVisible('[data-say="consent"]'));
+    await page.check('#bk-pay-ok');
+    await page.click('[data-book]');
+    await page.waitForTimeout(500);
+    ok('ticked again for the terms shown: sent with the consent\'s version', lastBook(calls) && lastBook(calls).depositConsent === 'deposit-v1' && lastBook(calls).serviceIds.includes('radon'));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  // Still paying after every look: not a failed booking (the form would invite a second payment), but said so, with a
+  // way to look again at the same payment.
+  // Reloaded while the payment is still being looked at: the page goes on with the same payment, never the form; once
+  // it is settled (booked), a later visit is the ordinary page again.
+  await group('a reload while the payment is still going through', async () => {
+    const o = { paid: 'paying', fastPoll: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const before = calls.filter((c) => c.action === 'paid').length;
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const after = calls.filter((c) => c.action === 'paid');
+    ok('after a reload: still the same payment, looked at again; no form',
+      new URL(page.url()).search === '' && (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) &&
+      after.length > before && after.every((c) => c.session === 'cs_test_1'), JSON.stringify([before, after.length]));
+    o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="open"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('booked, then a reload: the ordinary page, asking nothing more of the payment',
+      (await page.isVisible('[data-state="open"]')) && calls.filter((c) => c.action === 'paid').length === after.length + 1);
+    await ctx.close();
+  });
+
+  // A browser that refuses storage (strict privacy): the address keeps ?paid= so a reload still finds the payment.
+  await group('a reload while paying, in a browser that refuses storage', async () => {
+    const o = { paid: 'paying', fastPoll: true, noStorage: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('storage refused: the address keeps the payment', /[?&]paid=cs_test_1/.test(new URL(page.url()).search), page.url());
+    const before = calls.filter((c) => c.action === 'paid').length;
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('storage refused, then a reload: still the same payment, no form',
+      (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) &&
+      calls.filter((c) => c.action === 'paid').length > before && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'));
+    await ctx.close();
+  });
+
+  await group('a payment still going through', async () => {
+    const o = { paid: 'paying', fastPoll: true };
+    const { ctx, page, calls, errs } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    const looks = calls.filter((c) => c.action === 'paid').length;
+    ok('after every look: says it is still going through, with Check again; no form, no failure',
+      JSON.stringify(await shown(page, '[data-state="still-paying"] p, [data-state="still-paying"] button')) === JSON.stringify(['Your payment is still going through. This can take a minute.', 'Check again']) &&
+      !(await page.isVisible('[data-state="open"]')) && !(await page.isVisible('[data-say="failed"]')) && looks === 11,
+      JSON.stringify([looks, await shown(page, '[data-state]:not([hidden]) *')]));
+    const button = await page.$eval('[data-check-again]', (b) => { const r = b.getBoundingClientRect(); return r.height >= 44; });
+    ok('Check again is a finger-sized button', button);
+    o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('Check again looks at the same payment again, and shows the booking once it lands',
+      await page.isVisible('[data-state="booked"]') && calls.filter((c) => c.action === 'paid').length === looks + 1 && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  // No clear answer about the payment (the server or Stripe down, or no connection): never the form, which would
+  // invite a second payment; the page keeps looking, then offers Check again.
+  for (const down of [503, 'abort']) await group('the payment\'s answer not clear (' + down + ')', async () => {
+    const o = { paidDown: down, fastPoll: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok(down + ': still going through, with Check again; no form, no failure, and every look at the same payment',
+      (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) && !(await page.isVisible('[data-say="failed"]')) &&
+      calls.filter((c) => c.action === 'paid').length === 11 && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'),
+      JSON.stringify([calls.filter((c) => c.action === 'paid').length, await shown(page, '[data-state]:not([hidden]) *')]));
+    delete o.paidDown; o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok(down + ': once the answer comes, Check again shows the booking', await page.isVisible('[data-state="booked"]'));
+    await ctx.close();
+  });
+
+  await group('back from Stripe', async () => {
+    let r = await open(browser, '/book/rivera?paid=cs_test_1', { paid: 'booked' });
+    await r.page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('paid: the booked screen, the page asked first, then the payment by its page', await r.page.isVisible('[data-state="booked"]') &&
+      r.calls[0].action === 'page' && r.calls.some((c) => c.action === 'paid' && c.session === 'cs_test_1') && new URL(r.page.url()).search === '', r.page.url());
+    ok('…its time in the inspector\'s zone, with no empty address line', (await r.page.textContent('[data-state="booked"] [data-v="when"]')).length > 5 && !(await r.page.isVisible('[data-booked-email]')));
+    await r.ctx.close();
+    r = await open(browser, '/book/rivera?paid=cs_test_1', { paid: 'unpaid' });
+    await r.page.waitForSelector('[data-say="unpaid"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('not paid: the page, saying the time wasn\'t booked', await r.page.isVisible('[data-say="unpaid"]') && (await r.page.isVisible('[data-state="open"]')));
+    await r.ctx.close();
+    r = await open(browser, '/book/rivera?unpaid=1', {});
+    await r.page.waitForSelector('[data-say="unpaid"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('back with Stripe\'s Back: the page, saying the time wasn\'t booked; nothing asked of the payment',
+      await r.page.isVisible('[data-say="unpaid"]') && !r.calls.some((c) => c.action === 'paid'));
+    await r.ctx.close();
   });
 
   for (const path of ['/book/sms-consent', '/book?preview=sms-consent']) await group('the consent step\'s own page ' + path, async () => {

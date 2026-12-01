@@ -49,6 +49,12 @@ async function open(browser, o) {
     const skipped = o.refuse ? (body.push || []).map((p) => ({ kind: p.kind, id: p.id, reason: o.refuse })) : [];
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rows: o.rows, next: null, more: false, skipped }) });
   });
+  // Card payments' status (the payments function): ready or not, as the test says.
+  await page.route('**/functions/v1/payments', async (route) => {
+    if (o.payHang) return;
+    if (o.payStatus) return route.fulfill({ status: o.payStatus, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ state: o.payState || 'none', payouts: false, card_fee: null }) });
+  });
   await page.route('**/functions/v1/booking', async (route) => {
     slugAsks.push(JSON.parse(route.request().postData() || '{}'));
     route.fulfill({ status: o.slugStatus || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
@@ -82,6 +88,114 @@ async function open(browser, o) {
     ok('…on, with Saturday 8 AM to 12 PM added to the week', !!sent && sent.data.on === true && sent.data.week.some((s) => s.day === 6 && s.from === '08:00' && s.to === '12:00') && sent.data.week.length === 6, sent && JSON.stringify(sent.data.week));
     ok('…and says Saved', await o.page.isVisible('[data-say="saved"]'));
     ok('no errors in the console', o.errs.length === 0, o.errs.join(' | '));
+    await o.ctx.close();
+
+
+    // ---- paying when booking (booking_pay) ----
+    /* The server's rules for a booking_pay row (sync/pay_rules.ts in the app's repository), for what the page sends. */
+    const payProblem = (d) => {
+      if (d.id !== 'pay' || d.ownerAccountId !== ME || d.deletedAt !== null || !Number.isInteger(d.updatedAt)) return 'shape';
+      if (!['off', 'full', 'deposit'].includes(d.kind)) return 'pay';
+      if (d.refundHoursBefore !== null && !(Number.isInteger(d.refundHoursBefore) && d.refundHoursBefore >= 0 && d.refundHoursBefore <= 720)) return 'pay';
+      if (d.kind !== 'deposit') return d.fixedCents === null && d.percentBp === null ? null : 'pay';
+      if ((d.fixedCents === null) === (d.percentBp === null)) return 'pay';
+      if (d.fixedCents !== null && !(Number.isInteger(d.fixedCents) && d.fixedCents >= 1 && d.fixedCents <= 10000000)) return 'pay';
+      if (d.percentBp !== null && !(Number.isInteger(d.percentBp) && d.percentBp >= 1 && d.percentBp <= 10000)) return 'pay';
+      return null;
+    };
+    const payShown = (page) => page.evaluate(() => ({
+      kind: [...document.querySelectorAll('[data-pf="kind"]')].filter((r) => r.checked).map((r) => r.value)[0],
+      disabled: [...document.querySelectorAll('[data-pf="kind"]')].filter((r) => r.disabled).map((r) => r.value),
+      note: !document.querySelector('[data-pay-ready="no"]').hidden,
+      unknown: !document.querySelector('[data-pay-ready="unknown"]').hidden,
+      deposit: !document.querySelector('[data-pay-deposit]').hidden,
+      client: document.querySelector('[data-pay-client]').textContent,
+    }));
+
+    // Card payments not on: only "later", and the page says where to turn them on.
+    o = await open(browser, { rows: [profile, service], payState: 'none' });
+    await o.page.waitForTimeout(300);
+    let p = await payShown(o.page);
+    ok('paying when booking, card payments off: later, chosen; full and deposit can\'t be chosen; says where to turn them on',
+      p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.note === true && p.deposit === false, JSON.stringify(p));
+    await o.ctx.close();
+
+    // Card payments' status not known (the ask failed, or hasn't answered): only "later", so no paid rule is saved on
+    // a guess; a failed ask says so.
+    o = await open(browser, { rows: [profile, service], payStatus: 503 });
+    await o.page.waitForTimeout(300);
+    p = await payShown(o.page);
+    ok('card payments\' status couldn\'t be read: later only; full and deposit can\'t be chosen; says so',
+      p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.unknown === true && p.note === false, JSON.stringify(p));
+    await o.ctx.close();
+    // A paid rule already saved, with the status not known: it stays as saved (shown, not changed), and Save won't
+    // send a paid rule until card payments are known to be on.
+    {
+      const kept = { kind: 'booking_pay', id: 'pay', updated_at: 5, deleted_at: null, data: { id: 'pay', ownerAccountId: ME, kind: 'full', fixedCents: null, percentBp: null, refundHoursBefore: 24, updatedAt: 5, deletedAt: null } };
+      o = await open(browser, { rows: [profile, service, kept], payStatus: 503 });
+      await o.page.waitForTimeout(300);
+      p = await payShown(o.page);
+      o.pushes.length = 0;
+      await o.page.click('[data-pay-save]');
+      await o.page.waitForTimeout(400);
+      ok('a paid rule kept, card payments\' status unknown: shown as saved, and Save sends no paid rule, saying why',
+        p.kind === 'full' && !o.pushes.some((x) => x.kind === 'booking_pay') && !(await o.page.isHidden('[data-pay-problems]')) &&
+        (await o.page.textContent('[data-pay-problems]')).includes('Your saved rule hasn'), JSON.stringify(o.pushes));
+      await o.ctx.close();
+    }
+    o = await open(browser, { rows: [profile, service], payHang: true });
+    await o.page.waitForTimeout(300);
+    p = await payShown(o.page);
+    ok('card payments\' status still on its way: later only; full and deposit can\'t be chosen yet',
+      p.kind === 'off' && JSON.stringify(p.disabled) === '["full","deposit"]' && p.unknown === false, JSON.stringify(p));
+    await o.ctx.close();
+
+    // Ready: a deposit of $100, refunded 24 hours before; the client's line; one row the rules keep.
+    o = await open(browser, { rows: [profile, service], payState: 'ready' });
+    await o.page.waitForTimeout(300);
+    await o.page.check('[data-pf="kind"][value="deposit"]');
+    p = await payShown(o.page);
+    ok('a deposit: its amount and cancel rule show, and the client\'s line in the approved words',
+      p.deposit === true && p.note === false && p.client === 'Your deposit is refundable if you cancel at least 24 hours before your inspection.', JSON.stringify(p));
+    await o.page.click('[data-pay-save]');
+    await o.page.waitForTimeout(400);
+    let paySent = o.pushes.find((x) => x.kind === 'booking_pay');
+    ok('Save sends one booking_pay row the server\'s rules keep: $100, refunded 24 hours before', !!paySent && payProblem(paySent.data) === null &&
+      paySent.data.fixedCents === 10000 && paySent.data.percentBp === null && paySent.data.refundHoursBefore === 24 && paySent.updated_at === paySent.data.updatedAt,
+      paySent && JSON.stringify(paySent.data));
+    ok('…and says Saved', await o.page.isVisible('[data-pay-say="saved"]'));
+    // A percent, kept on a cancel.
+    o.pushes.length = 0;
+    await o.page.check('[data-pf="depositKind"][value="percent"]');
+    await o.page.fill('[data-pf="percent"]', '25');
+    await o.page.check('[data-pf="cancel"][value="keep"]');
+    ok('kept on a cancel: the client\'s line says so', (await payShown(o.page)).client === 'Your deposit isn\'t refunded if you cancel.');
+    await o.page.click('[data-pay-save]');
+    await o.page.waitForTimeout(400);
+    paySent = o.pushes.find((x) => x.kind === 'booking_pay');
+    ok('a 25% deposit, kept on a cancel', !!paySent && payProblem(paySent.data) === null && paySent.data.percentBp === 2500 && paySent.data.fixedCents === null &&
+      paySent.data.refundHoursBefore === null, paySent && JSON.stringify(paySent.data));
+    // An amount the rules refuse: said, nothing sent.
+    o.pushes.length = 0;
+    await o.page.fill('[data-pf="percent"]', '150');
+    await o.page.click('[data-pay-save]');
+    await o.page.waitForTimeout(200);
+    ok('a percent over 100: said, nothing sent', o.pushes.length === 0 && (await o.page.textContent('[data-pay-problems]')).includes('percent from 1 to 100'));
+    ok('no errors in the console', o.errs.length === 0, o.errs.join(' | '));
+    await o.ctx.close();
+
+    // A rule already kept fills the form.
+    const kept = { kind: 'booking_pay', id: 'pay', updated_at: 3, deleted_at: null,
+      data: { id: 'pay', ownerAccountId: ME, kind: 'deposit', fixedCents: null, percentBp: 3000, refundHoursBefore: 48, updatedAt: 3, deletedAt: null } };
+    o = await open(browser, { rows: [profile, service, kept], payState: 'ready' });
+    await o.page.waitForTimeout(300);
+    const filled = await o.page.evaluate(() => ({
+      dk: [...document.querySelectorAll('[data-pf="depositKind"]')].filter((r) => r.checked).map((r) => r.value)[0],
+      percent: document.querySelector('[data-pf="percent"]').value, hours: document.querySelector('[data-pf="hours"]').value,
+    }));
+    p = await payShown(o.page);
+    ok('a kept rule fills the form: a 30% deposit, refunded 48 hours before', p.kind === 'deposit' && filled.dk === 'percent' && filled.percent === '30' && filled.hours === '48',
+      JSON.stringify([p, filled]));
     await o.ctx.close();
 
     // A bad address is never sent; overlapping hours are never sent.

@@ -94,6 +94,26 @@
 <label class="bk-wide">Anything we should know? <textarea maxlength="2000" rows="3" id="bk-notes"></textarea></label>
 </section>
 
+<section class="bk-pay" data-pay hidden>
+<div data-pay-full hidden>
+<h2>Pay to book your inspection</h2>
+<p>Your time is held for 30 minutes while you pay.</p>
+</div>
+<div data-pay-deposit hidden>
+<h2>Book with a <span data-v="pay-now"></span> deposit</h2>
+<ul class="bk-pay-lines">
+<li><strong>Today: <span data-v="pay-now"></span></strong> deposit</li>
+<li><strong data-v="pay-later"></strong> before your report: charged to the same card when your report is ready.</li>
+</ul>
+<p data-pay-refund></p>
+<label class="bk-check"><input type="checkbox" id="bk-pay-ok"> <span data-v="pay-consent"></span></label>
+<p class="bk-fine">Stripe keeps the card; <span data-v="company"></span> and Inspyx never see the number.</p>
+<p>Your time is held for 30 minutes while you pay.</p>
+</div>
+</section>
+<p class="bk-say" role="alert" data-say="consent" hidden>Please tick the box to agree to the balance being charged to your card.</p>
+<p class="bk-say" role="alert" data-say="unpaid" hidden>You didn’t finish paying, so the time wasn’t booked. Pick a time to try again.</p>
+<p class="bk-say" role="alert" data-say="pay" hidden>Paying couldn’t start right now. Please try again in a minute.</p>
 <p class="bk-say" role="alert" data-say="missing" hidden>Please fill in your name, email and the home’s address.</p>
 <p class="bk-say" role="alert" data-say="phone" hidden>To get texts, please add your phone number, or untick the box.</p>
 <p class="bk-say" role="alert" data-say="pick" hidden>Please pick a time and an inspection first.</p>
@@ -103,15 +123,23 @@
 <p class="bk-fine" data-saved hidden>We saved what you entered. <span data-v="company"></span> may follow up.</p>
 </div>
 
+<p class="bk-state" role="status" data-state="paying" hidden>Your payment is still going through. This page updates in a moment.</p>
+<section class="bk-state" role="status" data-state="still-paying" hidden>
+<p>Your payment is still going through. This can take a minute.</p>
+<button type="button" class="bk-book" data-check-again>Check again</button>
+</section>
 <section class="bk-state bk-done" data-state="booked" hidden>
 <h1>You’re booked</h1>
 <p><strong data-v="when"></strong></p>
-<p>A confirmation is on its way to <span data-v="email"></span>. <span data-v="company"></span> will see your booking right away.</p>
+<p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-v="company"></span> will see your booking right away.</p>
 </section>
 </main>
 
 <template data-t="words">
 <span data-w="free">Free</span>
+<span data-w="pay-button">Pay {amount} and book</span>
+<span data-w="pay-refund">Your deposit is refundable if you cancel at least {hours} hours before your inspection.</span>
+<span data-w="pay-keep">Your deposit isn’t refunded if you cancel.</span>
 <span data-w="minutes">min</span>
 <span data-w="hours">h</span>
 <span data-w="yes">Yes</span>
