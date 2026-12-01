@@ -93,6 +93,18 @@ const vis = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClie
     await ctx.close();
   });
 
+  await group('a team member: no empty tile where a hidden link was', async () => {
+    for (const [role, money] of [['office', '0'], ['inspector', '0'], ['office', '1']]) {
+      const { ctx, page } = await open(browser, () => 200);
+      await page.evaluate(([r, m]) => { document.documentElement.dataset.role = r; document.documentElement.dataset.money = m; }, [role, money]);
+      const empty = await page.$$eval('.acct-links li', (lis) => lis.filter((li) => li.getClientRects().length > 0 && ![...li.querySelectorAll('a')].some((a) => a.getClientRects().length > 0)).length);
+      const shown = await vis(page, '.acct-links a strong');
+      ok(role + (money === '0' ? ', no money' : ', money') + ': no tile is left empty', empty === 0, empty + ' empty');
+      ok(role + (money === '0' ? ', no money' : ', money') + ': the links left out are gone, the rest stay', !shown.includes('Team') && shown.includes('Agreements') && (money === '0') === !shown.includes('Prices') && (role === 'office') === !shown.includes('Templates'), shown.join(', '));
+      await ctx.close();
+    }
+  });
+
   await group('the page says no words', async () => {
     const code = require('fs').readFileSync(require('path').join(__dirname, '..', 'coming-soon', 'assets', 'account.js'), 'utf8');
     const bare = code.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"])\/\/.*$/gm, '$1');

@@ -82,3 +82,14 @@ html[data-role="office"] [data-owner-only] { display: none !important; }
 /* The menu's rows go with their links. */
 html[data-money="0"] nav.dash li:has(> a[href="/prices"], > a[href="/payments"]),
 html[data-role="office"] nav.dash li:has(> a[href="/inspections"]) { display: none; }
+/* So do the setup tiles: a hidden link's tile would stay behind as an empty space in the grid. */
+html[data-money="0"] .acct-links li:has(> a[href="/prices"]),
+html[data-money="0"] .acct-links li:has(> a[href="/payments"]),
+html[data-money="0"] .acct-links li:has(> a[href="/numbers"]),
+html[data-money="0"] .acct-links li:has(> a[href="/plan"]),
+html[data-role="office"] .acct-links li:has(> a[href="/inspections"]),
+html[data-role="office"] .acct-links li:has(> a[href="/new"]),
+html[data-role="office"] .acct-links li:has(> a[href="/reports"]),
+html[data-role="office"] .acct-links li:has(> a[href="/templates"]),
+html[data-role="office"] .acct-links li:has(> a[href="/template"]),
+html[data-role="office"] .acct-links li:has(> a[href="/bring-business"]) { display: none; }
