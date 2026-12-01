@@ -62,6 +62,8 @@ async function open(browser, path, o = {}) {
       return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: (typeof o.pay === 'function' ? o.pay(body) : o.pay) || null });
     }
     if (body.action === 'save') return reply(200, { state: 'saved', draftKey: 'a'.repeat(32) });
+    if (body.action === 'paid' && o.paidDown === 'abort') return route.abort('failed');
+    if (body.action === 'paid' && o.paidDown) return reply(o.paidDown, { error: 'stripe' });
     if (body.action === 'paid') return reply(200, o.paid === 'booked'
       ? { state: 'booked', startsAt: T0, endsAt: T0 + 210 * 60000, paidCents: 10000, totalCents: 60000, kind: 'deposit' }
       : { state: o.paid || 'unpaid' });
@@ -400,6 +402,23 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     ok('Check again looks at the same payment again, and shows the booking once it lands',
       await page.isVisible('[data-state="booked"]') && calls.filter((c) => c.action === 'paid').length === looks + 1 && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'));
     ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  // No clear answer about the payment (the server or Stripe down, or no connection): never the form, which would
+  // invite a second payment; the page keeps looking, then offers Check again.
+  for (const down of [503, 'abort']) await group('the payment\'s answer not clear (' + down + ')', async () => {
+    const o = { paidDown: down, fastPoll: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok(down + ': still going through, with Check again; no form, no failure, and every look at the same payment',
+      (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) && !(await page.isVisible('[data-say="failed"]')) &&
+      calls.filter((c) => c.action === 'paid').length === 11 && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'),
+      JSON.stringify([calls.filter((c) => c.action === 'paid').length, await shown(page, '[data-state]:not([hidden]) *')]));
+    delete o.paidDown; o.paid = 'booked';
+    await page.click('[data-check-again]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok(down + ': once the answer comes, Check again shows the booking', await page.isVisible('[data-state="booked"]'));
     await ctx.close();
   });
 

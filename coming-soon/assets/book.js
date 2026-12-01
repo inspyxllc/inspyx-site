@@ -480,15 +480,12 @@
         window.scrollTo(0, 0);
         return;
       }
-      if (r.status === 200 && r.body.state === 'paying') {
-        if (tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
-        // Not a failure: the money may still land, so the form (and a second payment) is never offered here.
-        $('[data-check-again]', main).disabled = false;
-        state('still-paying');
-        return;
-      }
-      state('open');
-      say(r.status === 200 && r.body.state === 'unpaid' ? 'unpaid' : 'failed');
+      // Only Stripe's own "not paid" reopens the form. Still paying, or no clear answer (a timeout, the server or
+      // Stripe down): the money may still land, so the form, and a second payment, is never offered on a guess.
+      if (r.status === 200 && r.body.state === 'unpaid') { state('open'); say('unpaid'); return; }
+      if (tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
+      $('[data-check-again]', main).disabled = false;
+      state('still-paying');
     });
   }
   function openPage(then) {
