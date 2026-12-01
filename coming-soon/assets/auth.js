@@ -254,8 +254,21 @@
      Once joined, the company the sign-in belongs to is read again, since it is a new one. */
   var JOIN = 'inspyx.join';
   var JOIN_KEY = /^[A-Za-z0-9_-]{22}$/;
-  function joinKeep(key) { try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, key); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ } }
-  function joinKept() { try { var k = root.sessionStorage.getItem(JOIN); return k && JOIN_KEY.test(k) ? k : null; } catch (e) { return null; } }
+  /* Kept for this tab, and for a day in this browser too: an email sign-up's link opens a new tab, which has to find
+     the invitation it was made for. */
+  var JOIN_DAY = 24 * 60 * 60 * 1000;
+  function joinKeep(key) {
+    try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, key); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ }
+    try { if (JOIN_KEY.test(key)) root.localStorage.setItem(JOIN, JSON.stringify({ key: key, at: Date.now() })); else root.localStorage.removeItem(JOIN); } catch (e) { /* none */ }
+  }
+  function joinKept() {
+    try { var k = root.sessionStorage.getItem(JOIN); if (k && JOIN_KEY.test(k)) return k; } catch (e) { /* none */ }
+    try {
+      var kept = JSON.parse(root.localStorage.getItem(JOIN) || 'null');
+      if (kept && typeof kept.key === 'string' && JOIN_KEY.test(kept.key) && Date.now() - kept.at < JOIN_DAY) return kept.key;
+    } catch (e) { /* none */ }
+    return null;
+  }
   /* Where a fresh sign-in goes: back to joining, when that is what it was for; else What needs you. */
   function landing() { var k = joinKept(); return k ? '/join#' + k : '/today'; }
   function invitation(key) {

@@ -581,6 +581,15 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     ok('the invitation is read with no sign-in', sent.length === 1 && sent[0].auth === null && sent[0].body.action === 'invitation' && sent[0].body.key === KEYV);
     ok('signed out: Sign in and Create your account, no Join', (await p1.isVisible('[data-signin]')) && (await p1.isVisible('[data-signup]')) && !(await p1.isVisible('[data-accept]')));
     ok('the key is kept for this tab, for after the sign-in', (await p1.evaluate(() => sessionStorage.getItem('inspyx.join'))) === KEYV);
+    // An email sign-up's link opens a new tab, with nothing kept for it: the invitation is found there too, for a day.
+    const p2 = await ctxOut.newPage();
+    await p2.route((u) => !u.href.startsWith(HOME), (route) => route.abort());
+    await p2.goto(url + 'signin', { waitUntil: 'load' });
+    ok('a new tab in the same browser (an email sign-up\'s link) goes back to the invitation',
+      (await p2.evaluate(() => sessionStorage.getItem('inspyx.join'))) === null && (await p2.evaluate(() => window.InspyxAuth.landing())) === '/join#' + KEYV);
+    await p2.evaluate(() => { const k = JSON.parse(localStorage.getItem('inspyx.join')); k.at -= 25 * 60 * 60 * 1000; localStorage.setItem('inspyx.join', JSON.stringify(k)); });
+    ok('…but not one kept over a day', (await p2.evaluate(() => window.InspyxAuth.landing())) === '/today');
+    await p2.close();
     // Signed in from here (the sign-in page, kept key): straight back to joining.
     await p1.evaluate((v) => localStorage.setItem('inspyx.signin', v), signin({ role: 'owner', money: true, members: 1 }, ME));
     await p1.goto(url + 'signin', { waitUntil: 'load' });
