@@ -18,6 +18,14 @@
 .btn.small{min-height:44px; padding:0 18px; font:600 15px var(--font); border:0; cursor:pointer}
 .btn.small:disabled{opacity:.5; cursor:default}
 .need-copied{font-size:14px; color:#14532D}
+/* The owner's review: the owner's note as written (its lines kept), and the send-back box opened in the row. */
+.need-note{font-size:15px; line-height:1.45; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; padding:10px 12px; border-radius:12px; background:rgba(2,132,199,.07)}
+.need-note:empty{display:none}
+.need-back{display:grid; gap:10px; margin-top:8px}
+.need-back[hidden], .need-acts[hidden]{display:none}
+.need-back label{display:grid; gap:6px; font-size:14.5px; color:var(--ink-soft)}
+.need-back textarea{width:100%; box-sizing:border-box; min-height:84px; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,.18); font:16px/1.4 var(--font); color:var(--ink); background:#fff; resize:vertical}
+.need-back textarea:focus-visible{outline:3px solid #0284C7; outline-offset:1px}
 .today-undo{display:flex; gap:12px; align-items:center; margin-top:16px; padding:10px 16px; border-radius:14px; background:#1D1D1F; color:#FFFFFF; font-size:15px; width:fit-content}
 .today-undo[hidden]{display:none}
 .today-undo .link{min-height:44px; padding:0 6px; border:0; background:none; color:#9CC3FF; font:600 15px var(--font); cursor:pointer}

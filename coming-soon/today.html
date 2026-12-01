@@ -48,6 +48,8 @@
 <p data-say="undo" hidden>Couldn't put it back. Try again.</p>
 <p data-say="full" hidden>Too many jobs are marked done. Write to support@inspyx.com and we'll clear them.</p>
 <p data-say="copy" hidden>Couldn't copy the pay link. Try again.</p>
+<p data-say="review" hidden>That didn't go through. Try again.</p>
+<p data-say="note" hidden>Write what they should change first.</p>
 </div>
 <section class="setup" aria-labelledby="setup-title" data-setup hidden>
 <div class="setup-head">
@@ -163,6 +165,34 @@
 </div>
 <div class="need-acts">
 <button class="btn small quiet" type="button" data-done>Done</button>
+</div>
+</li>
+</template>
+
+<template data-t="review">
+<li class="need" data-kind="review">
+<div class="need-text">
+<p class="need-head"><strong>Report to review</strong> <span data-v="inspector"></span></p>
+<p class="need-bits"><span class="bit" data-v="place"></span><span class="bit">Sent for review <span data-v="date"></span></span></p>
+<form class="need-back" data-back-form hidden>
+<label>What should they change? <textarea data-note rows="3" maxlength="2000"></textarea></label>
+<div class="need-acts"><button class="btn small" type="submit" data-back-send>Send it back</button><button class="btn small quiet" type="button" data-back-cancel>Cancel</button></div>
+</form>
+</div>
+<div class="need-acts" data-review-acts>
+<a class="btn small quiet" data-read target="_blank" rel="noopener">Read it</a>
+<button class="btn small" type="button" data-approve>Approve and send</button>
+<button class="btn small quiet" type="button" data-back>Send back</button>
+</div>
+</li>
+</template>
+
+<template data-t="sent_back">
+<li class="need" data-kind="sent_back">
+<div class="need-text">
+<p class="need-head"><strong>Report sent back to you</strong> <span data-v="place"></span></p>
+<p class="need-note" data-v="note"></p>
+<p class="need-bits"><span class="bit">On <span data-v="date"></span></span><span class="bit">Fix it on your phone and send it again.</span></p>
 </div>
 </li>
 </template>

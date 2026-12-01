@@ -1,5 +1,5 @@
 /* What needs you (2026-11-14, board item 32): the signed-in inspector's main page. Moises's interview of 2026-11-14:
-   when he sits down he sees only the jobs waiting on him (Q1), of four kinds (Q2); done = an empty list. The list
+   when he sits down he sees only the jobs waiting on him (Q1), of four kinds (Q2), and in a company the owner's review; done = an empty list. The list
    comes from the needs function (backend/supabase/functions/needs in the app's repo), for the signed-in inspector
    only; "Done" ticks one off there, and Undo puts it back.
    This file says no words. The page holds every sentence; the script shows the ones that are true and writes only a
@@ -12,7 +12,7 @@
   var DEADLINE = 20000;          // an ask that takes longer counts as no answer
   var STALE = 60000;             // coming back to the page after this long looks again
   var EVERY = 5 * 60000;         // and while it is open, this often
-  var KINDS = ['money', 'not_opened', 'bounced', 'callback'];
+  var KINDS = ['money', 'not_opened', 'bounced', 'callback', 'review', 'sent_back'];
 
   var one = function (sel, root) { return (root || main).querySelector(sel); };
   var all = function (sel, root) { return [].slice.call((root || main).querySelectorAll(sel)); };
@@ -54,7 +54,7 @@
     var li = t.content.firstElementChild.cloneNode(true);
     var fill = function (name, value) { all('[data-v="' + name + '"]', li).forEach(function (e) { e.textContent = value; }); };
     fill('date', shortDate(need.at));
-    ['title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address'].forEach(function (k) { fill(k, text(need[k])); });
+    ['title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address', 'inspector', 'note'].forEach(function (k) { fill(k, text(need[k])); });
     if (need.kind === 'money') {
       if (typeof need.owed_cents !== 'number' || need.owed_cents <= 0) return null;
       fill('owed', money(need.owed_cents));
@@ -76,18 +76,78 @@
       var dial = dialable(need.callback_number), call = one('[data-call]', li);
       if (dial) { call.href = 'tel:' + dial; fill('phone', phoneText(dial)); call.hidden = false; }
     }
+    // A review with no usable report id would show buttons that can do nothing: it isn't shown.
+    if (need.kind === 'review' && !reviewRow(need, li)) return null;
     // A part with nothing in it is not shown (and takes no separator).
     all('.bit', li).forEach(function (b) { b.hidden = b.textContent.trim() === '' || all('[data-v]', b).some(function (v) { return v.textContent === ''; }); });
     var head = one('.need-head [data-v]', li);
     if (head && head.textContent === '') head.hidden = true;
-    one('[data-done]', li).addEventListener('click', function () { tick(need, li); });
+    // The owner's review and a report sent back leave the list by what is done about them, never by a tick.
+    var done = one('[data-done]', li);
+    if (done) done.addEventListener('click', function () { tick(need, li); });
     return li;
   }
 
+  /* A teammate's report waiting for the owner: read it as the client will, then approve it (it opens, and the emails
+     the inspector asked for go) or send it back with a note the inspector reads on their list. */
+  function reviewRow(need, li) {
+    var id = text(need.inspection_id);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return false;
+    li.setAttribute('data-review-id', id);
+    one('[data-read]', li).href = '/look#i=' + encodeURIComponent(id) + '&as=client';
+    var acts = one('[data-review-acts]', li), form = one('[data-back-form]', li), note = one('[data-note]', li);
+    var gone = function () {
+      asked++;   // a look already on its way may still hold this job: it is not shown
+      if (li.parentNode) li.parentNode.removeChild(li);
+      if (!list.firstChild) state('empty');
+    };
+    var ask = function (body, button) {
+      say(null);
+      var buttons = all('button', li);
+      buttons.forEach(function (b) { b.disabled = true; });
+      li.setAttribute('data-busy', '');
+      var free = function () { li.removeAttribute('data-busy'); buttons.forEach(function (b) { b.disabled = false; }); say('review'); };
+      auth.ask('report', body, DEADLINE).then(function (r) {
+        if (r === null) { signedOut(); return; }
+        // Done, or already done elsewhere: either way it waits for nothing now.
+        if (r.status === 200 || (r.status === 409 && r.json && r.json.error === 'not_waiting')) { gone(); return; }
+        free();
+      }, free);
+    };
+    one('[data-approve]', li).addEventListener('click', function () { ask({ action: 'review_approve', inspection_id: id }); });
+    one('[data-back]', li).addEventListener('click', function () { say(null); acts.hidden = true; form.hidden = false; note.focus(); });
+    one('[data-back-cancel]', li).addEventListener('click', function () { form.hidden = true; acts.hidden = false; });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var words = note.value.trim();
+      if (!words) { say('note'); note.focus(); return; }
+      ask({ action: 'review_return', inspection_id: id, note: words.slice(0, 2000) });
+    });
+    return true;
+  }
+
+  /* A refresh redraws the list, but a review the owner is in the middle of (a send-back note open, or an answer on
+     its way) keeps its own row as it is, so the typed note and the cursor survive. Its row goes only once the report
+     no longer waits for review. */
   function show(needs) {
+    // Keyed by report id with no inherited names, so an id like "constructor" is only an id.
+    var working = Object.create(null);
+    all('li[data-review-id]', list).forEach(function (li) {
+      if (li.hasAttribute('data-busy') || !one('[data-back-form]', li).hidden) working[li.getAttribute('data-review-id')] = li;
+    });
+    var focused = document.activeElement, caret = null;
+    if (focused && list.contains(focused) && typeof focused.selectionStart === 'number') caret = [focused.selectionStart, focused.selectionEnd];
+    var rows = needs.map(function (need) {
+      var id = need && need.kind === 'review' ? text(need.inspection_id) : '';
+      if (id && Object.prototype.hasOwnProperty.call(working, id)) { var kept = working[id]; delete working[id]; return kept; }
+      return row(need);
+    }).filter(Boolean);
     while (list.firstChild) list.removeChild(list.firstChild);
-    var rows = needs.map(row).filter(Boolean);
     rows.forEach(function (li) { list.appendChild(li); });
+    if (focused && list.contains(focused) && document.activeElement !== focused) {
+      focused.focus();
+      if (caret) { try { focused.setSelectionRange(caret[0], caret[1]); } catch (e) { /* not a text field */ } }
+    }
     state(rows.length ? null : 'empty');
   }
 
