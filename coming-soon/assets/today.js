@@ -92,6 +92,7 @@
   function reviewRow(need, li) {
     var id = text(need.inspection_id);
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+    li.setAttribute('data-review-id', id);
     one('[data-read]', li).href = '/look#i=' + encodeURIComponent(id) + '&as=client';
     var acts = one('[data-review-acts]', li), form = one('[data-back-form]', li), note = one('[data-note]', li);
     var gone = function () {
@@ -103,16 +104,14 @@
       say(null);
       var buttons = all('button', li);
       buttons.forEach(function (b) { b.disabled = true; });
+      li.setAttribute('data-busy', '');
+      var free = function () { li.removeAttribute('data-busy'); buttons.forEach(function (b) { b.disabled = false; }); say('review'); };
       auth.ask('report', body, DEADLINE).then(function (r) {
         if (r === null) { signedOut(); return; }
         // Done, or already done elsewhere: either way it waits for nothing now.
         if (r.status === 200 || (r.status === 409 && r.json && r.json.error === 'not_waiting')) { gone(); return; }
-        buttons.forEach(function (b) { b.disabled = false; });
-        say('review');
-      }, function () {
-        buttons.forEach(function (b) { b.disabled = false; });
-        say('review');
-      });
+        free();
+      }, free);
     };
     one('[data-approve]', li).addEventListener('click', function () { ask({ action: 'review_approve', inspection_id: id }); });
     one('[data-back]', li).addEventListener('click', function () { say(null); acts.hidden = true; form.hidden = false; note.focus(); });
@@ -125,10 +124,27 @@
     });
   }
 
+  /* A refresh redraws the list, but a review the owner is in the middle of (a send-back note open, or an answer on
+     its way) keeps its own row as it is, so the typed note and the cursor survive. Its row goes only once the report
+     no longer waits for review. */
   function show(needs) {
+    var working = {};
+    all('li[data-review-id]', list).forEach(function (li) {
+      if (li.hasAttribute('data-busy') || !one('[data-back-form]', li).hidden) working[li.getAttribute('data-review-id')] = li;
+    });
+    var focused = document.activeElement, caret = null;
+    if (focused && list.contains(focused) && typeof focused.selectionStart === 'number') caret = [focused.selectionStart, focused.selectionEnd];
+    var rows = needs.map(function (need) {
+      var id = need && need.kind === 'review' ? text(need.inspection_id) : '';
+      if (id && working.hasOwnProperty(id)) { var kept = working[id]; delete working[id]; return kept; }
+      return row(need);
+    }).filter(Boolean);
     while (list.firstChild) list.removeChild(list.firstChild);
-    var rows = needs.map(row).filter(Boolean);
     rows.forEach(function (li) { list.appendChild(li); });
+    if (focused && list.contains(focused) && document.activeElement !== focused) {
+      focused.focus();
+      if (caret) { try { focused.setSelectionRange(caret[0], caret[1]); } catch (e) { /* not a text field */ } }
+    }
     state(rows.length ? null : 'empty');
   }
 

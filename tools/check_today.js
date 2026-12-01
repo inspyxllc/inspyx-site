@@ -72,7 +72,7 @@ async function open(browser, o) {
     if (u === REPORT && s.report) {
       const b = JSON.parse(req.postData() || '{}');
       s.reportCalls.push(b);
-      const a = s.report(b);
+      const a = await s.report(b);
       return route.fulfill({ status: a.status, contentType: 'application/json', headers: cors, body: JSON.stringify(a.json) });
     }
     if (u !== NEEDS) { away.push(u); return route.abort(); }
@@ -263,6 +263,66 @@ const shown = async (page, sel) => (await vis(page, sel)).join(' | ');
       await ctx.close();
     });
   }
+
+  // A refresh comes on its own (the page shown again after a minute away, or every five minutes): it must never throw
+  // away a send-back note being written, nor close its box; the note goes only once that report no longer waits.
+  await group('a send-back note across a refresh', async () => {
+    const now = Date.now();
+    const r7 = { kind: 'review', ref: 'insp-7', at: iso(now - HOUR), inspection_id: 'insp-7', place: '7 Oak Ln', inspector: 'Jordan Lee' };
+    const r8 = { kind: 'review', ref: 'insp-8', at: iso(now - 2 * HOUR), inspection_id: 'insp-8', place: '8 Pine Ct', inspector: 'Jordan Lee' };
+    const call = { kind: 'callback', ref: 'call_9', at: iso(now), caller_name: 'New Caller', callback_number: '+15555550199', reason: '', property_address: '' };
+    const s = server({ needs: [r7, r8] });
+    s.reportCalls = [];
+    s.report = () => ({ status: 200, json: { state: 'returned', emails: [] } });
+    const { page, ctx, errs, away } = await open(browser, { server: s });
+    // Back on the page after more than a minute away: the page looks again on its own.
+    const refresh = async () => {
+      const before = s.calls.length;
+      await page.evaluate(() => { const real = window.__realNow || (window.__realNow = Date.now.bind(Date)); window.__ahead = (window.__ahead || 0) + 2 * 60000; Date.now = () => real() + window.__ahead; window.dispatchEvent(new Event('focus')); });
+      await until(async () => s.calls.length > before);
+      await page.waitForTimeout(300);
+    };
+    // Each review row by its property, as the owner tells them apart.
+    const R8 = '[data-kind="review"]:has-text("8 Pine Ct")', R7 = '[data-kind="review"]:has-text("7 Oak Ln")';
+    const box = R8 + ' [data-note]';
+    await page.click(R8 + ' [data-back]');
+    await page.fill(box, 'Add the roof photos.');
+    s.needs = [call, r7, r8];
+    await refresh();
+    const r = await rows(page);
+    ok('a refresh while writing: the new job shows, and the note box stays open with the words typed, still in focus',
+      r.length === 3 && /^Call back New Caller/.test(r[0]) &&
+      await page.inputValue(box) === 'Add the roof photos.' && await page.isHidden(R8 + ' [data-review-acts]') &&
+      await page.evaluate(() => !!document.activeElement && document.activeElement.matches('[data-note]') && document.activeElement.closest('li').textContent.includes('8 Pine Ct')), JSON.stringify(r));
+    await page.type(box, ' And the attic.');
+    ok('a refresh while writing: typing goes on where it stopped', await page.inputValue(box) === 'Add the roof photos. And the attic.');
+    await page.click(R8 + ' [data-back-send]');
+    ok('a refresh while writing: the note kept is the one sent, and the row goes',
+      await until(async () => (await rows(page)).length === 2) && JSON.stringify(s.reportCalls) === JSON.stringify([{ action: 'review_return', inspection_id: 'insp-8', note: 'Add the roof photos. And the attic.' }]), JSON.stringify(s.reportCalls));
+    // A send-back on its way when the refresh lands: its row stays as it is, and goes when the answer comes.
+    s.needs = [call, r7];
+    let release = null;
+    s.report = () => new Promise((res) => { release = () => res({ status: 200, json: { state: 'returned', emails: [] } }); });
+    await page.click(R7 + ' [data-back]');
+    await page.fill(R7 + ' [data-note]', 'Fix the panel.');
+    await page.click(R7 + ' [data-back-send]');
+    await until(async () => release !== null);
+    await refresh();
+    ok('a send-back on its way across a refresh: the row stays, its note and waiting buttons as they were',
+      (await rows(page)).length === 2 && await page.inputValue(R7 + ' [data-note]') === 'Fix the panel.' && await page.isDisabled(R7 + ' [data-back-send]'));
+    release();
+    ok('a send-back on its way across a refresh: the answer takes the row', await until(async () => (await rows(page)).length === 1));
+    // A report that stops waiting (settled on another device) takes its open note with it.
+    s.needs = [call, r8];
+    await refresh();
+    await page.click(R8 + ' [data-back]');
+    await page.fill(box, 'Redo the panel.');
+    s.needs = [call];
+    await refresh();
+    ok('a report no longer waiting: its row and its note go', (await rows(page)).length === 1 && (await page.$$('[data-kind="review"]')).length === 0);
+    ok('a send-back note across a refresh: no errors, nothing else asked', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    await ctx.close();
+  });
 
   await group('a report sent back, as its inspector sees it', async () => {
     const long = 'Please add the roof photos from the north side, and redo the electrical panel finding: the double tap is on breaker 14, not 12. '.repeat(3).trim();
