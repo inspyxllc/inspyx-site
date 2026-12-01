@@ -63,3 +63,33 @@
 [data-say="saved"]:not([hidden])::before, [data-save="saved"]:not([hidden])::before, [data-psay="saved"]:not([hidden])::before{content:"✓ "; font-weight:700}
 
 @media (prefers-reduced-motion: reduce){ .dash-items a{transition:none} }
+
+/* What a company member doesn't reach (assets/role.js marks the page's root): their links are left out, wherever
+   they are on the page, the menu and the setup tiles alike. A one-person company's owner is marked neither way and
+   sees every link, as before teams. */
+html[data-money="0"] a[href="/prices"],
+html[data-money="0"] a[href="/payments"],
+html[data-money="0"] a[href="/numbers"],
+html[data-money="0"] a[href="/plan"],
+html[data-role="office"] a[href="/inspections"],
+html[data-role="office"] a[href="/new"],
+html[data-role="office"] a[href="/reports"],
+html[data-role="office"] a[href="/templates"],
+html[data-role="office"] a[href="/template"],
+html[data-role="office"] a[href="/bring-business"],
+html[data-role="inspector"] [data-owner-only],
+html[data-role="office"] [data-owner-only] { display: none !important; }
+/* The menu's rows go with their links. */
+html[data-money="0"] nav.dash li:has(> a[href="/prices"], > a[href="/payments"]),
+html[data-role="office"] nav.dash li:has(> a[href="/inspections"]) { display: none; }
+/* So do the setup tiles: a hidden link's tile would stay behind as an empty space in the grid. */
+html[data-money="0"] .acct-links li:has(> a[href="/prices"]),
+html[data-money="0"] .acct-links li:has(> a[href="/payments"]),
+html[data-money="0"] .acct-links li:has(> a[href="/numbers"]),
+html[data-money="0"] .acct-links li:has(> a[href="/plan"]),
+html[data-role="office"] .acct-links li:has(> a[href="/inspections"]),
+html[data-role="office"] .acct-links li:has(> a[href="/new"]),
+html[data-role="office"] .acct-links li:has(> a[href="/reports"]),
+html[data-role="office"] .acct-links li:has(> a[href="/templates"]),
+html[data-role="office"] .acct-links li:has(> a[href="/template"]),
+html[data-role="office"] .acct-links li:has(> a[href="/bring-business"]) { display: none; }

@@ -8,6 +8,8 @@
    sentence is a line of the page. */
 (function () {
   'use strict';
+  // A new account made to join a company goes back to joining; any other, to Account.
+  function afterSignup() { var next = window.InspyxAuth.landing(); return next === '/today' ? '/account' : next; }
   var A = window.InspyxAuth;
   if (!A || !A.signUp) return;
   var TERMS_VERSION = '2026-11-13';
@@ -46,7 +48,7 @@
         only(pass);
       } else {
         forget();
-        window.location.replace('/account');
+        window.location.replace(afterSignup());
       }
     }, function () { only(finish); say(finish, 'network'); });
   }
@@ -90,7 +92,7 @@
     say(pass, '');
     working(pass, true);
     var pw = pass.querySelector('[name="password"]');
-    A.setPassword(pw.value).then(function () { pw.value = ''; forget(); window.location.replace('/account'); }, function (why) {
+    A.setPassword(pw.value).then(function () { pw.value = ''; forget(); window.location.replace(afterSignup()); }, function (why) {
       working(pass, false);
       var k = kindOf(why, ['weak', 'network', 'server', 'rejected']);
       if (k === 'rejected') { only(start); return; }

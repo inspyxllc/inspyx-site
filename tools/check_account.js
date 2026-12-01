@@ -46,9 +46,9 @@ const vis = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClie
   await group('the page', async () => {
     const { page, ctx, errs, away } = await open(browser, () => 200);
     ok('names who is signed in', (await vis(page, '.who')).join() === 'Signed in as ' + WHO);
-    ok('the business in one place: company, prices, agreements, booking, emails, payments, templates, people, past inspections (the rehearsal, round 2), then the plan', JSON.stringify(await page.$$eval('.acct-links a', (as) => as.map((a) => a.getAttribute('href')))) === JSON.stringify(['/profile', '/prices', '/agreements', '/booking', '/emails', '/payments', '/template', '/people', '/bring-business', '/plan']));
+    ok('the business in one place: company, prices, agreements, booking, emails, payments, templates, people, the team, past inspections (the rehearsal, round 2), then the plan', JSON.stringify(await page.$$eval('.acct-links a', (as) => as.map((a) => a.getAttribute('href')))) === JSON.stringify(['/profile', '/prices', '/agreements', '/booking', '/emails', '/payments', '/template', '/people', '/team', '/bring-business', '/plan']));
     // Each one leads to a page this site has (a link that goes nowhere fails here).
-    for (const href of ['/template', '/people', '/bring-business']) {
+    for (const href of ['/template', '/people', '/team', '/bring-business']) {
       const r = await fetch(new URL(href, page.url()).href);
       ok(href + ' is a page here', r.status === 200, String(r.status));
     }
@@ -91,6 +91,18 @@ const vis = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClie
     ok('no errors', errs.length === 0, errs.join(' | '));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/51-account-phone.png', fullPage: true });
     await ctx.close();
+  });
+
+  await group('a team member: no empty tile where a hidden link was', async () => {
+    for (const [role, money] of [['office', '0'], ['inspector', '0'], ['office', '1']]) {
+      const { ctx, page } = await open(browser, () => 200);
+      await page.evaluate(([r, m]) => { document.documentElement.dataset.role = r; document.documentElement.dataset.money = m; }, [role, money]);
+      const empty = await page.$$eval('.acct-links li', (lis) => lis.filter((li) => li.getClientRects().length > 0 && ![...li.querySelectorAll('a')].some((a) => a.getClientRects().length > 0)).length);
+      const shown = await vis(page, '.acct-links a strong');
+      ok(role + (money === '0' ? ', no money' : ', money') + ': no tile is left empty', empty === 0, empty + ' empty');
+      ok(role + (money === '0' ? ', no money' : ', money') + ': the links left out are gone, the rest stay', !shown.includes('Team') && shown.includes('Agreements') && (money === '0') === !shown.includes('Prices') && (role === 'office') === !shown.includes('Templates'), shown.join(', '));
+      await ctx.close();
+    }
   });
 
   await group('the page says no words', async () => {
