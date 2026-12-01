@@ -258,16 +258,25 @@
      the invitation it was made for. */
   var JOIN_DAY = 24 * 60 * 60 * 1000;
   function joinKeep(key) {
-    try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, key); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ }
-    try { if (JOIN_KEY.test(key)) root.localStorage.setItem(JOIN, JSON.stringify({ key: key, at: Date.now() })); else root.localStorage.removeItem(JOIN); } catch (e) { /* none */ }
+    var dated = JSON.stringify({ key: key, at: Date.now() });
+    try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, dated); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ }
+    try { if (JOIN_KEY.test(key)) root.localStorage.setItem(JOIN, dated); else root.localStorage.removeItem(JOIN); } catch (e) { /* none */ }
   }
-  function joinKept() {
-    try { var k = root.sessionStorage.getItem(JOIN); if (k && JOIN_KEY.test(k)) return k; } catch (e) { /* none */ }
+  /* A day old, in this tab as in the browser, and an invitation is no longer where a sign-in goes: a tab left open
+     would otherwise send every later sign-in to a link long run out. */
+  function joinFresh(text) {
     try {
-      var kept = JSON.parse(root.localStorage.getItem(JOIN) || 'null');
-      if (kept && typeof kept.key === 'string' && JOIN_KEY.test(kept.key) && Date.now() - kept.at < JOIN_DAY) return kept.key;
+      var kept = JSON.parse(text || 'null');
+      if (kept && typeof kept.key === 'string' && JOIN_KEY.test(kept.key) && typeof kept.at === 'number' && Date.now() - kept.at < JOIN_DAY) return kept.key;
     } catch (e) { /* none */ }
     return null;
+  }
+  function joinKept() {
+    var k = null;
+    try { k = joinFresh(root.sessionStorage.getItem(JOIN)); } catch (e) { /* none */ }
+    if (k) return k;
+    try { k = joinFresh(root.localStorage.getItem(JOIN)); } catch (e) { /* none */ }
+    return k;
   }
   /* Where a fresh sign-in goes: back to joining, when that is what it was for; else What needs you. */
   function landing() { var k = joinKept(); return k ? '/join#' + k : '/today'; }

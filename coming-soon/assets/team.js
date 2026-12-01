@@ -151,8 +151,11 @@
     return typeof cents === 'number' && cents > 0 ? cents : null;
   }
   var seatsAsk = null;  // billing's status on its way, for a seat sheet opened before it lands
+  var seatsAsked = 0;   // the latest status asked for: an older answer landing after it is out of date
   function loadSeats() {
+    var mine = ++seatsAsked;
     seatsAsk = billing({ action: 'status' }).then(function (r) {
+      if (mine !== seatsAsked) return;
       if (r && r.status === 200 && r.json) seats = r.json;
       showSeatsLine();
       showSeatsNeeded();

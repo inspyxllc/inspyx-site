@@ -474,6 +474,30 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  await group('an older seat count landing after a newer one is let go', async () => {
+    let statusAsks = 0, release;
+    const held = new Promise((r) => { release = r; });
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : [200, { state: 'done' }],
+      billing: async (b) => {
+        if (b.action !== 'status') return [200, { added: true }];
+        if (++statusAsks === 1) { await held; return [200, Object.assign(status('month'), { seats_needed: 2 })]; }
+        return [200, status('month')];
+      },
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await page.selectOption('[data-members] .team-row:nth-child(2) [data-role-pick]', 'office');
+    await page.waitForFunction(() => true, null, { timeout: 100 });
+    for (let i = 0; i < 40 && statusAsks < 2; i++) await page.waitForTimeout(50);
+    await page.waitForTimeout(200);
+    release();
+    await page.waitForTimeout(400);
+    ok('the first count (2 seats needed) lands last and changes nothing: the newer one (none) stands', statusAsks >= 2 && !(await page.isVisible('[data-seats-needed]')), 'asks ' + statusAsks);
+    ok('no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('a seat sheet closed while its amount was on its way, then opened again: the late amount is let go', async () => {
     let quoteAsks = 0, release;
     const held = new Promise((r) => { release = r; });
@@ -580,7 +604,12 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
       (await p1.$eval('[data-step="open"] .lede', (e) => e.textContent.replace(/\s+/g, ' ').trim())) === 'You were invited as an inspector. Sign in, or create your Inspyx account with this email address, to join.');
     ok('the invitation is read with no sign-in', sent.length === 1 && sent[0].auth === null && sent[0].body.action === 'invitation' && sent[0].body.key === KEYV);
     ok('signed out: Sign in and Create your account, no Join', (await p1.isVisible('[data-signin]')) && (await p1.isVisible('[data-signup]')) && !(await p1.isVisible('[data-accept]')));
-    ok('the key is kept for this tab, for after the sign-in', (await p1.evaluate(() => sessionStorage.getItem('inspyx.join'))) === KEYV);
+    ok('the key is kept for this tab, for after the sign-in', (await p1.evaluate(() => JSON.parse(sessionStorage.getItem('inspyx.join') || 'null'))).key === KEYV && (await p1.evaluate(() => window.InspyxAuth.landing())) === '/join#' + KEYV);
+    // A tab left open over a day: its kept key has run out too, and a sign-in there goes to What needs you.
+    const tabKept = await p1.evaluate(() => sessionStorage.getItem('inspyx.join'));
+    await p1.evaluate(() => { const k = JSON.parse(sessionStorage.getItem('inspyx.join')); k.at -= 25 * 60 * 60 * 1000; sessionStorage.setItem('inspyx.join', JSON.stringify(k)); localStorage.setItem('inspyx.join', JSON.stringify(k)); });
+    ok('a tab left open over a day no longer sends a sign-in to the invitation', (await p1.evaluate(() => window.InspyxAuth.landing())) === '/today');
+    await p1.evaluate((v) => { sessionStorage.setItem('inspyx.join', v); localStorage.setItem('inspyx.join', v); }, tabKept);
     // An email sign-up's link opens a new tab, with nothing kept for it: the invitation is found there too, for a day.
     const p2 = await ctxOut.newPage();
     await p2.route((u) => !u.href.startsWith(HOME), (route) => route.abort());
