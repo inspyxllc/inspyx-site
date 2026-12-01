@@ -341,6 +341,108 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await ctx.close();
   });
 
+  await group('yearly plan, the other amount not worked out: yearly chosen, its amount shown; none worked out: nothing to add', async () => {
+    for (const [label, fails] of [['monthly not worked out', ['month']], ['neither worked out', ['month', 'year']]]) {
+      const world = {
+        team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite' ? [409, { state: 'seat' }] : [200, { state: 'done' }],
+        billing: (b) => b.action === 'status' ? [200, status('year')]
+          : b.action === 'seat_quote' ? (fails.includes(b.interval) ? [500, { error: 'stripe' }] : [200, quote(b.interval, 40711)])
+          : [200, { added: true }],
+      };
+      const { page, ctx, errs, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+      await page.waitForSelector('[data-members] .team-row');
+      await page.fill('[data-invite-form] input[name="email"]', 'lee@example.com');
+      await page.check('[data-invite-form] input[value="inspector"]');
+      await page.click('[data-invite-form] button[type="submit"]');
+      await page.waitForSelector('[data-seat-sheet][open] [data-seat-loading][hidden]', { state: 'attached', timeout: 4000 });
+      await page.waitForTimeout(150);
+      if (fails.length === 1) {
+        ok(label + ': today\'s yearly amount shown on its own, yearly chosen, and Add can be pressed',
+          (await text(page, '[data-seat-today-both]')) === 'For the rest of your plan’s year (Dec 14 to Jul 1): $407.11 today' &&
+          await page.isChecked('[data-seat-sheet] input[value="year"]') && !(await page.isVisible('[data-seat-sheet] input[value="month"]')) &&
+          !(await page.isDisabled('[data-seat-add]')), await text(page, '[data-seat-today-both]'));
+      } else {
+        ok(label + ': no amount, so Add can\'t be pressed, and the sheet says it didn\'t go through',
+          await page.isDisabled('[data-seat-add]') && (await seen(page, '[data-seat-say]')).join() === 'That didn’t go through. Nothing was charged. Try again.');
+      }
+      ok(label + ': nothing charged, no errors', !asks.some((a) => a.body.action === 'seat_add') && errs.length === 0, errs.join(' | '));
+      await ctx.close();
+    }
+  });
+
+  await group('yearly plan, while a seat is being bought: monthly/yearly can\'t be changed, and Add can\'t buy a second seat', async () => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    const adds = [];
+    let invites = 0;
+    const world = {
+      team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite'
+        ? (invites++ === 0 ? [409, { state: 'seat' }] : [200, { state: 'invited', id: 'x', url: 'https://inspyx.com/join#k', email: 'sent' }])
+        : [200, { state: 'done' }],
+      billing: async (b) => b.action === 'status' ? [200, status('year')]
+        : b.action === 'seat_quote' ? [200, quote(b.interval, b.interval === 'year' ? 40711 : 3172)]
+        : (adds.push(b), await held, [200, { added: true, interval: b.interval, today_cents: b.expect_cents }]),
+    };
+    const { page, ctx, errs } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+    await page.waitForSelector('[data-members] .team-row');
+    await inviteInspector(page, 'lee@example.com');
+    await page.click('[data-seat-add]');
+    await page.waitForTimeout(150);
+    ok('while it is bought, Add and both choices can\'t be pressed',
+      await page.isDisabled('[data-seat-add]') && await page.isDisabled('[data-seat-sheet] input[value="month"]') && await page.isDisabled('[data-seat-sheet] input[value="year"]'));
+    // The choice changed anyway (as a script or a quick second tap could): Add stays off, and a press buys nothing more.
+    await page.evaluate(() => { const r = document.querySelector('[data-seat-sheet] input[value="year"]'); r.checked = true; r.dispatchEvent(new Event('change')); document.querySelector('[data-seat-add]').click(); });
+    await page.waitForTimeout(200);
+    ok('a changed choice mid-purchase leaves Add off, and buys no second seat', await page.isDisabled('[data-seat-add]') && adds.length === 1, JSON.stringify(adds.map((a) => a.interval)));
+    release();
+    await page.waitForSelector('[data-say="sent"]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    ok('one seat bought (the one pressed), the invitation sent', adds.length === 1 && adds[0].interval === 'month' && adds[0].expect_cents === 3172 && invites === 2 && !(await page.isVisible('[data-seat-sheet][open]')));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  await group('yearly plan, a seat asked for before billing\'s status lands: the sheet waits for it, then offers monthly or yearly', async () => {
+    for (const [label, first] of [['status slow', 'slow'], ['status failed the first time', 'failed']]) {
+      let release;
+      const held = new Promise((r) => { release = r; });
+      let statusAsks = 0;
+      const world = {
+        team: (b) => b.action === 'list' ? [200, TEAM] : b.action === 'invite' ? [409, { state: 'seat' }] : [200, { state: 'done' }],
+        billing: async (b) => {
+          if (b.action === 'status') {
+            statusAsks++;
+            if (statusAsks === 1 && first === 'slow') await held;
+            if (statusAsks === 1 && first === 'failed') return [503, { error: 'stripe' }];
+            return [200, status('year')];
+          }
+          return b.action === 'seat_quote' ? [200, quote(b.interval, b.interval === 'year' ? 40711 : 3172)] : [200, { added: true }];
+        },
+      };
+      const { page, ctx, errs, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);
+      await page.waitForSelector('[data-members] .team-row');
+      await page.fill('[data-invite-form] input[name="email"]', 'lee@example.com');
+      await page.check('[data-invite-form] input[value="inspector"]');
+      await page.click('[data-invite-form] button[type="submit"]');
+      await page.waitForSelector('[data-seat-sheet][open]', { timeout: 4000 });
+      if (first === 'slow') {
+        await page.waitForTimeout(200);
+        ok(label + ': before the status lands, the sheet is working it out, and Add can\'t be pressed',
+          await page.isVisible('[data-seat-loading]') && await page.isDisabled('[data-seat-add]') && !asks.some((a) => a.body.action === 'seat_quote'), JSON.stringify([await page.isVisible('[data-seat-loading]'), await page.isDisabled('[data-seat-add]'), asks.map((a) => a.body.action)]));
+        release();
+      }
+      await page.waitForSelector('[data-seat-add]:not([disabled])', { timeout: 4000 }).catch(() => {});
+      ok(label + ': then the yearly plan\'s choice, both amounts and both prices, as on any yearly plan',
+        (await text(page, '[data-seat-title]')) === 'How do you want to pay for lee@example.com’s seat?' &&
+        (await text(page, '[data-seat-monthly]')) === 'Monthly: $54.95 a month. Stop any time.' &&
+        (await text(page, '[data-seat-yearly]')) === 'Yearly: $593 a year (10% off).' &&
+        (await text(page, '[data-seat-today-both]')) === 'Today: $31.72 for the rest of this month (monthly), or $407.11 for the rest of your plan’s year (yearly).' &&
+        JSON.stringify(asks.filter((a) => a.body.action === 'seat_quote').map((a) => a.body.interval).sort()) === '["month","year"]',
+        JSON.stringify(await seen(page, '[data-seat-sheet] h2, [data-seat-sheet] p, [data-seat-sheet] span')));
+      ok(label + ': no errors', errs.length === 0, errs.join(' | '));
+      await ctx.close();
+    }
+  });
+
   await group('a changed amount, a refused card, Cancel', async () => {
     const world = seatWorld('month', [[409, Object.assign({ error: 'changed' }, quote('month', 2900))], [402, { error: 'card' }]]);
     const { page, ctx, asks } = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', world);

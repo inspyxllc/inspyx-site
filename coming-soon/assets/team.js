@@ -79,7 +79,8 @@
 
   function lock(on) {
     busy = on;
-    [].slice.call(main.querySelectorAll('button, input, select')).forEach(function (el) { el.disabled = on; });
+    // The seat sheet keeps its own controls: what it can buy depends on its amounts and its purchase, not on this.
+    [].slice.call(main.querySelectorAll('button, input, select')).forEach(function (el) { if (!el.closest('[data-seat-sheet]')) el.disabled = on; });
   }
 
   /* One change; [done] is the answer's word for it having gone through. */
@@ -145,12 +146,14 @@
     var cents = offer && (interval === 'year' ? offer.yearly_cents : offer.monthly_cents);
     return typeof cents === 'number' && cents > 0 ? cents : null;
   }
+  var seatsAsk = null;  // billing's status on its way, for a seat sheet opened before it lands
   function loadSeats() {
-    return billing({ action: 'status' }).then(function (r) {
+    seatsAsk = billing({ action: 'status' }).then(function (r) {
       if (r && r.status === 200 && r.json) seats = r.json;
       showSeatsLine();
       showSeatsNeeded();
     });
+    return seatsAsk;
   }
   function showSeatsLine() {
     var line = $('[data-seats]');
@@ -181,7 +184,32 @@
     box.hidden = false;
   }
 
+  /* The plan decides whether a seat can be yearly, and the offer gives its prices: the sheet opens at once, but
+     offers nothing until billing's status is known (the one on its way, or asked again if none came). */
   function addSeat(email, then, forMember) {
+    if (seats) { seatSheet(email, then, forMember); return; }
+    var sheet = $('[data-seat-sheet]');
+    var addButton = $('[data-seat-add]', sheet);
+    addButton.onclick = null;
+    addButton.disabled = true;
+    sheet.oncancel = null;
+    $('[data-seat-title]', sheet).textContent = word('seat-title');
+    $('[data-seat-who]', sheet).hidden = true;
+    $('[data-seat-loading]', sheet).hidden = false;
+    $('[data-seat-one]', sheet).hidden = true;
+    $('[data-seat-choice]', sheet).hidden = true;
+    [].slice.call(sheet.querySelectorAll('[data-seat-say]')).forEach(function (p) { p.hidden = true; });
+    sheet.returnValue = '';
+    if (!sheet.open) sheet.showModal();
+    (seatsAsk || loadSeats()).then(function () { return seats ? null : loadSeats(); }).then(function () {
+      if (!sheet.open) return;
+      if (seats) { seatSheet(email, then, forMember); return; }
+      $('[data-seat-loading]', sheet).hidden = true;
+      sheet.querySelector('[data-seat-say="failed"]').hidden = false;
+    });
+  }
+
+  function seatSheet(email, then, forMember) {
     var sheet = $('[data-seat-sheet]');
     var choice = seats && seats.has_plan && seats.plan_interval === 'year';
     var quotes = {};
@@ -201,6 +229,7 @@
     $('[data-seat-one]', sheet).hidden = true;
     $('[data-seat-choice]', sheet).hidden = true;
     sayIn('');
+    var buying = false;   // a seat_add on its way: Add and the monthly/yearly choice wait for its answer
     var span = function (q) { return { from: day(q.from), to: day(q.to) }; };
     function draw() {
       var q = quotes[picked()];
@@ -213,7 +242,7 @@
           ? put(word('seat-today-both'), { month: money(quotes.month.today_cents), year: money(quotes.year.today_cents) })
           : q ? put(word('seat-rest-' + q.interval), Object.assign(span(q), { today: money(q.today_cents) })) : '';
         [].slice.call(sheet.querySelectorAll('input[name="interval"]')).forEach(function (r) {
-          r.disabled = !quotes[r.value];
+          r.disabled = buying || !quotes[r.value];
           r.closest('label') && (r.closest('label').hidden = !quotes[r.value]);
         });
         $('[data-seat-choice]', sheet).hidden = false;
@@ -229,7 +258,9 @@
         $('[data-seat-one]', sheet).hidden = false;
       }
       $('[data-seat-loading]', sheet).hidden = true;
-      addButton.disabled = !q;
+      // Add buys only what the sheet shows today's amount for, and never a second seat while one is being bought.
+      var today = $(choice ? '[data-seat-today-both]' : '[data-seat-rest]', sheet).textContent;
+      addButton.disabled = buying || !q || today.indexOf(money(q.today_cents)) < 0;
     }
     var asked = choice ? ['month', 'year'] : ['month'];
     Promise.all(asked.map(function (i) { return billing({ action: 'seat_quote', interval: i }); })).then(function (answers) {
@@ -248,15 +279,14 @@
       if (noPlan) sayIn('noplan'); else if (!quotes[picked()]) sayIn('failed');
     });
     [].slice.call(sheet.querySelectorAll('input[name="interval"]')).forEach(function (r) { r.onchange = draw; });
-    var buying = false;
     var cancelButton = sheet.querySelector('[data-seat-cancel]');
     // While a seat is being bought the sheet stays: Esc and Cancel do nothing (its answer still lands if it closes).
     sheet.oncancel = function (e) { if (buying) e.preventDefault(); };
     addButton.onclick = function () {
       var q = quotes[picked()];
-      if (!q) return;
-      addButton.disabled = true;
+      if (!q || buying) return;
       buying = true;
+      draw();
       if (cancelButton) cancelButton.disabled = true;
       sayIn('');
       billing({ action: 'seat_add', interval: q.interval, expect_cents: q.today_cents, proration_date: q.proration_date, confirm: q.confirm }).then(function (r) {
@@ -276,7 +306,7 @@
           sayIn('changed');
           return;
         }
-        addButton.disabled = false;
+        draw();
         sayIn(r && r.status === 402 ? 'card' : error === 'no_plan' ? 'noplan' : 'failed');
         if (error === 'quote_old') addSeat(email, then, forMember);
       });
