@@ -100,3 +100,17 @@
   .bkg-day{grid-template-columns:1fr; gap:4px}
   .bkg-limits{grid-template-columns:1fr}
 }
+/* Paying when booking: each choice a finger-sized row, the amounts in the page's own boxes. */
+.bkg-pay-note{margin:0; padding:12px 14px; border-radius:12px; background:#FFF6E5; color:var(--ink); font-size:14px}
+.bkg-pay-note a{font-weight:600; color:var(--navy)}
+.bkg-pay-kinds, .bkg-pay-deposit fieldset{display:grid; gap:4px; margin:0; padding:0; border:0; min-width:0}
+.bkg-pay-deposit{display:grid; gap:14px; padding-top:4px; border-top:1px solid var(--line)}
+.bkg-pay-deposit[hidden]{display:none}
+.bkg-pay-kinds legend, .bkg-pay-deposit legend{margin-bottom:4px; padding:0; font-size:13.5px; font-weight:600; color:var(--ink-soft)}
+.bkg-pay-kinds label, .bkg-pay-deposit label{display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:44px; color:var(--ink); font-size:15px; cursor:pointer}
+.bkg-pay-kinds input[type="radio"], .bkg-pay-deposit input[type="radio"]{width:20px; height:20px; margin:0; accent-color:var(--navy); flex:none}
+.bkg-pay-kinds input[type="radio"]:disabled + *, .bkg-pay-kinds label:has(input:disabled){color:var(--ink-faint); cursor:default}
+.bkg-pay-deposit input[type="number"]{width:96px; min-height:40px; padding:6px 10px; border:1px solid #C9C9D0; border-radius:10px; background:#FFFFFF; color:var(--ink); font:16px var(--font)}
+.bkg-pay-deposit input[type="number"]:focus-visible{outline:2px solid var(--navy); outline-offset:1px}
+.bkg-pay-client{margin:0; font-size:14px; color:var(--ink-soft)}
+.bkg-pay-client span{color:var(--ink); font-weight:600}

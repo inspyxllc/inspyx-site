@@ -34,6 +34,7 @@ const PAGE = {
 async function open(browser, path, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
   // The page's own waits between looks at a payment, cut short so a check doesn't sit through them.
+  if (o.noStorage) await ctx.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException('refused', 'SecurityError'); }; });
   if (o.fastPoll) await ctx.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 3000 ? 20 : ms, ...a); });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
@@ -405,6 +406,21 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.waitForSelector('[data-state="open"]:not([hidden])', { timeout: 6000 }).catch(() => {});
     ok('booked, then a reload: the ordinary page, asking nothing more of the payment',
       (await page.isVisible('[data-state="open"]')) && calls.filter((c) => c.action === 'paid').length === after.length + 1);
+    await ctx.close();
+  });
+
+  // A browser that refuses storage (strict privacy): the address keeps ?paid= so a reload still finds the payment.
+  await group('a reload while paying, in a browser that refuses storage', async () => {
+    const o = { paid: 'paying', fastPoll: true, noStorage: true };
+    const { ctx, page, calls } = await open(browser, '/book/rivera?paid=cs_test_1', o);
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('storage refused: the address keeps the payment', /[?&]paid=cs_test_1/.test(new URL(page.url()).search), page.url());
+    const before = calls.filter((c) => c.action === 'paid').length;
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('[data-state="still-paying"]:not([hidden])', { timeout: 6000 }).catch(() => {});
+    ok('storage refused, then a reload: still the same payment, no form',
+      (await page.isVisible('[data-state="still-paying"]')) && !(await page.isVisible('[data-state="open"]')) &&
+      calls.filter((c) => c.action === 'paid').length > before && calls.filter((c) => c.action === 'paid').every((c) => c.session === 'cs_test_1'));
     await ctx.close();
   });
 

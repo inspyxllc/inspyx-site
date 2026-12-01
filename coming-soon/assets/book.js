@@ -468,12 +468,16 @@
   // A payment not yet settled is kept for this tab until the server says booked or not paid, so a reload goes on
   // waiting for it instead of offering the form (and a second payment).
   var PENDING = 'bk-paying-' + slug;
-  var pending = function (v) { try { if (v) sessionStorage.setItem(PENDING, v); else sessionStorage.removeItem(PENDING); } catch (e) { /* none */ } };
-  if (paidSession) pending(paidSession);
+  var pending = function (v) {
+    try { if (v) sessionStorage.setItem(PENDING, v); else sessionStorage.removeItem(PENDING); return !v || sessionStorage.getItem(PENDING) === v; } catch (e) { return false; }
+  };
+  // Kept nowhere else (the browser refuses storage): the address keeps ?paid= instead, so a reload still finds it.
+  var held = true;
+  if (paidSession) held = pending(paidSession);
   else if (/[?&]unpaid=1(?:&|$)/.test(location.search)) pending(null);
   else { try { var kept = sessionStorage.getItem(PENDING); if (kept && /^cs_[A-Za-z0-9_]{1,250}$/.test(kept)) paidSession = kept; } catch (e) { /* none */ } }
   var unpaid = /[?&]unpaid=1(?:&|$)/.test(location.search);
-  if (paidSession || unpaid) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* an old browser keeps it */ } }
+  if ((paidSession && held) || unpaid) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* an old browser keeps it */ } }
   // The page first (the company's name and time zone), then what Stripe said of the payment.
   function paidBack(tries) {
     call({ action: 'paid', slug: slug, session: paidSession }).then(function (r) {
