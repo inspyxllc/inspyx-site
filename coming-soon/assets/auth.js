@@ -237,7 +237,7 @@
      sign-in stays. */
   function ask(name, body, deadline) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Refusal('malformed'));
-    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline).then(onHold); };
+    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline).then(function (r) { return onHold(name, r); }); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -247,10 +247,21 @@
     });
   }
   /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
-     billing's. The plan page says why and how to fix it, so every other page goes there. */
-  function onHold(r) {
-    if (r && r.status === 423 && r.json && r.json.error === 'account_locked' && !/^\/plan(\.html)?$/.test(root.location.pathname)) {
-      root.location.assign('/plan');
+     billing's. The plan page says why and how to fix it, so every other page goes there. This tab remembers it (role.js
+     then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
+     plan is no longer locked. */
+  var HOLD = 'inspyx.on-hold';
+  function hold(on) {
+    try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: the redirect alone */ }
+  }
+  function onHoldNow() {
+    try { return root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { return false; }
+  }
+  function onHold(name, r) {
+    if (name === 'billing' && r && r.status === 200 && r.json && typeof r.json.status === 'string') hold(r.json.locked === true);
+    if (r && r.status === 423 && r.json && r.json.error === 'account_locked') {
+      hold(true);
+      if (!/^\/plan(\.html)?$/.test(root.location.pathname)) root.location.assign('/plan');
     }
     return r;
   }
@@ -737,7 +748,7 @@
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  root.InspyxAuth = { onHold: onHoldNow, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
