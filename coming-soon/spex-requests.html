@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-gate="in">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspyx — Spex requests</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/spex-requests.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/spex-requests.js" defer></script>
+</head>
+<body>
+<header class="bar">
+<a class="logo" href="/" aria-label="Inspyx, home"><span>INSPYX</span></a>
+</header>
+
+<main class="spexreq" data-spexreq hidden>
+<h1>Spex requests</h1>
+<p class="spexreq-intro">What inspectors asked Spex for that it couldn't do, where it was corrected, and thumbs-downs. Ranked by how many inspectors asked. No client names, addresses or amounts are ever kept.</p>
+<p class="spexreq-days" role="group" aria-label="How far back">
+<button class="btn quiet" type="button" data-days="7">7 days</button>
+<button class="btn quiet" type="button" data-days="30" aria-pressed="true">30 days</button>
+<button class="btn quiet" type="button" data-days="90">90 days</button>
+</p>
+<div role="status">
+<p data-state="loading">Loading…</p>
+<p data-state="empty" hidden>Nothing yet in this time.</p>
+<p data-state="failed" hidden>Couldn't load the requests. Check your connection and try again.</p>
+<p data-state="denied" hidden>This page is for the Inspyx team.</p>
+</div>
+<table class="spexreq-table" data-table hidden>
+<thead><tr><th scope="col">Request</th><th scope="col">Kind</th><th scope="col">Area</th><th scope="col">Inspectors</th><th scope="col">Asks</th><th scope="col">Status</th></tr></thead>
+<tbody data-rows></tbody>
+</table>
+<p class="spexreq-who">Signed in as <strong data-email></strong></p>
+</main>
+<noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
+</body>
+</html>
