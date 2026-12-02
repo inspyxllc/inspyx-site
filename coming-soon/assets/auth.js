@@ -107,6 +107,8 @@
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
   function forget() {
     try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ }
+    // The payment hold belongs to the session that saw it: the next person to sign in this tab starts without it.
+    try { root.sessionStorage.removeItem('inspyx.on-hold'); } catch (e) { /* no storage */ }
     forgetKept();
   }
 
