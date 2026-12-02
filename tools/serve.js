@@ -45,7 +45,14 @@ const redirected = (p) => {
 };
 
 http.createServer((req, res) => {
-  const asked = decodeURIComponent(req.url.split('?')[0]);
+  let asked;
+  try {
+    asked = decodeURIComponent(req.url.split('?')[0]);
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad request');
+    return;
+  }
   const away = redirected(asked);
   if (away) { const q = req.url.indexOf('?'); res.writeHead(away.code, { Location: away.to + (q >= 0 ? req.url.slice(q) : '') }); res.end(); return; }
   let p = rewritten(asked);
