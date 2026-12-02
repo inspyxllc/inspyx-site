@@ -157,13 +157,32 @@ window.APPLICANT_STATUS = {
   set('ahead', S.ahead); set('behind', S.behind); set('claimed', S.claimed);
   set('certificateNo', S.certificateNo);
   set('opsWeek', S.opsLine && S.opsLine.week); set('opsText', S.opsLine && S.opsLine.text);
+  if (S.placesTotal > 0 && typeof S.claimed === 'number') {
+    var pct = Math.max(0, Math.min(100, (S.claimed / S.placesTotal) * 100));
+    document.querySelectorAll('[data-st-bar]').forEach(function(el){ el.style.width = pct + '%'; });
+  }
   var feed = document.querySelector('[data-movement-feed]');
   var card = document.querySelector('[data-movement-card]');
   if (feed) {
     if (S.movement && S.movement.length) {
-      feed.innerHTML = S.movement.map(function(m){
-        return '<div class="f-line"><b>' + m.text + '</b> · ' + m.date + (m.specimen ? ' <span class="spec-wm" style="margin-left:8px">Format specimen</span>' : '') + '</div>';
-      }).join('');
+      feed.textContent = '';
+      S.movement.forEach(function(m){
+        var row = document.createElement('div');
+        row.className = 'f-line';
+        var b = document.createElement('b');
+        b.textContent = m.text || '';
+        row.appendChild(b);
+        row.appendChild(document.createTextNode(' · ' + (m.date || '')));
+        if (m.specimen) {
+          row.appendChild(document.createTextNode(' '));
+          var wm = document.createElement('span');
+          wm.className = 'spec-wm';
+          wm.style.marginLeft = '8px';
+          wm.textContent = 'Format specimen';
+          row.appendChild(wm);
+        }
+        feed.appendChild(row);
+      });
     } else if (card) { card.style.display = 'none'; }  /* zero state: the feed hides */
   }
 })();
