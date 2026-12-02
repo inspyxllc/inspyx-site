@@ -237,7 +237,7 @@
      sign-in stays. */
   function ask(name, body, deadline) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Refusal('malformed'));
-    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline); };
+    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline).then(onHold); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -245,6 +245,14 @@
         return current(true).then(function (fresh) { return fresh ? once(fresh) : null; });
       });
     });
+  }
+  /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
+     billing's. The plan page says why and how to fix it, so every other page goes there. */
+  function onHold(r) {
+    if (r && r.status === 423 && r.json && r.json.error === 'account_locked' && !/^\/plan(\.html)?$/.test(root.location.pathname)) {
+      root.location.assign('/plan');
+    }
+    return r;
   }
 
   /* Joining a company (team.html's invitation, inspyx.com/join#<key>). The key comes in the address, and is kept
