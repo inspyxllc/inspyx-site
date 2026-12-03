@@ -27,7 +27,8 @@ const CARDS_Q = process.env.CARDS ? '?cards=' + process.env.CARDS : '';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
 
 // A phone with something set up before the page's own scripts run (a clock for the film, most of the time).
-const opener = (browser, url) => async (init, arg, more) => {
+// `q` adds words to the page's address (in=cut asks for the way into the attic through the cut).
+const opener = (browser, url) => async (init, arg, more, q) => {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }, more || {}));
   await ctx.addInitScript(HELPERS);
   if (init) await ctx.addInitScript(init, arg);
@@ -35,7 +36,8 @@ const opener = (browser, url) => async (init, arg, more) => {
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  await page.goto(url + CARDS_Q, { waitUntil: 'load' });
+  const qs = [CARDS_Q.slice(1), q].filter(Boolean).join('&');
+  await page.goto(url + (qs ? '?' + qs : ''), { waitUntil: 'load' });
   await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' });
   await page.waitForTimeout(500);
   return { ctx, page, errs };
@@ -562,9 +564,10 @@ async function film(browser, url, ok) {
     await ctx.close();
   }
 
-  // ---- one scene a frame: the cuts into and out of the attic
+  // ---- one scene a frame: the cuts into and out of the attic (the way in through the cut, the fall-back the address
+  //      asks for with in=cut; the way in through the vent is checked in wayIn)
   {
-    const { ctx, page, errs } = await open(STEPPED);
+    const { ctx, page, errs } = await open(STEPPED, undefined, undefined, 'in=cut');
     const r = await page.evaluate(async () => {
       const f = window.__inspyxFilm, { steps } = window.__t, P = CanvasRenderingContext2D.prototype, cv = f._cv;
       const yAt = (T) => { for (let s = 0; s < document.documentElement.scrollHeight; s += 2) if (f._filmTime(s, false) >= T) return s; return -1; };
@@ -595,7 +598,7 @@ async function film(browser, url, ok) {
       return out;
     });
     const went = (x, scene, dark) => x.top > 0.95 && x.closes >= 3 && x.opens >= 3 && x.scene === scene && x.veil === 0 && (dark ? x.through < 30 : x.through > 200);
-    ok('one scene a frame: at film times 3.45 and 4.45 and all through both cuts no frame draws the street and the attic, and no second full-size canvas is laid on; into the attic the picture closes into the dark and opens on it, out of it through light, back the same ways; a finger trembling on a cut does not make it cut',
+    ok('one scene a frame (the way in through the cut, in=cut): at film times 3.45 and 4.45 and all through both cuts no frame draws the street and the attic, and no second full-size canvas is laid on; into the attic the picture closes into the dark and opens on it, out of it through light, back the same ways; a finger trembling on a cut does not make it cut',
       r['T3.45'][0] === 'street' && r['T3.45'][1] === 0 && r['T4.45'][0] === 'attic' && r['T4.45'][1] === 0 && went(r.into, 'attic', true) && went(r.backUp, 'street', true) && went(r.outOf, 'street', false) && went(r.backIn, 'attic', false) &&
       r.tremble === 0 && r.parked === 'attic' && r.both === 0 && r.big === 0 && r.frames > 200 && errs.length === 0, JSON.stringify(r) + (errs.length ? ' | ' + errs.join(' | ') : ''));
     await ctx.close();
@@ -656,7 +659,10 @@ async function film(browser, url, ok) {
         const f = window.__inspyxFilm, { steps } = window.__t, html = document.documentElement;
         const end = document.documentElement.scrollHeight - innerHeight, n = 160, out = { on: 0, attic: 0, wrong: [] };
         const look = (y, dir) => {
-          const want = !f._isOff && !!f._cutNow && f._cutNow.scene === 'attic' && !f._isWide, has = html.classList.contains('film-night');
+          // (on the way in: the attic's dark seen through the vent's gap lies under the whole of the page's card)
+          const v = f._ventNow, cr = document.querySelector('[data-scene="3"] [data-card]').getBoundingClientRect();
+          const under = !!v && v.close && v.attic && v.gap[0] <= cr.top && v.gap[1] >= cr.bottom;
+          const want = !f._isOff && !!f._cutNow && (f._cutNow.scene === 'attic' || under) && !f._isWide, has = html.classList.contains('film-night');
           if (want) out.attic++;
           if (has) out.on++;
           if (want !== has && out.wrong.length < 4) out.wrong.push(dir + ' ' + Math.round(y));
@@ -671,7 +677,7 @@ async function film(browser, url, ok) {
       return Object.assign(r, { errs: errs.length });
     };
     const phone = await walk(), wide = await walk({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
-    ok('the page\'s glass is night glass only while the film draws the attic alone (on a phone, both ways down the page), and never in the wide layout', phone.wrong.length === 0 && phone.down > 5 && phone.up > 5 && wide.on === 0 && wide.wrong.length === 0 && phone.errs === 0 && wide.errs === 0, JSON.stringify({ phone, wide }));
+    ok('the page\'s glass is night glass only while the film draws the attic alone, or the attic seen through the vent lies under the whole page\'s card (on a phone, both ways down the page), and never in the wide layout', phone.wrong.length === 0 && phone.down > 5 && phone.up > 5 && wide.on === 0 && wide.wrong.length === 0 && phone.errs === 0 && wide.errs === 0, JSON.stringify({ phone, wide }));
   }
 
   // ---- life at rest in the attic: it lives for a while after the last scroll, then rests and draws nothing
@@ -757,6 +763,7 @@ async function film(browser, url, ok) {
     ok('on the night glass every word stands out from what lies behind it at 4.5 to 1 or more: in the attic\'s dark, in Spex\'s light and in the flash\'s white frame', out.length === 3 && out.every((o) => o.night && o.low >= 4.5 && o.errs === 0), JSON.stringify(out));
   }
   await atticStage(browser, url, ok);
+  await wayIn(browser, url, ok);
 }
 
 // The attic's stage: its cards in flight and the photo. Kept apart so that it can also be run alone while working
@@ -849,10 +856,32 @@ async function atticStage(browser, url, ok) {
       await run(Math.round((end + 0.6) * 60), () => { if (photo()) shows++; });
       const ff = filed();
       out.flick = { shows, thumb: ff ? ff.thumb : null, badge: ff ? ff.badge : null };
+      // down through the third moment to its rest, back up to the scene's 0.1, then down again at reading pace (5 px a
+      // frame): in the first frame the "filed" card shows (above 5%) its picture is not shown, and it shows only once
+      // the photo has landed (on the page renderer, the picture's element itself is read)
+      const card = f._cards.page ? f._cards.cards['talk.pop6'] : null;
+      const op = () => (card ? (card.el.classList.contains('on') ? +(card.el.style.opacity || 1) : 0) : (filed() ? filed().op : 0));
+      const pic = () => op() > 0.004 && (card ? card.thumb.classList.contains('full') : !!filed().thumb);
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, f.talkScroll(0.55)); await frame(); f.settle(); await run(30);
+      window.scrollTo(0, f.talkScroll(0.68)); await run(Math.round((end + 0.6) * 60));
+      const again = { had: pic(), first: null, early: 0, landed: false };
+      // (the picture counts as shown only while its card shows at all)
+      for (const u of [0.5, 0.3, 0.1]) { window.scrollTo(0, f.talkScroll(u)); await run(20); }
+      await run(60);
+      again.hidden = op() === 0;
+      const look = () => {
+        if (again.first === null && op() > 0.05) again.first = pic();
+        if (pic() && f._photoNow.phase !== 'in') again.early++;
+        if (pic()) again.landed = true;
+      };
+      for (let y = f.talkScroll(0.1); y <= f.talkScroll(0.68); y += 5) { window.scrollTo(0, y); await run(1, look); }
+      await run(Math.round((end + 0.6) * 60), look);
+      out.again = again;
       return out;
     });
     ok('in the attic the photo is taken, marked and filed in that order once the flash has gone off: no photo before the flash, never in the air and in the card at once, in the "filed" card with its check at the last rest, nothing of it moving 600 ms after the moment\'s end', r.play.seen === 'none>lift>rest>mark>rest>fly>in' && r.play.before === 0 && r.play.twice === 0 && r.play.thumb === 1 && r.play.badge === 1 && !r.play.photo && !r.play.moving && a.errs.length === 0, JSON.stringify(r.play));
     ok('a flick across the attic shows the photo in no flight and lands on the "filed" card with its picture and check; scrolling back above the last moment takes it away with no flash and no flight', r.flick.shows === 0 && r.flick.thumb === 1 && r.flick.badge === 1 && r.back.shows === 0 && r.back.flashes === 0 && !r.back.filed && r.back.phase === 'none' && a.errs.length === 0, JSON.stringify({ flick: r.flick, back: r.back }));
+    ok('the "filed" card that comes again after the page went back above it first shows without its picture, and the picture shows only once the photo has landed', r.again.had && r.again.hidden && r.again.first === false && r.again.early === 0 && r.again.landed && a.errs.length === 0, JSON.stringify(r.again));
     await a.ctx.close();
     // with motion off: the still before the flash has no photo, the still after "Got it." shows it marked at its place,
     // the last shows it in the card
@@ -908,10 +937,221 @@ async function atticStage(browser, url, ok) {
     ok('with motion turned off the photo is a finished picture in each still: none before the flash, marked at its place after "Got it.", in the "filed" card at the end', st === '4:none:- 5:rest:- 6:in:1/1' && c.errs.length === 0, st);
     await c.ctx.close();
   }
+  await cameraMarks(browser, url, ok);
+}
+
+async function cameraMarks(browser, url, ok) {
+  const open = opener(browser, url);
+  // the camera's marks on the roof (the film's own note of them, _marksNow): at the first moment's rest the four marks
+  // are drawn and locked; at the second's they have closed to about a quarter of their first size round the stain; the
+  // bolt is dark until the flash is armed and lit from just after that cue until the flash; with motion off each of
+  // the three moments' rests shows them in their end places
+  {
+    const a = await open(STEPPED);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, TP = f._talkPlan();
+      const run = async (n, each) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; await frame(); if (each) each(); } };
+      const at = async (u) => { window.scrollTo(0, 0); await frame(); window.scrollTo(0, f.talkScroll(u)); await frame(); f.settle(); await run(2); return Object.assign({}, f._marksNow); };
+      const m = (x) => ({ lock: +x.lock.toFixed(3), zin: +x.zin.toFixed(3), marks: +x.marks.toFixed(3), bolt: +x.bolt.toFixed(3), half: +x.half.toFixed(1) });
+      const first = m(await at(0.2)), second = m(await at(0.5));
+      // the second moment at reading pace, then the third up to its flash: when the bolt is lit, in seconds from the cue
+      await at(0.25);
+      window.scrollTo(0, f.talkScroll(0.36));
+      const bolt = { early: 0, late: 0, frames: 0 }, s1 = () => f._chains.talk.m[1].s, now = () => window.__clk / 1000;
+      await run(Math.round((TP[1].end + 0.3) * 60), () => {
+        const t = now() - s1();
+        if (t < TP[1].fx.armed - 1 / 60 && f._marksNow.bolt > 0) bolt.early++;
+        if (t > TP[1].fx.armed + 0.3 && f._marksNow.bolt < 0.9) bolt.late++;
+        bolt.frames++;
+      });
+      window.scrollTo(0, f.talkScroll(0.66));
+      let flashed = false, dark = 0, upTo = 0;
+      await run(Math.round((TP[2].fx.flash + 0.5) * 60), () => {
+        if (f._flashNow > 0) flashed = true;
+        if (!flashed) { upTo++; if (f._marksNow.bolt < 0.9) dark++; }
+      });
+      await run(Math.round((TP[2].end + 0.6) * 60));
+      return { first, second, bolt, beforeFlash: { frames: upTo, dark, flashed }, after: m(f._marksNow) };
+    });
+    await a.ctx.close();
+    const c = await open(STEPPED, undefined, { reducedMotion: 'reduce' });
+    const st = await c.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+      for (const i of [1, 3, 6]) {
+        window.scrollTo(0, f.talkScroll((i + 0.5) / 7)); await frame(); window.__clk += 100; await frame();
+        const x = f._marksNow;
+        out.push([f._talkStill, x.lock, x.zin, x.marks, x.bolt].map((v) => +(+v).toFixed(3)).join(':'));
+      }
+      return out.join(' ');
+    });
+    await c.ctx.close();
+    const q = r.second.half / r.first.half;
+    ok('the camera\'s marks: drawn and locked at the first moment\'s rest, closed to about a quarter round the stain at the second\'s, the bolt dark before the flash is armed and lit from its cue to the flash, gone once the photo is filed; with motion off in their end places at each moment\'s rest',
+      r.first.lock === 1 && r.first.marks === 1 && r.first.zin === 0 && r.first.bolt === 0 && r.second.lock === 1 && r.second.zin === 1 && r.second.bolt === 1 && q > 0.22 && q < 0.28 &&
+      r.bolt.early === 0 && r.bolt.late === 0 && r.bolt.frames > 60 && r.beforeFlash.flashed && r.beforeFlash.frames > 20 && r.beforeFlash.dark === 0 && r.after.marks === 0 && r.after.bolt === 0 &&
+      st === '1:1:0:1:0 3:1:1:1:1 6:1:1:0:0' && a.errs.length === 0 && c.errs.length === 0, JSON.stringify(r) + ' | quarter ' + q.toFixed(3) + ' | still ' + st);
+  }
+}
+
+// The way into the attic: the camera's curve, its flight in through the garage's gable vent, and the cut that stays
+// as the fall-back (and is what "reduce motion" shows). Can be run alone (require('./check_film.js').wayin).
+async function wayIn(browser, url, ok) {
+  const open = opener(browser, url);
+  // the curve of the camera's big moves (film._glide): no speed and no acceleration where a move starts or stops; two
+  // moves joined at a key keep their speed and acceleration through it; a move that eases in to the speed of its key
+  // with half that speed's distance never goes faster than it
+  {
+    const a = await open(HELD);
+    const r = await a.page.evaluate(() => {
+      const f = window.__inspyxFilm, K = [[0, 0, 0], [90, 0.5, 1 / 90], [400, 0.5 + 310 / 90, 1 / 90], [480, 0.5 + 310 / 90 + 40 / 90, 0]];
+      const g = (x) => f._glide(K, x), h = 0.01, v = (x) => (g(x + h) - g(x - h)) / (2 * h), acc = (x) => (g(x + h) - 2 * g(x) + g(x - h)) / (h * h);
+      const vL = (x) => (g(x) - g(x - h)) / h, vR = (x) => (g(x + h) - g(x)) / h;
+      let top = 0;
+      for (let x = 0; x <= 480; x += 0.5) top = Math.max(top, v(x));
+      return { ends: [v(h), v(480 - h), acc(2 * h), acc(480 - 2 * h)].map((x) => Math.abs(x)), joins: [90, 400].map((x) => Math.abs(vL(x) - vR(x))), accJoin: [90, 400].map((x) => Math.abs(acc(x - 3 * h) - acc(x + 3 * h))),
+        at: K.map((k) => g(k[0]) - k[1]), held: [g(-50), g(600) - K[3][1]], top: top * 90 };
+    });
+    await a.ctx.close();
+    ok('the camera\'s curve: no speed and no acceleration where a move starts and stops, speed and acceleration run on through a join, every key is met, and a move eased in to its speed never goes faster than it',
+      Math.max(...r.ends) < 1e-4 && Math.max(...r.joins) < 1e-3 && Math.max(...r.accJoin) < 1e-3 && Math.max(...r.at.map(Math.abs)) < 1e-9 && r.held[0] === 0 && r.held[1] === 0 && r.top <= 1.0001 && a.errs.length === 0, JSON.stringify(r));
+  }
+  // the scroll position of a point of the way in: px into the Spex scene's stretch (e3); E1 is where it ends
+  const WAYPOS = () => { const f = window.__inspyxFilm, sc = f._scn.find((x) => x.n === 3); window.__ys = (e) => Math.round(sc.top - f._V + e); window.__E1 = f._seqSpan(3, f._V, sc.h)[0]; };
+  // the vent stays put: through the dive (its last 515 px) the aim (the middle of the gap the camera goes in through)
+  // is within 2 px of the place the attic's far vent has at its first rest, measured on the attic itself; the size
+  // never doubles in less than about 90 px of scroll anywhere in the move; on the phone with bars, the phone, and wide
+  const layouts = [['phone with bars', { viewport: { width: 375, height: 667 } }], ['phone', { viewport: { width: 393, height: 852 } }], ['wide', { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false }]];
+  {
+    const out = [];
+    for (const [name, more] of layouts) {
+      const a = await open(HELD, undefined, more);
+      await a.page.evaluate(WAYPOS);
+      const r = await a.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { frame } = window.__t;
+        const ys = window.__ys, E1 = window.__E1;
+        window.scrollTo(0, ys(E1)); await frame(); await frame();
+        const R = f._atticRoomNow, far = R.map(R.vx, R.vy - 22, 1);
+        let worst = 0, n = 0, fast = 0, lastD = null, lastE = 0;
+        for (let e = 0; e < E1; e += 1) {
+          window.scrollTo(0, ys(e)); await frame();
+          const v = f._ventNow; if (!v) continue;
+          const D = Math.log2(f._W / f._cam.z);
+          if (lastD != null && Math.abs(D - lastD) / (e - lastE) > 1 / 90 + 1e-4) fast++;
+          lastD = D; lastE = e;
+          if (e >= E1 - 515) { n++; worst = Math.max(worst, Math.hypot(v.aim[0] - far[0], v.aim[1] - far[1])); }
+          if (e < E1 - 520) e += 4;
+        }
+        return { far: far.map((x) => +x.toFixed(1)), worst: +worst.toFixed(2), n, fast };
+      }).catch((e) => ({ err: String(e) }));
+      out.push(Object.assign({ name, errs: a.errs.length }, r));
+      await a.ctx.close();
+    }
+    ok('the way in: through the dive the vent\'s gap stays within 2 px of the place the attic\'s far vent then takes, on a phone with bars, a phone and wide, and the size never doubles in less than 90 px of scroll',
+      out.every((x) => x.n > 400 && x.worst <= 2 && x.fast === 0 && x.errs === 0), JSON.stringify(out));
+  }
+  // one scene's pixels per place: at three points of the way in where the attic shows in the gap, the frame drawn with
+  // the attic left out differs from the real one only inside the gap; all along the way in, down and back up at
+  // reading pace, no canvas as big as the film is laid on, and the attic is drawn only alone or in a gap smaller than
+  // the screen; scrolled back up, each place shows the very picture it showed on the way down
+  {
+    const a = await open(STEPPED);
+    await a.page.evaluate(WAYPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame, steps, picture } = window.__t, P = CanvasRenderingContext2D.prototype, cv = f._cv, g = cv.getContext('2d');
+      const ys = window.__ys, E1 = window.__E1, d = f._dpr;
+      const out = { places: [] };
+      for (const e of [E1 - 190, E1 - 90, E1 - 35]) {
+        window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(e)); await steps(2, 16); f.settle(); await steps(2, 16);
+        const v = f._ventNow, A = g.getImageData(0, 0, cv.width, cv.height).data;
+        const own = f._shotD; f._shotD = function () {}; f.settle(); await steps(2, 16); f._shotD = own;
+        const B = g.getImageData(0, 0, cv.width, cv.height).data;
+        let y0 = 1e9, y1 = -1, x0 = 1e9, x1 = -1, n = 0;
+        for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) { const p = i / 4, x = p % cv.width, y = (p - x) / cv.width; n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+        const inside = !!v && v.attic && y0 >= Math.floor(v.gap[0] * d) - 1 && y1 <= Math.ceil(v.gap[1] * d) + 1 && x0 >= Math.floor(Math.max(0, v.x[0]) * d) - 1 && x1 <= Math.ceil(Math.min(f._W, v.x[1]) * d) + 1;
+        out.places.push({ e, n, inside, gap: v ? v.gap.map((x) => Math.round(x)) : null, box: [x0, y0, x1, y1] });
+      }
+      // along the way in, stepped 16 ms a frame at 5 px a frame, down and back up
+      const seen = {}; let big = 0, full = 0, frames = 0;
+      const mark = (name) => { const own = f[name]; f[name] = function () { (seen[f._fc] || (seen[f._fc] = {}))[name] = 1; return own.apply(this, arguments); }; };
+      mark('_world'); mark('_shotD'); mark('_ventClose');
+      const di = P.drawImage; P.drawImage = function (src) { if (this.canvas === cv && src instanceof HTMLCanvasElement && src.width >= cv.width * 0.9 && src.height >= cv.height * 0.9) big++; return di.apply(this, arguments); };
+      const look = () => {
+        const sn = seen[f._fc]; if (!sn) return; frames++;
+        const v = f._ventNow, street = sn._world || sn._ventClose;
+        if (sn._shotD && street && !(v && v.attic && v.gap[1] - v.gap[0] < f._Hc - 1)) full++;
+        if (sn._shotD && !street && f._cutNow.scene !== 'attic' && !(v && v.whole)) full++;
+      };
+      const pics = {}, P1 = E1 - 170, P2 = E1 - 30, hit = (e, dir) => { if (e === P1 || e === P2) pics[dir + e] = picture(); };
+      window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(E1 - 400)); await steps(2, 16); f.settle(); await steps(30, 16);
+      // (down briskly, 10 px a frame, so that anything that followed the clock would not have settled; down to just
+      // short of the attic's first moment, which would then play by the clock)
+      for (let e = E1 - 400; e <= E1 + 20; e += 10) { window.scrollTo(0, ys(e)); await steps(1, 16, look); hit(e, 'down'); }
+      await steps(30, 16);
+      for (let e = E1 + 20; e >= E1 - 400; e -= 10) { window.scrollTo(0, ys(e)); await steps(1, 16, look); hit(e, 'up'); }
+      out.big = big; out.full = full; out.frames = frames;
+      out.same = [P1, P2].map((e) => pics['down' + e] != null && pics['down' + e] === pics['up' + e]);
+      return out;
+    });
+    await a.ctx.close();
+    ok('the way in shows one scene at each place: the attic only inside the gap the camera goes in through, never two scenes laid over each other, no second full-size canvas, the attic drawn whole only when it is alone',
+      r.places.every((p) => p.n > 50 && p.inside) && r.big === 0 && r.full === 0 && r.frames > 80 && a.errs.length === 0, JSON.stringify(r));
+    ok('the way in is driven by the scroll alone: scrolled back up, two places of the dive show the very pictures they showed on the way down', r.same.length === 2 && r.same.every(Boolean) && a.errs.length === 0, JSON.stringify(r.same));
+  }
+  // he arrives: once the attic alone is drawn he climbs up into the frame in two steps (a pause between them), the
+  // hatch's light open and then shut behind him; the film's last 40 rows at the right-hand end (the page's ground,
+  // see check_home.js) stay within 6 levels of what they are once the hatch is shut, all through it
+  {
+    const a = await open(STEPPED);
+    await a.page.evaluate(WAYPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { steps } = window.__t, ys = window.__ys, E1 = window.__E1, g = f._cv.getContext('2d'), c = f._cv;
+      const rows = () => { const d = g.getImageData(c.width - 14, c.height - 40, 6, 40).data, o = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) o[k] += d[i + k]; return o.map((v) => v / (d.length / 4)); };
+      window.scrollTo(0, ys(E1 - 120)); await steps(2, 16); f.settle(); await steps(20, 16);
+      const hidden = f._arriveNow.rise;
+      window.scrollTo(0, ys(E1 - 60)); await steps(4, 16); window.scrollTo(0, ys(E1 + 4)); 
+      const rise = [], hatch = [], seen = [];
+      await steps(Math.round(2.2 * 60), 1000 / 60, () => { rise.push(f._arriveNow.rise); hatch.push(f._arriveNow.hatch); if (rise.length % 6 === 0) seen.push(rows()); });
+      const shut = rows(), off = Math.max(...seen.map((x) => Math.max(...x.map((v, i) => Math.abs(v - shut[i])))));
+      let up = 0, rest = 0, down = 0, run = 0, best = 0;
+      for (let i = 1; i < rise.length; i++) { if (rise[i] > rise[i - 1] + 1e-9) up++; if (rise[i] < rise[i - 1] - 1e-9) { down++; best = Math.max(best, run); run = 0; } else if (rise[i] > 0 && down) run++; }
+      return { hidden: +hidden.toFixed(1), first: +rise[0].toFixed(1), last: rise[rise.length - 1], up, pause: best, open: Math.max(...hatch), shutNow: hatch[hatch.length - 1], off: +off.toFixed(1), moving: !!f._moving };
+    });
+    await a.ctx.close();
+    ok('he arrives: below the frame while the attic is seen through the vent, then up into it in two steps with a pause between, the hatch\'s light open and then shut behind him, and the film\'s last rows at the right-hand end within 6 levels of their colour with the hatch shut',
+      r.hidden > 100 && r.first > 100 && r.last === 0 && r.up === 0 && r.pause >= 6 && r.open === 1 && r.shutNow === 0 && r.off <= 6 && !r.moving && a.errs.length === 0, JSON.stringify(r));
+  }
+  // with motion off (and with in=cut) no scene change is shown in motion: there is no way in through the vent, the
+  // camera keeps the office's still, and the attic comes in at the cut's line, uncovered
+  {
+    const run = async (more, q) => {
+      const a = await open(STEPPED, undefined, more, q);
+      await a.page.evaluate(WAYPOS);
+      const r = await a.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { steps } = window.__t;
+        const ys = window.__ys, E1 = window.__E1, out = { vent: 0, scenes: [], veil: 0, z: new Set() };
+        for (let e = 0; e <= E1 + 60; e += 10) {
+          window.scrollTo(0, ys(e)); await steps(2, 16);
+          if (f._ventNow) out.vent++;
+          const sc = f._cutNow.scene; if (out.scenes[out.scenes.length - 1] !== sc) out.scenes.push(sc);
+          out.veil = Math.max(out.veil, f._cutNow.veil);
+          if (sc === 'street') out.z.add(Math.round(f._W / f._cam.z));
+        }
+        out.z = [...out.z];
+        return out;
+      });
+      await a.ctx.close();
+      return Object.assign(r, { errs: a.errs.length });
+    };
+    const still = await run({ reducedMotion: 'reduce' }), cut = await run(undefined, 'in=cut');
+    ok('with motion off the way into the attic is the cut: no flight through the vent, the office\'s still until the attic comes in uncovered; the address\'s in=cut gives the cut too',
+      still.vent === 0 && still.scenes.join('>') === 'street>attic' && still.veil === 0 && still.z.every((z) => z > 200) && cut.vent === 0 && cut.scenes.join('>') === 'street>attic' && cut.veil > 0.9 && still.errs === 0 && cut.errs === 0, JSON.stringify({ still, cut }));
+  }
 }
 
 module.exports = film;
 module.exports.attic = atticStage;
+module.exports.marks = cameraMarks;
+module.exports.wayin = wayIn;
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;

@@ -388,8 +388,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - `CUTS` in `home.js` is the table: at film time 3.46 into the attic, through its own dark (night blue); at
       4.46 out of it, through light (warm white). Each takes half a second, by the clock, once the scroll passes
       its line: the picture closes into that colour, the scene is changed under it, and it opens again. Back up
-      the page the same cut plays the other way. A later stage can put a camera move through the gable vent in
-      the place of the dip.
+      the page the same cut plays the other way. The way into the attic is now the flight in through the gable
+      vent (see "The way in"); the dip into the dark stays as its fall-back (`?in=cut`), and its check runs there.
     - The scroll must go 0.01 of film time past a line (`CUT_BAND`), either way, before a cut changes its mind:
       a finger resting on the line cannot make the scenes flicker. A cut turned back half-way opens again on the
       scene it came from.
@@ -400,6 +400,50 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The check: at film times 3.45 and 4.45, and in every frame of both cuts scrolled slowly down and back up,
       no frame draws both scenes and no canvas as big as the film is laid on; each cut closes, swaps and opens;
       a finger trembling across a line does not cut (`tools/check_film.js`).
+  - **The way in.** How the camera gets from the street into the attic.
+    - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
+      the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the
+      value runs on a fifth-degree curve that leaves and arrives at the keys' slopes with no acceleration there. A
+      slope of 0 is a start or a stop with no jolt; a shared key with a slope joins two moves without a stop. A
+      move that eases in to a speed over L px, covering half of speed times L, never goes faster than that speed.
+      The check: no speed or acceleration at the ends, none lost at a join, every key met (`check_film.js`,
+      `.wayin`).
+    - In through the vent (`WAY_IN = 'vent'`, `_wayIn`). Over the Spex scene's stretch, from where it enters the
+      screen to where its sequence starts (`_seqSpan`, about 775 px; `WAY` holds the distances), the camera leaves
+      the office's pose at the speed it was creeping with, cranes up and back to 430 units across, and dives at the
+      garage gable's vent at one doubling of size every 90 px (never faster) to about 8 units. It is worked out as
+      two things on the curve: the size, and where the vent's aim (`VENT.aim`, the middle of the gap under the
+      third board) sits on the screen; the camera follows from them. The aim reaches its target by the dive's start
+      and stays on it: the target is where the attic's far vent sits at its first rest (`_atticFrame`), so the dive
+      ends looking down the attic at it, on every layout.
+    - The vent is a louvre (`VENT`, `_louvre`): a dark recess, five boards each with a sunlit top face, a bright
+      edge, a front in shade and a shadow under it; the grain shows close up. The gable's shakes come in with the
+      zoom (`_shakes`). Once the recess is wider than the screen a close-up routine (`_ventClose`) draws only the
+      wall and the boards, in two halves about the gap; over the last 75 px the halves part (up and down) and leave
+      the frame.
+    - The attic is drawn in the gap alone, clipped to it (`this._ventNow.gap`, `.x`): each place on the screen shows
+      one scene, never a dissolve and never a second canvas. Seen there it is a picture of the scroll alone (no
+      sway, no life, its eye set for the daylight outside, no cards), with its own dolly easing from 0.09 to rest as
+      the boards leave. When the gap is the whole screen the attic is drawn alone; at the end of the way in the
+      scene is the attic exactly there, both ways, with no veil (`_cut`).
+    - The night glass comes on once the attic's dark in the gap lies under the whole of the page's card (the
+      gap's edges against the card's top and bottom, `this._stick3` and the card's bottom from `_layout`), not
+      before. The page's ground and the lid take what the way in shows there (`_ventAt`).
+    - He arrives (`talk.arrive`, on the clock, only going down the page): while the attic is seen through the vent
+      he is below the frame and the hatch is open, a warm light rising from the bottom edge at the lower right and
+      a slab of it standing in the dust; once the attic alone is drawn he climbs up into the frame in two steps
+      (`STEP_1`, `STEP_2`) and the hatch closes behind him by `ARRIVE` (1.75 s). He is moved in whole device pixels
+      (`rise`, on his kept pictures' mapping), so his pictures are laid again, not drawn again. The hatch's light
+      stops well short of the film's last 40 rows at the right-hand end, which colour the page's ground. Reached in
+      a jump, or with the cut, he is simply there with the hatch shut. For the checks: `this._arriveNow`.
+    - The office's cards leave on the clock 60 px into the stretch; 200 px in he climbs down behind the eave, on the
+      clock, and takes his phone off the dash (one phone, in his hand in the attic).
+    - The fall-back: `WAY_IN = 'cut'`, or `?in=cut` in the address, gives the cut through the dark (see "The cuts")
+      and today's camera. With "reduce motion" the cut is always what shows.
+    - The checks (`.wayin`): the aim within 2 px of the attic's far vent through the dive on a phone with bars, a
+      phone and wide, and no doubling in under 90 px; with the attic left out, a frame differs only inside the gap;
+      no second full-size canvas, the attic whole only when alone; two places show the same picture scrolled down
+      and back up; with "reduce motion" and with `in=cut` the way in is the cut.
   - **The lid's colour, worked out.** The lid (below) took its colour by reading the film's top row back from
     the picture, and each read waited for the whole frame to be drawn: 7 to 15 ms in WebKit, up to six times a
     second while scrolling. Now `_top` works it out, every drawn frame, from the numbers the frame was drawn
@@ -544,7 +588,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     "4x" they close in to a quarter of their size on the stain's middle with the phone's own zoom (`talk.zin`). They
     are drawn after the dark, so they read in the dark and in the light alike. The phone's picture is its own
     routine (`_camView`: w by h, u px a unit of the roof, the torch or the flash's look), so the photo can be drawn
-    with it too.
+    with it too. For the self-checks, `_marksNow` says how strongly the marks and the bolt are drawn and the
+    frame's half width; the check (`tools/check_film.js`, `.marks`) reads it at each moment's rest, through the
+    bolt's cue to the flash, and in the three stills of the moments' rests with "reduce motion".
   - **The photo: taken, marked, filed.** The three verbs of the page's own card, one after another, on the third
     moment's cues (`_talkPlan`, `fx.lift`, `fx.mark`, `fx.fly`, `fx.land`; `PHOTO_LIFT` 0.55 s, `PHOTO_MARK` 0.35 s,
     `PHOTO_FLY` 0.42 s). Taken: 0.1 s after the flash the camera's tight frame on the roof becomes a white paper
@@ -558,7 +604,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     a small canvas, and a 48 by 36 copy for the card once the mark is whole. It plays only in a pass whose flash
     went off: a flick across the scene (no flash), a hurried moment or a jump simply shows the card with its
     picture and check; scrolled back above the moment, the card takes the picture away with it, with no flash and
-    no flight; with "reduce motion" the stills show it marked at its place, or in the card. Both card
+    no flight; with "reduce motion" the stills show it marked at its place, or in the card. A card that comes
+    again after the page went back above it shows first without its picture (checked on the picture's own
+    element). Both card
     renderers draw it. For the self-checks, `_photoNow.phase` says none, lift, rest, mark, fly or in.
     The attic's checks read each place once the film is at rest (`settle()`, then `rest()`), never after a fixed
     wait; the stage's own checks (the cards' flights, the photo, the voice bars lying down, the camera's creep)

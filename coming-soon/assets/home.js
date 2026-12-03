@@ -88,6 +88,26 @@ var CUTS = [
 { at: 4.46, to: 'street', through: [255, 244, 214], secs: 0.5 }
 ];
 var CUT_BAND = 0.01;
+/* The way into the attic: 'vent' flies the camera in through the garage's gable vent as the page is scrolled (see
+   _wayIn); 'cut' is the cut through the attic's own dark above, kept as the fall-back. With "reduce motion" on, the
+   cut is always what shows: no change of scene is ever shown in motion there. The address can ask for either with
+   ?in=vent or ?in=cut, so the two can be compared on a phone. */
+var WAY_IN = 'vent';
+try { var inQ = /[?&]in=(vent|cut)\b/.exec(location.search); if (inQ) WAY_IN = inQ[1]; } catch (e) { /* no address to read */ }
+/* The garage gable's vent, in the house's units: its trim's box (x, y, w, h, the trim `rim` wide); inside, a dark
+   recess and a louvre of five boards, each a sunlit top face (`top` deep) over its front edge (`face` deep), `pitch`
+   apart from the first one's top (`b0`); `aim`, the middle of the gap under the third board, where the camera goes in. */
+var VENT = { x: -260, y: -198, w: 30, h: 28, rim: 3, b0: -194.1, pitch: 4.4, top: 0.9, face: 1.7, aim: [-245, -181.8] };
+/* The way in, in px of scroll from where the Spex scene's stretch enters the screen; the end is where its sequence
+   starts (_seqSpan), the attic's first rest. The camera cranes up and back to 430 units across (the top of the crane
+   at the end less 605 px), eases into the dive by the end less 515 px, dives at one doubling of size every 90 px
+   (never faster), and from the end less 75 px eases to about 8 units while the boards part. The office's cards
+   leave on the clock 60 px in; the man is off the roof 200 px in. */
+var WAY = { top: 605, dive: 515, part: 75, wide: 430, rate: 1 / 90, away: 60, roof: 200 };
+/* He arrives, once the camera is in: the hatch's light at the lower right, and he climbs up into the frame in two steps
+   (up to his shoulders by STEP_1, the rest from STEP_2[0] to STEP_2[1]), then the hatch closes behind him (by
+   ARRIVE). In seconds, on the clock. */
+var STEP_1 = 0.45, STEP_2 = [0.6, 1.15], ARRIVE = 1.75;
 
 /* Is (x, y) inside the polygon pts? */
 function inPoly(pts, x, y) {
@@ -1639,12 +1659,34 @@ const W = this._W, Hc = this._Hc, d = this._dpr, pw = Math.round(W * d), y = 0.5
 const cl = (v) => Math.max(0, Math.min(255, v)), out = [[], [], []];
 for (let k = 0; k < 5; k++) {
 const x = (Math.min(pw - 1, Math.round(pw * TOP_AT[k])) + 0.5) / d;
-let c = A ? this._atticTopAt(A, k, x, y) : this._streetTopAt(x, y);
+const wv = this._ventNow ? this._ventAt(x, y) : null;
+let c = A ? this._atticTopAt(A, k, x, y) : wv === 'attic' ? this._atticTopAt(this._atticLid, k, x, y) : wv || this._streetTopAt(x, y);
 const r = Math.hypot(x - W / 2, y - Hc * 0.56), a = 0.24 * Math.max(0, Math.min(1, (r - Hc * 0.34) / (Hc * 0.48)));
 for (let i = 0; i < 3; i++) out[i].push(cl((c[i] + (cut.col[i] - c[i]) * cut.veil) * (1 - a)));
 }
 const mid = (v) => Math.round(v.sort((p, q) => p - q)[2]);
 this._topCol = 'rgb(' + mid(out[0]) + ', ' + mid(out[1]) + ', ' + mid(out[2]) + ')';
+}
+
+/* What the way in shows at the screen point (x, y), from the numbers its frame was drawn with (this._ventNow): the
+   attic (in the gap), a board's top or front, the recess, the vent's trim, the gable's shakes; or null where the
+   street shows as usual (the sky). For the lid and the page's ground. */
+_ventAt(x, y) {
+const v = this._ventNow;
+if (!v) return null;
+if (v.attic && y >= v.gap[0] && y < v.gap[1] && x >= v.x[0] && x < v.x[1]) return 'attic';
+const cam = this._cam, z = cam.z, dy = !v.close ? 0 : y < v.gap[0] ? v.dyU : v.dyL, V = VENT, P = this._P;
+const wx = cam.x + (x - this._W / 2) / z, wy = cam.y + (y - dy - this._Hh / 2) / z;
+const ix = V.x + V.rim, iy = V.y + V.rim;
+if (wx >= ix && wx < V.x + V.w - V.rim && wy >= iy && wy < V.y + V.h - V.rim) {
+const j = Math.floor((wy - V.b0) / V.pitch), q = wy - V.b0 - j * V.pitch;
+if (j >= 0 && j < 5 && q >= 0 && q < V.top) return this._rgb(P.trim, 0.22);
+if (j >= 0 && j < 5 && q >= 0 && q < V.top + V.face) return this._rgb(P.trim, 0.62);
+return [16, 18, 27];
+}
+if (wx >= V.x && wx < V.x + V.w && wy >= V.y && wy < V.y + V.h) return this._rgb(P.trim);
+if (v.close || (wy > -229 && wy < -128 && Math.abs(wx + 245) <= 163 * (wy + 229) / 101)) return this._rgb(P.shake);
+return null;
 }
 
 /* The street's top row at (x, y): as _sky and _fx draw it. */
@@ -1765,6 +1807,7 @@ const n = parseInt(sec.getAttribute('data-scene'), 10), h = el.offsetHeight;
 if (!(h > 0)) continue;
 const stick = parseFloat(window.getComputedStyle(el).top) || 0;
 if (!wide && n >= 1 && n <= 4) tops[n] = stick + h;
+if (n === 3) this._stick3 = wide ? 0 : stick;
 const pb = parseFloat(window.getComputedStyle(sec).paddingBottom) || 0;
 geo.push({ el: el, limit: top(sec) + sec.offsetHeight - pb - h - stick });
 }
@@ -1833,6 +1876,9 @@ T = n + (still ? (q < 0.5 ? 0 : 0.995) : q);
 }
 }
 this._talkU = talk; this._deskU = desk; this._callU = call;
+/* how far into the Spex scene's stretch the scroll is, in px, and where its sequence starts (for the way in) */
+const s3 = a.find((x) => x.n === 3);
+this._e3 = s3 ? st + V - s3.top : -1; this._E1 = s3 ? this._seqSpan(3, V, s3.h)[0] : 775;
 return T;
 }
 
@@ -1853,13 +1899,18 @@ return [t0, Math.max(t0 + 600, t1)];
    the picture is the scene of that place, uncovered, and the line is the line, without the band. */
 _cut(T) {
 const c = this._cuts || (this._cuts = { side: -1, shown: 0, v: 0, via: 0 });
+/* Flown in through the vent (WAY_IN), the way into the attic is not a cut: the scene is the attic exactly where the
+   scroll reaches the end of the way in, both ways, with no band and no veil (the boards have just left the picture). */
+const scrub = WAY_IN === 'vent' && !this._still();
+const past = (i, band) => (i === 0 && scrub ? this._e3 >= this._E1 : T >= CUTS[i].at + band);
 let side = c.side;
-if (this._snap || side < 0) { side = 0; while (side < CUTS.length && T >= CUTS[side].at) side++; }
+if (this._snap || side < 0) { side = 0; while (side < CUTS.length && past(side, 0)) side++; }
 else {
-while (side < CUTS.length && T >= CUTS[side].at + CUT_BAND) side++;
-while (side > 0 && T < CUTS[side - 1].at - CUT_BAND) side--;
+while (side < CUTS.length && past(side, CUT_BAND)) side++;
+while (side > 0 && !past(side - 1, -CUT_BAND)) side--;
 }
 c.side = side;
+if (scrub && c.v === 0 && (c.shown === 0) !== (side === 0)) c.shown = side === 0 ? 0 : 1;
 if (this._snap) { c.shown = side; c.v = 0; }
 else if (c.shown !== side) {
 const up = side > c.shown;
@@ -2058,6 +2109,64 @@ _mixPose(a, b, u) {
 return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z * Math.pow(b.z / a.z, u) };
 }
 
+/* The curve of the camera's big moves, driven by the scroll (so a place on the page always has the same picture,
+   whichever way it was reached). `keys` are [x, value, slope] in order of x: between two keys the value goes from
+   one to the next on a fifth-degree curve that leaves the first at its slope and arrives at the second at its slope,
+   with no acceleration at either key. A key with slope 0 is a start or a stop with no jolt; two moves join without a
+   stop where they share a key with a slope that is not 0, and the speed and the acceleration run on through it.
+   Before the first key and after the last the value is held. */
+_glide(keys, x) {
+if (x <= keys[0][0]) return keys[0][1];
+for (let i = 0; i < keys.length - 1; i++) {
+const a = keys[i], b = keys[i + 1];
+if (x > b[0]) continue;
+const L = b[0] - a[0], t = (x - a[0]) / L, t3 = t * t * t, t4 = t3 * t, t5 = t4 * t;
+return a[1] + (b[1] - a[1]) * (10 * t3 - 15 * t4 + 6 * t5) + a[2] * L * (t - 6 * t3 + 8 * t4 - 3 * t5) + b[2] * L * (-4 * t3 + 7 * t4 - 3 * t5);
+}
+return keys[keys.length - 1][1];
+}
+
+/* Where the attic is drawn on a W by H screen: its scale s and its origin (see _shotD). On a very short screen it is
+   drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words. */
+_atticFrame(W, H) {
+const top = this._tops[3];
+const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(W / 390, (H - top) / 440));
+return { s: s, ox: W / 2 - 195 * s, oy: Math.max(top, H - 492 * s) };
+}
+
+/* The way into the attic (WAY_IN 'vent'), while the scroll is in it: the camera, driven by the scroll alone. It is
+   worked out as two things on the curve (_glide): the size (log2 of how many of the house's units the screen is
+   across) and where the vent's aim (VENT.aim) is on the screen; the camera follows from them, so the aim travels
+   on its own path and then stays exactly on its target while everything else grows. The target is the place the
+   attic's far vent takes at its first rest, so the dive ends looking down the attic at it.
+   The move leaves the office's pose at the speed that pose was creeping with, so there is no stop between them.
+   Returns null outside the move, with motion off, and when the address asks for the cut. */
+_wayIn(W, H, C, C2, ramp) {
+const e = this._e3, E1 = this._E1;
+if (WAY_IN !== 'vent' || this._still() || !(e >= 0) || e >= E1) return null;
+const A = VENT.aim, r = WAY.rate, G = (k) => this._glide(k, e);
+/* the office's pose at the start of the stretch, and one px later: its creep, per px of scroll */
+const p0 = this._mixPose(C, C2, ramp(2.55, 3.3, 3)), p1 = this._mixPose(C, C2, ramp(2.55, 3.3, 3 + 1 / 1300));
+const on = (p) => [W / 2 + (A[0] - p.x) * p.z, H / 2 + (A[1] - p.y) * p.z], f0 = on(p0), f1 = on(p1);
+const d0 = Math.log2(W / p0.z), d1 = Math.log2(W / p1.z);
+const af = this._atticFrame(W, H), tg = [af.ox + ATTIC_VP[0] * af.s, af.oy + (ATTIC_VP[1] - 22) * af.s];
+const K1 = E1 - WAY.top, K2 = E1 - WAY.dive, K3 = E1 - WAY.part;
+/* the size: up and back to WAY.wide, then in; each ease covers half its length at the dive's rate, so it never
+   goes faster than that rate */
+const D1 = Math.log2(WAY.wide), D2 = D1 - 0.5 * (K2 - K1) * r, D3 = D2 - (K3 - K2) * r, D4 = D3 - 0.5 * (E1 - K3) * r;
+const D = G([[0, d0, d1 - d0], [K1, D1, 0], [K2, D2, -r], [K3, D3, -r], [E1, D4, 0]]);
+/* the aim: from where the office's pose had it to its target, there by the dive's start and held */
+const fx = G([[0, f0[0], f1[0] - f0[0]], [K2, tg[0], 0]]), fy = G([[0, f0[1], f1[1] - f0[1]], [K2, tg[1], 0]]);
+const z = W / Math.pow(2, D);
+return {
+e: e, target: tg, cam: { x: A[0] - (fx - W / 2) / z, y: A[1] - (fy - H / 2) / z, z: z },
+/* the hand-held drift of the street's camera goes as the crane takes over */
+hand: 1 - G([[0, 0, 0], [WAY.away, 1, 0]]),
+/* the two boards part over the last stretch, while the attic's own dolly comes to rest from 0.09 */
+part: G([[K3, 0, 0], [E1, 1, 0]]), dl: 0.09 * (1 - G([[K2, 0, 0], [E1, 1, 0]]))
+};
+}
+
 _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
@@ -2126,27 +2235,62 @@ else if (T < 2.06) cam = this._mixPose(B, B2, ramp(1.55, 2.06, T));
 else if (T < 2.55) cam = this._mixPose(B2, C, ease(ramp(2.06, 2.55, T)));
 else if (T < 3.6) cam = this._mixPose(C, C2, ramp(2.55, 3.3, T));
 else cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
-cam = { x: cam.x + Math.sin(t * 0.23) * 1.6 / cam.z, y: cam.y + Math.sin(t * 0.31 + 1) * 0.9 / cam.z, z: cam.z * (1 + 0.007 * Math.sin(t * 0.17)) };
+/* the way in, while the scroll is in it (see _wayIn) */
+const way = this._wayIn(W, H, C, C2, ramp), hand = way ? way.hand : 1;
+if (way) cam = way.cam;
+cam = { x: cam.x + hand * Math.sin(t * 0.23) * 1.6 / cam.z, y: cam.y + hand * Math.sin(t * 0.31 + 1) * 0.9 / cam.z, z: cam.z * (1 + hand * 0.007 * Math.sin(t * 0.17)) };
 this._cam = cam;
+this._way = way;
 
 /* one scene a frame (see CUTS and _cut) */
 const cut = this._cut(T), inAttic = cut.scene === 'attic';
 this._cutNow = cut;
+/* The way in, on the screen: where the aim is, the gap under the third board (its top and bottom edges, moved apart
+   as the boards part) and the recess's sides. Close up (the recess wider than the screen) only the boards and the
+   wall are drawn (_ventClose). The attic is drawn in the gap alone, clipped to it, so each place on the screen shows
+   one scene. The page's night glass comes on once the attic's dark lies under the whole of the page's card. */
+let vn = null;
+if (way && !inAttic) {
+const V = VENT, ap = this._pt(1, V.aim[0], V.aim[1]), z = cam.z;
+const g0 = ap[1] + (V.b0 + 2 * V.pitch + V.top + V.face - V.aim[1]) * z, g1 = ap[1] + (V.b0 + 3 * V.pitch - V.aim[1]) * z;
+const dyU = -way.part * Math.max(0, g0 + 2), dyL = way.part * Math.max(0, Hc - g1 + 2);
+vn = { e: way.e, aim: ap, target: way.target, close: (V.w - 2 * V.rim) * z >= W, gap: [g0 + dyU, g1 + dyL], dyU: dyU, dyL: dyL, part: way.part,
+x: [ap[0] + (V.x + V.rim - V.aim[0]) * z, ap[0] + (V.x + V.w - V.rim - V.aim[0]) * z] };
+vn.attic = vn.gap[1] - vn.gap[0] >= 3;
+/* (the boards have all but left: the gap is the whole screen, and the attic is drawn alone) */
+vn.whole = vn.gap[0] <= 0 && vn.gap[1] >= Hc && vn.x[0] <= 0 && vn.x[1] >= W;
+vn.cover = vn.close && vn.gap[0] <= (this._stick3 || 0) && vn.gap[1] >= tops[3];
+}
+this._ventNow = vn;
 /* the page's glass is smoked while only the dark attic is drawn, on a phone, where the card lies over the film */
-this._nightWant = inAttic && !this._isWide;
+this._nightWant = (inAttic || !!(vn && vn.cover)) && !this._isWide;
 this._screen(ctx);
 ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 ctx.clearRect(0, 0, W, Hc);
 if (inAttic) this._shotD(ctx, W, H, t, T);
+else if (vn && vn.whole) { this._inGap = true; this._shotD(ctx, W, H, t, T, way); this._inGap = false; }
+else {
+if (vn && vn.close) this._ventClose(ctx, W, H, Hc, vn);
 else {
 this._sky(ctx, W, H, t);
 this._world(ctx, W, H, t, T);
+}
 this._fx(ctx, W, H, t, T);
+if (vn && vn.attic) {
+ctx.save(); this._screen(ctx);
+ctx.beginPath(); ctx.rect(Math.max(0, vn.x[0]), vn.gap[0], Math.min(W, vn.x[1]) - Math.max(0, vn.x[0]), vn.gap[1] - vn.gap[0]); ctx.clip();
+this._inGap = true;
+this._shotD(ctx, W, H, t, T, way);
+this._inGap = false;
+ctx.restore();
+}
 if (T < 1.8) this._mist(ctx, W, H);
 if (T > 1.5 && T < 2.25) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && T < 3.56) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T);
 }
+/* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
+if (inAttic || !(T > 2.5 && T < 3.56)) this._deskLive = [];
 this._screen(ctx);
 if (cut.veil > 0) { ctx.fillStyle = this._rgba(cut.col, cut.veil); ctx.fillRect(0, 0, W, Hc); }
 const vg = ctx.createRadialGradient(W / 2, Hc * 0.56, Hc * 0.34, W / 2, Hc * 0.56, Hc * 0.82);
@@ -2158,7 +2302,9 @@ ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Hc);
    scroll. */
 const step = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
 const street = this._rgb(this._P.street2, 0.3), attic = this._atticGround || [34, 33, 37];
-this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = inAttic ? attic[i] * 0.92 : street[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
+/* (on the way in, what the way in shows there: a board, the wall, or the attic in the gap) */
+const wg = vn ? this._ventAt(W - 11, Hc - 20) : null, low = wg === 'attic' ? attic.map((v) => v * 0.92) : wg || (inAttic ? attic.map((v) => v * 0.92) : street);
+this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
 }
 
 _sky(ctx, W, H, t) {
@@ -2264,6 +2410,100 @@ for (let i = 0; i < 3; i++) { const p = pts[i]; ctx.moveTo(x + p[0] * r + hx * r
 ctx.fill();
 }
 
+/* The garage gable's cedar shakes as the camera comes near: each course's butt edge with a soft shadow under it, the
+   joints between the shakes (staggered, of uneven widths, from a fixed pattern so a place keeps one picture) and a
+   slight difference of tone from shake to shake. Only the courses and shakes on the screen are drawn, and only once
+   they are more than a pixel or two across (they come in with the zoom). `tri` keeps them inside the gable's
+   triangle; dy is a shift of the screen, in px, that the close-up's halves are drawn with. In the house's units. */
+_shakes(ctx, tri, dy) {
+const cam = this._cam, z = cam.z, a = Math.min(1, Math.max(0, (z - 1.5) / 3));
+if (!(a > 0)) return;
+const x0 = cam.x - this._W / 2 / z - 2, x1 = cam.x + this._W / 2 / z + 2, y0 = cam.y + (-this._Hh / 2 - dy) / z - 8, y1 = cam.y + ((this._Hc || this._Hh) - this._Hh / 2 - dy) / z + 8;
+const joints = [], tones = [];
+ctx.fillStyle = 'rgba(30,40,50,' + (0.07 * a).toFixed(3) + ')';
+for (let k = 0; k < 13; k++) {
+const ya = -229 + 8 * k, yb = ya + 8;
+if (yb < y0 || ya > y1 || yb > -128) continue;
+const hw = tri ? 163 * (ya + 229) / 101 : 1e4, xa = Math.max(x0, -245 - hw), xb = Math.min(x1, -245 + hw);
+if (xb <= xa) continue;
+/* the shadow under the butt of the course above */
+ctx.fillRect(xa, ya, xb - xa, 1.3);
+let x = -245 - 170 - ((k * 37) % 11) * 0.7, i = 0;
+while (x < xb) {
+const w = 4.6 + ((k * 13 + i * 7) % 5) * 0.9;
+if (x + w > xa && x > xa - 9) { if (x > xa) joints.push(x, ya, yb); if ((k + i) % 3 === 0) tones.push(Math.max(x, xa), ya, Math.min(x + w, xb) - Math.max(x, xa)); }
+x += w; i++;
+}
+}
+ctx.fillStyle = 'rgba(255,255,255,' + (0.06 * a).toFixed(3) + ')';
+for (let i = 0; i < tones.length; i += 3) ctx.fillRect(tones[i], tones[i + 1] + 1.3, tones[i + 2], 6.7);
+ctx.strokeStyle = 'rgba(30,40,50,' + (0.14 * a).toFixed(3) + ')'; ctx.lineWidth = 0.45;
+ctx.beginPath();
+for (let i = 0; i < joints.length; i += 3) { ctx.moveTo(joints[i], joints[i + 1] + 1); ctx.lineTo(joints[i], joints[i + 2]); }
+ctx.stroke();
+}
+
+/* The garage gable's vent (VENT), in the house's units: the trim round it with its sill, a dark recess, and a louvre
+   of five boards sloping out and down: each shows its top face in the sun (darker toward the back, where it goes
+   into the recess), a bright edge, its front in its own shade, and a shadow on the recess under it. Close up, the
+   grain of the wood shows too. The gap under the third board is where the camera goes in. */
+_louvre(ctx) {
+const P = this._P, V = VENT, z = this._cam.z, c = (b, sh, dp, a) => this._c(b, sh, dp, a);
+const ix = V.x + V.rim, iy = V.y + V.rim, iw = V.w - 2 * V.rim, ih = V.h - 2 * V.rim;
+ctx.fillStyle = c(P.trim); ctx.fillRect(V.x, V.y, V.w, V.h);
+ctx.fillStyle = c(P.trim, 0.3); ctx.fillRect(V.x - 1.2, V.y + V.h - 1.2, V.w + 2.4, 2.4);
+ctx.fillStyle = this._shadow(0.16); ctx.fillRect(V.x - 1.2, V.y + V.h + 1.2, V.w + 2.4, 1.4);
+let g = ctx.createLinearGradient(0, iy, 0, iy + ih);
+g.addColorStop(0, '#0A0C14'); g.addColorStop(1, '#161821');
+ctx.fillStyle = g; ctx.fillRect(ix, iy, iw, ih);
+/* the head and the jamb throw their shadow into the recess */
+ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(ix, iy, iw, 0.8); ctx.fillRect(ix, iy, 0.7, ih);
+for (let j = 0; j < 5; j++) {
+const y = V.b0 + j * V.pitch, yf = y + V.top, yb = yf + V.face;
+g = ctx.createLinearGradient(0, yb, 0, yb + 1.6);
+g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+ctx.fillStyle = g; ctx.fillRect(ix, yb, iw, 1.6);
+g = ctx.createLinearGradient(0, y, 0, yf);
+g.addColorStop(0, c(P.trim, 0.45)); g.addColorStop(1, c(P.trim, 0));
+ctx.fillStyle = g; ctx.fillRect(ix, y, iw, V.top);
+/* the front, turned down and away from the sky: lighter at its top edge, darker toward its foot */
+g = ctx.createLinearGradient(0, yf, 0, yb);
+g.addColorStop(0, c(P.trim, 0.48)); g.addColorStop(1, c(P.trim, 0.76));
+ctx.fillStyle = g; ctx.fillRect(ix, yf, iw, V.face);
+ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(ix, yf - 0.1, iw, 0.14);
+/* the boards' ends die into the jambs' shadow */
+ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(ix, y, 0.9, yb - y); ctx.fillRect(ix + iw - 0.6, y, 0.6, yb - y);
+if (z > 12) {
+const ga = Math.min(1, (z - 12) / 12);
+ctx.strokeStyle = 'rgba(90,70,50,' + (0.1 * ga).toFixed(3) + ')'; ctx.lineWidth = 0.05;
+ctx.beginPath();
+for (let q = 0; q < 4; q++) { const yy = yf + 0.3 + q * 0.38 + 0.05 * Math.sin(j * 3 + q); ctx.moveTo(ix + 0.8, yy); ctx.bezierCurveTo(ix + iw * 0.3, yy + 0.08, ix + iw * 0.6, yy - 0.1, ix + iw - 0.6, yy + 0.03); }
+for (let q = 0; q < 2; q++) { const yy = y + 0.3 + q * 0.32; ctx.moveTo(ix + 0.8, yy); ctx.bezierCurveTo(ix + iw * 0.4, yy - 0.06, ix + iw * 0.7, yy + 0.07, ix + iw - 0.6, yy); }
+ctx.stroke();
+}
+}
+}
+
+/* The way in close up (see _wayIn): the vent is wider than the screen, so only the wall round it and its boards are
+   drawn, in two halves about the gap the camera goes in through, each moved by its own part of the boards' parting
+   (vn.dyU up, vn.dyL down), and clipped to its side of the gap. */
+_ventClose(ctx, W, H, Hc, vn) {
+const P = this._P, d = this._dpr, cam = this._cam, z = cam.z;
+for (let h = 0; h < 2; h++) {
+const dy = h ? vn.dyL : vn.dyU, edge = h ? vn.gap[1] : vn.gap[0];
+if (h ? edge >= Hc : edge <= 0) continue;
+this._screen(ctx);
+ctx.save();
+ctx.beginPath(); if (h) ctx.rect(0, edge, W, Hc - edge + 1); else ctx.rect(0, -1, W, edge + 1); ctx.clip();
+ctx.fillStyle = this._c(P.shake); ctx.fillRect(0, -1, W, Hc + 2);
+ctx.setTransform(z * d, 0, 0, z * d, (W / 2 - cam.x * z) * d, (H / 2 - cam.y * z + dy) * d);
+this._shakes(ctx, false, dy);
+this._louvre(ctx);
+ctx.restore();
+}
+this._screen(ctx);
+}
+
 _world(ctx, W, H, t, T) {
 const L = this._L, P = this._P, G = this._G, me = this;
 const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
@@ -2350,6 +2590,7 @@ ctx.strokeStyle = 'rgba(30,40,50,0.085)'; ctx.lineWidth = 0.9;
 ctx.beginPath();
 for (let y = -221; y < -128; y += 8) { const hw = 163 * (y + 229) / 101; ctx.moveTo(-245 - hw, y); ctx.lineTo(-245 + hw, y); }
 ctx.stroke();
+this._shakes(ctx, true, 0);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-408, -134, 326, 7);
 g = ctx.createLinearGradient(0, -127, 0, -127 + es * 0.7);
 g.addColorStop(0, sd(L.shA * 1.3)); g.addColorStop(1, sd(0));
@@ -2359,9 +2600,7 @@ ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-423, -126); ctx.lineTo(-245, -243); ctx.lineTo(-67, -126); ctx.stroke();
 ctx.strokeStyle = c(P.trim); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-416, -123); ctx.lineTo(-245, -234); ctx.lineTo(-74, -123); ctx.stroke();
-ctx.fillStyle = c(P.trim); ctx.fillRect(-260, -198, 30, 28);
-ctx.fillStyle = c(P.shutter, 0.2);
-for (let y = -194; y < -173; y += 5) ctx.fillRect(-256, y, 22, 2.4);
+this._louvre(ctx);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-400, -130, 5, 130); ctx.fillRect(-95, -130, 5, 130);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-365, -107, 240, 107);
 ctx.fillStyle = c(P.gdoor, 0.12); ctx.fillRect(-359, -101, 228, 101);
@@ -2419,7 +2658,17 @@ ctx.lineWidth = 1.5;
 ctx.beginPath();
 for (let y = -8; y > -160; y -= 12.5) { ctx.moveTo(20, y); ctx.lineTo(33, y); }
 ctx.stroke();
-if (T < 3.6) this._roofGuy(ctx, t, T);
+/* He climbs down off the roof, on the clock, once the scroll is WAY.roof px into the Spex scene's stretch: he sinks
+   behind the eave (the roof's edge hides what has gone over it) and takes his phone from the dash with him, so there
+   is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
+const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
+this._phoneTaken = down > 0.5;
+if (T < 3.6 && down < 1) {
+ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
+ctx.translate(0, 64 * down * down);
+this._roofGuy(ctx, t, T);
+ctx.restore();
+}
 
 this._truck(ctx, t, T);
 }
@@ -2502,7 +2751,7 @@ this._poly(ctx, [[101, -66], [112, -86], [121, -86], [108, -62]]); ctx.fill();
 /* the phone on the dash, seen through the window: it rings until Mia answers, stays lit through the call,
    and dims once the job is booked */
 const ringing = this._ramp(1.57, 1.59, T) * (1 - this._ramp(2.02, 2.1, T));
-ctx.fillStyle = '#15171B'; this._rr(ctx, 103.5, -74, 5.2, 9.6, 1.2); ctx.fill();
+if (!this._phoneTaken) { ctx.fillStyle = '#15171B'; this._rr(ctx, 103.5, -74, 5.2, 9.6, 1.2); ctx.fill(); }
 if (ringing > 0) {
 const cu = this._call ? this._callU || 0 : 0;
 const taken = this._ease(this._ramp(CALL_BEATS[1], CALL_BEATS[1] + 0.035, cu)), over = this._ease(this._ramp(CALL_BEATS[6], CALL_BEATS[6] + 0.035, cu));
@@ -2782,7 +3031,9 @@ _office(ctx, W, H, t, T) {
 const D = this._desk;
 const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
 const inn = ease(ramp(2.575, 2.635, T));
-const fade = 1 - ramp(3.36, 3.52, T);
+/* flown into the attic (WAY_IN), the cards go on the clock as the camera starts to rise, WAY.away px into the next
+   stretch; otherwise they fade with the scroll before the cut */
+const fade = WAY_IN === 'vent' && !this._still() ? 1 - this._to('desk.away', this._on('desk.away', T, 3 + WAY.away / 1300) ? 1 : 0, 14, 1) : 1 - ramp(3.36, 3.52, T);
 if (!D || fade <= 0 || inn <= 0) { this._deskLive = []; return; }
 const s = this._sC || Math.min(1.12, W / 390), roomy = !!this._deskRoomy;
 const u = this._deskU || 0, B = DESK_BEATS;
@@ -3178,6 +3429,12 @@ lb.add(bounce, round(bounce, X(190), g.Hc + 110 * s, 340 * s), null, 0.3 * TE);
 lb.add(bounce, round(bounce, X(330), Y(170), 230 * s, 190 * s), null, 0.3 * TE);
 lb.add(bounce, round(bounce, X(140), Y(335), 240 * s, 100 * s), null, 0.36 * TE);
 }
+/* the hatch's warm light from the room below, while it is open: it rises from the bottom edge where he climbs up,
+   at the lower right, and stops well short of the film's right-hand corner (its last rows colour the page) */
+if (g.hatch > 0) {
+const hb = this._lightBmp('hatch', 64, [[0, 1], [0.45, 0.5], [1, 0]], [255, 204, 150]);
+lb.add(hb, round(hb, X(262), g.Hc + 10 * s, 84 * s, 150 * s), null, 0.85 * g.hatch);
+}
 /* the phone's screen */
 const screen = this._lightBmp('screen', 128, [[0, 1], [1, 0]], [170, 195, 255]);
 lb.add(screen, round(screen, X(g.hx), Y(g.hy), 40 * s), null, 0.2 * E);
@@ -3242,6 +3499,9 @@ return this._ghostTop || [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
 /* The eye: how open it is. 0.45 when the attic first shows (eyes still set for the street's daylight), opening as
    E += (1 - E) * (1 - exp(-dt / 0.3)), open in about 1.5 s. While things simply land (this._snap) it is open. */
 _eye() {
+/* seen through the vent's gap on the way in, the attic is as dark as an eye set for the daylight outside finds it; it
+   starts to open only once the attic alone is drawn */
+if (this._inGap) return 0.45;
 const e = this._eyeS || (this._eyeS = { E: 1, fc: -9 });
 if (this._snap) e.E = 1;
 else if (e.fc < this._fc - 1) e.E = 0.45;
@@ -3315,21 +3575,21 @@ ctx.restore();
 return c;
 }
 
-_shotD(ctx, W, H, t, T) {
+_shotD(ctx, W, H, t, T, way) {
 const P = this._P, me = this;
 const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
 const ramp = this._ramp, ease = this._ease;
 const d = this._dpr, Hc = this._Hc || H;
-const top = this._tops[3];
-/* on a very short screen the scene is drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words */
-const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(W / 390, (H - top) / 440));
-const ox = W / 2 - 195 * s, oy = Math.max(top, H - 492 * s);
+const af = this._atticFrame(W, H), s = af.s, ox = af.ox, oy = af.oy;
 const X = (v) => ox + v * s, Y = (v) => oy + v * s;
 const u = this._talkU || 0, TP = this._talkPlan(), now = (this._now || 0) / 1000;
 /* The attic lives quickly by itself: Spex's voice on the phone's screen, the dust in the beam, the hand-held camera,
    his breath and his hand. All of it reads the life time (_lifeT), so once the page has been left alone for 10 s
    nothing moves and nothing is drawn (a moment that plays still draws, see _moving). */
 this._life = this._lifeA > 0 ? 2 : 0;
+/* (seen through the vent on the way in, it is a picture of the scroll alone: no life, no sway, its dolly (way.dl) on
+   the way to its rest) */
+if (way) this._life = 0;
 /* Scrolling reaches each of the conversation's three moments (TALK_MOMENTS, with 24 px of give on the way back up),
    and the put-away 80 px into the next scene; each moment then plays by the clock, cue after cue (see _talkPlan and
    _chain). With motion off one of the seven stills shows instead. */
@@ -3431,15 +3691,27 @@ ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
    - His plane (depth ATTIC_KM) is drawn under one zoom about the vanishing point and one shift, moved in whole
      device pixels only, so a kept picture of him is laid again, not drawn again, as the camera sways. */
 const push = this._to('talk.push', lit ? 1 : 0, 7, 0.9);
-const grow = 0.045 * ease(u) + 0.02 * push, dl = (1 / (1 + grow) - 1) / ATTIC_KM;
-const tau = Math.floor((this._lifeT || 0) * 15) / 15;
+const grow = 0.045 * ease(u) + 0.02 * push + (way ? 1 / (1 + ATTIC_KM * way.dl) - 1 : 0), dl = (1 / (1 + grow) - 1) / ATTIC_KM;
+const tau = way ? 0 : Math.floor((this._lifeT || 0) * 15) / 15;
 const creep = 1.0 * ease(u);
-const swx = creep + (this._still() ? 0 : 0.42 * (0.6 * Math.sin(6.2832 * tau / 11) + 0.4 * Math.sin(6.2832 * tau / 17)));
-const swy = this._still() ? 0 : 0.2 * (0.55 * Math.sin(6.2832 * tau / 17) - 0.45 * Math.sin(6.2832 * tau / 11));
+const swx = creep + (this._still() || way ? 0 : 0.42 * (0.6 * Math.sin(6.2832 * tau / 11) + 0.4 * Math.sin(6.2832 * tau / 17)));
+const swy = this._still() || way ? 0 : 0.2 * (0.55 * Math.sin(6.2832 * tau / 17) - 0.45 * Math.sin(6.2832 * tau / 11));
 const zoom = 1 + grow, zx = X(ATTIC_VP[0]), zy = Y(ATTIC_VP[1]), kkM = ATTIC_KM * zoom;
 const shx = Math.round(-s * kkM * swx * d) / d, shy = Math.round(-s * kkM * swy * d) / d;
 const cam = { dl: dl, cx: swx, cy: swy, zoom: zoom, zx: zx, zy: zy, shx: shx, shy: shy };
 const Z = (p) => [zx + (p[0] - zx) * zoom + shx, zy + (p[1] - zy) * zoom + shy];
+/* He arrives (flown in through the vent): while the attic is seen through the vent he is still below, under the
+   hatch's light; once the attic alone is drawn he climbs up into the frame in two steps and the hatch closes behind
+   him (`talk.arrive`, on the clock, only going down the page). `rise` is how far below his place he is, in the
+   scene's units (in whole device pixels, so his kept pictures are laid again, not drawn again); `hatch` how open
+   the hatch is. Reached in a jump, or with the cut, he is simply there and the hatch is shut. */
+const arr = WAY_IN === 'vent' && !this._still() ? this._shot('talk.arrive', this._e3, this._E1, ARRIVE, 0.5) : -1;
+const below = (Hc - Y(222)) / (s * zoom) + 20, g5 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (10 - 15 * x + 6 * x * x); };
+const riseU = way ? below : arr >= 0 ? below * (1 - 0.55 * g5(arr / STEP_1) - 0.45 * g5((arr - STEP_2[0]) / (STEP_2[1] - STEP_2[0]))) : 0;
+const rise = Math.round(riseU * d * s * zoom) / (d * s * zoom);
+const hatch = way ? 1 : arr >= 0 ? 1 - g5((arr - STEP_2[1]) / (ARRIVE - STEP_2[1])) : 0;
+/* (for the page's self-checks) */
+this._arriveNow = { rise: rise, hatch: hatch };
 ctx.save();
 ctx.translate(zx + shx, zy + shy); ctx.scale(zoom, zoom); ctx.translate(-zx, -zy);
 
@@ -3452,10 +3724,10 @@ let g;
 /* His hand is not a tripod. While he holds the phone up it wanders a little, 1.5 to 2.5 units, slowly, on three
    periods that never line up; the light goes with it (the pool, the beam and the shadows, see poolC). Lowered, it
    wanders half as much. It reads the life time in the camera's steps (tau), so it stops when the picture rests. */
-const shake = this._still() ? 0 : 0.5 + 0.5 * raise;
+const shake = this._still() || way ? 0 : 0.5 + 0.5 * raise;
 const tx = shake * (1.1 * Math.sin(6.2832 * tau / 2.3) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 1.1) + 0.25 * Math.sin(6.2832 * tau / 1.3 + 2.3));
 const ty = shake * (0.9 * Math.sin(6.2832 * tau / 2.9 + 0.4) + 0.55 * Math.sin(6.2832 * tau / 1.9 + 2.9) + 0.25 * Math.sin(6.2832 * tau / 1.1 + 0.7));
-const wx = 181 - 4 * raise + tx, wy = 372 - 36 * raise + ty, hx = wx - 9, hy = wy - 27;
+const wx = 181 - 4 * raise + tx, wy = 372 - 36 * raise + ty, hx = wx - 9, hyM = wy - 27, hy = hyM + rise;
 
 /* The inspector, from behind (see MAN): his body here, before the dark is laid on; his lit sides and his rim after
    it; the finger tips over the phone after the phone. Each part is drawn in the scene's units, inside its slow zoom. */
@@ -3466,14 +3738,14 @@ const mx = 272, yFloor = Y(492) + Math.max(0, Hc - Y(492)) + 90, ang = -0.26 + 0
 const man = {
 c: c, sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
 P: P, t: tau, still: this._still(), raise: raise, light: torch, flash: flash,
-phone: { x: hx, y: hy, angle: ang }, wrist: [wx, wy], floor: (yFloor - oy) / s,
+phone: { x: hx, y: hyM, angle: ang }, wrist: [wx, wy], floor: (yFloor - oy) / s,
 /* the smallest move of his worth drawing: a fifth of a pixel */
 q: 0.2 / (d * s * zoom)
 };
 /* Each of his three parts is kept as a picture (see _kept), drawn again only when he has moved by a step worth
    drawing or the light on him changes: he costs a millisecond to draw, a kept picture a few hundredths. The box
    of each part is in his own units; m maps them to the canvas's pixels through the camera's zoom. */
-const mk = d * s * zoom, m = [mk, d * (zx + (ox - zx) * zoom + shx), d * (zy + (oy - zy) * zoom + shy)];
+const mk = d * s * zoom, m = [mk, d * (zx + (ox - zx) * zoom + shx), d * (zy + (oy - zy) * zoom + shy) + mk * rise];
 const pose = [MAN.atticPoseKey(man), raise.toFixed(4), wx.toFixed(4), wy.toFixed(4), ang.toFixed(4), man.floor.toFixed(2), this._still() ? 1 : 0].join(',');
 const r4 = (v) => (Math.round(v * 1e4) / 1e4);
 const manDraw = (part, box, key, cap) => this._kept(part, ctx, m, box[0], box[1], box[2], box[3], key, (x) => {
@@ -3502,11 +3774,11 @@ return { p0: p0, p1: p1, half: h1, clip: [[p0[0] + nx * h0, p0[1] + ny * h0], [p
 });
 const coneHalf = 118 * s, coneDir = Math.atan2(poolC[1] - lens[1], poolC[0] - lens[0]), cnx = -Math.sin(coneDir), cny = Math.cos(coneDir);
 const cone = [[lens[0] + cnx * 2.5 * s, lens[1] + cny * 2.5 * s], [poolC[0] + cnx * coneHalf, poolC[1] + cny * coneHalf], [poolC[0] - cnx * coneHalf, poolC[1] - cny * coneHalf], [lens[0] - cnx * 2.5 * s, lens[1] - cny * 2.5 * s]];
-const lightAt = { room: room, X: X, Y: Y, s: s, Hc: Hc, zx: zx, zy: zy, zoom: zoom, shx: shx, shy: shy, lens: lens, poolC: poolC, shafts: shafts, cone: cone, hx: hx, hy: hy, eye: eye, ambT: ambT, torch: torch, over: over, flash: flashL };
+const lightAt = { room: room, X: X, Y: Y, s: s, Hc: Hc, zx: zx, zy: zy, zoom: zoom, shx: shx, shy: shy, lens: lens, poolC: poolC, shafts: shafts, cone: cone, hx: hx, hy: hy, hatch: hatch, eye: eye, ambT: ambT, torch: torch, over: over, flash: flashL };
 /* The buffer is filled again only when what it is made from has changed: at rest under a steady torch the light
    is the same from frame to frame, and the buffer of the last frame is simply multiplied on again. */
 const lb = this._lb || (this._lb = new LightBuf());
-const lbKey = [W, Hc, ctx.canvas.width, ctx.canvas.height, ox, oy, s, zoom, shx, shy, swx, swy, hx, hy, eye, ambT, torch, over, flashL].join(',');
+const lbKey = [W, Hc, ctx.canvas.width, ctx.canvas.height, ox, oy, s, zoom, shx, shy, swx, swy, hx, hy, eye, ambT, torch, over, flashL, hatch].join(',');
 if (lb.key !== lbKey) {
 lb.begin(W, Hc, ctx.canvas.width, ctx.canvas.height, NIGHT);
 this._atticLight(lb, lightAt);
@@ -3543,7 +3815,9 @@ const stillGlows = [
    again; the eye's first frames, a touch over, more so */
 [this._lightBmp('poolOver', 128, [[0, 1], [0.5, 0.5], [1, 0]], TORCH_RGB), poolC[0], poolC[1], 120 * s, (0.2 + (over - 1) * 2.4) * torch * eye],
 /* his phone's screen lights his hand and the side of his head a little */
-[this._lightBmp('screen', 128, [[0, 1], [1, 0]], [170, 195, 255]), X(hx), Y(hy), 44 * s, 0.16]
+[this._lightBmp('screen', 128, [[0, 1], [1, 0]], [170, 195, 255]), X(hx), Y(hy), 44 * s, 0.16],
+/* the hatch's opening, below the frame's edge: its warm bloom */
+[this._lightBmp('hatchGlow', 128, [[0, 1], [0.4, 0.4], [1, 0]], [255, 196, 132]), X(262), Hc + 4 * s, 70 * s, 0.5 * hatch]
 ];
 for (const g of stillGlows) if (g[4] > 0) air.push({ bmp: g[0], at: Z([g[1], g[2]]), r: g[3] * zoom, a: Math.min(1, g[4]) });
 const shaftBmp = this._lightBmp('shaft', 128, [[0, 1], [1, 0.2]], VENT_RGB, true);
@@ -3553,6 +3827,9 @@ for (const g of stillGlows) this._glow(ctx, g[0], g[1], g[2], g[3], g[4]);
 /* the louvre's four dusty shafts; with Spex's light on, the eye has adapted to it: the shafts are a third as
    strong, so the two beams are never mistaken for each other */
 for (const sh of shafts) this._beam(ctx, shaftBmp, sh.p0[0], sh.p0[1], sh.p1[0], sh.p1[1], sh.half * 1.6, 0.075 * eye * (1 - 0.67 * torch), sh.clip);
+/* the slab of the hatch's light, standing up from the opening into the dust of the attic */
+if (hatch > 0) this._beam(ctx, this._lightBmp('hatchSlab', 128, [[0, 1], [1, 0]], [255, 206, 150], true), X(266), Hc + 6 * s, X(284), Y(250), 44 * s, 0.14 * hatch,
+[[X(222), Hc + 10 * s], [X(306), Hc + 10 * s], [X(304), Y(250)], [X(262), Y(250)]]);
 if (torch > 0) {
 /* Spex's beam in the air, seen because of the dust in it: from the lens on the phone's far side to the boards,
    strongest at the phone, soft at its edges, thinning to nothing before the stain (see _wedgeBmp) */
@@ -3665,7 +3942,7 @@ if (shutter === 'black') { ctx.fillStyle = '#000000'; ctx.fillRect(-pw / 2, -ph 
 ctx.restore();
 ctx.restore();
 /* his finger tips on the far edge, his thumb on the near one */
-manDraw('atticFront', [hx - 30, hy - 32, hx + 30, hy + 32], [r4(hx), r4(hy), r4(ang), r4(flash), r4(amb), man.rim.col.map(r4), r4(man.rim.a)].join(','), 'round');
+manDraw('atticFront', [hx - 30, hyM - 32, hx + 30, hyM + 32], [r4(hx), r4(hyM), r4(ang), r4(flash), r4(amb), man.rim.col.map(r4), r4(man.rim.a)].join(','), 'round');
 ctx.restore();
 
 ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -3696,10 +3973,11 @@ this._grain(ctx);
 if (fT >= 0.12 && !this._posed) this._ghostCopy(ctx, this._shots['talk.flash'].t0);
 
 const cf = this._camFrame(room, s, 1, 0), slope = { c: Z(cf.c), a: [cf.a[0] * zoom, cf.a[1] * zoom], b: [cf.b[0] * zoom, cf.b[1] * zoom] };
-/* The conversation's cards, laid out in the free part of the screen from the scene's anchors (see _talkCards) */
-this._talkCards(ctx, this._free(3), {
+/* The conversation's cards, laid out in the free part of the screen from the scene's anchors (see _talkCards); none
+   while the attic is seen through the vent on the way in */
+if (!way) this._talkCards(ctx, this._free(3), {
 s: s, cs: Math.max(s, 0.9), top: Y(18), t: t,
-head: Z([X(272), Y(300 - 49 * f)]), phone: Z([X(hx), Y(hy) - ph / 2]),
+head: Z([X(272), Y(300 - 49 * f + rise)]), phone: Z([X(hx), Y(hy) - ph / 2]),
 /* the camera's hand-held sway alone (not its creep with the scroll, nor its push as the light strikes): the cards
    sway with the room at rest, and hold still through the camera's fast moves */
 sway: [-s * kkM * (swx - creep), -s * kkM * swy],
@@ -3741,9 +4019,12 @@ return { c: [o[0] + (U[0] * cu + V[0] * cv) * 0.86 * s, o[1] + (U[1] * cu + V[1]
    `al` fades the lot. */
 _camMarks(ctx, room, s, lock, zin, bolt, al) {
 const a0 = Math.min(1, 1.6 * lock) * al;
-if (!(a0 > 0.01)) return;
 const F = this._camFrame(room, s, zin, 0.4 * (1 - lock)), A = F.a, B = F.b, c = F.c;
-const la = Math.hypot(A[0], A[1]), lb = Math.hypot(B[0], B[1]), arm = Math.max(5 * s, 0.3 * Math.min(la, lb));
+const la = Math.hypot(A[0], A[1]), lb = Math.hypot(B[0], B[1]);
+/* (for the page's self-checks: how strongly the marks and the bolt are drawn, and the frame's half width in px) */
+this._marksNow = { lock: lock, zin: zin, marks: a0 > 0.01 ? a0 : 0, bolt: a0 > 0.01 && bolt * a0 > 0.01 ? bolt * a0 : 0, half: la };
+if (!(a0 > 0.01)) return;
+const arm = Math.max(5 * s, 0.3 * Math.min(la, lb));
 const ua = [A[0] / la * arm, A[1] / la * arm], ub = [B[0] / lb * arm, B[1] / lb * arm];
 ctx.beginPath();
 for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
