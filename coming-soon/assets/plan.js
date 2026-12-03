@@ -27,6 +27,7 @@
   var levels = all('.badge[data-level], .name[data-level]');
   var lines = all('[data-stands]'), says = all('[data-say]'), backs = all('[data-back]'), buttons = all('[data-do]'), names = all('[data-email]');
   var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), sheet = main.querySelector('[data-sheet]');
+  var signoutButton = main.querySelector('[data-signout]');
   var asks = sheet ? [].slice.call(sheet.querySelectorAll('[data-ask]')) : [], sheetButtons = sheet ? [].slice.call(sheet.querySelectorAll('[data-sheet-do]')) : [];
   var asked = 0;      // goes up with every check started here, so an older answer never replaces a newer one
   var busy = false;   // one of Stripe's pages, or the money back, is being asked for
@@ -73,7 +74,11 @@
       waits: json.free_waits_for_invite === true,
       freeUntil: when(json.free_until),
       freeDays: json.offer && whole(json.offer.trial_days) && json.offer.trial_days > 0 ? json.offer.trial_days : null,
-      moneyBack: MONEY_BACK_ON ? moneyBackOf(json.money_back) : null
+      moneyBack: MONEY_BACK_ON ? moneyBackOf(json.money_back) : null,
+      // The payment lock: the company's plan payment failed (or its plan ended), so every other page is on hold
+      // until it's paid. canFix: the person whose card it is (the owner, or someone on their own).
+      locked: json.locked === true,
+      canFix: json.can_fix !== false
     };
   }
   /* Sign-up's finish step: its Terms and metrics ticks give an account its level. */
@@ -94,6 +99,12 @@
   /* What the page says about a plan: which sentence, the date and price to write into it, and which button. */
   function standing(plan) {
     var s = plan.status;
+    if (plan.locked) {
+      if (!plan.canFix) return { line: 'locked-member', button: '', signout: true };
+      if (s === 'past_due') return { line: 'locked', button: 'card', signout: true };
+      if (s === 'canceled' || s === 'incomplete_expired') return { line: 'locked-ended', button: 'start', signout: true };
+      return { line: 'locked', button: 'manage', signout: true };
+    }
     if (s === 'trialing' || s === 'active') {
       if (plan.ending) return { line: 'ending', date: plan.periodEnd || plan.trialEnd, button: 'manage' };
       if (s === 'trialing') return { line: 'free', date: plan.trialEnd, price: plan.cents !== null && plan.every !== null, button: 'manage' };
@@ -139,7 +150,8 @@
       p.hidden = p.getAttribute('data-under') !== under;
       if (!p.hidden) fill(p, 'date', what.underDate ? longDate(what.underDate) : '');
     });
-    if (moneyButton) { moneyButton.hidden = !(mb && mb.eligible); moneyButton.disabled = busy; }
+    if (moneyButton) { moneyButton.hidden = !(mb && mb.eligible) || what.signout === true; moneyButton.disabled = busy; }
+    if (signoutButton) signoutButton.hidden = what.signout !== true;
     // Stripe's last word is said only when the plan agrees with it: all set with a plan running, no charge with none.
     // A money back just made is said until the page is looked at afresh.
     var said = refunded !== null ? 'refunded' : plan && back === 'done' && plan.hasPlan ? 'done' : plan && back === 'canceled' && !plan.hasPlan ? 'canceled' : '';
@@ -281,6 +293,9 @@
     });
   }
   if (moneyButton) moneyButton.addEventListener('click', askMoneyBack);
+  if (signoutButton) signoutButton.addEventListener('click', function () {
+    auth.signOut().then(signedOut, signedOut);
+  });
   sheetButtons.forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.getAttribute('data-sheet-do') === 'refund') refundNow();

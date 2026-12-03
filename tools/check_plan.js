@@ -55,6 +55,10 @@ const OFFER = '$54.95 a month or $593 a year, first charged when you start.';
 // The next 100 after the founders and everyone after them (Moises, 2026-11-14: "Yes, use them").
 const OFFER_EARLY = '$64.95 a month or $701 a year, first charged when you start.';
 const OFFER_REGULAR = '$79.95 a month or $863 a year, first charged when you start.';
+// The payment lock (Moises, 2026-12-02: no grace period; the lead's order: plain lock words are Claude's to write).
+const LOCKED = 'Your plan payment didn\'t go through, so your Inspyx account is on hold. Update your card and everything comes back right away. Nothing has been deleted.';
+const LOCKED_ENDED = 'Your plan has ended, so your Inspyx account is on hold. Start your plan again and everything comes back right away. Nothing has been deleted.';
+const LOCKED_MEMBER = 'Your company\'s plan payment didn\'t go through, so Inspyx is on hold for everyone in it. Ask your company\'s owner to update the card. Nothing has been deleted.';
 const PROBLEM = 'Your last payment didn\'t go through. Update your card to keep your plan.';
 const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
@@ -72,10 +76,10 @@ const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No cha
   'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR,
   'p: Free until {date}, then {amount} a {every}.', 'p: Free until {date}.', 'p: In your free days. Then {amount} a {every}.', 'p: In your free days.',
   'p: Active. Next payment on {date}.', 'p: Active.', 'p: Ends {date}. Nothing more will be charged.', 'p: Ending. Nothing more will be charged.',
-  'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
+  'p: ' + LOCKED, 'p: ' + LOCKED_ENDED, 'p: ' + LOCKED_MEMBER, 'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
   'p: Free until {date}.', 'p: ' + MONEY_OVER, 'p: ' + MONEY_USED,
   'p: ' + PAGE_FAILED, 'p: ' + NOT_SET_UP, 'p: ' + REFUND_FAILED,
-  'button: Start your plan', 'button: Finish sign-up', 'button: Manage billing', 'button: Update card', 'button: Try again', 'button: ' + MONEY_BACK,
+  'button: Start your plan', 'button: Finish sign-up', 'button: Manage billing', 'button: Update card', 'button: Try again', 'button: ' + MONEY_BACK, 'button: Sign out',
   'p: ' + asked('{amount}', '{last4}'), 'p: ' + asked('{amount}', null), 'button: Refund me', 'button: Keep my plan',
   'p: Signed in as', 'p: Account', ...NAMES];
 const read = () => {
@@ -206,6 +210,9 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       ['a date that is not a date is left out', plan({ status: 'trialing', has_plan: true, trial_end: 'soon', free_month: false, plan_amount: 5495, plan_interval: 'month' }), 'In your free days. Then $54.95 a month.', 'Manage billing'],
       ['paid up', ACTIVE, 'Active. Next payment on December 9, 2026.', 'Manage billing'],
       ['paid up, the date not said', plan({ status: 'active', has_plan: true, free_month: false }), 'Active.', 'Manage billing'],
+      ['locked, the payment failed: the owner updates the card', plan({ status: 'past_due', has_plan: true, locked: true, can_fix: true }), LOCKED, 'Update card'],
+      ['locked, the plan ended: the owner starts it again', plan({ status: 'canceled', has_plan: true, locked: true, can_fix: true }), LOCKED_ENDED, 'Start your plan'],
+      ['locked, a member: asks the owner, with no button but signing out', plan({ status: 'past_due', has_plan: true, locked: true, can_fix: false }), LOCKED_MEMBER, ''],
       ['canceled, running to the end of what is paid for', Object.assign({}, ACTIVE, { cancel_at_period_end: true }), 'Ends December 9, 2026. Nothing more will be charged.', 'Manage billing'],
       ['canceled in the free month', plan({ status: 'trialing', has_plan: true, trial_end: DEC9, cancel_at_period_end: true, free_month: false, plan_amount: 5495, plan_interval: 'month' }), 'Ends December 9, 2026. Nothing more will be charged.', 'Manage billing'],
       ['canceled, the date not said', plan({ status: 'active', has_plan: true, cancel_at_period_end: true, free_month: false }), 'Ending. Nothing more will be charged.', 'Manage billing'],
@@ -762,6 +769,8 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     ok('the plan page\'s script never holds the sign-in: it reads no storage, is never handed the sign-in, sends no request of its own and names no key', !/localStorage|sessionStorage|\.access|\.renew|\.stored\b|\.current\b|Bearer|Authorization|apikey|fetch\s*\(|XMLHttpRequest|sendBeacon|sb_publishable|supabase/.test(js) && (js.match(/auth\.who\(\)/g) || []).length === 2);
     ok('it says no words: every sentence is in the page', !/[A-Z][a-z]+ [a-z]+ [a-z]+[.!?]['"`]/.test(js) && !/['"`][A-Z][a-z]+ [a-z]+ /.test(js));
     ok('it sends nobody anywhere but Stripe\'s two pages, the sign-in page, the sign-up page, and where the server\'s checked address says', (js.match(/location\.(assign|replace)\(/g) || []).length === 3 && /location\.replace\('\/signin'\)/.test(js) && /location\.assign\('\/signup'\)/.test(js) && /location\.assign\(to\.href\)/.test(js) && !/location\.href\s*=|window\.open|\.innerHTML|document\.write|eval\(/.test(js));
+    ok('a company on hold for a failed plan payment (423 account_locked from any function) is sent to this page from every other one', /r\.status === 423 && r\.json && r\.json\.error === 'account_locked'/.test(code('assets/auth.js')) && /location\.assign\(storedHold \? '\/plan' : '\/plan\?hold=1'\)/.test(code('assets/auth.js')));
+    ok('a company on hold: every member reaches the plan page, those without money\'s pages too (no loop to /today and back)', /p === '\/plan' && root\.InspyxAuth && root\.InspyxAuth\.onHold && root\.InspyxAuth\.onHold\(\)\) return true;/.test(code('assets/role.js')) && code('assets/role.js').indexOf('root.InspyxAuth.onHold()') < code('assets/role.js').indexOf('NOT_WITHOUT_MONEY.indexOf(p)'));
     ok('the sign-in script asks only Inspyx\'s own server, and a function\'s name can be nothing but plain letters', /var SERVER = 'https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co';/.test(text('assets/auth.js')) && (text('assets/auth.js').match(/https?:\/\//g) || []).length === 1 && /\^\[a-z\]\[a-z-\]\*\$/.test(text('assets/auth.js')));
     const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account', '/plan', '/reset', '/signup'].every((p) => new RegExp('^' + r.source + '$').test(p)));
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);

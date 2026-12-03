@@ -20,6 +20,8 @@
   function path() { return root.location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/'; }
 
   function reaches(m, p) {
+    // A company on hold for a failed plan payment: everyone reaches the plan page, which says why (auth.js).
+    if (p === '/plan' && root.InspyxAuth && root.InspyxAuth.onHold && root.InspyxAuth.onHold()) return true;
     if (!m.money && NOT_WITHOUT_MONEY.indexOf(p) >= 0) return false;
     if (m.role === 'office' && NOT_FOR_OFFICE.indexOf(p) >= 0) return false;
     if (m.role !== 'owner' && NOT_FOR_MEMBERS.indexOf(p) >= 0) return false;

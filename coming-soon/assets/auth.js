@@ -103,10 +103,17 @@
     s.member = m;
     return keep(s);
   }
-  function keep(s) { try { root.localStorage.setItem(STORE, JSON.stringify(s)); return stored() !== null; } catch (e) { return false; } }
+  function keep(s) {
+    var prev = stored();
+    try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
+    if (!prev || prev.id !== s.id) hold(false);
+    return true;
+  }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
   function forget() {
     try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ }
+    // The payment hold belongs to the session that saw it: the next person to sign in this tab starts without it.
+    try { root.sessionStorage.removeItem('inspyx.on-hold'); } catch (e) { /* no storage */ }
     forgetKept();
   }
 
@@ -237,7 +244,7 @@
      sign-in stays. */
   function ask(name, body, deadline) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Refusal('malformed'));
-    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline); };
+    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline).then(function (r) { return onHold(name, r); }); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -245,6 +252,42 @@
         return current(true).then(function (fresh) { return fresh ? once(fresh) : null; });
       });
     });
+  }
+  /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
+     billing's. The plan page says why and how to fix it, so every other page goes there. This tab remembers it (role.js
+     then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
+     plan is no longer locked. */
+  var HOLD = 'inspyx.on-hold';
+  function hold(on) {
+    try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }
+  }
+  function onHoldNow() {
+    try { if (root.sessionStorage.getItem(HOLD) === '1') return true; } catch (e) { /* no storage */ }
+    try { return new URLSearchParams(root.location.search).get('hold') === '1'; } catch (e) { return false; }
+  }
+  function onHold(name, r) {
+    if (name === 'billing' && r && r.status === 200 && r.json && typeof r.json.status === 'string') {
+      hold(r.json.locked === true);
+      if (r.json.locked !== true) {
+        try {
+          var q = new URLSearchParams(root.location.search);
+          if (q.has('hold')) {
+            q.delete('hold');
+            var s = q.toString();
+            root.history.replaceState(null, '', root.location.pathname + (s ? '?' + s : '') + root.location.hash);
+          }
+        } catch (e) { /* none */ }
+      }
+    }
+    if (r && r.status === 423 && r.json && r.json.error === 'account_locked') {
+      hold(true);
+      if (!/^\/plan(\.html)?$/.test(root.location.pathname)) {
+        var storedHold = false;
+        try { storedHold = root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { storedHold = false; }
+        root.location.assign(storedHold ? '/plan' : '/plan?hold=1');
+      }
+    }
+    return r;
   }
 
   /* Joining a company (team.html's invitation, inspyx.com/join#<key>). The key comes in the address, and is kept
@@ -729,7 +772,7 @@
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  root.InspyxAuth = { onHold: onHoldNow, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
