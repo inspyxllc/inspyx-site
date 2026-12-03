@@ -2140,7 +2140,7 @@ async function callStage(browser, url, ok) {
         // (hurried: on to the put-away over half a second, well below the fly-past)
         if (hurry) { await run(20, look); const y0 = m[2] + 12; for (let i = 1; i <= 30; i++) { window.scrollTo(0, Math.round(y0 + (m[3] + 12 - y0) * i / 30)); await run(1, look); } }
         await run(260, look);
-        q.hurried = !!f._chains.call.m[2].w;
+        q.hurried = !!(f._chains.call.m[2].w || f._chains.call.m[2].h != null);
         return q;
       };
       out.booked = { reading: await land(false), hurried: await land(true) };
@@ -2191,7 +2191,8 @@ async function callPace(browser, url, ok) {
   // (7) the end of the story is seen: at steady paces below the fly-past (100, 250, 600 and 1500 px a second from just
   //     before the booking's mark into the next scene) and in a thumb's pass (250 px in half a second, then 1.5 s
   //     still) from three starting places, the result with its tick stands whole for at least 0.65 s on the clock
-  //     before the put-away takes it; in at least one pass the booking was hurried (its short form)
+  //     before the put-away takes it; in at least one pass the booking was hurried (its short form, or caught up at once
+  //     once the put-away's mark was passed)
   {
     const c = await open(STEPPED);
     await c.page.evaluate(CALL_PUTS);
@@ -2205,7 +2206,7 @@ async function callPace(browser, url, ok) {
           i++;
           const b = calls().find((s) => s.key === 'call.booked'), M = f._chains.call.m;
           if (b && !b.out && b.op > 0.98 && b.tick === 1) { whole++; best = Math.max(best, whole); } else whole = 0;
-          if (awayAt < 0 && M[3].s != null && f._now / 1000 >= M[3].s) { awayAt = i; hurried = !!M[2].w; }
+          if (awayAt < 0 && M[3].s != null && f._now / 1000 >= M[3].s) { awayAt = i; hurried = !!(M[2].w || M[2].h != null); }
         };
         for (const [to, secs, ease] of legs) {
           const n = Math.max(1, Math.round(secs * 60));
@@ -2549,6 +2550,7 @@ async function deskScene(browser, url, ok) {
   await deskSweep(browser, url, ok);
   await deskEarly(browser, url, ok);
   await deskTight(browser, url, ok);
+  await flickPast(browser, url, ok);
 }
 // (1) to (4): each moment alone, the stage at the hand-overs, the way back, the order of request, reply and booking
 async function deskStage(browser, url, ok) {
@@ -2694,7 +2696,8 @@ async function deskStills(browser, url, ok) {
 //     1500 px a second from just before the last moment's mark into the next scene), in a thumb's pass (250 px in
 //     half a second, then 1.5 s still) from three places before the first, and at an even 250 px a second from
 //     before the first: the calendar with its last line and its count of three stands whole for at least 0.65 s on
-//     the clock before the put-away takes it; in at least one pass the last moment was hurried (its short form). In
+//     the clock before the put-away takes it; in at least one pass the last moment was hurried (its short form, or
+//     caught up at once once the put-away's mark was passed). In
 //     the thumb's and the even passes each reply stands whole (in, every word said, not on its way out) 0.65 s too
 async function deskPace(browser, url, ok) {
   const open = opener(browser, url);
@@ -2718,7 +2721,7 @@ async function deskPace(browser, url, ok) {
           const rep = (key, k) => { const s = S.find((x) => x.key === key); return !!(s && !s.out && s.op > 0.98 && (s.said == null || s.said >= nw[k])); };
           const whole = { cal: !!(cal && !cal.out && cal.op > 0.98 && n && n.rows[2] >= 0.999 && n.count >= 2.999 && !n.cap), r1: rep('desk.pop1', 0), r2: rep('desk.pop3', 1) };
           for (const k in whole) { run[k] = whole[k] ? run[k] + 1 : 0; best[k] = Math.max(best[k], run[k]); }
-          if (awayAt < 0 && M[3].s != null && f._now / 1000 >= M[3].s) { awayAt = i; hurried = !!M[2].w; }
+          if (awayAt < 0 && M[3].s != null && f._now / 1000 >= M[3].s) { awayAt = i; hurried = !!(M[2].w || M[2].h != null); }
         };
         for (const [to, secs, ease] of legs) {
           const n = Math.max(1, Math.round(secs * 60));
@@ -2911,6 +2914,47 @@ async function deskTight(browser, url, ok) {
     res.tight === true && res.both.length === 0 && res.frames > 1000 && b.errs.length === 0, JSON.stringify({ looked: res.looked, frames: res.frames, tight: res.tight, both: res.both.slice(0, 6) }));
 }
 
+// (8) a visitor who flicks past a scene waits little for the next one: from the call (300 to 1700) and from the
+//     office (1800 to 3000), each in 0.4 s and then still (393x852, stepped 1/60 s on the film's clock), counted from
+//     the stop: the scene's result whole (the booking with its tick; the calendar with its last line and its count of
+//     three) within 1.5 s, the put-away begun within 2.5 s, the film at rest within 4 s
+async function flickPast(browser, url, ok) {
+  const open = opener(browser, url);
+  const c = await open(STEPPED);
+  await c.page.evaluate(CALL_PUTS);
+  const r = await c.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+    const go = async (name, chain, y0, y1, whole) => {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      for (let k = 0; k < 240; k++) { window.__clk += 1000 / 60; await frame(); }
+      for (let k = 1; k <= 24; k++) { window.scrollTo(0, Math.round(y0 + (y1 - y0) * k / 24)); window.__clk += 1000 / 60; await frame(); }
+      const q = { name, whole: -1, away: -1, rest: -1 };
+      let moved = 0;
+      for (let i = 1; i <= 480; i++) {
+        window.__clk += 1000 / 60; await frame();
+        const M = f._chains[chain].m, A = M[M.length - 1];
+        if (q.whole < 0 && whole()) q.whole = i;
+        if (q.away < 0 && A.s != null && f._now / 1000 >= A.s) q.away = i;
+        if (f._moving) moved = i;
+      }
+      q.rest = moved + 1;
+      for (const k of ['whole', 'away', 'rest']) q[k] = q[k] < 0 ? null : +(q[k] / 60).toFixed(2);
+      out.push(q);
+    };
+    await go('call', 'call', 300, 1700, () => {
+      const b = window.__calls().find((s) => s.key === 'call.booked'), n = f._callNow;
+      return !!(b && !b.out && b.op > 0.98 && n && n.tick >= 0.999);
+    });
+    await go('office', 'desk', 1800, 3000, () => {
+      const cal = window.__sts.find((s) => s.key === 'desk.cal'), n = f._deskNow;
+      return !!(cal && !cal.out && cal.op > 0.98 && n && n.rows[2] >= 0.999 && n.count >= 2.999);
+    });
+    return out;
+  });
+  await c.ctx.close();
+  ok('a flick past a scene (the call 300 to 1700, the office 1800 to 3000, each in 0.4 s, then still): its result is whole within 1.5 s of the stop, the put-away begun within 2.5 s, the film at rest within 4 s',
+    r.length === 2 && r.every((q) => q.whole != null && q.whole <= 1.5 && q.away != null && q.away <= 2.5 && q.rest <= 4) && c.errs.length === 0, JSON.stringify(r));
+}
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.pace = photoPace;
@@ -2941,6 +2985,7 @@ module.exports.deskpace = deskPace;
 module.exports.desksweep = deskSweep;
 module.exports.deskearly = deskEarly;
 module.exports.desktight = deskTight;
+module.exports.flick = flickPast;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

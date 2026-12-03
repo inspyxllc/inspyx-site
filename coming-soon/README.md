@@ -798,7 +798,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     Mia answers is always read: once the pill has flipped to "Mia answered" or her price line is whole, the short
     form runs at the clock's own pace, so each stands whole `HEARD_S` (0.65 s) at least before the next thing takes
     it, at any pace below the fly-past (check `callheard`; the short forms take 1.35, 1.69 and 1.95 s). A
-    moment the page flew past (RUSH) is finished at once. With motion off each moment is a still, its rest; a
+    moment the page flew past (RUSH) is finished at once. A visitor who flicks past the put-away's mark before
+    the booking has shown has left: the put-away cascades (`cascade` on its plan entry, read by `_chain`), so every
+    moment not yet done is hurried at once in order, its words whole and its cards landing one after another, the
+    result stands `BOOKED_S`, then the put-away runs (check `flick`: result whole within 1.5 s of the stop, put-away
+    within 2.5 s, at rest within 4 s; measured 0.63 / 1.52 / 2.27 s). Stopping before the mark plays as before.
+    The attic does not take this rule: its last photo plays at reading pace. With motion off each moment is a
+    still, its rest; a
     tool's clock may pose `moment` seconds into the latest one reached, as for the attic. `_callCue` works the
     frame's state out once (the truck's phone, the man on the roof and the cards read it). The pill and the result
     are page cards like the others (`PageCards`: `.fc-pill`, `.fc-booked`); only transforms and opacities are
@@ -826,7 +832,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       back down its thread into the tablet.
     Each moment has a short form, so a hurried one plays fast and in order (request, reply, booking, count); each
     reply stands whole `HEARD_S` at least, and the calendar with its new line and count 0.65 s before the put-away
-    (checks `deskpace`). On a phone the tailgate's pose sits `DESK_MAN_IN` px further right, so the man on the roof
+    (checks `deskpace`). Flicked past the put-away's mark, it cascades as the call's does (check `flick`; measured
+    0.33 / 1.42 / 3.28 s from 1800 to 3000 in 0.4 s; stopping on the scene, 1800 to 2500 in 0.3 s, still gives
+    three booked at 7.67 s, as before). On a phone the tailgate's pose sits `DESK_MAN_IN` px further right, so the man on the roof
     is not cut in half at the screen's left edge. The cards stand between the page's card and the tablet's top
     (`_deskNow.tab`); where a phone's screen is short of room the gaps between them close (8 to 4 units) and then the
     calendar's lines draw closer (34 to 26 units, `rowH` on the calendar's state, which both renderers draw by), so

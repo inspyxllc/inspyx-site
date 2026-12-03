@@ -1890,6 +1890,29 @@ if (!reached[k]) { q.s = null; q.h = null; q.skip = false; q.w = false; continue
 if (this._snap || stale) { q.s = -Infinity; q.h = null; q.skip = false; q.w = false; continue; }
 if (q.s != null) continue;
 let start = prev;
+/* A put-away that cascades (the call's, the office's): a visitor past the put-away mark has left the scene, so
+   reading pace is no longer his. If the last moment reached has not yet shown its result (the end of its short form's
+   last step), every moment not yet finished is hurried in order, its remaining cards landing one after another
+   (cause before effect, nothing left out), then the result stands BOOKED_S whole and the put-away runs. */
+if (plan[k].cascade && !rush) {
+let L = -1;
+for (let j = 0; j < k; j++) if (m[j].s != null && !m[j].skip) L = j;
+const K = L >= 0 ? plan[L].short : null;
+if (K && due(L, K[K.length - 2][0]) > prev) {
+let t = prev;
+for (let j = 0; j <= L; j++) {
+const p = m[j];
+if (p.s == null || p.skip || due(j, plan[j].end) <= t) continue;
+let left = 0;
+for (const cd of plan[j].cards) if (due(j, cd.in) > t) left++;
+if (p.s > t) p.s = t;
+p.h = t; p.w = false; p.xh = 0;
+t += (j === L ? 0.3 + BOOKED_S : 0.15) + left * TURN / 1000;
+}
+q.s = t; q.h = null; q.skip = false; q.w = false;
+continue;
+}
+}
 for (let j = 0; j < k; j++) {
 const p = m[j];
 if (p.s == null || p.skip) continue;
@@ -3935,7 +3958,7 @@ M.push({ cards: [{ key: 'call.pop2', i: 2, in: 0, say: 0.25, outs: [[2, tight ? 
 { key: 'call.booked', kind: 'booked', in: booked, outs: [], slot: tight ? 0 : 1 }], fx: { booked: booked, tick: tick, bead: bead, dim: dim }, end: Math.max(a + wl(3) + tail, dim) + BOOKED_S });
 M[2].short = [[0, 0], [a - 0.25, 0.4], [booked, 0.75], [tick, 1.05], [tick + 0.3, 1.25], [M[2].end, 1.3 + BOOKED_S]];
 /* the put-away */
-M.push({ cards: [], fx: {}, end: 0.45 });
+M.push({ cards: [], fx: {}, end: 0.45, cascade: true });
 return (C[tight] = M);
 }
 
@@ -4186,7 +4209,7 @@ M[1].short = [[0, 0], [f1.open, 0.35], [f1.said, 0.75], [M[1].end, 0.75 + Math.m
 M.push({ cards: [{ key: 'desk.pop2', i: 2, in: f2.lead, outs: tight ? [[2, f2.flip]] : [], slot: 0 },
 { key: 'desk.pop3', i: 3, in: tight ? f2.flip : f2.open, say: f2.a, outs: [], slot: tight ? 0 : 1 }], fx: f2, end: f2.pay + 1.1 + 0.4 });
 M[2].short = [[0, 0], [f2.open, 0.4], [f2.said, 0.8], [f2.land + 0.4, 1.25], [f2.pay + 1.1, 1.75], [M[2].end, 2.15]];
-M.push({ cards: [], fx: {}, end: 0.45 });
+M.push({ cards: [], fx: {}, end: 0.45, cascade: true });
 return (C[tight] = M);
 }
 
