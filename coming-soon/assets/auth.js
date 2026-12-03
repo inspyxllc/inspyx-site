@@ -259,16 +259,33 @@
      plan is no longer locked. */
   var HOLD = 'inspyx.on-hold';
   function hold(on) {
-    try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: the redirect alone */ }
+    try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }
   }
   function onHoldNow() {
-    try { return root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { return false; }
+    try { if (root.sessionStorage.getItem(HOLD) === '1') return true; } catch (e) { /* no storage */ }
+    try { return new URLSearchParams(root.location.search).get('hold') === '1'; } catch (e) { return false; }
   }
   function onHold(name, r) {
-    if (name === 'billing' && r && r.status === 200 && r.json && typeof r.json.status === 'string') hold(r.json.locked === true);
+    if (name === 'billing' && r && r.status === 200 && r.json && typeof r.json.status === 'string') {
+      hold(r.json.locked === true);
+      if (r.json.locked !== true) {
+        try {
+          var q = new URLSearchParams(root.location.search);
+          if (q.has('hold')) {
+            q.delete('hold');
+            var s = q.toString();
+            root.history.replaceState(null, '', root.location.pathname + (s ? '?' + s : '') + root.location.hash);
+          }
+        } catch (e) { /* none */ }
+      }
+    }
     if (r && r.status === 423 && r.json && r.json.error === 'account_locked') {
       hold(true);
-      if (!/^\/plan(\.html)?$/.test(root.location.pathname)) root.location.assign('/plan');
+      if (!/^\/plan(\.html)?$/.test(root.location.pathname)) {
+        var storedHold = false;
+        try { storedHold = root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { storedHold = false; }
+        root.location.assign(storedHold ? '/plan' : '/plan?hold=1');
+      }
     }
     return r;
   }
