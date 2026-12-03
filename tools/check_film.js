@@ -755,6 +755,7 @@ async function film(browser, url, ok) {
   await cameraBoth(browser, url, ok);
   await cameraWait(browser, url, ok);
   await phoneObject(browser, url, ok);
+  await capsuleLeaves(browser, url, ok);
   await sunShadow(browser, url, ok);
   await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
@@ -2436,7 +2437,9 @@ async function cameraWait(browser, url, ok) {
     out.every((q) => q.headSeen > 30 && q.headMin >= 10), JSON.stringify(out.map((q) => ({ kind: q.kind, seen: q.headSeen, min: q.headMin }))));
 }
 // ---- the phone on the dash as an object (a part of its own: `phone`): its screen's three states come in order, each
-// long enough to be seen, at reading pace (resting 3 s past each of the call's marks) and on a thumb's pass; and its
+// long enough to be seen, at reading pace (resting 3 s past each of the call's marks) and on a thumb's pass; at the
+// put-away its short flash as the job goes into it, then dim with the job in it, dark once the job has left along the
+// truck (on the thumb's pass, which goes on past the camera leaving the cab); and its
 // light lies on the cab's glass only: every pixel of the light the film laid on, taken back to the truck's units, is
 // inside the side window (to within one of the light's own pixels)
 async function phoneObject(browser, url, ok) {
@@ -2475,13 +2478,54 @@ async function phoneObject(browser, url, ok) {
     await b.ctx.close();
     out.push(Object.assign(r, { errs: b.errs.length }));
   }
-  // (the states as they come: dark, ringing, steady, dim, dark again; how many frames of 1/60 s each lasts)
+  // (the states as they come: dark, ringing, steady, dim, the flash, dim, dark again; how many frames of 1/60 s each
+  // lasts, in order)
   const order = (q) => q.seq.split(' ').map((x) => x.split(':')).filter((x) => x[0] !== 'none');
-  const good = (q) => { const o = order(q), names = o.map((x) => x[0]).join(' '), len = Object.fromEntries(o.map((x) => [x[0], +x[1]])); return /^off ringing answered booked off$/.test(names) && len.ringing >= 60 && len.answered >= 39 && len.booked >= 39; };
-  ok('the phone on the dash has three states, in order, each seen: ringing (at least 1 s, in step with the ring), steady while Mia talks and dim once the job is booked (each at least 0.65 s), dark before and after; at rest past each mark and on a thumb\'s pass (393x852)',
+  const good = (q) => { const o = order(q), names = o.map((x) => x[0]).join(' '), n = o.map((x) => +x[1]); return (q.kind === 'thumb' ? /^off ringing answered booked took booked off$/ : /^off ringing answered booked took booked$/).test(names) && n[1] >= 60 && n[2] >= 39 && n[3] >= 39 && n[4] >= 6 && n[4] <= 24 && n[5] >= 6; };
+  ok('the phone on the dash has three states, in order, each seen: ringing (at least 1 s, in step with the ring), steady while Mia talks and dim once the job is booked (each at least 0.65 s), dark before; at the put-away a short flash as the job goes in (0.1 to 0.4 s), dim again, dark once the job has left along the truck; at rest past each mark and on a thumb\'s pass (393x852)',
     out.every((q) => good(q) && q.errs === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, seq: q.seq }))));
   ok('the phone\'s light lies on the cab\'s glass only: no pixel of it outside the side window (393x852)',
     out.every((q) => q.checked > 0 && q.lit > 100 && q.outside === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, checked: q.checked, lit: q.lit, outside: q.outside }))));
+}
+// ---- the job leaves the call (a part of its own: `capsule`): at the put-away, on a 393x852 and a 320x568 phone, the
+// result narrows to a capsule that shows the booked time, the very string of the page's data-booked, and nothing else
+// (its disc, its note and its tick gone; the time inside the capsule's body, at its own size), then slides down its
+// string into the phone: its last frame seen ends where the phone is (within 12 px), and no frame shows it once it is in
+async function capsuleLeaves(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const vp of [{ width: 393, height: 852 }, { width: 320, height: 568 }]) {
+    const b = await open(STEPPED, undefined, { viewport: vp });
+    const r = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, q = { capFrames: 0, bad: [], lastGap: null, after: 0, gone: false, narrow: 1 };
+      const want = document.querySelector('[data-call]').getAttribute('data-booked');
+      const c = f._cards.cards['call.booked'], op = (e) => +(e.style.opacity === '' ? 1 : e.style.opacity);
+      const look = () => {
+        const st = f._cards.now['call.booked'], cc = f._cCue, on = !!st && st.op > 0.004 && c.on;
+        if (on && st.cap >= 0.98 && st.op > 0.5) {
+          q.capFrames++;
+          const face = c.face.getBoundingClientRect(), t = c.txt.querySelector('.fc-title'), tr = t.getBoundingClientRect(), full = c.el.getBoundingClientRect();
+          q.narrow = Math.min(q.narrow, face.width / Math.max(1, full.width));
+          const shown = [['note', op(c.nt)], ['disc', op(c.sg)], ['tick', op(c.tick)]].filter((x) => x[1] > 0.02).map((x) => x[0]);
+          const text = t.textContent, inside = tr.left >= face.left - 1 && tr.right <= face.right + 1 && tr.top >= face.top - 1 && tr.bottom <= face.bottom + 1;
+          const size = +getComputedStyle(t).fontSize.replace('px', '') * (tr.height / t.offsetHeight);
+          if (text !== want || shown.length || !inside || Math.abs(size - 15.5 * st.cs * st.k) > 1) q.bad.push({ text, shown, inside, size: +size.toFixed(1) });
+        }
+        if (on && cc && cc.cap > 0) { const s = (f._callStrings.find((x) => x[0] === 'call.booked') || []), p = f._phoneAt; if (s.length && p) q.lastGap = Math.round(Math.hypot(s[1] - p[0], s[2] - (p[1] - 6 * (f._sB || 1)))); }
+        if (cc && cc.cap >= 0.86 && isFinite(cc.cap)) { q.gone = true; if (on) q.after++; }
+      };
+      const run = async (n, y) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; if (y != null) window.scrollTo(0, Math.round(y(i))); await frame(); look(); } };
+      const m = [0, 1, 2, 3].map((k) => f.callMoment(k) - 60);
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, m[2] + 12); await frame(); f.settle(); await run(260);
+      await run(30, (i) => m[2] + 12 + (m[3] - m[2]) * (i + 1) / 30); await run(150);
+      q.bad = q.bad.slice(0, 3); q.narrow = +q.narrow.toFixed(2);
+      return q;
+    });
+    await b.ctx.close();
+    out.push(Object.assign(r, { vp: vp.width + 'x' + vp.height, errs: b.errs.length }));
+  }
+  ok('the job leaves the call: the result narrows to a capsule showing the booked time\'s own string (data-booked) and nothing else, at its own size, then goes down its string into the phone and is not seen once in (393x852, 320x568)',
+    out.every((q) => q.capFrames >= 10 && q.bad.length === 0 && q.narrow < 0.85 && q.lastGap != null && q.lastGap <= 12 && q.gone && q.after === 0 && q.errs === 0), JSON.stringify(out));
 }
 async function callWait(browser, url, ok) {
   const open = opener(browser, url);
@@ -3005,6 +3049,7 @@ module.exports.camera = cameraPath;
 module.exports.cameraboth = cameraBoth;
 module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
+module.exports.capsule = capsuleLeaves;
 module.exports.sun = sunShadow;
 module.exports.desk = deskScene;
 module.exports.deskstage = deskStage;

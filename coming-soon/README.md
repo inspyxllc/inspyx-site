@@ -774,7 +774,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `CALL_FROM` px to 150 px before its end, 24 px of give on the way back: at 480, 802 and 991 px into the scene on
     every screen). The first mark is the earliest place where the page's card no longer covers the pill's place at
     any size the checks run at (measured with `notes/build/call-camera/probe-mark.js`: 475 px at 320 x 568, 470 at
-    the others), so a thumb that stops as the card lands sees the phone ring (check `callearly`); 60 px into the next scene (`CALL_AWAY`) the call is put away on the clock (0.45 s)
+    the others), so a thumb that stops as the card lands sees the phone ring (check `callearly`); 60 px into the next scene (`CALL_AWAY`) the call is put away on the clock (1.1 s: as long as the job takes to go into the phone)
     in place of the old fade. `_callPlan` works the cues out once from the lines' word tables (the attic's tempo):
     - *It rings and Mia picks up* (1.8 s): the pill "Incoming call" comes out of the phone, the phone rings twice
       (`RING`: two 0.32 s bursts 0.08 s apart, a 0.44 s rest), shaking and flashing with each burst while ripples
@@ -790,6 +790,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       spring (12, 0.6) with its band of light; its tick draws itself (two strokes, each grown from its start), a
       bead runs down its string into the phone and the phone dims; it then stands whole for `BOOKED_S` (0.65 s) at
       least.
+    - *The job leaves the call* (the put-away's first 1.1 s, `CALL_CAP`): the result narrows to a capsule that still
+      reads the booked time (its own title, counter-scaled; the note, the disc and the tick fade; no new element or
+      word) by 0.3 s, slides down its string into the phone by 0.85 s, and the phone's screen flashes (`took`) to
+      1.1 s, then dims. The other cards leave as before. A put-away reached at `FLICK` screens a second or more (or
+      flown past) has `fast` on its chain entry: the capsule has simply happened. Once the camera has left the cab
+      (`_rideU`: S.lead from `_ckAt.go` to `_ckAt.office`, 0 to 1) the phone is dark. Check: part `capsule` (the
+      capsule draws only `data-booked`, at its own size, the string ends at the phone, not seen once in).
     Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
     (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
     way for the next). The same table names what each moment rests on for the checks. All three moments have a
@@ -856,7 +863,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     with its side's thickness, an edge that catches the sky and its shadow on the dash. Its screen has three states
     (`_phoneNow.state`): `ringing` (cool white, a burst of light and a shake with each burst of the ring, a green dot
     pulsing at its foot), `answered` (a calm green with three short bars, steady while Mia talks) and `booked` (dim,
-    with a small tick, from the moment the phone dims); `off` before the call and once it is put away. Its light is
+    with a small tick, from the moment the phone dims), `took` (a short white flash as the capsule goes in, then
+    `booked` again); `off` before the call and once the camera has left the cab. Its light is
     the ready `ring` bitmap already cut to the window's shape (`_roundCut`: made once, no clip()), laid on with
     'lighter', so the ringing phone lights the inside of the glass and no longer glows through the truck's body.
     Names a checker reads: `_phoneNow`, `_phoneAt`, `_phoneGlow` (the bitmap laid on and where), `_cabGlass`.

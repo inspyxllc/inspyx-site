@@ -63,6 +63,10 @@ var CALL_MOMENTS = [0.056, 0.51, 0.776], CALL_AWAY = 60;
 /* where the call's part of its stretch starts, px into it (it ends 150 px before the stretch does); the call is drawn
    from 40 px before it (CALL_ON, in film time) */
 var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
+/* The job leaves the call (the put-away's first seconds): the result narrows to a capsule that still reads the booked
+   time (by CALL_CAP[0]), slides down its string into the phone (in by [1]), and the phone's screen flashes (to [2]).
+   Only what the eye needs to follow it; at a flick or a fly-past (FLICK) it has simply happened. */
+var CALL_CAP = [0.3, 0.85, 1.1];
 /* the cab's side window, in the truck's units: the phone on the dash is seen through it, and its light stays on it */
 var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
 /* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
@@ -120,6 +124,9 @@ var CALL_ROOMY = 145, CALL_TIGHT = 75;
 /* A one-off moment (the flash, a ring) does not go off while the page flies past faster than this many screens a
    second: that is a link's glide down the page, not a visitor scrolling. */
 var RUSH = 6;
+/* A flick: the page going on faster than this many screens a second as a put-away is reached (a thumb's drag stays
+   well under it). What a put-away carries (the job into the phone, see CALL_CAP) has then simply happened. */
+var FLICK = 2;
 /* What moves by itself in the picture is drawn at its own pace: at least this many ms lie between two frames drawn
    for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
    a ringing phone, dust in a beam). */
@@ -1130,13 +1137,19 @@ return;
 const h = st.h;
 if (st.kind === 'pill' || st.kind === 'booked') {
 /* Mia's call: the pill (the ringing call, or Mia's answer and her bars) and the booking, drawn flat */
-const ans = st.kind === 'pill' && st.flip >= 0.5, w = st.w * (st.sx == null ? 1 : st.sx);
-f._chip(ctx, st.x, st.y, w, h, st.op, 1, st.kind === 'booked' ? 20 * cs : null, false, { cx: at.cx - (st.w - w) / 2 * at.k, cy: at.cy, k: at.k });
+const ans = st.kind === 'pill' && st.flip >= 0.5, w = st.w * (st.sx == null ? 1 : st.sx), hh = h * (st.sy == null ? 1 : st.sy);
+f._chip(ctx, st.x, st.y, w, hh, st.op, 1, st.kind === 'booked' ? Math.min(20 * cs, hh / 2) : null, false, { cx: at.cx - (st.w - w) / 2 * at.k, cy: at.cy, k: at.k });
 ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F';
 if (st.kind === 'booked') {
-f._icon(ctx, st.tick >= 1 ? 'check' : 'cal', 31 * cs, h / 2, 17 * cs);
-ctx.font = '700 ' + (15.5 * cs) + 'px ' + f._FONT; ctx.fillText(st.title, 58 * cs, h / 2 - 9.5 * cs);
-ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + f._FONT; ctx.fillText(st.note, 58 * cs, h / 2 + 10.5 * cs);
+/* (narrowing to the capsule as the job leaves: the disc and the note fade, the time moves to its middle) */
+const n = Math.max(0, Math.min(1, st.cap || 0)), fd = Math.max(0, 1 - 2 * n), a0 = ctx.globalAlpha;
+ctx.globalAlpha = a0 * fd;
+if (fd > 0) f._icon(ctx, st.tick >= 1 ? 'check' : 'cal', 31 * cs, hh / 2, 17 * cs);
+ctx.globalAlpha = a0;
+ctx.font = '700 ' + (15.5 * cs) + 'px ' + f._FONT; ctx.fillText(st.title, 58 * cs + (14 - 58) * cs * n, hh / 2 - 9.5 * cs * (1 - n));
+ctx.globalAlpha = a0 * fd;
+ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + f._FONT; if (fd > 0) ctx.fillText(st.note, 58 * cs, hh / 2 + 10.5 * cs);
+ctx.globalAlpha = a0;
 } else {
 f._icon(ctx, ans ? 'check' : 'phone', h / 2, h / 2, 15 * cs);
 ctx.font = '600 ' + (15 * cs) + 'px ' + f._FONT; ctx.fillText(ans ? f._call.answered : f._call.ring, h / 2 + 22 * cs, h / 2 + 0.5);
@@ -1271,10 +1284,10 @@ this.cards[p.key] = p; el.appendChild(p.el);
    (two strokes, each grown from its start) */
 const r = card('call.booked', false);
 r.el.classList.add('fc-booked');
-mk('i', 'fc-sign', r.face).innerHTML = CAL;
-const rt = mk('span', 'fc-txt', r.face);
+r.sg = mk('i', 'fc-sign', r.face); r.sg.innerHTML = CAL;
+const rt = r.txt = mk('span', 'fc-txt', r.face);
 mk('b', 'fc-title', rt).textContent = call.booked[0];
-mk('span', 'fc-note', rt).textContent = call.booked[1];
+r.nt = mk('span', 'fc-note', rt); r.nt.textContent = call.booked[1];
 r.tick = mk('i', 'fc-tick', r.face);
 r.arms = [mk('i', '', r.tick), mk('i', '', r.tick)];
 this.cards[r.key] = r; el.appendChild(r.el);
@@ -1391,9 +1404,10 @@ if (view !== this.view) { this.view = view; this.el.style.perspective = P + 'px'
 set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) rotateZ(' + n2(st.rz) + 'deg) scale(' + Math.round(st.k * 10000) / 10000 + ') translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
 set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
 /* (the pill's body is as wide as the pill is now: its width by a scale from its left end, sx) */
-const sx = st.sx == null ? 1 : Math.round(st.sx * 1000) / 1000;
-set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px) scale(' + (st.sx == null ? n2(st.shk) : n2(st.shk * sx) + ',' + n2(st.shk)) + ')');
-if (st.sx != null) { set(c.face, 'face.transform', 'scaleX(' + sx + ')'); set(c.edge, 'edge.transform', 'translateY(' + n2(5 * st.cs) + 'px) scaleX(' + sx + ')'); }
+/* (and the result's, narrowing to the capsule as the job leaves: its height too, sy) */
+const sx = st.sx == null ? 1 : Math.round(st.sx * 1000) / 1000, sy = st.sy == null ? null : Math.round(st.sy * 1000) / 1000;
+set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px) scale(' + (st.sx == null ? n2(st.shk) : n2(st.shk * sx) + ',' + n2(st.shk * (sy == null ? 1 : sy))) + ')');
+if (st.sx != null) { const sc = sy == null ? 'scaleX(' + sx + ')' : 'scale(' + sx + ',' + sy + ')'; set(c.face, 'face.transform', sc); set(c.edge, 'edge.transform', 'translateY(' + n2(5 * st.cs) + 'px) ' + sc); }
 set(c.sh, 'sh.opacity', String(n2(st.sho)));
 set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
 set(c.lit, 'lit.opacity', String(n2(st.lit)));
@@ -1416,7 +1430,14 @@ return;
 if (c.arms) {
 /* the tick: the short stroke in its first 40%, the long one after, the badge landing as it starts */
 const k = Math.max(0, Math.min(1, st.tick == null ? 1 : st.tick)), b = Math.min(1, k / 0.25), e = 1 - Math.pow(1 - b, 3);
-set(c.tick, 'tick.opacity', String(n2(b)));
+/* as the job leaves, the disc, the note and the tick fade in the first half of the narrowing; the time keeps its
+   size (the body's two scales undone on it) and moves to the capsule's middle, 14 px from its left end */
+const n = Math.max(0, Math.min(1, st.cap || 0)), fd = Math.max(0, 1 - 2 * n), ys = sy == null ? 1 : sy;
+const L0 = 58 * cs, T0 = 11.5 * cs, lx = L0 + (14 * cs - L0) * n, ty = T0 + (st.h / 2 - 10 * cs - T0) * n;
+set(c.txt, 'txt.transform', n > 0 ? 'translate(' + n2(lx / sx - L0) + 'px,' + n2((ty - st.h / 2) / ys + st.h / 2 - T0) + 'px) scale(' + Math.round(10000 / sx) / 10000 + ',' + Math.round(10000 / ys) / 10000 + ')' : 'none');
+set(c.nt, 'nt.opacity', String(n2(fd)));
+set(c.sg, 'sg.opacity', String(n2(fd)));
+set(c.tick, 'tick.opacity', String(n2(b * fd)));
 set(c.tick, 'tick.transform', 'scale(' + n2(1 + 0.6 * (1 - e)) + ')');
 set(c.arms[0], 'arm0.transform', 'rotate(45deg) scaleX(' + n2(Math.min(1, k / 0.4)) + ')');
 set(c.arms[1], 'arm1.transform', 'rotate(-50.5deg) scaleX(' + n2(Math.max(0, (k - 0.4) / 0.6)) + ')');
@@ -1856,7 +1877,7 @@ const C = this._chains || (this._chains = {}), fc = this._fc, now = (this._now |
 let c = C[key];
 if (c && c.fc === fc) return c;
 const stale = !c || fc - c.fc > 1;
-if (!c) c = C[key] = { m: plan.map(() => ({ s: null, h: null, skip: false, w: false, xh: 0 })), due: null, x: null };
+if (!c) c = C[key] = { m: plan.map(() => ({ s: null, h: null, skip: false, w: false, xh: 0, fast: false })), due: null, x: null };
 c.fc = fc;
 const m = c.m;
 /* a moment's short form: from its own seconds to seconds of the short form (S) and back (Si), straight between the
@@ -1890,7 +1911,7 @@ if (still) {
 for (let k = 0; k < m.length; k++) { m[k].h = null; m[k].skip = false; m[k].w = false; m[k].s = k < still[0] ? -Infinity : k === still[0] ? now - still[1] : null; }
 return c;
 }
-const prev = now - (this._dt || 0), rush = Math.abs(this._speed || 0) >= RUSH * (this._vh || 800);
+const prev = now - (this._dt || 0), rush = Math.abs(this._speed || 0) >= RUSH * (this._vh || 800), flick = Math.abs(this._speed || 0) >= FLICK * (this._vh || 800);
 /* hurried in short form from `at`, its own seconds by then being `x` */
 const shorten = (p, at, x) => { p.h = at; p.w = true; p.xh = x; };
 for (let k = 0; k < m.length; k++) {
@@ -1918,7 +1939,7 @@ if (p.s > t) p.s = t;
 p.h = t; p.w = false; p.xh = 0;
 t += (j === L ? 0.3 + BOOKED_S : 0.15) + left * TURN / 1000;
 }
-q.s = t; q.h = null; q.skip = false; q.w = false;
+q.s = t; q.h = null; q.skip = false; q.w = false; q.fast = flick;
 continue;
 }
 }
@@ -1940,7 +1961,9 @@ p.h = prev; p.w = false;
 start = Math.max(start, prev + (left ? 0.3 + left * TURN / 1000 : 0.15));
 }
 }
-q.s = start; q.h = null; q.skip = false; q.w = false;
+/* (`fast`: begun at a flick or while the page flew past; a put-away begun so shows what it carries as already
+   done, see CALL_CAP) */
+q.s = start; q.h = null; q.skip = false; q.w = false; q.fast = flick;
 }
 return c;
 }
@@ -3758,13 +3781,13 @@ if (gc.length > 2) { this._poly(ctx, gc); ctx.fill(); }
 /* The phone on the dash, seen through the side window (see _callCue), an object: a dark body with its side's
    thickness, an edge that catches the sky, its shadow on the dash. Its screen has three states: ringing (a cool white
    that flashes with each burst of the ring, the phone shaking with it, a green dot pulsing at its foot), steady while
-   Mia talks (a calm green, three short bars) and dim once the job is booked (a small tick); it is dark before the call
-   and once the call is put away. Its light lies on the inside of the glass only: a ready bitmap already cut to the
+   Mia talks (a calm green, three short bars) and dim once the job is booked (a small tick); a short white flash as the
+   job goes into it at the put-away (`took`); it is dark before the call and once the job has left along the truck. Its light lies on the inside of the glass only: a ready bitmap already cut to the
    window's shape (_roundCut), so it never glows through the truck's body. */
 const cc = this._callCue(T), scr = cc ? cc.screen : 0, dx = cc ? cc.shake : 0;
 /* (where the phone is on the screen, for the page's self-checks) */
 this._phoneAt = this._phoneTaken ? null : this._pt(G.k, G.xF + 106, G.yG - 69);
-const state = !cc || scr <= 0.004 || this._phoneTaken ? 'off' : !cc.answered ? 'ringing' : cc.x[2] != null && cc.x[2] >= cc.P[2].fx.dim ? 'booked' : 'answered';
+const state = !cc || scr <= 0.004 || this._phoneTaken ? 'off' : cc.took > 0 ? 'took' : !cc.answered ? 'ringing' : cc.x[2] != null && cc.x[2] >= cc.P[2].fx.dim ? 'booked' : 'answered';
 this._phoneNow = { state: state, screen: scr };
 this._cabGlass = CAB_GLASS;
 if (!this._phoneTaken) {
@@ -3774,7 +3797,7 @@ ctx.fillStyle = '#2B3038'; this._rr(ctx, 108.1 + dx, -73.6, 0.6, 8.8, 0.3); ctx.
 ctx.strokeStyle = 'rgba(214,226,240,0.6)'; ctx.lineWidth = 0.3; this._rr(ctx, 103.65 + dx, -73.85, 4.9, 9.3, 1.05); ctx.stroke();
 }
 if (state !== 'off') {
-const lit = state === 'ringing' ? [206, 232, 255] : state === 'answered' ? [176, 236, 206] : [150, 170, 190];
+const lit = state === 'ringing' ? [206, 232, 255] : state === 'answered' ? [176, 236, 206] : state === 'took' ? [244, 249, 255] : [150, 170, 190];
 ctx.fillStyle = 'rgba(' + lit.join(',') + ',' + scr.toFixed(3) + ')'; this._rr(ctx, 104.2 + dx, -73.2, 3.8, 8, 0.8); ctx.fill();
 const env = cc.env;
 if (state === 'ringing') { ctx.fillStyle = 'rgba(52,199,89,' + (0.6 + 0.4 * env).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(106.1 + dx, -66.6, 0.75 + 0.25 * env, 0, 6.2832); ctx.fill(); }
@@ -3966,9 +3989,19 @@ M.push({ cards: [{ key: 'call.pop2', i: 2, in: 0, say: 0.25, outs: [[2, tight ? 
 { key: 'call.pop3', i: 3, in: a - 0.25, say: a, outs: tight ? [[2, booked]] : [], slot: tight ? 0 : 1, up: tight ? null : booked },
 { key: 'call.booked', kind: 'booked', in: booked, outs: [], slot: tight ? 0 : 1 }], fx: { booked: booked, tick: tick, bead: bead, dim: dim }, end: Math.max(a + wl(3) + tail, dim) + BOOKED_S });
 M[2].short = [[0, 0], [a - 0.25, 0.4], [booked, 0.75], [tick, 1.05], [tick + 0.3, 1.25], [M[2].end, 1.3 + BOOKED_S]];
-/* the put-away */
-M.push({ cards: [], fx: {}, end: 0.45, cascade: true });
+/* the put-away: as long as the job takes to go into the phone and the phone to answer (see CALL_CAP) */
+M.push({ cards: [], fx: {}, end: Math.max(0.45, CALL_CAP[2]), cascade: true });
 return (C[tight] = M);
+}
+
+/* How far the job has ridden from the phone on the dash to the tablet on the tailgate, 0 to 1: the street camera's
+   own progress from leaving the cab to arriving at the tailgate (its place S.lead between _ckAt.go and
+   _ckAt.office), never the scroll's, so the job travels with the picture and waits where the camera waits. With
+   motion off: none before the put-away, all of it after (`away`). */
+_rideU(away) {
+const S = this._camS, K = this._ckAt;
+if (this._still() || !S || !K) return away ? 1 : 0;
+return Math.max(0, Math.min(1, (S.lead - K.go) / (K.office - K.go)));
 }
 
 /* The call's state for the frame, worked out once a frame, since the truck, the man on the roof and the cards all
@@ -3999,11 +4032,18 @@ if (x[0] != null && isFinite(x[0])) for (const b of [f0.ring, f0.ring + RING[0] 
 const answered = x[0] != null && now >= ch.due(0, f0.answer);
 /* (for the page's self-checks: the phone has rung) */
 if (env > 0 && !this._snap) this._callRang = true;
-const base = x[0] == null || (x[AWAY] != null && x[AWAY] >= 0.2) ? 0 : !answered ? 0.55 : x[2] != null && x[2] >= f2.dim ? 0.4 : 1;
+/* The job leaving (CALL_CAP): seconds into it; Infinity once it has simply happened (the put-away begun at a flick or
+   while the page flew past, or the scene landing finished); -1 before the put-away. The phone answers the capsule
+   with a short flash (`took`), stays dim with the job in it, and goes dark once the job has left along the truck
+   (the camera has left the cab, _rideU). */
+const xa = x[AWAY], cap = xa == null || xa < 0 ? -1 : M[AWAY].fast || !isFinite(xa) ? Infinity : xa;
+const took = cap >= CALL_CAP[1] && cap < CALL_CAP[2] ? 1 - (cap - CALL_CAP[1]) / (CALL_CAP[2] - CALL_CAP[1]) : 0;
+const left = xa != null && this._rideU(true) > 0;
+const base = x[0] == null || left ? 0 : xa != null ? 0.4 : !answered ? 0.55 : x[2] != null && x[2] >= f2.dim ? 0.4 : 1;
 const scr = this._to('call.screen', base, 14, 1);
 return (this._cCue = {
-fc: this._fc, P: P, M: M, ch: ch, now: now, stl: stl, x: x, tight: tight, env: env, answered: answered,
-screen: Math.min(1, scr + 0.45 * env), shake: 0.45 * env * Math.sin(now * 6.2832 * 22),
+fc: this._fc, P: P, M: M, ch: ch, now: now, stl: stl, x: x, tight: tight, env: env, answered: answered, cap: cap, took: took,
+screen: Math.min(1, scr + 0.45 * env + 0.6 * took), shake: 0.45 * env * Math.sin(now * 6.2832 * 22),
 look: this._to('call.look', x[0] != null && !answered ? 1 : 0, 10, 1)
 });
 }
@@ -4034,7 +4074,10 @@ const hP = 46 * s, wRing = hP / 2 + 44 * s + ctx.measureText(D.ring).width, wAns
 ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
 const wNote = ctx.measureText(D.booked[1]).width;
 ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-const hC = 62 * s, wC = 82 * s + Math.max(wNote, ctx.measureText(D.booked[0]).width);
+const wT = ctx.measureText(D.booked[0]).width, hC = 62 * s, wC = 82 * s + Math.max(wNote, wT);
+/* the capsule it narrows to as the job leaves: the booked time alone, 14 px each side of it */
+const wCap = Math.min(wC, wT + 28 * s), hCap = 30 * s;
+const sm = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 let widest = Math.max(wAns, wC);
 for (let i = 0; i < box.length; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone;
@@ -4051,7 +4094,8 @@ const cards = [];
 for (let k = 0; k < AWAY; k++) for (const cd of P[k].cards) {
 const kind = cd.kind || 'say', b = kind === 'say' ? box[cd.i] : null, dIn = due(k, cd.in), reached = now >= dIn;
 let out = M[k].skip ? now : Infinity, why = -1;
-for (const o of cd.outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
+/* (the result is the job: at the put-away it is wanted until it is in the phone, unless that has simply happened) */
+for (const o of cd.outs.concat([[AWAY, kind === 'booked' && isFinite(cc.cap) ? CALL_CAP[1] : 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
 const up = cd.up != null && now >= due(k, cd.up);
 cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: kind === 'pill' ? wAns : kind === 'booked' ? wC : b.w, h: kind === 'pill' ? hP : kind === 'booked' ? hC : b.h,
 reached: reached, replaced: out <= now, away: why === AWAY, at: out <= now ? ms(out) : reached ? ms(dIn) : null, slot: up ? 0 : cd.slot,
@@ -4089,6 +4133,8 @@ let up = false, beadFrom = null;
 const sts = [];
 for (const it of cards) {
 if (!(it.a * it.p > 0.004)) continue;
+/* (the job gone into the phone as a capsule: nothing of the card is left to show) */
+if (it.kind === 'booked' && it.away && isFinite(cc.cap)) continue;
 up = true;
 let st;
 if (it.home) {
@@ -4109,6 +4155,18 @@ if (cc.answered && !this._still()) this._life = 2;
 st.title = D.booked[0]; st.note = D.booked[1];
 st.tick = x2 == null ? 1 : Math.max(0, Math.min(1, (x2 - f2.tick) / 0.3));
 if (st.tick < 1 && it.want) this._moving = true;
+/* The job leaves (CALL_CAP): the card narrows from its left end to the capsule (`cap`, its body by the scales sx and
+   sy, the time keeping its own size), then slides down its string into the phone, its string's end leading,
+   growing smaller and fading in its last quarter. Its string runs from the capsule's middle. */
+const n = it.want && cc.cap > 0 ? sm(cc.cap / CALL_CAP[0]) : 0, g = it.want && cc.cap > 0 ? sm((cc.cap - CALL_CAP[0]) / (CALL_CAP[1] - CALL_CAP[0])) : 0;
+st.cap = n; st.sx = 1 + (wCap / it.w - 1) * n; st.sy = 1 + (hCap / it.h - 1) * n;
+st.au = 31 * cs + (wCap / 2 - 31 * cs) * n - it.w / 2; st.av = st.sy * it.h / 2 - 6;
+if (g > 0) {
+const e0 = this._cards.pt(st, st.au, st.av), tx = phone.x + (e0[0] - phone.x) * (1 - g), ty = phone.y + (e0[1] - phone.y) * (1 - g);
+st.k *= 1 - 0.8 * g;
+for (let i = 0; i < 2; i++) { const e = this._cards.pt(st, st.au, st.av); st.cx += tx - e[0]; st.cy += ty - e[1]; }
+st.op *= 1 - sm((g - 0.75) / 0.25);
+}
 }
 } else {
 /* scrolled back, a card goes back the way it came; done, it keeps its size and fades as it goes up */
@@ -4134,7 +4192,7 @@ this._life = 2;
    of Mia's card, the result's disc; the caller is not here, so the caller's card has none */
 if (it.mia || it.home) {
 const ux = it.kind === 'pill' ? hP / 2 : it.kind === 'booked' ? 31 * cs : Math.min(34 * cs, it.w * 0.3);
-const end = this._cards.pt(st, ux - it.w / 2, it.h / 2 - 6);
+const end = it.kind === 'booked' ? this._cards.pt(st, st.au, st.av) : this._cards.pt(st, ux - it.w / 2, it.h / 2 - 6);
 this._string(ctx, phone.x, phone.y, end[0], end[1], 0.85 * it.a * Math.min(1, it.p));
 this._callStrings.push([it.key, end[0], end[1]]);
 if (it.kind === 'booked' && it.want) beadFrom = end;
