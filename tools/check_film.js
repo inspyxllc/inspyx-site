@@ -797,7 +797,12 @@ async function sunShadow(browser, url, ok) {
       await at(y + 400); const ua = await at(y);
       both.push({ y, n: da.length, same: picture() === down && JSON.stringify(da) === JSON.stringify(ua) });
     }
-    return { truck: [reach(first), reach(office)], side: [side(first), side(evening)], n: [first.length, office.length, evening.length], attic, report, both };
+    // (6) the street after sunset is the old sunless picture: the oval under the truck whole, no shade on the fronts,
+    //     no cast shadow; wherever the sun is at half strength or more, no oval
+    const night = [], day = [];
+    for (const e of [0, 250, 500]) { const n = (await at(Math.round(s4.top - f._V + s4.h + e))).length; night.push({ k: f._sun.k, oval: f._ovalNow, front: f._sun.front, n }); }
+    for (const y of [0, f.callMoment(1), f.deskScroll(0.5), eve]) { await at(y); day.push({ k: +f._sun.k.toFixed(3), oval: f._ovalNow }); }
+    return { truck: [reach(first), reach(office)], side: [side(first), side(evening)], n: [first.length, office.length, evening.length], attic, report, both, night, day };
   });
   await a.ctx.close();
   const t = r.truck, rnd = (v) => Math.round(v * 10) / 10;
@@ -805,6 +810,8 @@ async function sunShadow(browser, url, ok) {
     t[1] > 0 && t[0] >= 2 * t[1] && a.errs.length === 0, JSON.stringify(r.truck));
   ok('the shadows fall to the right on the first screen and to the left in the evening\'s pose', r.n[0] > 0 && r.n[2] > 0 && r.side[0] > 0 && r.side[1] < 0, JSON.stringify({ side: r.side.map(rnd), n: r.n }));
   ok('no shadow is drawn while the attic is the picture, nor once the report\'s pages are up', r.attic.every((q) => q.scene === 'attic' && q.n === 0) && r.report === 0, JSON.stringify({ attic: r.attic, report: r.report }));
+  ok('after sunset the street is its old picture: behind the report\'s pages the sun is at 0, the truck\'s oval is drawn whole, the fronts take no shade and nothing casts; wherever the sun is at half strength or more no oval is drawn',
+    r.night.length === 3 && r.night.every((q) => q.k === 0 && q.oval === 1 && q.front === 0 && q.n === 0) && r.day.filter((q) => q.k >= 0.5).length >= 3 && r.day.every((q) => q.k < 0.5 || q.oval === 0), JSON.stringify({ night: r.night, day: r.day }));
   ok('with the clock held, the first screen, the call, the office and the evening\'s pose are each one picture with the same shadows, reached from above or from below',
     r.both.every((q) => q.same && q.n > 0) && a.errs.length === 0, JSON.stringify(r.both));
   const g = await open(HELD, undefined, { viewport: { width: 390, height: 844 } });

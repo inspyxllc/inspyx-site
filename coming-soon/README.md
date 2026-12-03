@@ -425,7 +425,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       backyard trees (only while the sun is low). Each is the hull of its footprint and of its top points moved along
       the sun's way, cut to the ground in front of the house's wall, and all are filled at once as flat polygons in
       the key's shade colour under `multiply` (no blur, no gradient, no extra canvas; where two meet it is not
-      darker). They lie under what stands on the ground. The truck's old oval is gone. On the house's front, the
+      darker). They lie under what stands on the ground (the truck's old oval only after sunset, below). On the house's front, the
       eave's shade deepens as the sun climbs (`EAVE_OV`, `EAVE_MAX`) and in the morning the garage shades the wall
       beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
     - The page's ground under the film (`_groundCol`) is darkened the same way when a shadow lies over the film's
@@ -439,13 +439,20 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The fronts face away from the sun behind the house: with a low sun the walls, the doors and the truck's side
       take up to a quarter of the key's shade (`front`). The sky's streaks on the window panes and on the cab's glass
       slide across them with the sun, cut to the glass as polygons (never a clip).
+    - After sunset the street is its old picture. Everything above follows the sun's strength through `q`
+      (`film._sun.q`: 1 from half strength up, 0 at none): the rims, the fronts' shade, the streaks' slide, the
+      ladder's rails and the man's shadow fade back to the old sunless drawing, and the old soft oval under the truck
+      comes back as the cast shadow goes (`film._sun.oval` = 1 - q; `film._ovalNow` is what the last frame drew).
+      Every daytime hour is above half strength, so the day keeps the sun's picture whole; the street behind the
+      report's pages is drawn pixel for pixel as before the sun had a place.
     - The check (`tools/check_film.js`, part `sun`): the truck's shadow on the first screen reaches at least twice
       as far beyond its footprint as in the office; the shadows fall to the right on the first screen and to the
       left in the evening's pose; none is drawn while the attic is the picture or once the report's pages are up;
       with the clock held, the first screen, the call, the office and the evening's pose are each one picture with
       the same shadows from above and from below; and where a shadow lies over the film's last rows at the right-hand
       end, the page's ground darkens by as much as those rows do (the place drawn once more without shadows, to
-      compare). Each has an undo entry it catches.
+      compare); after sunset the oval is whole, the fronts take no shade and nothing casts, and from half strength
+      up no oval is drawn. Each has an undo entry it catches.
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed

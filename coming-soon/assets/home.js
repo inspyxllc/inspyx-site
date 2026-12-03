@@ -2901,6 +2901,7 @@ this._L = this._lightAt(dOf(T));
 /* (film time runs straight through every outdoor scene, so the sun simply goes with it) */
 this._sun = this._sunGeo(T, this._L);
 this._shadowsNow = [];
+this._ovalNow = null;
 
 const G = this._G, tops = this._tops;
 /* first screen: the trees sit below the words where there is room, and the truck stays clear of the scroll hint;
@@ -3157,10 +3158,16 @@ return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
 _sunGeo(T, L) {
 const el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
 const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));
+/* q: how much of the sun's own drawing there is (its rims, the fronts' shade, the streaks where the sun puts them,
+   the ladder's and the man's shadows its way). Below half strength it gives way to the street's old sunless picture
+   (the soft oval under the truck, `oval`, the streaks in their old place), so the street after sunset, behind the
+   report's pages, stays as it was; every daytime hour is above half strength and keeps the sun's picture whole. */
+const q = Math.max(0, Math.min(1, k / 0.5));
 return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
 low: Math.max(0, Math.min(1, 1 - L.alt)), k: k,
-rim: RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T)),
-front: 0.25 * Math.max(0, Math.min(1, (0.7 - L.alt) / 0.45)), mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
+rim: q * RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T)),
+front: q * 0.25 * Math.max(0, Math.min(1, (0.7 - L.alt) / 0.45)), mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)),
+q: q, oval: 1 - q };
 }
 
 /* Flat polygons (in the current layer's units) multiplied by the key's shade at `a` of a shadow's strength, in one
@@ -3299,7 +3306,7 @@ ctx.fillStyle = this._c(P.trim); ctx.fillRect(x - 5, y - 5, w + 10, h + 11);
 ctx.fillStyle = this._glass(); ctx.fillRect(x, y, w, h);
 if (L.win < 0.6) {
 /* the sky's streak on the pane slides across it as the sun goes over (cut to the pane, never a clip) */
-const sl = w * 0.45 * (1 - this._sun.side) / 2, box = (q) => [(p) => p[0] - x, (p) => x + w - p[0], (p) => p[1] - y, (p) => y + h - p[1]].reduce((a, f) => a.length > 2 ? this._cutPoly(a, f) : a, q);
+const sl = this._sun.q * w * 0.45 * (1 - this._sun.side) / 2, box = (q) => [(p) => p[0] - x, (p) => x + w - p[0], (p) => p[1] - y, (p) => y + h - p[1]].reduce((a, f) => a.length > 2 ? this._cutPoly(a, f) : a, q);
 const st = box([[x + sl, y + h * 0.72], [x + sl + w * 0.5, y], [x + sl + w * 0.8, y], [x + sl, y + h]]);
 ctx.fillStyle = 'rgba(255,255,255,' + (0.12 * (1 - L.win)).toFixed(3) + ')';
 if (st.length > 2) { this._poly(ctx, st); ctx.fill(); }
@@ -3472,6 +3479,22 @@ const S = this._sun, es = Math.min(EAVE_MAX, EAVE_OV * Math.tan(S.el)), gw = Mat
 const wall = [[[-90, -139], [290, -139], [290, -139 + es], [-90, -139 + es]]];
 if (gw > 0.5) wall.push([[-90, -139], [-90 + gw, -139], [-90 + gw, 0], [-90, 0]]);
 this._shade(ctx, wall, 0.75);
+/* (with the sun below half strength the old soft shade comes back in its place: the garage's on the wall in the
+   morning and the band under the eave, both from the hour's light) */
+const old = 1 - S.q;
+let g0;
+if (old > 0 && L.shDir > 0.2) {
+const sw = Math.min(46, 14 * L.shDir);
+g0 = ctx.createLinearGradient(-90, 0, -90 + sw, 0);
+g0.addColorStop(0, sd(L.shA * old)); g0.addColorStop(1, sd(0));
+ctx.fillStyle = g0; ctx.fillRect(-90, -140, sw, 140);
+}
+const es0 = 9 + 20 * L.alt;
+if (old > 0) {
+g0 = ctx.createLinearGradient(0, -139, 0, -139 + es0);
+g0.addColorStop(0, sd(L.shA * 1.5 * old)); g0.addColorStop(1, sd(0));
+ctx.fillStyle = g0; ctx.fillRect(-90, -139, 380, es0);
+}
 this._shutter(ctx, 46, -106, 14, 67); this._shutter(ctx, 170, -106, 14, 67);
 this._win(ctx, 62, -106, 106, 66, 2, 2);
 this._shutter(ctx, 196, -106, 10, 55); this._shutter(ctx, 258, -106, 10, 55);
@@ -3499,9 +3522,12 @@ ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 3;
 ctx.beginPath(); ctx.moveTo(-78, -244); ctx.lineTo(286, -244); ctx.stroke();
 ctx.fillStyle = c(P.brick); ctx.fillRect(204, -268, 32, 58);
 /* its side away from the sun in shade, the two sides crossing over as the sun goes over (never a flip) */
-const chR = Math.max(0, Math.min(1, 0.5 + 1.5 * this._sun.side));
-if (chR > 0) { ctx.fillStyle = c(P.brick, 0.7, 0, chR.toFixed(3)); ctx.fillRect(226, -268, 10, 58); }
-if (chR < 1) { ctx.fillStyle = c(P.brick, 0.7, 0, (1 - chR).toFixed(3)); ctx.fillRect(204, -268, 10, 58); }
+let chR = Math.max(0, Math.min(1, 0.5 + 1.5 * this._sun.side));
+/* (below half the sun's strength the shaded side goes back to the old one, the side away from the house's light) */
+if (old > 0) chR = this._sun.q * chR + old * (hx < 0 ? 1 : 0);
+if (!(this._sun.q > 0)) { ctx.fillStyle = c(P.brick, 0.7); ctx.fillRect(hx < 0 ? 226 : 204, -268, 10, 58); }
+else if (chR > 0) { ctx.fillStyle = c(P.brick, 0.7, 0, chR.toFixed(3)); ctx.fillRect(226, -268, 10, 58); }
+if (this._sun.q > 0 && chR < 1) { ctx.fillStyle = c(P.brick, 0.7, 0, (1 - chR).toFixed(3)); ctx.fillRect(204, -268, 10, 58); }
 ctx.fillStyle = c(P.found); ctx.fillRect(200, -273, 40, 6);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-100, -147, 408, 8);
 ctx.fillStyle = sd(0.2); ctx.fillRect(-100, -140.5, 408, 1.5);
@@ -3523,6 +3549,11 @@ ctx.stroke();
 this._shakes(ctx, true, 0);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-408, -134, 326, 7);
 this._shade(ctx, [[[-400, -127], [-90, -127], [-90, -127 + es * 0.7], [-400, -127 + es * 0.7]]], 0.7);
+if (old > 0) {
+g0 = ctx.createLinearGradient(0, -127, 0, -127 + es0 * 0.7);
+g0.addColorStop(0, sd(L.shA * 1.3 * old)); g0.addColorStop(1, sd(0));
+ctx.fillStyle = g0; ctx.fillRect(-400, -127, 310, es0 * 0.7);
+}
 ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
 ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-423, -126); ctx.lineTo(-245, -243); ctx.lineTo(-67, -126); ctx.stroke();
@@ -3592,8 +3623,10 @@ this._rim(ctx, 1, [[0.55, (cx) => { for (const sb of shrubs) { const q = 0.78 * 
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 /* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
    wall, meeting it at the eave) */
-const lo = Math.max(-8, Math.min(8, 3 * this._sun.dir[0] * this._sun.len));
-ctx.beginPath(); ctx.moveTo(24 + lo, 0); ctx.lineTo(24 + lo * 0.3, -139); ctx.moveTo(37 + lo, 0); ctx.lineTo(37 + lo * 0.3, -139); ctx.stroke();
+const lq = this._sun.q, lo = Math.max(-8, Math.min(8, 3 * this._sun.dir[0] * this._sun.len)), l0 = L.shDir * 2.5;
+/* (below half the sun's strength they go back to the old even offset) */
+const lf = lq > 0 ? lq * lo + (1 - lq) * l0 : l0, lt = lq > 0 ? lq * lo * 0.3 + (1 - lq) * l0 : l0;
+ctx.beginPath(); ctx.moveTo(24 + lf, 0); ctx.lineTo(24 + lt, -139); ctx.moveTo(37 + lf, 0); ctx.lineTo(37 + lt, -139); ctx.stroke();
 ctx.strokeStyle = c(P.ladder, 0.15); ctx.lineWidth = 2.3; ctx.lineCap = 'butt';
 ctx.beginPath(); ctx.moveTo(20, 2); ctx.lineTo(20, -164); ctx.moveTo(33, 2); ctx.lineTo(33, -164); ctx.stroke();
 ctx.lineWidth = 1.5;
@@ -3624,7 +3657,7 @@ MAN.roof(ctx, {
 c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
 P: this._P, L: L, t: t, still: this._still(),
 /* his light comes from the sun's place on the screen, and his shadow on the roof falls the way the street's do */
-sun: here(this._sunXY()), cast: Math.max(-5, Math.min(5, 3 * this._sun.dir[0] * this._sun.len)),
+sun: here(this._sunXY()), cast: this._sun.q > 0 ? this._sun.q * Math.max(-5, Math.min(5, 3 * this._sun.dir[0] * this._sun.len)) + (1 - this._sun.q) * Math.max(-4, Math.min(4, 1.4 + 0.9 * (L.shDir || 0))) : null,
 call: { ring: cc ? cc.look : 0 }
 });
 ctx.restore();
@@ -3637,7 +3670,10 @@ const sd = (al) => me._shadow(al);
 this._layer(ctx, G.k);
 ctx.save();
 ctx.translate(G.xF, G.yG);
-/* (its shadow is cast on the ground with the rest, see _casters) */
+/* (its shadow is cast on the ground with the rest, see _casters; with the sun below half strength the old soft oval
+   comes back in its place, whole once the sun is gone, so it still stands on the road after sunset) */
+this._ovalNow = this._sun.oval;
+if (this._sun.oval > 0) { ctx.fillStyle = sd((L.shA + 0.16) * this._sun.oval); ctx.beginPath(); ctx.ellipse(152 + L.shDir * 9, 1.5, 168, 8, 0, 0, 6.2832); ctx.fill(); }
 /* tailgate, down */
 ctx.fillStyle = c(P.truck, 0.12); this._poly(ctx, [[298, -57], [340, -54], [340, -48], [298, -51]]); ctx.fill();
 ctx.fillStyle = c(P.truck, 0.75); this._poly(ctx, [[298, -51], [340, -48], [340, -45.4], [298, -48.4]]); ctx.fill();
@@ -3684,7 +3720,7 @@ this._poly(ctx, [[146, -87.5], [172, -87.5], [176, -62], [146, -62]]); ctx.fill(
 ctx.fillStyle = sd(0.5);
 this._poly(ctx, [[80, -59.5], [101, -89], [105, -89], [91, -60.5]]); ctx.fill();
 /* the sky's streak on the glass slides with the sun, cut to the window (never a clip) */
-const sl = 20 * (1 - this._sun.side) / 2, gc = CAB_GLASS.reduce((a, p, i) => { const q = CAB_GLASS[(i + 1) % CAB_GLASS.length]; return a.length > 2 ? this._cutPoly(a, (r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) : a; }, [[101 + sl, -66], [112 + sl, -86], [121 + sl, -86], [108 + sl, -62]]);
+const sl = this._sun.q * 20 * (1 - this._sun.side) / 2, gc = CAB_GLASS.reduce((a, p, i) => { const q = CAB_GLASS[(i + 1) % CAB_GLASS.length]; return a.length > 2 ? this._cutPoly(a, (r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) : a; }, [[101 + sl, -66], [112 + sl, -86], [121 + sl, -86], [108 + sl, -62]]);
 ctx.fillStyle = 'rgba(255,255,255,0.14)';
 if (gc.length > 2) { this._poly(ctx, gc); ctx.fill(); }
 /* The phone on the dash, seen through the side window (see _callCue), an object: a dark body with its side's
