@@ -52,7 +52,7 @@ async function clockStill(browser, url, ok) {
     // small steps back up the page. "talk, just short of a moment" lies 9 px before the line where the second moment
     // starts: scrolling live, a moment that is reached stays reached 24 px back up the page.
     // (a place is a point in one of the three sequences, 0 at its start and 1 at its end, plus some px)
-    const places = [['call, a question with its answer', 'call', 0.47, 0], ['requests, two jobs booked', 'desk', 0.42, 0], ['talk, his words with the answer', 'talk', 0.2, 0],
+    const places = [['call, a question with its answer', 'call', 0.47, 0], ['requests, two jobs booked', 'desk', 0.5, 0], ['talk, his words with the answer', 'talk', 0.2, 0],
       ['talk, just short of a moment', 'talk', 0.34, -9], ['talk, after the flash', 'talk', 0.8, 0], ['on the way to the tailgate', 'call', 1, 300]];
     const three = async (list) => {
       const f = window.__inspyxFilm, { picture, frame } = window.__t, out = [];
@@ -115,62 +115,33 @@ async function conversations(browser, url, ok) {
     };
     const part = (chips) => chips.filter((c) => c[2] > 0.03 && c[2] < 0.97).length;
     const lists = () => { const f = window.__inspyxFilm; return [f._callLive, f._deskLive, f._talkLive].map((a) => a.join(' + ')).join(' | '); };
-    // where the scene's chosen card comes in: Spex Business's first reply (the attic's and the call's moments have
-    // checks of their own, below and in the `call` part)
-    const BEAT = { desk: 1 }, BEATS = { desk: [0.04, 0.19, 0.33, 0.50, 0.65, 0.79] };
-
-    // a small step over a card's line, then the finger stops: the card lands by itself, nothing is part-way after
-    // 600 ms, and nothing new comes in the next 2.4 s
+    // (the call's and the office's moments play on the clock and have checks of their own: the `call` and `desk` parts;
+    //  the attic's below)
     const a = await open(STEPPED);
     await a.page.evaluate(CHIPS);
-    const land = await a.page.evaluate(async ([BEAT, BEATS, part, lists]) => {
-      part = eval(part); lists = eval(lists);
-      const f = window.__inspyxFilm, { frame, steps } = window.__t, out = {};
-      for (const k of Object.keys(BEAT)) {
-        const at = BEATS[k][BEAT[k]] + 0.008;
-        window.scrollTo(0, f[k + 'Scroll'](at - 0.004)); await frame(); f.settle(); await steps(4, 1000 / 60);
-        const n0 = window.__chips.length;
-        window.scrollTo(0, f[k + 'Scroll'](at + 0.004)); await steps(2, 1000 / 60);
-        const first = { n: window.__chips.length, part: part(window.__chips), lists: lists() };
-        // (the card that comes in, and where it is in its first frame: it starts at its own place, wherever it was before)
-        const come = window.__chips.findIndex((c) => c[2] < 0.97), y0 = come < 0 ? null : window.__chips[come][0];
-        await steps(34, 1000 / 60);
-        // (which cards, and how much of each shows: the camera's slow sway may move them by a px meanwhile)
-        const cards = () => JSON.stringify(window.__chips.map((c) => c.slice(1)));
-        const at600 = cards(), l600 = lists(), r = { n0, first, part600: part(window.__chips), n600: window.__chips.length, moving600: !!f._moving,
-          slid: come < 0 || !window.__chips[come] ? null : Math.abs(window.__chips[come][0] - y0) };
-        await steps(144, 1000 / 60);
-        r.same3s = cards() === at600 && lists() === l600;
-        // what the checks read names the card from the first frame on: it is what the moment ends on
-        r.listsAtOnce = first.lists === l600; delete first.lists;
-        out[k] = r;
-      }
-      return out;
-    }, [BEAT, BEATS, part.toString(), lists.toString()]);
-    const landed = Object.values(land).every((r) => r.first.part >= 1 && r.first.n === r.n0 + 1 && r.part600 === 0 && r.n600 === r.n0 + 1 && !r.moving600 && r.same3s && r.listsAtOnce && r.slid != null && r.slid <= 2);
-    ok('in Spex Business\'s conversation a card that the scroll just reached lands by itself, in its own place from its first frame; stopped there, nothing is part-way after 600 ms and nothing new comes in the next seconds; what the checks read names it at once', landed && a.errs.length === 0, JSON.stringify(land));
 
     // a flick across each whole conversation: a short cascade, never a pile of half-arrived cards, and it ends on the
-    // very cards of that place reached in one jump. Spex Business's in a quarter of a second; Mia's call, whose
-    // moments play on the clock, as the page flies past (ten screens a second, from 900 px above its moments, so
-    // that the evened-out speed is up when they are reached)
+    // very cards of that place reached in one jump. Mia's call and Spex Business's office, whose moments play on the
+    // clock, as the page flies past (ten screens a second, from 900 px above their moments, so that the evened-out
+    // speed is up when they are reached; the office's last moment, which the page lands on, plays by itself for up to
+    // 11 s)
     const flick = await a.page.evaluate(async ([part, lists]) => {
       part = eval(part); lists = eval(lists);
       const f = window.__inspyxFilm, { frame, steps } = window.__t, out = {};
       for (const k of ['call', 'desk']) {
-        const y0 = f[k + 'Scroll'](-0.03) - (k === 'call' ? 900 : 0), y1 = f[k + 'Scroll'](1.03), n = k === 'call' ? Math.ceil((y1 - y0) / (10 * window.innerHeight / 60)) : 15;
+        const y0 = f[k + 'Scroll'](-0.03) - 900, y1 = f[k + 'Scroll'](1.03), n = Math.ceil((y1 - y0) / (10 * window.innerHeight / 60));
         window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle(); await steps(4, 1000 / 60);
         let most = 0;
         for (let i = 1; i <= n; i++) { window.scrollTo(0, y0 + (y1 - y0) * i / n); await steps(1, 1000 / 60); most = Math.max(most, part(window.__chips)); }
         // (the moments flown past are finished at once; the call's moment the page lands on then plays by itself)
-        await steps(k === 'call' ? 300 : 72, 1000 / 60, () => { most = Math.max(most, part(window.__chips)); });
+        await steps(k === 'call' ? 300 : 780, 1000 / 60, () => { most = Math.max(most, part(window.__chips)); });
         const end = JSON.stringify(window.__chips), le = lists(), moving = !!f._moving;
         window.scrollTo(0, 0); await frame(); window.scrollTo(0, y1); await frame();
         out[k] = { most, moving, same: end === JSON.stringify(window.__chips) && le === lists(), cards: window.__chips.length };
       }
       return out;
     }, [part.toString(), lists.toString()]);
-    ok('a flick across Spex Business\'s conversation in a quarter of a second, and the page flying past Mia\'s call, give a short cascade, never more than two cards part-way at once, and ends on the cards of that place reached in one jump', Object.values(flick).every((r) => r.most <= 2 && !r.moving && r.same && r.cards >= 2) && a.errs.length === 0, JSON.stringify(flick));
+    ok('the page flying past Mia\'s call and past Spex Business\'s office gives a short cascade, never more than two cards part-way at once, and ends on the cards of that place reached in one jump', Object.values(flick).every((r) => r.most <= 2 && !r.moving && r.same && r.cards >= 2) && a.errs.length === 0, JSON.stringify(flick));
 
     // In the attic, at a reading pace across the start of its second moment: his new caption comes
     // in at its own place while the pair is still going, and stays there (laid out from what shows, it would come in
@@ -776,6 +747,7 @@ async function film(browser, url, ok) {
   }
   await atticStage(browser, url, ok);
   await callScene(browser, url, ok);
+  await deskScene(browser, url, ok);
   await cameraPath(browser, url, ok);
   await cameraBoth(browser, url, ok);
   await cameraWait(browser, url, ok);
@@ -856,6 +828,73 @@ async function sunShadow(browser, url, ok) {
   await g.ctx.close();
   ok('where a shadow lies over the film\'s last rows at the right-hand end, the page\'s ground under the film darkens with it, by as much as those rows do (390x844, first screen and call: within 6 levels)',
     rows.some((q) => q.dFilm >= 6) && rows.every((q) => q.off <= 6) && g.errs.length === 0, JSON.stringify(rows));
+  await sunPace(browser, url, ok);
+}
+// (6) the day only goes forward: on an even 250 px a second from the top of the page to the evening's pose (393 x 852,
+//     the clock stepped) the way the shadows fall never turns back toward the morning's side, frame to frame; (7) the
+//     shadows move smoothly: on a thumb's passes (250 px in half a second, then 1.5 s still) from the top through the
+//     office, no shadow's far end moves more than 8 px in a frame against its caster's foot on the screen
+async function sunPace(browser, url, ok) {
+  const open = opener(browser, url);
+  const a = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+  const r = await a.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t;
+    const tick = async (y) => { window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame(); };
+    const s4 = f._scn.find((x) => x.n === 4), eve = Math.round(s4.top - f._V + 900);
+    window.scrollTo(0, 0); await frame(); f.settle(); for (let i = 0; i < 10; i++) await tick(0);
+    const fwd = { frames: 0, back: 0, worst: 0, first: null, last: null };
+    let was = null;
+    const n = Math.round(eve / 250 * 60);
+    for (let k = 1; k <= n; k++) {
+      await tick(eve * k / n);
+      const d = f._sun.dir[0];
+      if (was != null) { fwd.frames++; if (d > was + 1e-9) { fwd.back++; fwd.worst = Math.max(fwd.worst, +(d - was).toFixed(5)); } }
+      if (fwd.first == null) fwd.first = +d.toFixed(3);
+      fwd.last = +d.toFixed(3); was = d;
+    }
+    // each shadow's outline against its caster's foot, on the ground, in px of the screen at the foot (so the camera's
+    // own moves, a push in or a pan, are not counted as the shadow's): the far end is a point of it, and so is every
+    // other (the far end alone swings from one corner of a wide footprint to the other as the sun's way turns past
+    // the visitor, though nothing moves); each caster known by its foot on the ground, so a change in the list's order
+    // is no move. A move is the furthest any corner of one outline lies from the other outline, both ways round.
+    const tips = () => f._shadowsNow.map((q) => {
+      const fx = q.foot.reduce((s, p) => s + p[0], 0) / q.foot.length, fv = q.foot.reduce((s, p) => s + p[1], 0) / q.foot.length, o = f._gp(fx, fv, 0), e = f._gp(fx + 1, fv, 0);
+      return { key: q.who + ':' + Math.round(fx) + ':' + Math.round(fv), v: q.shade.map((p) => [p[0] - fx, p[1] - fv]), k: Math.hypot(e[0] - o[0], e[1] - o[1]) };
+    });
+    // (to the other's outline, its edges, not its corners alone: a corner in a straight edge that comes or goes is no move)
+    const seg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    const apart = (A, B) => { let w = 0; for (const a of A) { let n = Infinity; for (let i = 0; i < B.length; i++) n = Math.min(n, seg(a, B[i], B[(i + 1) % B.length])); w = Math.max(w, n); } return w; };
+    const end = f.deskScroll(1), tip = { frames: 0, worst: 0, at: null, casters: 0 };
+    window.scrollTo(0, 0); await frame(); f.settle(); for (let i = 0; i < 10; i++) await tick(0);
+    let y = 0, prev = tips();
+    const step = async (to) => {
+      await tick(to);
+      const now = tips(), by = {};
+      for (const q of prev) by[q.key] = q.v;
+      // (the ground's x and v are not the same scale on the screen; the larger, across, is taken for both)
+      for (const q of now) {
+        const p = by[q.key];
+        if (!p || !p.length || !q.v.length) continue;
+        tip.frames++;
+        const m = Math.max(apart(q.v, p), apart(p, q.v)) * q.k;
+        if (m > tip.worst) { tip.worst = +m.toFixed(2); tip.at = [Math.round(to), q.key]; }
+      }
+      tip.casters = Math.max(tip.casters, now.length);
+      prev = now;
+    };
+    while (y < end) {
+      const to = Math.min(end, y + 250);
+      for (let k = 1; k <= 30; k++) { const t = k / 30; await step(y + (to - y) * t * t * (3 - 2 * t)); }
+      for (let k = 0; k < 90; k++) await step(to);
+      y = to;
+    }
+    return { fwd, tip };
+  });
+  await a.ctx.close();
+  ok('the day only goes forward: on an even 250 px a second from the top of the page to the evening\'s pose, the way the shadows fall never turns back toward the morning\'s side from one frame to the next (393x852)',
+    r.fwd.frames > 600 && r.fwd.back === 0 && r.fwd.first > 0 && r.fwd.last < 0 && a.errs.length === 0, JSON.stringify(r.fwd));
+  ok('the shadows move smoothly: on a thumb\'s passes from the top of the page through the office, no shadow\'s far end (nor any point of its outline) moves more than 8 px in a frame against its caster\'s foot (393x852)',
+    r.tip.frames > 1000 && r.tip.worst <= 8 && a.errs.length === 0, JSON.stringify(r.tip));
 }
 
 // ---- no one-off moment while the page flies past (a link's glide down the page; a part of its own: `flypast`)
@@ -878,21 +917,23 @@ async function flyPast(browser, url, ok) {
       const arr = (f._shots || {})['talk.arrive'];
       return { top: Math.round(top * 100) / 100, T: Math.round(f._lastT * 100) / 100, live: f._talkLive.join(' | '), arrive: !!(arr && arr.t0 > 0) };
     }, [screens, past, from]); errs.push(...e); await ctx.close(); return r; };
-    // the phone's rings in Mia's and Spex Business's scenes are one-off moments of the same kind, started as the scroll
-    // crosses a line with no moment of their own that a flick would skip: which of them have gone off
-    // (the call's ring is a step of its first moment: the film notes that it has rung)
-    const ONCE = () => { const f = window.__inspyxFilm, S = f._shots || {}; return (f._callRang ? ['call.ring'] : []).concat(Object.keys(S).filter((k) => /^desk\.ring\d$/.test(k) && S[k].t0 > 0)).sort().join(','); };
-    const rings = async (screens) => { const { ctx, page, errs: e } = await open(STEPPED); await page.evaluate('window.ONCE = ' + ONCE.toString()); const r = await page.evaluate(async (screens) => {
+    // the phone's rings in Mia's scene and the tablet's in Spex Business's are steps of their moments, which a page
+    // flying past finishes at once: which of them have gone off (the film notes that each has rung)
+    const ONCE = () => { const f = window.__inspyxFilm; return (f._callRang ? ['call.ring'] : []).concat(f._deskRang ? ['desk.ring'] : []).sort().join(','); };
+    const rings = async (screens, past) => { const { ctx, page, errs: e } = await open(STEPPED); await page.evaluate('window.ONCE = ' + ONCE.toString()); const r = await page.evaluate(async ([screens, past]) => {
       const f = window.__inspyxFilm, { frame, steps } = window.__t, per = screens * window.innerHeight / 60;
       let y = f.callScroll(0) - 600;
       window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await steps(30, 1000 / 60);
-      const to = f.deskScroll(1) + 200;
+      // (the slow pass stops on the office's last moment, which then plays where it is rested on; the fast one flies
+      // on past the office's put-away, so that every moment of both scenes is flown past)
+      const to = past ? f.deskMoment(3) + 200 : f.deskMoment(2);
       while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60); }
-      await steps(60, 1000 / 60);
+      // (6 s at rest: the office begins only once the call's cards, played behind the scroll, are down)
+      await steps(360, 1000 / 60);
       return window.ONCE();
-    }, screens); errs.push(...e); await ctx.close(); return r; };
-    const slow = await fly(2, false, 600), fast = await fly(8, true, 600), late = await fly(8, true, 120), ringSlow = await rings(2), ringFast = await rings(8);
-    ok('the flash goes off when the attic is scrolled through at two screens a second and the scroll stops at the photo\'s moment, and not when the page flies through the whole attic at eight; the slow pass ends on the photo taken (not yet filed), the fast one with the cards put away; the phone\'s rings in the two scenes before go off at two screens a second and not at eight', slow.top > 0.9 && fast.top === 0 && /Got it/.test(slow.live) && !/Filed/.test(slow.live) && /call\.ring/.test(ringSlow) && /desk\.ring/.test(ringSlow) && ringFast === '' && fast.live === '' && fast.T > 4.45 && errs.length === 0, JSON.stringify({ slow, fast, ringSlow, ringFast }));
+    }, [screens, past]); errs.push(...e); await ctx.close(); return r; };
+    const slow = await fly(2, false, 600), fast = await fly(8, true, 600), late = await fly(8, true, 120), ringSlow = await rings(2, false), ringFast = await rings(8, true);
+    ok('the flash goes off when the attic is scrolled through at two screens a second and the scroll stops at the photo\'s moment, and not when the page flies through the whole attic at eight; the slow pass ends on the photo taken (not yet filed), the fast one with the cards put away; the phone\'s rings in the two scenes before go off at two screens a second (resting on the office\'s last moment) and not at eight (on past the office)', slow.top > 0.9 && fast.top === 0 && /Got it/.test(slow.live) && !/Filed/.test(slow.live) && /call\.ring/.test(ringSlow) && /desk\.ring/.test(ringSlow) && ringFast === '' && fast.live === '' && fast.T > 4.45 && errs.length === 0, JSON.stringify({ slow, fast, ringSlow, ringFast }));
     ok('his climb into the attic plays when the way in is scrolled at two screens a second, and not when the page flies past at eight, also from a start just before it (120 px above the attic\'s sequence), where the evened-out speed is not yet up', slow.arrive && !fast.arrive && !late.arrive && late.top === 0 && errs.length === 0, JSON.stringify({ slow: slow.arrive, fast: fast.arrive, late: late.arrive, lateTop: late.top }));
   }
 }
@@ -2473,6 +2514,383 @@ async function callWait(browser, url, ok) {
     waits.every((x) => x.both === 0 && x.lastCall > 0 && x.first > x.lastCall && x.end > 0.9 && x.step < 0.2 && x.errs === 0), JSON.stringify(waits));
 }
 
+// ---- Spex Business's office (a part of its own: `desk`, and its pieces): three moments on the film's clock, each
+// playing by itself once reached (the calendar; the email and its reply, booked; the form and its reply, booked, and
+// the three doors), then the put-away as the next scene begins
+const DESK_PUTS = () => {
+  const f = window.__inspyxFilm, put = f._cards.put, d = f._draw;
+  window.__sts = [];
+  f._cards.put = function (st) { window.__sts.push(st); return put.apply(this, arguments); };
+  f._draw = function () { window.__sts = []; return d.apply(this, arguments); };
+  // which moment a card belongs to (the calendar to the first; the capsule to none: it flies into the calendar on purpose)
+  window.__dmom = (key) => (key === 'desk.cal' ? 0 : key === 'desk.cap' ? -1 : Math.floor(+key.slice(8) / 2) + 1);
+  window.__desks = () => window.__sts.filter((s) => /^desk\./.test(s.key));
+  window.__run = async (n, each) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; await window.__t.frame(); if (each) each(i); } };
+};
+const D_RQ1 = '“Can you inspect 412 Palm Ave on Friday afternoon?”', D_RR1 = '“Friday at 2:00 PM is open. The inspection is $425.”';
+const D_RQ2 = '“I need a pre-listing inspection early next week.”', D_RR2 = '“Monday at 10:00 AM is open. The inspection is $375.”';
+const D_J1 = 'Tomorrow, 9:00 AM', D_J2 = D_J1 + ' | Friday, 2:00 PM', D_J3 = D_J2 + ' | Monday, 10:00 AM';
+// the rest before the first moment, and of each moment (on a small phone the reply has taken its request's place)
+const deskRests = (tight) => ['', D_J1, (tight ? D_RR1 : D_RQ1 + ' | ' + D_RR1) + ' | ' + D_J2, (tight ? D_RR2 : D_RQ2 + ' | ' + D_RR2) + ' | ' + D_J3];
+async function deskScene(browser, url, ok) {
+  await deskStage(browser, url, ok);
+  await deskStills(browser, url, ok);
+  await deskPace(browser, url, ok);
+  await deskSweep(browser, url, ok);
+  await deskEarly(browser, url, ok);
+  await deskTight(browser, url, ok);
+}
+// (1) to (4): each moment alone, the stage at the hand-overs, the way back, the order of request, reply and booking
+async function deskStage(browser, url, ok) {
+  const open = opener(browser, url);
+  const a = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+  await a.page.evaluate(DESK_PUTS);
+  const r = await a.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, run = window.__run, desks = window.__desks, mom = window.__dmom;
+    const P = () => f._deskPlan(!f._deskRoomy), mark = (k) => f.deskMoment(k) - 60, M = () => f._chains.desk.m;
+    const part = () => desks().filter((s) => s.op > 0.03 && s.op < 0.97).length;
+    const partial = () => desks().some((s) => s.kind === 'say' && s.said != null && s.said < f._deskWords[+s.key.slice(8)].at.length);
+    const state = () => JSON.stringify(desks().map((s) => [s.key, Math.round(s.op * 100)]));
+    const out = {};
+    // (1) each moment, stopped just past its mark: it begins (once the camera is at the tailgate), plays to its end by
+    //     itself; 600 ms after its end nothing is part-way or on its way and every word is said; 6 s later the same
+    //     cards stand (only what lives moves), and what the checks read named its rest from its first frame
+    out.alone = [];
+    for (let k = 0; k < 3; k++) {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, mark(k) - 30); await frame(); f.settle(); await run(4);
+      window.scrollTo(0, mark(k) + 12);
+      let wait = 0;
+      while (M()[k].s == null && wait < 120) { await run(1); wait++; }
+      await run(1);
+      const first = f._deskLive.join(' | ');
+      await run(Math.round((P()[k].end + 0.6) * 60));
+      const q = { k, wait, part: part(), moving: !!f._moving, said: !partial(), cards: desks().length, playing: f._deskNow.playing };
+      const s0 = state(), l0 = f._deskLive.join(' | ');
+      await run(360);
+      q.same = state() === s0 && f._deskLive.join(' | ') === l0; q.atOnce = first === l0;
+      out.alone.push(q);
+    }
+    // (2) the stage at every hand-over (down, back up, hurried by a thumb, the put-away hurried, a fly-past back up):
+    //     two cards of different moments, both above 30%, never overlap by more than 4 px both ways; a card on its way
+    //     out is never empty; never more than eight cards show in all, and never none once the office has begun
+    const go = async (from, path) => {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, from); await frame(); f.settle(); await run(30);
+      const acc = { over: 0, worst: 0, empty: 0, most: 0, none: 0 };
+      for (const [y, n] of path) {
+        window.scrollTo(0, y);
+        await run(n, () => {
+          const L = desks().filter((s) => s.op > 0.3 && mom(s.key) >= 0).map((s) => ({ m: mom(s.key), x0: s.cx - s.w * s.k / 2, x1: s.cx + s.w * s.k / 2, y0: s.cy - s.h * s.k / 2, y1: s.cy + s.h * s.k / 2, empty: s.kind === 'say' && s.said === 0 && s.out }));
+          acc.most = Math.max(acc.most, window.__sts.length);
+          if (!desks().some((s) => s.op > 0.05) && f._deskNow && f._deskNow.top >= 0 && !f._deskNow.away) acc.none++;
+          for (let i = 0; i < L.length; i++) {
+            if (L[i].empty) acc.empty++;
+            for (let j = i + 1; j < L.length; j++) {
+              const p = L[i], q = L[j];
+              if (p.m === q.m) continue;
+              const ox = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), oy = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
+              if (ox > 4 && oy > 4) { acc.over++; acc.worst = Math.max(acc.worst, Math.round(Math.min(ox, oy))); }
+            }
+          }
+        });
+      }
+      return acc;
+    };
+    const m = [0, 1, 2, 3].map((k) => mark(k)), rest = (k) => m[k] + 60;
+    out.stage = {
+      down01: await go(rest(0), [[m[1] + 12, 600]]),
+      down12: await go(rest(1), [[m[2] + 12, 800]]),
+      down2away: await go(rest(2), [[m[3] + 12, 120]]),
+      up10: await go(rest(1), [[m[1] - 40, 120]]),
+      up21: await go(rest(2), [[m[2] - 40, 120]]),
+      upAway: await go(m[3] + 200, [[m[3] - 60, 150]]),
+      thumb: await go(m[0] - 40, [[m[0] + 12, 15], [m[0] + 12, 30], [m[1] + 12, 15], [m[1] + 12, 30], [m[2] + 12, 15], [m[2] + 12, 600]]),
+      hurryAway: await go(m[2] - 40, [[m[2] + 12, 15], [m[2] + 12, 40], [m[3] + 12, 15], [m[3] + 12, 300]]),
+      flickBack: await go(m[3] + 200, [[m[2], 1], [m[1], 1], [m[0], 1], [m[0] - 200, 120]])
+    };
+    // (3) scrolled back above each moment (and above the put-away): within half a second its cards are gone (or,
+    //     above the put-away, back), and within 1.5 s nothing is on its way and the picture is the moment before at rest
+    out.back = [];
+    for (let k = 0; k < 4; k++) {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, rest(k)); await frame(); f.settle(); await run(30);
+      window.scrollTo(0, m[k] - 40); await run(30);
+      const mine = desks().filter((s) => s.op > 0.03 && (k === 3 ? false : mom(s.key) === k)).map((s) => s.key);
+      await run(60);
+      // (above the put-away, past the scene's start, the street's camera creeps on toward the thumb while it waits at
+      //  the tailgate for the cards that came back: that is its wait, not the office's)
+      const S = f._camS, waits = !!S.up && S.lead < S.thumb - 0.5;
+      out.back.push({ k, mine: mine.join(','), part: part(), moving: !!f._moving && !waits, waits, live: f._deskLive.join(' | '), top: f._deskNow ? f._deskNow.top : -1 });
+    }
+    // (4) at reading pace in each request's moment: the request comes first, then its reply, its words one whole word
+    //     at a time (never two in one frame), all of them, then the booking (the calendar's new line), once the
+    //     reply's last word is said; and the tablet rings as the request comes
+    out.order = [];
+    for (const k of [1, 2]) {
+      f._deskRang = false;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, m[k] - 30); await frame(); f.settle(); await run(4);
+      window.scrollTo(0, m[k] + 12);
+      const kq = 'desk.pop' + (2 * k - 2), ka = 'desk.pop' + (2 * k - 1), nw = f._deskWords[2 * k - 1].at.length;
+      const q = { k, req: -1, reply: -1, said: -1, booked: -1, seq: [], jump: 0 };
+      await run(900, (i) => {
+        const sq = desks().find((s) => s.key === kq), sa = desks().find((s) => s.key === ka);
+        if (q.req < 0 && sq && sq.op > 0.03) q.req = i;
+        if (q.reply < 0 && sa && sa.op > 0.03) q.reply = i;
+        const v = sa && sa.op > 0.03 ? (sa.said == null ? nw : sa.said) : null;
+        if (v != null) { if (q.seq.length && v > q.seq[q.seq.length - 1] + 1) q.jump++; if (!q.seq.length || v !== q.seq[q.seq.length - 1]) q.seq.push(v); if (v >= nw && q.said < 0) q.said = i; }
+        if (q.booked < 0 && f._deskNow && f._deskNow.rows[k] > 0.02) q.booked = i;
+      });
+      q.rang = !!f._deskRang; q.seq = q.seq.join(','); q.nw = nw;
+      out.order.push(q);
+    }
+    return out;
+  });
+  await a.ctx.close();
+  ok('Spex Business\'s office: each moment, reached and left alone, begins once the camera is at the tailgate (within 2 s), plays to its end by itself: 600 ms after its end nothing is part-way or on its way and every word is said, 6 s later the same cards stand (only what lives moves), and what the checks read names its rest from its first frame',
+    r.alone.length === 3 && r.alone.every((q) => q.wait < 120 && q.part === 0 && !q.moving && q.said && !q.playing && q.same && q.atOnce && q.cards >= 1) && a.errs.length === 0, JSON.stringify(r.alone));
+  ok('the office, one flight at a time: at every hand-over (down, back up, a thumb, the put-away hurried, a fly-past back up) no two cards of different moments above 30% overlap by more than 4 px, a card on its way out is never empty, never more than eight cards show and the stage is never empty',
+    Object.values(r.stage).every((x) => x.over === 0 && x.empty === 0 && x.most <= 8 && x.none === 0) && a.errs.length === 0, JSON.stringify(r.stage));
+  const want = deskRests(false);
+  ok('the office: scrolled back above a moment, within half a second its cards are gone, within 1.5 s nothing is on its way or part-way, and the picture is the moment before at rest (above the put-away, the last booking is back while the camera waits at the tailgate)',
+    r.back.every((q, k) => q.mine === '' && q.part === 0 && !q.moving && q.live === (k === 3 ? want[3] : want[k]) && q.top === (k === 3 ? 2 : k - 1)) && a.errs.length === 0, JSON.stringify(r.back));
+  ok('the office in order, at reading pace: the request, then its reply, whose words come one whole word at a time, all of them, then the booking on the calendar once the last word is said; the tablet rings as the request comes',
+    r.order.every((q) => q.req >= 0 && q.reply > q.req && q.jump === 0 && q.seq === Array.from({ length: q.nw + 1 }, (_, i) => i).join(',') && q.said > q.reply && q.booked >= q.said && q.rang) && a.errs.length === 0, JSON.stringify(r.order));
+}
+// (5) with motion turned off the office is three stills, each a finished picture
+async function deskStills(browser, url, ok) {
+  const open = opener(browser, url);
+  const all = [];
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const b = await open(STEPPED, undefined, { viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+    await b.page.evaluate(DESK_PUTS);
+    const st = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, run = window.__run, desks = window.__desks, out = [];
+      for (const k of [0, 1, 2]) {
+        window.scrollTo(0, f.deskMoment(k) - 100); await frame();
+        for (let y = f.deskMoment(k) - 90; y <= f.deskMoment(k); y += 10) { window.scrollTo(0, y); await run(1); }
+        const n0 = f._fc; await run(30);
+        const c = desks(), n = f._deskNow;
+        out.push({ k, live: f._deskLive.join(' | '), tight: n.tight, part: c.filter((s) => s.op > 0.03 && s.op < 0.97).length,
+          partial: c.some((s) => s.kind === 'say' && s.said != null && s.said < f._deskWords[+s.key.slice(8)].at.length),
+          rows: n.rows.every((v) => v === 0 || v === 1), count: n.count, cap: n.cap, band: n.band, flip: n.flip, hinge: n.hinge, moving: !!f._moving, drawn: f._fc - n0 });
+      }
+      return out;
+    });
+    await b.ctx.close();
+    all.push({ size: w + 'x' + h, st, errs: b.errs.length });
+  }
+  ok('the office with motion turned off is three stills, each a finished picture: its rest, nothing part-way, no line part-said, the calendar\'s lines and count whole, no capsule, band, flip or hinge part-way, nothing on its way, nothing drawn while nothing is scrolled (393x852, 375x667)',
+    all.every((x) => x.errs === 0 && x.st.every((q, i) => q.live === deskRests(q.tight)[i + 1] && q.part === 0 && !q.partial && q.rows && q.count === i + 1 && !q.cap && q.band === -1 && q.flip === -1 && q.hinge === -1 && !q.moving && q.drawn === 0)), JSON.stringify(all));
+}
+// (6) the end of the office's story is seen, and every reply: at steady paces below the fly-past (100, 250, 600 and
+//     1500 px a second from just before the last moment's mark into the next scene), in a thumb's pass (250 px in
+//     half a second, then 1.5 s still) from three places before the first, and at an even 250 px a second from
+//     before the first: the calendar with its last line and its count of three stands whole for at least 0.65 s on
+//     the clock before the put-away takes it; in at least one pass the last moment was hurried (its short form). In
+//     the thumb's and the even passes each reply stands whole (in, every word said, not on its way out) 0.65 s too
+async function deskPace(browser, url, ok) {
+  const open = opener(browser, url);
+  const all = [];
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const c = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+    await c.page.evaluate(DESK_PUTS);
+    const r = await c.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, desks = window.__desks, out = [];
+      const m0 = f.deskMoment(0) - 60, m2 = f.deskMoment(2) - 60, end = f.deskMoment(3) + 200;
+      const nw = [1, 3].map((i) => f._deskWords[i].at.length);
+      const pass = async (name, y0, legs) => {
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+        // (a few frames at the start, so what a pass before left is gone)
+        for (let k = 0; k < 4; k++) { window.__clk += 1000 / 60; await frame(); }
+        const run = { cal: 0, r1: 0, r2: 0 }, best = { cal: 0, r1: 0, r2: 0 };
+        let hurried = false, awayAt = -1, i = 0, y = y0;
+        const look = () => {
+          i++;
+          const S = desks(), n = f._deskNow, M = f._chains.desk.m, cal = S.find((s) => s.key === 'desk.cal');
+          const rep = (key, k) => { const s = S.find((x) => x.key === key); return !!(s && !s.out && s.op > 0.98 && (s.said == null || s.said >= nw[k])); };
+          const whole = { cal: !!(cal && !cal.out && cal.op > 0.98 && n && n.rows[2] >= 0.999 && n.count >= 2.999 && !n.cap), r1: rep('desk.pop1', 0), r2: rep('desk.pop3', 1) };
+          for (const k in whole) { run[k] = whole[k] ? run[k] + 1 : 0; best[k] = Math.max(best[k], run[k]); }
+          if (awayAt < 0 && M[3].s != null && f._now / 1000 >= M[3].s) { awayAt = i; hurried = !!M[2].w; }
+        };
+        for (const [to, secs, ease] of legs) {
+          const n = Math.max(1, Math.round(secs * 60));
+          for (let k = 1; k <= n; k++) { const t = k / n; window.scrollTo(0, Math.round(y + (to - y) * (ease ? t * t * (3 - 2 * t) : t))); window.__clk += 1000 / 60; await frame(); look(); }
+          y = to;
+        }
+        out.push({ size: innerWidth + 'x' + innerHeight, name, cal: best.cal, r1: best.r1, r2: best.r2, hurried, awayAt });
+      };
+      for (const v of [100, 250, 600, 1500]) await pass(v + ' px/s', m2 - 100, [[end, (end - m2 + 100) / v], [end, 5]]);
+      for (const from of [20, 120, 220]) {
+        const legs = []; let y = m0 - from;
+        while (y < end) { const n = Math.min(end, y + 250); legs.push([n, 0.5, true], [n, 1.5]); y = n; }
+        legs.push([end, 4]);
+        await pass('thumb from ' + from, m0 - from, legs);
+      }
+      await pass('250 px/s from the first', m0 - 200, [[end, (end - m0 + 200) / 250], [end, 5]]);
+      return out;
+    });
+    await c.ctx.close();
+    all.push({ r, errs: c.errs.length });
+  }
+  const r = [].concat(...all.map((x) => x.r));
+  ok('the end of the office\'s story is seen: at 100, 250, 600 and 1500 px a second, in a thumb\'s pass from three places and at an even 250 px a second, the calendar with its last line and its count of three stands whole for at least 0.65 s before the put-away takes it, also when the last moment was hurried (393x852, 375x667)',
+    r.every((x) => x.cal >= 39 && x.awayAt > 0) && r.some((x) => x.hurried) && all.every((x) => x.errs === 0), JSON.stringify(r));
+  const heard = r.filter((x) => !/^\d+ px\/s$/.test(x.name));
+  ok('what the office answers is seen: in a thumb\'s pass from three places and at an even 250 px a second, each reply stands whole (in, every word said, not on its way out) for at least 0.65 s (393x852, 375x667)',
+    heard.length === 8 && heard.every((x) => x.r1 >= 39 && x.r2 >= 39), JSON.stringify(heard));
+}
+// (7) one thing at a time across the scenes: on a steady 250 px a second from just before the call's first mark through
+//     the office into the attic's entrance (the view timelines and the script's fade, the film's clock and the page's
+//     clocked animations stepped together at 60 frames a second), at no frame is a card of the office above 0.05
+//     together with the next scene's page card or a card of the call above 0.05, nor while the tablet is out of the
+//     picture; the next scene's card comes in all the same, above 0.9 at rest
+async function deskSweep(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const [w, h, path] of [[393, 852, 'view timelines'], [393, 852, 'script'], [375, 667, 'view timelines'], [1440, 900, 'view timelines']]) {
+    const mob = w < 900;
+    const b = await open(path === 'script' ? NO_VIEW_TIMELINES : STEPPED, path === 'script' ? true : undefined, { viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob });
+    const r = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, born = new WeakMap(), card = document.querySelector('[data-scene="3"] [data-card]');
+      const s3 = f._scn.find((x) => x.n === 3), to = Math.round(s3.top - f._V + 700), wide = innerWidth >= 900;
+      let callOp = 0, deskOp = 0, deskKeys = [];
+      const put = f._cards.put, d = f._draw;
+      f._cards.put = function (st) { if (/^call\./.test(st.key)) callOp = Math.max(callOp, st.op || 0); if (/^desk\./.test(st.key)) { deskOp = Math.max(deskOp, st.op || 0); if ((st.op || 0) > 0.05) deskKeys.push(st.key); } return put.apply(this, arguments); };
+      f._draw = function () { callOp = 0; deskOp = 0; deskKeys = []; return d.apply(this, arguments); };
+      // on the wide layout the page's card stands beside the film and keeps its own fade (it does not wait there):
+      // there it counts only where it lies over a card of the office
+      const over = () => { if (!wide) return true; const c = card.getBoundingClientRect(); return deskKeys.some((k) => { const r = f._cards.cards[k].el.getBoundingClientRect(); return r.width > 0 && Math.min(c.right, r.right) - Math.max(c.left, r.left) > 0 && Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top) > 0; }); };
+      const tick = async (y) => {
+        const was = window.__clk; window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame();
+        for (const an of document.getAnimations()) { if (an.timeline && !(an.timeline instanceof DocumentTimeline)) continue; if (!born.has(an)) born.set(an, was); an.pause(); an.currentTime = window.__clk - born.get(an); }
+        const n = f._deskNow, tab = n ? n.tab : null;
+        return { op: parseFloat(getComputedStyle(card).opacity), over: over(), call: callOp, desk: deskOp, out: !!tab && (tab[0] < 0 || tab[0] > innerWidth || tab[1] < 0 || tab[1] > innerHeight) };
+      };
+      const y0 = f.callMoment(0) - 120;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle(); for (let i = 0; i < 30; i++) await tick(y0);
+      const log = [], n = Math.round((to - y0) / 250 * 60);
+      for (let k = 1; k <= n; k++) log.push(await tick(y0 + (to - y0) * k / n));
+      for (let k = 0; k < 300; k++) log.push(await tick(to));
+      const q = { size: innerWidth + 'x' + innerHeight, next: 0, call: 0, tab: 0, seen: 0, firstDesk: -1, lastCall: -1, lastDesk: -1, firstNext: -1 };
+      for (let i = 0; i < log.length; i++) {
+        const L = log[i];
+        if (L.desk > 0.05) { q.seen++; if (q.firstDesk < 0) q.firstDesk = i; q.lastDesk = i; if (L.op > 0.05 && L.over) q.next++; if (L.call > 0.05) q.call++; if (L.out) q.tab++; }
+        if (L.call > 0.05) q.lastCall = i;
+        if (q.firstNext < 0 && L.op > 0.05 && i > q.firstDesk && q.firstDesk >= 0) q.firstNext = i;
+      }
+      q.end = +log[log.length - 1].op.toFixed(3);
+      return q;
+    });
+    await b.ctx.close();
+    out.push(Object.assign({ path, errs: b.errs.length }, r));
+  }
+  ok('one thing at a time from the call through the office into the attic: on a steady 250 px a second no card of the office is seen with the next scene\'s page card, with a card of the call, or while the tablet is out of the picture, and the next scene\'s card comes in all the same, above 0.9 at rest (393x852 with the view timelines and the script\'s fade, 375x667; 1440x900, where the page\'s card stands beside the film: never over one)',
+    out.every((q) => q.next === 0 && q.call === 0 && q.tab === 0 && q.seen > 120 && q.firstDesk > q.lastCall && q.end > 0.9 && q.errs === 0), JSON.stringify(out));
+}
+// (8) the office begins only once the stage is set: at every size the checks run at, at 250 px a second from the
+//     call's last moment over the office's first mark with a rest of a second 12 px past it, the first card of the
+//     office shows (above 0.05) only once the street's camera is at the tailgate, no card of the call is up and the
+//     page's card has landed (above 0.97) clear of the calendar's place; and on a phone the man on the roof stands
+//     whole, his cap at least 30 px in from the screen's left edge through the scene
+async function deskEarly(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const [w, h] of [[393, 852], [320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [1440, 900], [1600, 1900], [1200, 2300]]) {
+    const mob = w < 900;
+    const b = await open(STEPPED, undefined, { viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob });
+    await b.page.evaluate(DESK_PUTS);
+    const r = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, desks = window.__desks, born = new WeakMap();
+      const card = document.querySelector('[data-scene="2"] [data-card]');
+      const tick = async (y) => {
+        const was = window.__clk; window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame();
+        for (const an of document.getAnimations()) { if (an.timeline && !(an.timeline instanceof DocumentTimeline)) continue; if (!born.has(an)) born.set(an, was); an.pause(); an.currentTime = window.__clk - born.get(an); }
+      };
+      const q = { size: innerWidth + 'x' + innerHeight, first: null, head: [] };
+      const look = () => {
+        if (q.first) return;
+        if (!desks().some((s) => s.op > 0.05)) return;
+        const c = card.getBoundingClientRect(), cal = (f._deskBoxes || []).find((x) => x[0] === 'cal');
+        q.first = { lead: Math.round(f._camS.lead), office: f._ckAt.office, call: window.__sts.filter((s) => /^call\./.test(s.key) && s.op > 0.05).length,
+          op: +parseFloat(getComputedStyle(card).opacity).toFixed(3), card: [c.left, c.top, c.right, c.bottom].map(Math.round), cardBottom: Math.round(c.bottom), calTop: cal ? Math.round(cal[2]) : null };
+      };
+      const y0 = f.callMoment(2), ym = f.deskMoment(0) - 48, y1 = f.deskMoment(1);
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      for (let i = 0; i < 20; i++) await tick(y0);
+      const na = Math.round((ym - y0) / 250 * 60), nb = Math.round((y1 - ym) / 250 * 60);
+      for (let k = 1; k <= na; k++) { await tick(y0 + (ym - y0) * k / na); look(); }
+      for (let k = 0; k < 60; k++) { await tick(ym); look(); }
+      for (let k = 1; k <= nb; k++) { await tick(ym + (y1 - ym) * k / nb); look(); }
+      // the calendar's place: where it stands on the screen at its rest (the film's stage stands still on the screen)
+      window.scrollTo(0, f.deskMoment(0)); for (let i = 0; i < 150; i++) await tick(f.deskMoment(0));
+      const ce = f._cards.cards['desk.cal'].el.getBoundingClientRect(); q.cal = [ce.left, ce.top, ce.right, ce.bottom].map(Math.round);
+      if (innerWidth < 600) for (const k of [0, 1, 2]) { window.scrollTo(0, f.deskMoment(k)); for (let i = 0; i < 90; i++) await tick(f.deskMoment(k)); q.head.push(f._headAt ? Math.round(f._headAt[0]) : null); }
+      return q;
+    });
+    await b.ctx.close();
+    out.push(Object.assign(r, { errs: b.errs.length }));
+  }
+  ok('the office begins only once the stage is set: at all nine sizes its first card shows only once the camera is at the tailgate, with no card of the call up and the page\'s card landed clear of the calendar\'s place; on a phone the man on the roof stands whole (his cap at least 30 px in from the left edge)',
+    out.every((q) => q.first && q.first.lead >= q.first.office - 1 && q.first.call === 0 && q.first.op > 0.97 && q.cal[2] > q.cal[0] && (q.first.card[3] <= q.cal[1] + 0.5 || q.first.card[1] >= q.cal[3] - 0.5 || q.first.card[2] <= q.cal[0] + 0.5 || q.first.card[0] >= q.cal[2] - 0.5) && q.head.every((x) => x != null && x >= 30) && q.errs === 0), JSON.stringify(out));
+}
+// (9) never two texts in one place on a small phone (375 x 667, where a reply takes its request's place): through both
+//     requests' moments at reading pace and hurried by a thumb, wherever two of the office's word cards (above 0.05)
+//     overlap on the screen, the page's own pixels there are read three ways (as drawn, without the one, without the
+//     other): taking either away changes the picture, in more than 3% of the overlap, for at most one of them
+async function deskTight(browser, url, ok) {
+  const open = opener(browser, url);
+  const b = await open(STEPPED, undefined, { viewport: { width: 375, height: 667 } });
+  const { page } = b;
+  await page.evaluate(DESK_PUTS);
+  const blank = await b.ctx.newPage();
+  const diff = async (p, q) => blank.evaluate(async ([p, q]) => {
+    const px = async (b64) => { const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode(); const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const x = cv.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, cv.width, cv.height).data; };
+    const a = await px(p), c = await px(q);
+    let n = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 36) n++;
+    return n / (a.length / 4);
+  }, [p.toString('base64'), q.toString('base64')]);
+  const res = { looked: 0, frames: 0, both: [], tight: null };
+  const pairs = () => page.evaluate(() => {
+    const f = window.__inspyxFilm, S = window.__desks().filter((s) => s.kind === 'say' && s.op > 0.05), out = [];
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+      const A = f._cards.cards[S[i].key].el.getBoundingClientRect(), B = f._cards.cards[S[j].key].el.getBoundingClientRect();
+      const x0 = Math.max(A.left, B.left, 0), x1 = Math.min(A.right, B.right, innerWidth), y0 = Math.max(A.top, B.top, 0), y1 = Math.min(A.bottom, B.bottom, innerHeight);
+      if (x1 - x0 > 6 && y1 - y0 > 6) out.push({ a: S[i].key, b: S[j].key, clip: { x: Math.ceil(x0), y: Math.ceil(y0), width: Math.floor(x1 - x0) - 1, height: Math.floor(y1 - y0) - 1 } });
+    }
+    return { out, tight: f._deskNow ? f._deskNow.tight : null };
+  });
+  const hide = (key, v) => page.evaluate(([key, v]) => { window.__inspyxFilm._cards.cards[key].el.style.visibility = v; }, [key, v]);
+  const walk = async (from, legs) => {
+    await page.evaluate(async (y) => { const { frame } = window.__t; window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); window.__inspyxFilm.settle(); await window.__run(4); }, from);
+    let y = from;
+    for (const [to, secs] of legs) {
+      const n = Math.max(1, Math.round(secs * 60));
+      for (let k = 1; k <= n; k++) {
+        await page.evaluate(async (yy) => { window.scrollTo(0, yy); await window.__run(1); }, Math.round(y + (to - y) * k / n));
+        res.frames++;
+        if (k % 2) continue;
+        const pr = await pairs();
+        if (pr.tight != null) res.tight = pr.tight;
+        for (const p of pr.out) {
+          res.looked++;
+          const all = await page.screenshot({ clip: p.clip });
+          await hide(p.a, 'hidden'); const noA = await page.screenshot({ clip: p.clip }); await hide(p.a, '');
+          await hide(p.b, 'hidden'); const noB = await page.screenshot({ clip: p.clip }); await hide(p.b, '');
+          const da = await diff(all, noA), db = await diff(all, noB);
+          if (da > 0.03 && db > 0.03) res.both.push({ a: p.a, b: p.b, da: +da.toFixed(3), db: +db.toFixed(3), y: Math.round(y + (to - y) * k / n) });
+        }
+      }
+      y = to;
+    }
+  };
+  const m = await page.evaluate(() => [0, 1, 2, 3].map((k) => window.__inspyxFilm.deskMoment(k) - 60));
+  await walk(m[1] - 30, [[m[1] + 12, 0.2], [m[1] + 12, 9]]);
+  await walk(m[2] - 30, [[m[2] + 12, 0.2], [m[2] + 12, 12]]);
+  await walk(m[0] - 20, [[m[0] + 230, 0.5], [m[0] + 230, 1.5], [m[0] + 480, 0.5], [m[0] + 480, 1.5], [m[3] + 100, 0.5], [m[3] + 100, 3]]);
+  await b.ctx.close();
+  ok('never two texts in one place on a small phone (375x667): through both requests at reading pace and hurried by a thumb, wherever two of the office\'s word cards overlap, the pixels there show at most one of them',
+    res.tight === true && res.both.length === 0 && res.frames > 1000 && b.errs.length === 0, JSON.stringify({ looked: res.looked, frames: res.frames, tight: res.tight, both: res.both.slice(0, 6) }));
+}
+
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.pace = photoPace;
@@ -2496,6 +2914,13 @@ module.exports.cameraboth = cameraBoth;
 module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
 module.exports.sun = sunShadow;
+module.exports.desk = deskScene;
+module.exports.deskstage = deskStage;
+module.exports.deskstills = deskStills;
+module.exports.deskpace = deskPace;
+module.exports.desksweep = deskSweep;
+module.exports.deskearly = deskEarly;
+module.exports.desktight = deskTight;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

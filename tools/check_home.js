@@ -449,45 +449,63 @@ async function open(browser, opts) {
       && w.say[2] === 'form / Your website form, from Marcus: I need a pre-listing inspection early next week.' && w.say[3] === 'biz / Spex Business replied: Monday at 10:00 AM is open. The inspection is $375.'
       && JSON.stringify(w.rows) === JSON.stringify(['Tomorrow, 9:00 AM / Phone', 'Friday, 2:00 PM / Email', 'Monday, 10:00 AM / Website']) && w.title === 'Your calendar' && w.count === 'booked', w.say.join(' | ') + ' || ' + w.rows.join(' | '));
     ok('the same story is in the page as text, for people who can\'t see the film', /An email from Dana, an agent: Can you inspect 412 Palm Ave on Friday afternoon\? Spex Business replies: Friday at 2:00 PM is open\./.test(w.text) && /Booked on your calendar: Monday at 10:00 AM\./.test(w.text), w.text.slice(0, 120));
-    const at = async (u) => { await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.deskScroll(v)), u); await page.waitForTimeout(250); return page.evaluate(() => window.__inspyxFilm._deskLive.join(' | ')); };
-    const a = await at(0.12), b = await at(0.27), c = await at(0.42), d = await at(0.6), e = await at(1);
-    const Q1 = '\u201CCan you inspect 412 Palm Ave on Friday afternoon?\u201D', R1 = '\u201CFriday at 2:00 PM is open. The inspection is $425.\u201D';
-    const Q2 = '\u201CI need a pre-listing inspection early next week.\u201D', R2 = '\u201CMonday at 10:00 AM is open. The inspection is $375.\u201D';
-    ok('scrolling: the email comes in with one job on the calendar, and Spex Business replies', a === Q1 + ' | Tomorrow, 9:00 AM' && b === Q1 + ' | ' + R1 + ' | Tomorrow, 9:00 AM' && errs.length === 0, [a, b].join(' || '));
-    ok('then the job is on the calendar, and the website form comes in', c === Q1 + ' | ' + R1 + ' | Tomorrow, 9:00 AM | Friday, 2:00 PM' && d === Q2 + ' | Tomorrow, 9:00 AM | Friday, 2:00 PM', [c, d].join(' || '));
-    ok('it ends with three jobs on the calendar', e === Q2 + ' | ' + R2 + ' | Tomorrow, 9:00 AM | Friday, 2:00 PM | Monday, 10:00 AM', e);
-    const T = await page.evaluate(() => { const f = window.__inspyxFilm; return [Math.round(f._lastT * 1000) / 1000, f._deskU, f._talkU]; });
-    ok('the film\'s clock waits while the requests come in, and runs on afterwards', T[1] === 1 && T[0] > 2.65 && T[0] < 3 && T[2] === 0, T.join(', '));
     await ctx.close();
   }
+  // ---- the office: three moments on the film's clock (the calendar with the call's job; the email and its reply,
+  //      booked; the form and its reply, booked). What the checks read is the latest moment's rest, or, with the
+  //      clock held and a pose of `moment` seconds into it, what that picture shows: three rests and four mid-states
+  //      at three sizes (on 375 x 667 the reply takes the request's place)
   {
-    // a phone with its browser bars showing: the reply takes the request's place, and the calendar stays
-    const { ctx, page, errs } = await open(browser, { w: 390, h: 664 });
-    const at = async (u) => { await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.deskScroll(v)), u); await page.waitForTimeout(250); return page.evaluate(() => window.__inspyxFilm._deskLive.length + ':' + window.__inspyxFilm._deskLive[0].slice(1, 7)); };
-    const seen = [await at(0.12), await at(0.27), await at(1)];
-    ok('a shorter phone: one card at a time above the calendar', JSON.stringify(seen) === JSON.stringify(['2:Can yo', '2:Friday', '4:Monday']) && errs.length === 0, seen.join(', '));
-    await ctx.close();
-  }
-  {
-    // a small phone: once a job is booked, the calendar moves up and shows every line
-    const { ctx, page, errs } = await open(browser, { w: 320, h: 568 });
-    await page.evaluate(() => window.scrollTo(0, window.__inspyxFilm.deskScroll(1)));
-    await page.waitForTimeout(250);
-    const live = await page.evaluate(() => window.__inspyxFilm._deskLive.join(' | '));
-    ok('a small phone: it ends on the calendar alone, with all three jobs', live === 'Tomorrow, 9:00 AM | Friday, 2:00 PM | Monday, 10:00 AM' && errs.length === 0, live);
-    await ctx.close();
-  }
-  {
-    const { ctx, page, errs } = await open(browser, { still: true });
-    const seen = [];
-    // (0.58, not 0.5: with six stills 0.5 is the very line between the third and the fourth, and WebKit's scroll
-    //  rounding put it on either side)
-    for (const u of [0.05, 0.58, 0.95]) {
-      await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.deskScroll(v)), u);
-      await page.waitForTimeout(250);
-      seen.push(await page.evaluate(() => window.__inspyxFilm._deskU + ':' + window.__inspyxFilm._deskLive.length));
+    const RQ1 = '“Can you inspect 412 Palm Ave on Friday afternoon?”', RR1 = '“Friday at 2:00 PM is open. The inspection is $425.”';
+    const RQ2 = '“I need a pre-listing inspection early next week.”', RR2 = '“Monday at 10:00 AM is open. The inspection is $375.”';
+    const J1 = 'Tomorrow, 9:00 AM', J2 = J1 + ' | Friday, 2:00 PM', J3 = J2 + ' | Monday, 10:00 AM';
+    const DESK_AT = [[0, null], [1, 0.8], [1, 2.2], [1, null], [2, 1.0], [2, 3.0], [2, null], [3, null]];
+    const roomy = [J1, RQ1 + ' | ' + J1, RQ1 + ' | ' + RR1 + ' | ' + J1, RQ1 + ' | ' + RR1 + ' | ' + J2, RQ2 + ' | ' + J2, RQ2 + ' | ' + RR2 + ' | ' + J2, RQ2 + ' | ' + RR2 + ' | ' + J3, ''];
+    const tight = [J1, RQ1 + ' | ' + J1, RR1 + ' | ' + J1, RR1 + ' | ' + J2, RQ2 + ' | ' + J2, RR2 + ' | ' + J2, RR2 + ' | ' + J3, ''];
+    for (const [w, h, desktop, isTight] of [[393, 852, false, false], [375, 667, false, true], [1440, 900, true, false]]) {
+      const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
+      const seen = [], bad = [];
+      for (const [k, x] of DESK_AT) {
+        const r = await page.evaluate(async ([k, x]) => {
+          const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          window.__inspyxClock.pose = x == null ? null : { moment: x };
+          window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.deskMoment(k)); await fr(); f.settle(); await fr();
+          const n = f._deskNow;
+          return { live: f._deskLive.join(' | '), boxes: f._deskBoxes, tight: n ? n.tight : null, tab: n ? n.tab : null, W: f._W, top: f._tops[2] + 13 };
+        }, [k, x]);
+        seen.push(r.live);
+        const u = k + '/' + x;
+        if (r.tight != null && r.tight !== isTight) bad.push(u + ': tight ' + r.tight);
+        for (const b of r.boxes) {
+          if (b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side');
+          if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits under the page\'s card');
+          if (r.tab && b[2] + b[4] > r.tab[1] + 0.5) bad.push(u + ': ' + b[0] + ' covers the tablet');
+        }
+        for (let i = 1; i < r.boxes.length; i++) if (r.boxes[i][2] < r.boxes[i - 1][2] + r.boxes[i - 1][4] - 0.5) bad.push(u + ': ' + r.boxes[i][0] + ' lies over ' + r.boxes[i - 1][0]);
+      }
+      await page.evaluate(() => { window.__inspyxClock.pose = null; });
+      const want = isTight ? tight : roomy;
+      ok(w + ' x ' + h + ': the office\'s three rests and four mid-states, the email, then its reply' + (isTight ? ' in its place' : ' under it') + ', then the job on the calendar; the form the same; the put-away takes all; every card on the screen, under the page\'s card, over the tablet and clear of the others',
+        JSON.stringify(seen) === JSON.stringify(want) && bad.length === 0 && errs.length === 0, bad.join(' ; ') + ' || ' + seen.join(' || '));
+      if (w === 393) {
+        const T = await page.evaluate(async () => { const f = window.__inspyxFilm, s = f._scn, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); window.scrollTo(0, f.deskMoment(2)); await fr(); return [Math.round(f._lastT * 1000) / 1000, f._talkU, s[1].h, s[2].top - s[1].top]; });
+        ok('the office\'s stretch of page is 1,300 px and the film\'s clock runs straight through it: resting on the last booking it is short of the next scene', T[0] > 2.75 && T[0] < 3 && T[1] === 0 && T[2] === 1300 && T[3] === 1300, T.join(', '));
+      }
+      await ctx.close();
     }
-    ok('motion off: the requests are a row of stills, one piece at a time', JSON.stringify(seen) === JSON.stringify(['0.12:2', '0.6:3', '1:5']) && errs.length === 0, seen.join(', '));
+  }
+  {
+    // motion off: each of the three moments is a still, its rest (and nothing before the first)
+    const { ctx, page, errs } = await open(browser, { still: true, w: 393, h: 852 });
+    const seen = [];
+    for (const y of ['before', 0, 1, 2]) {
+      await page.evaluate((y) => { const f = window.__inspyxFilm; window.scrollTo(0, y === 'before' ? f.deskMoment(0) - 150 : f.deskMoment(y)); }, y);
+      await page.waitForTimeout(250);
+      seen.push(await page.evaluate(() => window.__inspyxFilm._deskLive.join(' | ')));
+    }
+    const J1 = 'Tomorrow, 9:00 AM';
+    ok('motion off: the office is three stills, each its moment\'s rest', JSON.stringify(seen) === JSON.stringify(['', J1, '“Can you inspect 412 Palm Ave on Friday afternoon?” | “Friday at 2:00 PM is open. The inspection is $425.” | ' + J1 + ' | Friday, 2:00 PM',
+      '“I need a pre-listing inspection early next week.” | “Monday at 10:00 AM is open. The inspection is $375.” | ' + J1 + ' | Friday, 2:00 PM | Monday, 10:00 AM']) && errs.length === 0, seen.join(' || '));
     await ctx.close();
   }
 
@@ -789,11 +807,11 @@ async function open(browser, opts) {
       }, [n, live]));
     }
     // how many pieces show at the start, the middle and the end: the call (nothing, a question with its answer, Mia's last words with the job),
-    // the requests (the calendar's first line, two lines, both cards with three lines), the conversation (nothing, two lines, his caption line with the card)
-    const want = ['022', '125', '022'];
+    // the office (nothing, the email and its reply with two lines, the form and its reply with three lines), the conversation (nothing, two lines, his caption line with the card)
+    const want = ['022', '045', '022'];
     // (the call's three moments are marks at fixed places of its 1,300 px stretch, 480 to 991 px into it; its middle
-    // is looked at in the price's moment, 0.6 of its part)
-    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= (r.n === 1 ? 550 : 900) && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
+    // is looked at in the price's moment, 0.6 of its part; the office's likewise, 715 px on, its middle in its second moment)
+    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= (r.n === 1 ? 550 : r.n === 2 ? 400 : 900) && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
     await ctx.close();
   }
 

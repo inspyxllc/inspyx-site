@@ -241,6 +241,26 @@ a.logo{min-height:44px}
 .fc .fc-dim,.fc .fc-lit{inset:0; opacity:0}
 .fc .fc-dim{background:#000}
 .fc .fc-lit{background:#FFF6EA}
+/* The office: the calendar (its title and count over three lines, each line and the count's digits in a window of
+   their own), the replies' paper plane in its white disc, and the capsule that carries a job into the calendar */
+.fc-cal .fc-edge,.fc-cal .fc-face{border-radius:calc(18px * var(--cs))}
+.fc-cal .fc-sign{left:calc(12.5px * var(--cs)); top:calc(18px * var(--cs)); width:calc(21px * var(--cs)); height:calc(21px * var(--cs)); margin-top:calc(-10.5px * var(--cs))}
+.fc-ctitle,.fc-count{position:absolute; top:calc(9.5px * var(--cs)); font-size:calc(12.5px * var(--cs)); line-height:calc(17px * var(--cs)); font-weight:600; white-space:nowrap}
+.fc-ctitle{left:calc(41px * var(--cs)); color:#424245}
+.fc-count{right:calc(16px * var(--cs)); color:#1D1D1F}
+.fc-dg{position:relative; display:inline-block; height:calc(17px * var(--cs)); overflow:hidden; vertical-align:top}
+.fc-dgs,.fc-dgs span{display:block}
+.fc-dgs span{height:calc(17px * var(--cs))}
+.fc-rows{position:absolute; left:0; right:0; top:calc(32px * var(--cs)); height:calc(102px * var(--cs)); overflow:hidden}
+.fc-row,.fc-slot{position:absolute; left:0; right:0; height:calc(34px * var(--cs))}
+.fc-slot::before{content:""; position:absolute; left:calc(16px * var(--cs)); right:calc(16px * var(--cs)); top:0; height:1px; background:rgba(0,0,0,.09)}
+.fc-when{position:absolute; left:calc(16px * var(--cs)); top:50%; margin-top:calc(-9.5px * var(--cs)); font-size:calc(14.5px * var(--cs)); line-height:calc(19px * var(--cs)); font-weight:700; color:#1D1D1F; white-space:nowrap}
+.fc-tag{position:absolute; right:calc(14px * var(--cs)); top:50%; height:calc(21px * var(--cs)); margin-top:calc(-10.5px * var(--cs)); padding:0 calc(9px * var(--cs)); border-radius:calc(10.5px * var(--cs)); background:rgba(0,0,0,.07); color:#424245; font-size:calc(11.5px * var(--cs)); line-height:calc(21px * var(--cs)); font-weight:600; white-space:nowrap}
+.fc-tag.fresh{background:#000; color:#fff}
+.fc-glass .fc-sign svg{fill:#101114; stroke:#101114}
+.fc-cap .fc-edge,.fc-cap .fc-face{border-radius:calc(11px * var(--cs))}
+.fc-cap .fc-face{background:#000; box-shadow:none}
+.fc-cap .fc-sign{left:50%; width:calc(22px * var(--cs)); height:calc(22px * var(--cs)); margin:calc(-11px * var(--cs)) 0 0 calc(-11px * var(--cs))}
 .fc .fc-sheen{left:-100%; top:0; width:100%; height:100%; opacity:0; background:linear-gradient(100deg, rgba(255,246,234,0) 32%, rgba(255,246,234,.34) 50%, rgba(255,246,234,0) 68%)}
 .fc-glass .fc-sheen{background:linear-gradient(100deg, rgba(255,246,234,0) 32%, rgba(255,246,234,.12) 50%, rgba(255,246,234,0) 68%)}
 .film.off{visibility:hidden}
@@ -263,7 +283,7 @@ a.logo{min-height:44px}
    so the stretch grows by as much and the three moments keep their room) */
 .scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
 /* so is the Spex Business scene: two requests come in and are booked */
-.scene-desk{min-height:2100px}
+.scene-desk{min-height:1300px}
 .card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid var(--glass-edge); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); color:var(--ink); transition:background-color .28s ease, border-color .28s ease, color .28s ease}
 /* at night the card's top edge catches the light in the film: Spex's lamp, and the flash (the film sets --hi, how
    much, and --hi-x, where along the edge) */
@@ -284,17 +304,18 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
    after the commas are for a page without the script. The words are whole by 60% of the way in, so they are never
    read faded. A browser without view timelines gets the same opacity from the script; with motion off the script
    fades the cards without moving them. */
-/* Two cards wait for the film: the evening's for the attic, the office's for Mia's call. Those scenes finish their
+/* Three cards wait for the film: the evening's for the attic, the office's for Mia's call, the Spex scene's for the
+   office's cards. Those scenes finish their
    moments on the clock, so on a steady scroll the film is behind the thumb, and the next card would lie over the
-   scene's own cards (and over the empty attic). While the film says so (html.film-wait-4, html.film-wait-2) the card
+   scene's own cards (and over the empty attic). While the film says so (html.film-wait-4, -2, -3) the card
    fades out, or stays out; once the film is done with them (the camera begins to leave the attic; the call's cards
-   are put away: html.film-come-4, html.film-come-2) it comes in over 0.3 s, eased, to what the scroll gives it (its
+   are put away; the office's cards are put away: html.film-come-4, -2, -3) it comes in over 0.3 s, eased, to what the scroll gives it (its
    last keyframe is left to the scroll's own value), and then follows the scroll. Laid over the script's fade here and
    over the view timelines below, the same on both. */
 @media not all and (min-width:860px) and (min-height:520px){
   @media (prefers-reduced-motion:no-preference){
-    html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card{animation:card-go .3s ease forwards}
-    html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card{animation:card-come .3s ease}
+    html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-go .3s ease forwards}
+    html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-come .3s ease}
   }
 }
 @supports (animation-timeline: view()){
@@ -302,8 +323,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
     @media (prefers-reduced-motion:no-preference){
       .scene{view-timeline:--scene block}
       .scene > .card{animation:card-in linear backwards, card-out linear forwards; animation-timeline:--scene, --scene; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%)}
-      html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card{animation:card-in linear backwards, card-out linear forwards, card-go .3s ease forwards; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
-      html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card{animation:card-in linear backwards, card-out linear forwards, card-come .3s ease; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+      html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-in linear backwards, card-out linear forwards, card-go .3s ease forwards; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+      html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-in linear backwards, card-out linear forwards, card-come .3s ease; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
     }
   }
 }

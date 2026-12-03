@@ -204,7 +204,7 @@ Changed from the mock-up on purpose since then:
   same from the form on his website. The calendar starts with the job Mia booked by phone in the
   scene before, and ends with three, each tagged with the door it came in through: Phone, Email,
   Website. A ring spreads from the tablet as each request lands. The scene's stretch of page is
-  2,100 px. The camera stops in a slightly different place over the tailgate, to leave the cards
+  1,300 px, its three moments played on the film's clock. The camera stops in a slightly different place over the tailgate, to leave the cards
   room.
 - **The header links Pricing** on wide screens (2026-11-12). On phones it keeps to the logo and
   the button: there is no room for more.
@@ -290,12 +290,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
 - **The film** is drawn in code. Scrolling sets the film time: 1 at the top of the page, then one
   unit for each scene's stretch of page (`data-scene="1"` to `"4"`). With "reduce motion" on, each
   scene holds still at its start and then at its end.
-- **Three scenes have a sequence in them**: Mia's scene (1,300 px, like a scene without one), the
-  Spex Business scene (2,100 px) and the Spex scene (1,600 px, or the window's height plus 756 px
-  where that is more). Mia's call plays its moments on the film's own clock, so its clock runs
-  straight through. In the Spex Business scene the film's clock runs its usual 1,300 px with a pause
-  in the middle, and the sequence plays through the pause (`SEQ_HOLD` in `home.js` says where the
-  scene is fully on and its clock stops). The Spex scene's clock does not
+- **Three scenes have a sequence in them**: Mia's scene and the Spex Business scene (1,300 px each,
+  like a scene without one) and the Spex scene (1,600 px, or the window's height plus 756 px
+  where that is more). Mia's call and the office play their moments on the film's own clock, so their
+  clock runs straight through. In the Spex scene `SEQ_HOLD` in `home.js` says where the scene is
+  fully on; its clock does not
   stop (`SEQ_FLOWS`): past that point it flows on, slower, to the end of the stretch. With "reduce motion" on, each
   piece of a sequence is a still of its own. A sequence starts once the page's card has settled.
   On a very tall window (a large monitor at full scale, or one turned upright) the card settles
@@ -413,9 +412,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       nothing else: its height, how far a shadow reaches per unit of height (at most `SHADOW_CAP`, 3.5), the way
       shadows fall (to the right in the morning, under things at noon, to the left in the evening), the side it is
       on, how low it is, and how strong a shadow is (none once it has set: they fade as the report's pages settle).
-      Through the office's pause, where film time stands while the requests play down the page, the sun's place
-      goes on by `DAY_CREEP` of film time and the lead runs out over the rest of the scene, so the day never stops
-      while the page moves outdoors and never goes back; the colours stay those of the hour. The man's shadow on
+      Film time runs straight through every outdoor scene, so the sun simply goes with it: the day never stops
+      while the page moves outdoors and never goes back (check `sun`: frame to frame on an even sweep, and no
+      shadow's far end more than 8 px in a frame at a thumb's pace). The man's shadow on
       the roof and the ladder's rails on the wall fall the same way.
     - The ground (`_gp(x, v, h)`): a point x across, v in front of the foot of the house's wall and h above the
       ground, as a point of the screen for this frame's camera. Over the lawn (`LAWN` deep) it goes from the
@@ -454,8 +453,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       with the framing the old push had there (`CAM.ring`, so the pill is clear of the page's card), and reaches the
       cab 715 px into the call's scene; it creeps on through the whole call, the cab sliding sideways on the screen
       (`CAM.side`); from 78 px into the office's scene it moves to the tailgate (by 715) and creeps on through the
-      whole office, sliding the other way, to where the way into the attic takes it. The film's clock still pauses
-      in the office for its requests; the camera does not.
+      whole office, sliding the other way, to where the way into the attic takes it. It waits at the tailgate while
+      a card of the office is up, as it waits for the call's (the same follower, `_follow`), short of the way in.
     - Between two keys (`_mixFocus`, beside `_mixPose`): the subject's place on the screen and the zoom's log each
       run on the one curve (`_glide`) from one key's speed to the next's, so the subject travels in a straight line
       on the screen and two moves with different subjects meet at one speed (each key's speed is the camera's own,
@@ -604,9 +603,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       Mia's call finish their moments on the clock, so on a steady scroll the film is behind the thumb (about 2.5 s
       at 250 px a second) and the next card would come in over the scene's own cards. The evening's card waits while
       the attic is the picture and the boards have not begun to close (or are opening again on the way back up);
-      the office's waits while any card of the call is up (`_deskWait`, set by `_reception`). While it waits the film
-      sets `html.film-wait-4` (or `-2`): the card fades out over 0.3 s, or stays out (`card-go`). Once the film is
-      done it sets `html.film-come-4` (or `-2`): the card comes in over 0.3 s, eased, to what the scroll gives it
+      the office's waits while any card of the call is up (`_deskWait`, set by `_reception`); the Spex scene's while
+      any card of the office is up (`_spexWait`, set by `_office`). While it waits the film
+      sets `html.film-wait-4` (or `-2`, `-3`): the card fades out over 0.3 s, or stays out (`card-go`). Once the film is
+      done it sets `html.film-come-4` (or `-2`, `-3`): the card comes in over 0.3 s, eased, to what the scroll gives it
       (`card-come`, whose last keyframe is left to the scroll's own value), and then follows the scroll. The same
       rules lie over the view timelines and over the script's fade. Not with motion off, the cut or the wide layout:
       there the card shows as the scroll says.
@@ -800,6 +800,32 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     top to bottom, and its places), `_callStrings`, `_callRang`, `f._chains.call.m[k]` and `callMoment(k)` (the
     scroll position 60 px past moment k's mark; 3 is the put-away). Its checks are `check_film.js` part `call`
     (`callstage`, `callstills`, `callpace`, `callwait` run alone).
+  - **Spex Business's office in three moments**, built the call's way, on the same chain and card layer. The scene's
+    stretch is 1,300 px and its clock runs straight. The scroll reaching a mark starts a moment (`DESK_MOMENTS`,
+    shares of the stretch from `DESK_FROM`, 24 px of give on the way back: 86, 247 and 425 px into the scene on
+    every screen; `deskMoment(k)` is 60 px past each, 3 the put-away), but none begins before the street's camera has
+    arrived at the tailgate (`_ckAt.office`) and no card of the call is up; by then the page's card has landed
+    clear of the calendar's place at every size the checks run at (check `deskearly`). `_deskPlan` works the cues
+    out once from the lines' word tables:
+    - *The calendar* (1.5 s): it rises out of the tablet on its thread with Mia's job, that line's tag black a while.
+    - *The email* (about 6 s): it comes in from the right edge as the tablet rings, a reading light passes over it at
+      the pace of its words and its envelope tips; the reply turns out of it on a hinge at its lower edge (on a small
+      phone it is the request's other face, a flip) and says its words; a capsule carries the job from the reply
+      into the calendar's new line, the count rolls on and a bead runs down the thread into the tablet.
+    - *The form* (about 10 s): the same, a little later (once the email's pair has gone) and read slower, its button
+      pressing as it is sent; then the three doors: the tags pulse top to bottom, the count pops, and one band of
+      light crosses the calendar, which then stands whole.
+    - *The put-away* (0.45 s, `DESK_AWAY` px into the next scene): the words go up under the page's card, the calendar
+      back down its thread into the tablet.
+    Each moment has a short form, so a hurried one plays fast and in order (request, reply, booking, count); each
+    reply stands whole `HEARD_S` at least, and the calendar with its new line and count 0.65 s before the put-away
+    (checks `deskpace`). On a phone the tailgate's pose sits `DESK_MAN_IN` px further right, so the man on the roof
+    is not cut in half at the screen's left edge. Names a checker reads: `_deskNow` (`top`, `away`, `tight`, `tab`,
+    `cards`, `rows`, `count`, `fresh`, `cap`, `flip`, `hinge`, `band`, `said`, `playing`), `_deskLive` and
+    `_deskBoxes` (the rest of the latest moment, top to bottom, and its places), `_deskUp`, `_deskRang`,
+    `f._chains.desk.m[k]` and `deskMoment(k)`. Its checks are `check_film.js` part `desk` (`deskstage`,
+    `deskstills`, `deskpace`, `desksweep`, `deskearly`, `desktight` run alone) and the office's lists in
+    `check_home.js`.
   - **The phone on the dash** (`_truck`), an object seen through the cab's side window (`CAB_GLASS`): a dark body
     with its side's thickness, an edge that catches the sky and its shadow on the dash. Its screen has three states
     (`_phoneNow.state`): `ringing` (cool white, a burst of light and a shake with each burst of the ring, a green dot
@@ -882,7 +908,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     stand together in `tools/check_film.js` and can be run alone (`require('./tools/check_film.js').attic`). A
     tool's clock may pose `moment` (seconds into the latest attic moment reached): the chain is held there as a
     still is, the flash too.
-  - **The film's cards as objects** (the attic's cards; the call's and the office's still draw theirs on the canvas).
+  - **The film's cards as objects** (the attic's, the call's and the office's cards).
     *His card of three lines.* While the photo is marked his three lines (`TALK_ASK`) share one card, as large as
     the longest of them, so it never moves or changes size: it comes with the first and stays through both
     moments; the line before goes first (0.08 s) and only then the new one comes in (0.1 s), word by word at

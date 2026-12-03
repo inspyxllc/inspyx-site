@@ -46,10 +46,13 @@ var ASK_OUT = 0.08, ASK_IN = 0.1;
 var SEQ_FLOWS = { 3: true };
 /* The attic's floor in the Spex scene, lit: the insulation in the film's last rows. The dark of the moment is laid over it. */
 var ATTIC_FLOOR = [198, 171, 127];
-/* The Spex Business scene, the same way: a request comes in, Spex Business replies, the job lands on the
-   calendar; then the same again for the second request. */
-var DESK_BEATS = [0.04, 0.19, 0.33, 0.50, 0.65, 0.79];
-var DESK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 1];
+/* The Spex Business scene is three moments on the film's clock, as Mia's call is: the calendar with Mia's job on it;
+   Dana's email, its reply and the job booked; Marcus's form, its reply, the job booked and the three doors. The scroll
+   reaching each mark (a share of the office's part of its stretch, from DESK_FROM px to 150 px before its end) starts
+   it; it then plays by itself to its end and rests (see _deskPlan and _chain). The put-away comes DESK_AWAY px into
+   the next scene. With motion off each moment is a still: its rest. DESK_FROM is where the street's camera arrives
+   at the tailgate (CAM.office), and the page's card has long landed clear of the cards' places there. */
+var DESK_MOMENTS = [0.06, 0.43, 0.84], DESK_AWAY = 60, DESK_FROM = 715;
 /* Mia's scene is three moments, the way the attic's are: it rings and Mia picks up, the price, the booking. The
    scroll reaching each mark (a share of the call's part of its stretch, see _seqSpan) starts it; it then plays by the
    film's clock to its end and rests (see _callPlan and _chain). The put-away comes CALL_AWAY px into the next
@@ -84,10 +87,10 @@ var BOOKED_S = 0.65;
 /* how long each answer of Mia's ("Mia answered", the price) stands whole, every word said, before the next thing may
    take it, s, at any pace and in short form: what she answers is the point of the exchange, so it is always read */
 var HEARD_S = 0.65;
-/* A scene with a sequence in it has a longer stretch of page than the others. The scene is fully on this many px
-   into the stretch; there the clock of Spex Business's scene stops, and the sequence plays through the pause (the
-   Spex scene's clock flows on: SEQ_FLOWS). Mia's call needs no pause: its moments play on the clock. */
-var SEQ_HOLD = { 2: 845, 3: 735 };
+/* The Spex scene has a longer stretch of page than the others. The scene is fully on this many px into the stretch;
+   from there its clock flows on, slower (SEQ_FLOWS). Mia's call and the office need no pause: their moments play on
+   the clock. */
+var SEQ_HOLD = { 3: 735 };
 /* How much of its own stretch a sequence keeps at least, in px, where a very tall window makes it start sooner (see
    _seqSpan): 900, and the attic's 1500 (its two moments that mark the photo take 600 more), so that its start is
    the same as before they were added, on every screen. */
@@ -103,11 +106,14 @@ try { var cardsQ = /[?&]cards=(page|canvas)\b/.exec(location.search); if (cardsQ
 /* The cards' rest pose by role, in the report stage's terms: [turn about the upright axis, lean back, roll, in
    degrees; depth, px]. His words face toward Spex's answer and the answer toward him, so the two read as two
    parties talking; the result turns toward the middle of the screen. The newest and most important floats nearest. */
-var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140], booked: [-8, 4, 0, 140], pill: [0, 2, 0, 80] };
-var SEQ_STILLS = { 2: DESK_STILLS, 3: TALK_STILLS };
+var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140], booked: [-8, 4, 0, 140], pill: [0, 2, 0, 80], req: [-6, 3, -0.6, 60], reply: [6, 3, 0.5, 100], cal: [-4, 3, 0, 80] };
+var SEQ_STILLS = { 3: TALK_STILLS };
 /* How tall the Spex Business scene's cards stand, before scaling: a request with its reply under it and
    the full calendar (roomy), or one card's place and the full calendar (tight). */
 var DESK_ROOMY = 310, DESK_TIGHT = 225;
+/* On a phone the tailgate's pose would cut the man on the roof in half at the screen's left edge (his hands and
+   face reach past it). The pose's subject sits this many px further right there, so he stands whole. */
+var DESK_MAN_IN = 40;
 /* How tall the cards of Mia's scene stand, before scaling: a question with its answer under it (roomy), or
    one card at a time (tight). */
 var CALL_ROOMY = 145, CALL_TIGHT = 75;
@@ -201,8 +207,6 @@ var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.45;
    while the sun is low); the eaves stand out EAVE_OV units, so the band of shade under them deepens as the sun
    climbs, to at most EAVE_MAX. */
 var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
-/* how much film time the sun moves on through the office's pause (see _draw); below 0.35, so it never goes back */
-var DAY_CREEP = 0.25;
 /* The light on the edges that face the sun: RIM_W px wide on the screen, at most RIM_A strong (wider or stronger, it
    reads as an outline, not as light). */
 var RIM_W = 1.2, RIM_A = 0.6;
@@ -1110,6 +1114,8 @@ put(st) {
 const f = this.f, ctx = this.ctx, at = { cx: st.cx, cy: st.cy, k: st.k }, cs = st.cs;
 if (!ctx) return;
 if (st.kind === 'say') { f._sayDraw(ctx, st.box, st.x, st.y, st.op, 1, cs, st.t, { from: at, said: st.said, sign: st.sign, kick: st.kick, beat: st.beat }); return; }
+if (st.kind === 'cal') { f._calDraw(ctx, st); return; }
+if (st.kind === 'cap') { ctx.save(); ctx.globalAlpha = Math.min(1, st.op); f._icon(ctx, 'cal', st.cx, st.cy, 11 * cs * st.k); ctx.restore(); return; }
 if (st.kind === 'photo') {
 /* the photo: a white print with a soft shadow, its picture inside the border, on its one matrix */
 const m = st.m, d = f._dpr || 1;
@@ -1273,6 +1279,44 @@ r.tick = mk('i', 'fc-tick', r.face);
 r.arms = [mk('i', '', r.tick), mk('i', '', r.tick)];
 this.cards[r.key] = r; el.appendChild(r.el);
 }
+/* The office: the calendar (its title, the count's digits in a window that rolls on, and three lines in a window of
+   their own, each its time and the tag of the door it came in through), the two requests on paper (the envelope, the
+   form), the two replies on glass (the paper plane), and the capsule that carries a job into the calendar */
+const desk = film._desk;
+if (desk) {
+const MAIL = '<svg viewBox="0 0 32 32"><rect x="8" y="10.4" width="16" height="11.2" rx="1.92" fill="none" stroke-width="2.72"/><path d="M8.96 11.84L16 17.28L23.04 11.84" fill="none" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FORM = '<svg viewBox="0 0 32 32"><rect x="8.32" y="9.28" width="15.36" height="13.44" rx="2.24" fill="none" stroke-width="2.72"/><path d="M8.32 13.44H23.68M12.16 16.96H19.84" fill="none" stroke-width="2.72" stroke-linecap="round"/><rect x="11.84" y="19.2" width="4.8" height="1.6" rx="0.8" stroke="none"/></svg>';
+const SENT = '<svg viewBox="0 0 32 32"><path stroke="none" d="M7.68 15.36L24 8.64L17.6 24.32L14.72 17.92Z"/><path d="M14.72 17.92L22.72 9.92" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const cal = card('desk.cal', false);
+cal.el.classList.add('fc-cal');
+mk('i', 'fc-sign', cal.face).innerHTML = CAL;
+mk('b', 'fc-ctitle', cal.face).textContent = desk.title;
+const cnt = mk('span', 'fc-count', cal.face);
+cal.dg = mk('span', 'fc-dg', cnt); cal.dgs = mk('span', 'fc-dgs', cal.dg);
+for (let n = 1; n <= 3; n++) mk('span', '', cal.dgs).textContent = String(n);
+cnt.appendChild(doc.createTextNode(' ' + desk.count));
+const rows = mk('span', 'fc-rows', cal.face);
+for (let i = 0; i < 3; i++) mk('span', 'fc-slot', rows).style.top = 'calc(' + i * 34 + 'px * var(--cs))';
+cal.rows = desk.rows.slice(0, 3).map((r, i) => {
+const e = mk('span', 'fc-row', rows);
+e.style.top = 'calc(' + i * 34 + 'px * var(--cs))';
+mk('b', 'fc-when', e).textContent = r.when;
+const tg = mk('span', 'fc-tag', e); tg.textContent = r.from;
+return { el: e, tag: tg };
+});
+this.cards[cal.key] = cal; el.appendChild(cal.el);
+for (const i of [0, 2, 1, 3]) {
+const l = desk.say[i], glass = l.who === 'biz', c = card('desk.pop' + i, glass);
+c.sg = mk('i', 'fc-sign', c.face);
+c.sg.innerHTML = glass ? SENT : l.who === 'form' ? FORM : MAIL;
+line(c, c, l);
+this.cards[c.key] = c; el.appendChild(c.el);
+}
+const cap = card('desk.cap', false);
+cap.el.classList.add('fc-cap');
+mk('i', 'fc-sign', cap.face).innerHTML = CAL;
+this.cards[cap.key] = cap; el.appendChild(cap.el);
+}
 for (const k in this.cards) {
 const c = this.cards[k];
 c.dim = mk('i', 'fc-dim', c.face); c.lit = mk('i', 'fc-lit', c.face); c.sheen = mk('i', 'fc-sheen', c.face);
@@ -1378,6 +1422,21 @@ set(c.arms[0], 'arm0.transform', 'rotate(45deg) scaleX(' + n2(Math.min(1, k / 0.
 set(c.arms[1], 'arm1.transform', 'rotate(-50.5deg) scaleX(' + n2(Math.max(0, (k - 0.4) / 0.6)) + ')');
 return;
 }
+if (c.rows) {
+/* the calendar: each line comes in from the right inside its window, its tag black while it is the newest and
+   pulsing with the three doors; the count's digits roll on in theirs, and pop */
+for (let i = 0; i < 3; i++) {
+const r = c.rows[i], p = Math.max(0, Math.min(1, st.rows[i]));
+set(r.el, 'r' + i + '.transform', 'translateX(' + n2((1 - p) * st.w * 0.6) + 'px)');
+set(r.el, 'r' + i + '.opacity', String(n2(p)));
+if (L['fr' + i] !== !!st.fresh[i]) { L['fr' + i] = !!st.fresh[i]; r.tag.classList.toggle('fresh', !!st.fresh[i]); }
+set(r.tag, 'tg' + i + '.transform', 'scale(' + n2(st.tags[i]) + ')');
+}
+set(c.dgs, 'dgs.transform', 'translateY(' + n2(-(st.dg - 1) * 17 * cs) + 'px)');
+set(c.dg, 'dg.transform', 'scale(' + n2(st.pop) + ')');
+return;
+}
+if (c.sg && st.sgn) set(c.sg, 'sg.transform', 'rotate(' + Math.round(st.sgn[0]) + 'deg) scale(' + n2(st.sgn[1]) + ')');
 if (!c.w && !c.sets) return;
 /* the line it shows: its own, or of several the one being said (the one before going first, then the new one
    coming in) */
@@ -1446,13 +1505,16 @@ this._callWords = say.map((l) => this._wordTimes(l.text));
 }
 /* The Spex Business scene's words ([data-desk]): two requests with their replies, and the three lines of
    the calendar. */
-this._desk = null; this._deskU = 0; this._lastDesk = -1; this._deskLive = [];
+this._desk = null; this._deskU = 0; this._lastDesk = -1; this._deskLive = []; this._deskBoxes = []; this._deskNow = null; this._deskWords = [];
 const desk = doc.querySelector('[data-desk]');
 if (desk) {
 const say = lines(desk), rows = [];
 const rs = desk.querySelectorAll('[data-row]');
 for (let i = 0; i < rs.length; i++) rows.push({ when: rs[i].getAttribute('data-when') || '', from: rs[i].getAttribute('data-from') || '' });
-if (say.length >= 4 && rows.length >= 3) this._desk = { say: say, rows: rows, title: desk.getAttribute('data-cal') || '', count: desk.getAttribute('data-count') || '' };
+if (say.length >= 4 && rows.length >= 3) {
+this._desk = { say: say, rows: rows, title: desk.getAttribute('data-cal') || '', count: desk.getAttribute('data-count') || '' };
+this._deskWords = say.map((l) => this._wordTimes(l.text));
+}
 }
 /* what an iPhone's Safari shows behind its own bars (see _bars) */
 this._story = doc.querySelector('[data-story]'); this._groundOn = null; this._underOn = null;
@@ -1886,7 +1948,7 @@ this._layout(y0, st, now);
 const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
-if (off) { this._night(false); this._wait(4, false); this._wait(2, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
+if (off) { this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away;
@@ -1924,6 +1986,7 @@ this._bars(st);
 this._night(!!this._nightWant);
 this._wait(4, !!this._eveWait);
 this._wait(2, !!this._deskWait);
+this._wait(3, !!this._spexWait);
 return this._done(true);
 }
 
@@ -2197,10 +2260,10 @@ if (g.op !== op) { g.op = op; g.el.style.opacity = op; }
 }
 
 /* Film time: 1 at the top of the page, then one unit for each scene's stretch of page.
-   The Spex Business scene and the Spex scene have longer stretches than the others. In the first the film's clock
-   runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through the pause; in Mia's
-   scene the clock runs straight on (its moments play on the film's own clock); in the Spex scene it runs 1,300 px a unit until the scene is fully on and then flows on, slower, to the
-   end of the stretch, so no drag there moves nothing. this._callU (the phone call), this._deskU (the two requests)
+   The Spex scene has a longer stretch than the others. In Mia's scene and the Spex Business scene the clock runs
+   straight on (their moments play on the film's own clock); in the Spex scene it runs 1,300 px a unit until the scene
+   is fully on and then flows on, slower, to the end of the stretch, so no drag there moves nothing. this._callU (the
+   phone call), this._deskU (the office's moments)
    and this._talkU (the conversation) each go 0 to 1 over their sequence; with motion off this._talkStill says which
    of the conversation's stills shows (-1 before it). */
 _filmTime(st, still) {
@@ -2222,6 +2285,12 @@ const sp = this._seqSpan(1, V, h);
 this._callSpan = sp[1] - sp[0];
 call = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
 T = n + (still ? (call >= CALL_MOMENTS[0] ? 0.995 : 0) : Math.min(1, e / h));
+} else if (n === 2) {
+/* the office: the same, its place in its stretch (desk) only says which of its moments the scroll has reached */
+const sp = this._seqSpan(2, V, h);
+this._deskSpan = sp[1] - sp[0];
+desk = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
+T = n + (still ? (desk >= DESK_MOMENTS[0] ? 0.995 : 0) : Math.min(1, e / h));
 } else if (hold && h > 1300) {
 const sp = this._seqSpan(n, V, h);
 const raw = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
@@ -2232,14 +2301,13 @@ if (still) {
 /* motion off: the scene before holds until the sequence starts; then each piece is a still of its own */
 const stills = SEQ_STILLS[n];
 T = n + (e < sp[0] ? 0 : 0.995);
-if (n === 3) { u = raw; this._talkStill = e < sp[0] ? -1 : Math.min(stills.length - 1, Math.floor(raw * stills.length)); }
-else u = e < sp[0] ? 0 : stills[Math.min(stills.length - 1, Math.floor(raw * stills.length))];
+u = raw; this._talkStill = e < sp[0] ? -1 : Math.min(stills.length - 1, Math.floor(raw * stills.length));
 } else {
 const on = hold / 1300;
 T = n + (SEQ_FLOWS[n] ? (e <= hold ? e / 1300 : on + (1 - on) * Math.min(1, (e - hold) / (h - hold))) : Math.min(1, pl / 1300));
 u = raw;
 }
-if (n === 2) desk = u; else talk = u;
+talk = u;
 } else {
 const q = Math.min(1, e / h);
 T = n + (still ? (q < 0.5 ? 0 : 0.995) : q);
@@ -2263,6 +2331,7 @@ _seqSpan(n, V, h) {
 const t1 = h - 150;
 /* (Mia's call: its three moments' marks lie in the same place of its stretch on every screen) */
 if (n === 1) return [CALL_FROM, Math.max(CALL_FROM + 300, t1)];
+if (n === 2) return [DESK_FROM, Math.max(DESK_FROM + 300, t1)];
 const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - (SEQ_KEEP[n] || 900)));
 return [t0, Math.max(t0 + 600, t1)];
 }
@@ -2322,6 +2391,14 @@ const s1 = (this._scn || []).find((x) => x.n === 1), s2 = (this._scn || []).find
 if (k >= CALL_MOMENTS.length) return s2 ? Math.round(s2.top - this._V + CALL_AWAY + 60) : 0;
 const sp = s1 ? this._seqSpan(1, this._V, s1.h) : [0, 1];
 return s1 ? Math.round(s1.top - this._V + sp[0] + CALL_MOMENTS[k] * (sp[1] - sp[0]) + 60) : 0;
+}
+
+/* For the tools: the scroll position 60 px past the mark of the office's moment k (3: the put-away), where it rests. */
+deskMoment(k) {
+const s2 = (this._scn || []).find((x) => x.n === 2), s3 = (this._scn || []).find((x) => x.n === 3);
+if (k >= DESK_MOMENTS.length) return s3 ? Math.round(s3.top - this._V + DESK_AWAY + 60) : 0;
+const sp = s2 ? this._seqSpan(2, this._V, s2.h) : [0, 1];
+return s2 ? Math.round(s2.top - this._V + sp[0] + DESK_MOMENTS[k] * (sp[1] - sp[0]) + 60) : 0;
 }
 
 _initFilm() {
@@ -2620,11 +2697,12 @@ _camJoins() { return (this._ck || []).map((q) => q.s); }
 _streetCam(W, H, T) {
 const st = this._lastSt || 0, G = this._G, dt = this._dt, now = (this._now || 0) / 1000;
 const S = this._camS || (this._camS = { lead: st, locked: true, crawl: 0, settle: null });
-const was = S.lead, w0 = this._ckAt.go - CAM.wait, up = !!this._callUpWas;
+const was = S.lead, w0 = (this._deskUpWas ? this._ckAt.spex : this._ckAt.go) - CAM.wait, up = !!this._callUpWas || !!this._deskUpWas;
 /* it waits for the call: while a card of it is up (seen in the frame before), from CAM.wait px before the move to
    the tailgate each px of thumb takes it less far toward the move's start, which it never reaches, and while the
    thumb is past it creeps on, on the clock; once the cards are gone it catches up (_follow). Scrolling back up it is
-   simply where the thumb is: it never passes the thumb. */
+   simply where the thumb is: it never passes the thumb. It waits the same way at the tailgate for the office's
+   cards, short of the way into the attic. */
 if (st < S.lead) { S.lead = st; S.locked = true; }
 let to = st;
 if (up && st > w0) {
@@ -2632,6 +2710,9 @@ S.crawl = Math.min(4 * CAM.wait, S.crawl + dt * CAM.crawl);
 to = Math.min(st, w0 + CAM.wait * (1 - Math.exp(-(st - w0 + S.crawl) / CAM.wait)));
 } else S.crawl = 0;
 this._follow(S, st, to, CAM);
+/* (the way into the attic, and the cut into it, go by where the camera is, not the thumb: while it waits for the
+   office, the attic waits too) */
+if (S.lead < st) this._e3 -= st - S.lead;
 S.thumb = st; S.up = up; S.away = S.lead > this._ckAt.go;
 const P = this._camPath(S.lead);
 /* the settle, on the clock from the frame the camera arrives */
@@ -2803,6 +2884,7 @@ this._W = W; this._Hh = H; this._dpr = dpr;
 this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false;
 /* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
 this._callUpWas = !!this._callUp; this._callUp = false;
+this._deskUpWas = !!this._deskUp; this._deskUp = false; this._spexWait = false;
 this._cards.begin(ctx); this._talkStrings = [];
 const Hc = this._Hc || H, still = this._still();
 const cl = (x) => Math.min(1, Math.max(0, x));
@@ -2813,11 +2895,8 @@ this._ramp = ramp; this._ease = ease;
 const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.62, 0.86], [5, 1]];
 const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); return 1; };
 this._L = this._lightAt(dOf(T));
-/* The sun goes on over through the office's pause, where film time stands while the requests play down the page: its
-   place is taken DAY_CREEP of film time further on as the requests go by, and the lead runs out over the rest of
-   the scene (slower than film time, so the sun never goes back). Its colours stay those of the hour. */
-const Ts = T > 2 && T < 3 ? T + DAY_CREEP * (this._deskU || 0) * (1 - ramp(2.65, 3, T)) : T;
-this._sun = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));
+/* (film time runs straight through every outdoor scene, so the sun simply goes with it) */
+this._sun = this._sunGeo(T, this._L);
 this._shadowsNow = [];
 
 const G = this._G, tops = this._tops;
@@ -2858,15 +2937,16 @@ this._sB = sB; this._callRoomy = roomyB;
 const A = this._pose(1, -40, 0, 0.5, ayA, 620);
 const B = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 292);
 const B2 = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 274);
-const C = this._pose(G.k, G.xF + 318, G.yG - 52, 0.52, ayC, 262);
-const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, 0.52, ayC, 248);
+const axC = 0.52 + (W < 600 ? DESK_MAN_IN / W : 0);
+const C = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 262);
+const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
 const E = this._pose(1, -40, 0, 0.5, 0.82, 585);
 const E2 = this._pose(1, -40, 0, 0.5, 0.82, 640);
 this._camKeys(W, H, A, B, B2, C, C2);
 let cam;
 /* the street: the camera's path at its place on the page (see _camKeys and _streetCam); with motion off the stills
    keep their poses */
-if (T >= 3.6) cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
+if (T >= 3.6 && (still || !this._deskUpWas)) cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
 else if (!still) cam = this._streetCam(W, H, T);
 else if (T < 1.06) cam = A;
 else if (T < 1.55) cam = this._mixPose(A, B, ease(ramp(1.06, 1.55, T)));
@@ -2945,11 +3025,11 @@ ctx.restore();
 if (T < 1.8) this._mist(ctx, W, H);
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
-if (T > 2.5 && T < 3.56) this._office(ctx, W, H, t, T);
+if (T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T);
 }
 /* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
-if (inAttic || !(T > 2.5 && T < 3.56)) this._deskLive = [];
+if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
 if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
 this._screen(ctx);
 /* The eye coming out: on the way out, the frame the house is first seen beyond the boards (going down the page, at
@@ -3070,7 +3150,7 @@ return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
    set and as the report's pages settle) and `mul` the key's shade at that strength, to multiply the ground by;
    `rim` how strong the light on the edges that face the sun is (the lower the sun, the stronger, see _rim), and
    `front` how much of the key's shade the fronts take that face away from a low sun (a quarter, at most). L is the
-   light the sun's place is taken from (the hour's, or a little later through the office's pause). */
+   light of the hour, which the sun's place is taken from. */
 _sunGeo(T, L) {
 const el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
 const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));
@@ -4035,115 +4115,281 @@ playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(
 };
 }
 
-/* The Spex Business scene. The office runs itself on the tailgate while he is on the roof: a request comes
-   in (an email, then the form on his website), Spex Business replies with the time and the price, and the
-   job lands on his calendar, under the one Mia booked by phone.
-   The words are read from the page (index.html, [data-desk]); u runs 0 to 1 through the scene. */
+/* The Spex Business scene's moments, each with its cards (`in`, `outs` as in _callPlan), what it does (`fx`), when it
+   is over (`end`) and its short form (`short`, see _chain).
+   - The calendar: it rises out of the tablet with Mia's job on it, that line's tag black a second (`fresh`, `stale`).
+   - Dana's email: it comes in from the right edge, a reading light passes over it at the pace of its words (`read`,
+     `readS`); the reply turns out of it like a hinge, or on a small phone (`tight`) is its other face (`open`,
+     `flip`), and says its words (`a`); a capsule carries the job from the reply into the calendar (`cap`, `land`),
+     the count rolls on, and a bead runs down the thread into the tablet (`bead`).
+   - Marcus's form: the same, a little later and slower; then the three doors (`pay`): the tags pulse top to bottom,
+     the count pops, and one band of light crosses the calendar. The calendar stands whole after it before the end.
+   - The put-away, as the next scene begins: the words go up, the calendar back down its thread into the tablet.
+   Each reply stands whole HEARD_S at least, also in short form, and so does the calendar with its last line. */
+_deskPlan(tight) {
+const C = this._dPlans || (this._dPlans = {});
+if (C[tight]) return C[tight];
+const W = this._deskWords || [], wl = (i) => (W[i] ? W[i].last : 0), M = [];
+M.push({ cards: [{ key: 'desk.cal', kind: 'cal', in: 0, outs: [] }], fx: { fresh: 0.25, stale: 1.3 }, end: 1.5 });
+M[0].short = [[0, 0], [M[0].end, 0.5]];
+/* (the second request comes a little later, once the first moment's two cards have gone, is read a little slower,
+   and its sign acts otherwise) */
+const pair = (e, lead, slow) => {
+const iq = 2 * e, read = lead + 0.35, readS = (wl(iq) + 0.3) * slow, open = read + readS + ANSWER_S - 0.3, a = open + 0.45;
+const cap = a + wl(iq + 1) + 0.3, land = cap + 0.55;
+return { lead: lead, read: read, readS: readS, open: open, flip: open + 0.15, a: a, said: a + wl(iq + 1), cap: cap, land: land, bead: land + 0.15 };
+};
+const f1 = pair(0, 0, 1), f2 = pair(1, 0.2, 1.25);
+f2.pay = f2.land + 0.6;
+M.push({ cards: [{ key: 'desk.pop0', i: 0, in: 0, outs: tight ? [[1, f1.flip]] : [[2, 0]], slot: 0 },
+{ key: 'desk.pop1', i: 1, in: tight ? f1.flip : f1.open, say: f1.a, outs: [[2, 0]], slot: tight ? 0 : 1 }], fx: f1, end: Math.max(f1.said + HEARD_S, f1.bead + 0.5) + 0.15 });
+M[1].short = [[0, 0], [f1.open, 0.35], [f1.said, 0.75], [M[1].end, 0.75 + Math.max(HEARD_S, 0.95)]];
+M.push({ cards: [{ key: 'desk.pop2', i: 2, in: f2.lead, outs: tight ? [[2, f2.flip]] : [], slot: 0 },
+{ key: 'desk.pop3', i: 3, in: tight ? f2.flip : f2.open, say: f2.a, outs: [], slot: tight ? 0 : 1 }], fx: f2, end: f2.pay + 1.1 + 0.4 });
+M[2].short = [[0, 0], [f2.open, 0.4], [f2.said, 0.8], [f2.land + 0.4, 1.25], [f2.pay + 1.1, 1.75], [M[2].end, 2.15]];
+M.push({ cards: [], fx: {}, end: 0.45 });
+return (C[tight] = M);
+}
+
+/* The office's state for the frame, worked out once a frame: which moments the scroll has reached (24 px of give on
+   the way back up, the put-away DESK_AWAY px into the next scene), and the chain of moments. None begins before the
+   street's camera has arrived at the tailgate, nor while a card of the call is up. With motion off the chain is held
+   at the rest of the latest moment reached; a tool's clock may pose `moment`, seconds into it. */
+_deskCue(T) {
+if (!this._desk) return null;
+const K = this._dCue;
+if (K && K.fc === this._fc) return K;
+const tight = !this._deskRoomy, P = this._deskPlan(tight), now = (this._now || 0) / 1000, u = this._deskU || 0, AWAY = DESK_MOMENTS.length;
+const S = this._camS, set = this._still() || this._snap || (!!S && S.lead >= this._ckAt.office - 1 && !this._callUpWas);
+const reached = DESK_MOMENTS.map((m, k) => this._on('desk.m' + k, u, m, 24 / (this._deskSpan || 435)) && set).concat(this._on('desk.away', T, 3 + DESK_AWAY / 1300));
+let top = -1;
+for (let k = 0; k < reached.length; k++) if (reached[k]) top = k;
+let stl = this._still() ? [top, top >= 0 ? Infinity : 0] : null;
+if (!stl && this._posed && this._posed.moment != null && T >= 2.5 && top >= 0 && top < AWAY) stl = [top, this._posed.moment];
+const ch = this._chain('desk', reached, P, stl), M = ch.m;
+for (let k = 0; k < M.length; k++) if (!this._snap && M[k].s != null && !M[k].skip && now < ch.due(k, P[k].end)) this._moving = true;
+const x = M.map((m, k) => (m.h != null && !m.w && now >= m.h ? Infinity : ch.x(k)));
+return (this._dCue = { fc: this._fc, P: P, M: M, ch: ch, now: now, stl: stl, x: x, tight: tight });
+}
+
+/* The Spex Business scene. The office runs itself on the tailgate while he is on the roof: three moments on the
+   clock (see _deskPlan). The calendar hangs over the tablet on its thread; the requests come in over it from the
+   right, each with its reply under it (or in its place on a small phone), and are laid out from what is wanted, never
+   from what happens to show (see _come). The cards are page cards (_cardSt, this._cards); drawn here, into the
+   canvas: the thread, the rings from the tablet as a request lands, and the bead.
+   The words are read from the page (index.html, [data-desk]). */
 _office(ctx, W, H, t, T) {
-const D = this._desk;
-const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
-const inn = ease(ramp(2.575, 2.635, T));
-/* flown into the attic (WAY_IN), the cards go on the clock as the camera starts to rise, WAY.away px into the next
-   stretch; otherwise they fade with the scroll before the cut */
-const fade = WAY_IN === 'vent' && !this._still() ? 1 - this._to('desk.away', this._on('desk.away', T, 3 + WAY.away / 1300) ? 1 : 0, 14, 1) : 1 - ramp(3.36, 3.52, T);
-if (!D || fade <= 0 || inn <= 0) { this._deskLive = []; return; }
-const s = this._sC || Math.min(1.12, W / 390), roomy = !!this._deskRoomy;
-const u = this._deskU || 0, B = DESK_BEATS;
-/* scrolling reaches each moment of the two requests; the moment then plays by itself (see _on, _to, _come and _shot) */
-const gate = (k, at) => this._on('desk.' + k, u, at), glide = (k, on, w) => this._to('desk.' + k, on ? 1 : 0, w, 1);
-const gone = (k, at, w) => glide(k, gate(k, at), w || 30);
-const A = fade * inn;
+const D = this._desk, cc = this._deskCue(T);
+this._deskLive = []; this._deskBoxes = []; this._deskNow = null;
+if (!D || !cc) return;
+const P = cc.P, M = cc.M, ch = cc.ch, now = cc.now, stl = cc.stl, X = cc.x, AWAY = DESK_MOMENTS.length, G = this._G, WT = this._deskWords || [];
+const s = this._sC || Math.min(1.12, W / 390), cs = s, tight = cc.tight, TP = 6.2832;
+const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => { const q = cl(v); return q * q * (3 - 2 * q); };
 this._screen(ctx);
 /* the top of the tablet on the tailgate, and its middle */
-const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66);
+const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66), tab = { x: tp[0], y: tp[1] - 4 * s };
 const cr = W - 12, maxW = Math.min(W - 24, 372 * s), gap = 8 * s;
-const box = [];
+const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 let slot = 0;
-for (let i = 0; i < 4; i++) { box.push(this._sayBox(ctx, D.say[i], s, maxW)); slot = Math.max(slot, box[i].h); }
-const rowH = 34 * s, headH = 32 * s, calW = Math.min(W - 24, 300 * s);
-const calH = (n) => headH + n * rowH + 8 * s;
+for (const b of box) slot = Math.max(slot, b.h);
+const rowH = 34 * s, headH = 32 * s, calW = Math.min(W - 24, 300 * s), hCal = headH + 3 * rowH + 8 * s;
 /* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
-const exH = roomy ? slot * 2 + gap : slot;
-const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + calH(3)) - 26 * s);
-/* On a short screen the cards can't all fit. There, once a job is on the calendar its reply makes way
-   and the calendar moves up to show every line, until the next request comes in. */
-const cramped = !roomy && yTop + exH + gap + calH(3) > H - 6;
-const g1 = cramped && gate('up1', B[2] + 0.06), g2 = cramped && gate('up2', B[5] + 0.06);
-const up1 = cramped ? glide('up1', g1, 16) : 0;
-const up2 = cramped ? glide('up2', g2, 16) : 0;
-const lift = Math.max(up1 * (1 - (cramped ? gone('down1', B[3] - 0.045, 16) : 0)), up2);
-/* The pieces, in the order of the story: the email, its reply, the job on the calendar, then the same for the
-   form. Each is wanted once the scroll has reached it, until a later one replaces it: the first pair makes way for
-   the second, and without room a reply takes its request's place (see _come). */
-const R = [0, 1, 2, 3, 4, 5].map((i) => gate('pop' + i, B[i] + 0.008));
-const out0 = cramped ? g1 : gate('out0', B[3] - 0.015);
-const gones = [roomy ? out0 : R[1] || out0, out0, false, roomy ? g2 : R[4] || g2, g2, false];
-const P = R.map((r, i) => this._come('desk.pop' + i, r, gones[i], 'desk')), want = R.map((r, i) => r && !gones[i]);
-const p2 = P[2][0] * P[2][1], p5 = P[5][0] * P[5][1];
-const hCal = calH(1 + p2 + p5);
-const yCal = yTop + (exH + gap) * (1 - lift), xCal = cr - calW;
-const live = [];
-
-/* a ring spreads from the tablet as each request lands */
-for (let e = 0; e < 2; e++) {
-/* sent once as the request is due, then it lives three quarters of a second by the clock */
-const rT = this._shot('desk.ring' + e, u, B[3 * e] - 0.025, 0.75, 0.3, 'desk.rings'), ph = rT < 0 ? 0 : rT / 0.75;
-if (ph <= 0 || ph >= 1) continue;
+const exH = tight ? slot : slot * 2 + gap;
+const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + hCal) - 26 * s), yCal = yTop + exH + gap;
+const fr = this._free(2);
+const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
+const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
+const xs = (k) => (M[k].s == null ? null : X[k]);
+const cards = [];
+for (let k = 0; k < AWAY; k++) for (const cd of P[k].cards) {
+const kind = cd.kind || 'say', b = kind === 'say' ? box[cd.i] : null, dIn = due(k, cd.in), reached = now >= dIn;
+let out = M[k].skip ? now : Infinity, why = -1;
+for (const o of cd.outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
+const w = kind === 'cal' ? calW : b.w, h = kind === 'cal' ? hCal : b.h;
+cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: w, h: h, x: cr - w, reached: reached, replaced: out <= now, away: why === AWAY,
+at: out <= now ? ms(out) : reached ? ms(dIn) : null, yW: kind === 'cal' ? yCal : tight || cd.slot === 0 ? yTop + slot - h : yTop + slot + gap,
+biz: kind === 'say' && D.say[cd.i].who === 'biz' });
+}
+/* a reply's words are said from its cue on (a hurried moment says what it has left at once); a request is read */
+const voice = (it) => {
+if (!it.biz) return { said: null, n: -1 };
+const wt = WT[it.cd.i], t0 = ch.due(it.k, it.cd.say), hu = M[it.k].h;
+if (!wt || !(now - t0 < wt.last + 0.3) || (hu != null && now >= hu)) return { said: null, n: -1 };
+if (now < t0) return { said: 0, n: -1 };
+let n = 0;
+while (n < wt.at.length && now - t0 >= wt.at[n]) n++;
+return { said: n, n: n, kick: n ? Math.exp(-(now - t0 - wt.at[n - 1]) / 0.12) : 0 };
+};
+/* One flight at a time: the cards that go are taken first, so a card that comes waits its turn after them. Done, a
+   request or reply goes up under the page's card; the calendar goes back down its thread into the tablet. */
+const kept = this._deskKept || (this._deskKept = {});
+for (const pass of [0, 1]) for (const it of cards) {
+it.want = it.reached && !it.replaced;
+if (it.want !== (pass === 1)) continue;
+const pa = this._come(it.key, it.reached, it.replaced, 'desk', it.at);
+it.p = pa[0]; it.a = pa[1];
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.kind === 'say' && it.p > 0 ? this._tops[2] - it.h - 10 * cs : null, it.p * it.a > 0);
+it.v = voice(it);
+if (it.want) kept[it.key] = it.v.said;
+else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
+}
+let up = false, calSt = null, capSt = null, flip = -1, hinge = -1;
+const sts = [];
+for (const it of cards) {
+if (!(it.a * it.p > 0.004)) continue;
+const fx = P[it.k].fx, xk = xs(it.k), back = !it.want && !it.replaced;
+let st;
+if (it.kind === 'cal') {
+const leaving = !it.want;
+st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an);
+st.kind = 'cal'; calSt = st;
+} else {
+const pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
+st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: W + it.w / 2 + 12 * cs, y: it.y + it.h / 2 }, fr, an);
+st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = it.v.n >= 0 ? 'speak' : 'rest'; st.kick = it.v.kick || 0; st.beat = it.v.n;
+if (!it.biz) {
+/* a request: the reading light passes over it at the pace of its words; the email's envelope tips as it is
+   opened, the form's button presses as it is sent. On a small phone it turns away as its reply turns in. */
+const rl = xk == null || !isFinite(xk) ? -1 : (xk - fx.read) / fx.readS;
+if (rl > 0 && rl < 1 && it.want) { st.sheen = rl; this._moving = true; }
+st.sgn = it.k === 1 ? [12 * Math.sin(Math.PI * cl(rl * 3)), 1] : [0, 1 - 0.16 * Math.sin(Math.PI * cl((rl - 0.8) * 4))];
+if (tight) {
+const f = xk == null ? 0 : cl((xk - fx.open) / (fx.flip - fx.open));
+st.ry += 90 * f; if (f >= 1) st.op = 0;
+if (f > 0 && f < 1) flip = f;
+}
+} else {
+/* a reply: turned out of its request on a hinge at the request's lower edge, or on a small phone its other face */
+const q = Math.max(0, it.p);
+if (it.want || back) {
+if (tight) { st.ry = -90 * (1 - Math.min(1, q)) + st.ry * Math.min(1, q); if (q < 1) flip = 1 + q; }
+else {
+const rx = -90 * (1 - q) + st.rx * Math.min(1, q);
+st.rx = rx; st.cy = it.y + it.h / 2 * Math.cos(rx * Math.PI / 180) + an.sway[1];
+if (q < 1) hinge = q;
+}
+if (q < 0.04) st.op = 0;
+}
+st.sgn = [0, 1 + 0.1 * st.kick];
+}
+}
+up = true;
+sts.push(st);
+it.st = st;
+}
+/* the calendar's lines: Mia's at once, each new one as its capsule lands; the newest line's tag black, the count
+   rolling on as a line lands, and after the second the three doors */
+const f1 = P[1].fx, f2 = P[2].fx, x0 = xs(0), x1 = xs(1), x2 = xs(2);
+const lands = (xk, f) => (xk == null ? 0 : sm((xk - f.land) / 0.3)), rolls = (xk, f) => (xk == null ? 0 : sm((xk - f.land - 0.05) / 0.35));
+const r1 = lands(x1, f1), r2 = lands(x2, f2), pay = x2 == null || !isFinite(x2) ? -1 : x2 - f2.pay;
+if (calSt) {
+calSt.rows = [1, r1, r2];
+calSt.fresh = [x0 != null && x0 >= P[0].fx.fresh && x0 < P[0].fx.stale, r1 > 0.5 && (x2 == null || x2 < 0.5), r2 > 0.5];
+calSt.tags = [0, 1, 2].map((i) => 1 + 0.14 * Math.sin(Math.PI * cl((pay - 0.12 * i) / 0.3)));
+calSt.dg = 1 + rolls(x1, f1) + rolls(x2, f2);
+calSt.pop = 1 + 0.35 * Math.sin(Math.PI * cl((pay - 0.42) / 0.3));
+calSt.title = D.title; calSt.count = D.count; calSt.lines = D.rows;
+const band = (pay - 0.5) / 0.6;
+if (band > 0 && band < 1) { calSt.sheen = band; this._moving = true; }
+/* the thread from the tablet to the calendar's lower edge, and the rings from the tablet as a request lands */
+/* (a step of the request's moment, so a page flying past never sets them off; the film notes that one has gone off,
+   for the page's self-checks) */
+for (const [xk, f] of [[x1, f1], [x2, f2]]) {
+const ph = xk == null || !isFinite(xk) ? -1 : (xk - f.lead + 0.025) / 0.75;
+if (!(ph > 0 && ph < 1)) continue;
+if (!this._snap) this._deskRang = true;
+this._moving = true;
 for (let i = 0; i < 2; i++) {
 const q = (ph + i * 0.5) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - q) * A).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(tc[0], tc[1], (8 + q * 32) * s, 0, 6.2832); ctx.stroke();
+ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - q) * calSt.op).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
+ctx.beginPath(); ctx.arc(tc[0], tc[1], (8 + q * 32) * s, 0, TP); ctx.stroke();
 }
+}
+const end = this._cards.pt(calSt, Math.max(30 * cs, Math.min(calSt.w - 30 * cs, tab.x - (cr - calW))) - calSt.w / 2, calSt.h / 2 - 6);
+this._string(ctx, tab.x, tab.y, end[0], end[1], 0.85 * calSt.op);
+const bq = [[x1, f1], [x2, f2]].map((q) => (q[0] == null || !isFinite(q[0]) ? -1 : (q[0] - q[1].bead) / 0.5)).find((v) => v > 0 && v < 1);
+if (bq != null) {
+const e = bq * bq * (3 - 2 * bq), bx = end[0] + (tab.x - end[0]) * e, by = end[1] + (tab.y - end[1]) * e;
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('bead', 32, [[0, 1], [1, 0]], [255, 244, 214]), bx, by, 8 * s, 0.75);
+ctx.globalCompositeOperation = 'source-over';
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(bx, by, 2.3 * s, 0, TP); ctx.fill();
+this._moving = true;
+}
+/* the capsule: from the reply's lower left corner into the calendar's new line, on an arc */
+for (const [xk, f, k, row] of [[x1, f1, 1, 1], [x2, f2, 2, 2]]) {
+const q = xk == null || !isFinite(xk) ? -1 : (xk - f.cap) / (f.land - f.cap);
+const rep = cards.find((c) => c.k === k && c.biz);
+if (!(q > 0 && q < 1) || !rep || !rep.st) continue;
+const a0 = this._cards.pt(rep.st, -rep.w / 2 + 40 * cs, rep.h / 2 - 8 * cs), a1 = this._cards.pt(calSt, -calSt.w / 2 + calSt.w * 0.55, -calSt.h / 2 + headH + row * rowH + rowH / 2);
+const e = sm(q), mx = (a0[0] + a1[0]) / 2 + 26 * cs, my = Math.min(a0[1], a1[1]) - 18 * cs;
+const cx = (1 - e) * (1 - e) * a0[0] + 2 * (1 - e) * e * mx + e * e * a1[0], cy = (1 - e) * (1 - e) * a0[1] + 2 * (1 - e) * e * my + e * e * a1[1];
+const cw = 40 * cs, chh = 22 * cs, kq = 1 - 0.25 * e;
+capSt = { key: 'desk.cap', kind: 'cap', x: cx - cw / 2, y: cy - chh / 2, w: cw, h: chh, cs: cs, t: t, cx: cx, cy: cy, k: kq, z: 160, ry: 0, rx: 0, rz: -10 * (1 - e), op: Math.min(1, q * 8, (1 - q) * 8),
+P: calSt.P, ox: calSt.ox, oy: calSt.oy, level: 1, lit: 0, sheen: -1, shx: 0, shy: 4, shk: 1, sho: 0.4 };
+this._moving = true;
+}
+}
+for (let i = 0; i < sts.length; i++) this._cards.put(sts[i]);
+if (capSt) { this._cards.put(capSt); up = true; }
+/* the next scene's page card waits while a card of the office is up, and so does the street's camera (see _wait,
+   _streetCam) */
+this._deskUp = up && !this._still();
+this._spexWait = up && !this._still() && !this._isWide;
+/* What shows, for the page's self-checks: what the latest moment reached rests on (with motion off or a posed
+   moment, what that picture shows), top to bottom, with its place at rest */
+let kTop = -1;
+for (let k = 0; k < AWAY; k++) if (M[k].s != null) kTop = k;
+const away = M[AWAY].s != null && now >= M[AWAY].s;
+if (kTop >= 0 && !away) {
+const lim = stl && stl[0] === kTop ? stl[1] : Infinity, at = (k, v) => k < kTop || (k === kTop && v <= lim);
+const rest = cards.filter((c) => !c.cd.outs.some((o) => at(o[0], o[1])) && at(c.k, c.cd.in));
+rest.sort((a, b) => a.yW - b.yW);
+for (const c of rest) {
+this._deskBoxes.push([c.kind === 'cal' ? 'cal' : c.box.who, c.x, c.yW, c.w, c.h]);
+if (c.kind === 'cal') {
+const n = 1 + (at(1, f1.land) ? 1 : 0) + (at(2, f2.land) ? 1 : 0);
+for (let i = 0; i < n; i++) this._deskLive.push(D.rows[i].when);
+} else this._deskLive.push(c.box.rows.join(' '));
+}
+}
+const shown = cards.filter((c) => c.a * c.p > 0.004);
+this._deskNow = {
+top: kTop, away: away, tight: cc.tight, tab: [tab.x, tab.y], cards: shown.length + (capSt ? 1 : 0), rows: calSt ? calSt.rows.slice() : [0, 0, 0], count: calSt ? calSt.dg : 0,
+fresh: calSt ? calSt.fresh.slice() : [], cap: !!capSt, flip: flip, hinge: hinge, band: calSt && calSt.sheen >= 0 && pay > 0 ? calSt.sheen : -1,
+said: cards.map((c) => (c.v && c.v.said != null ? c.v.said : c.a * c.p > 0.004 ? 'all' : 0)),
+playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(k, P[k].end))
+};
 }
 
-/* the calendar hangs over the tablet on a thin line, where there is room for one */
-if (yCal + hCal + 10 * s < tp[1]) {
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * A).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(tp[0], tp[1] - 4 * s); ctx.lineTo(Math.max(xCal + 30 * s, Math.min(cr - 30 * s, tp[0])), yCal + hCal + 4 * s); ctx.stroke();
-}
-
-/* the two requests, each with its reply; the first pair makes way for the second */
-for (let e = 0; e < 2; e++) {
-const iq = 3 * e, ir = 3 * e + 1, q = box[2 * e], r = box[2 * e + 1];
-const yR = yTop + exH - r.h;
-if (P[iq][0] * P[iq][1] > 0.004) this._sayDraw(ctx, q, cr - q.w, roomy ? yR - gap - q.h : yTop + exH - q.h, A * P[iq][1], P[iq][0], s, t);
-if (P[ir][0] * P[ir][1] > 0.004) this._sayDraw(ctx, r, cr - r.w, yR, A * P[ir][1], P[ir][0], s, t);
-/* what is showing, for the page's self-checks: what is wanted, which is what the moment ends on */
-if (want[iq]) live.push(q.rows.join(' '));
-if (want[ir]) live.push(r.rows.join(' '));
-}
-
-/* the calendar: one line a job, each with the door it came in through */
-this._chip(ctx, xCal, yCal, calW, hCal, A, 1, 18 * s);
-this._icon(ctx, 'cal', 23 * s, headH / 2 + 2 * s, 10.5 * s);
+/* The calendar drawn flat into the picture (the canvas renderer's, see CanvasCards): its title and count, and its lines
+   as far as they have come. */
+_calDraw(ctx, st) {
+const F = this._FONT, cs = st.cs, headH = 32 * cs, rowH = 34 * cs, calW = st.w;
+this._chip(ctx, st.x, st.y, st.w, st.h, st.op, 1, 18 * cs, false, { cx: st.cx, cy: st.cy, k: st.k });
+this._icon(ctx, 'cal', 23 * cs, headH / 2 + 2 * cs, 10.5 * cs);
 ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * s) + 'px ' + F;
-ctx.fillText(D.title, 41 * s, headH / 2 + 2.5 * s);
-const n = 1 + (want[2] ? 1 : 0) + (want[5] ? 1 : 0);
+ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
+ctx.fillText(st.title, 41 * cs, headH / 2 + 2.5 * cs);
 ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
-ctx.fillText(n + ' ' + D.count, calW - 16 * s, headH / 2 + 2.5 * s);
+ctx.fillText(Math.round(st.dg) + ' ' + st.count, calW - 16 * cs, headH / 2 + 2.5 * cs);
 for (let i = 0; i < 3; i++) {
-const p = i === 0 ? 1 : (i === 1 ? p2 : p5);
-if (p <= 0) continue;
-/* the newest line's tag is black until the next request comes in */
-const fresh = i === 0 ? 0 : (i === 1 ? p2 * (1 - gone('stale1', B[3] - 0.005, 18)) : p5);
-const y = headH + i * rowH, row = D.rows[i];
+const p = st.rows[i], y = headH + i * rowH, row = st.lines[i];
+ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * cs, y, calW - 32 * cs, 1);
+if (p <= 0.004) continue;
 ctx.save();
 ctx.globalAlpha = ctx.globalAlpha * p;
-ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * s, y, calW - 32 * s, 1);
-ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (14.5 * s) + 'px ' + F;
-ctx.fillText(row.when, 16 * s, y + rowH / 2 + 0.5);
-ctx.font = '600 ' + (11.5 * s) + 'px ' + F;
-const pw = ctx.measureText(row.from).width + 18 * s, ph = 21 * s, px = calW - 14 * s - pw, py = y + rowH / 2 - ph / 2 + 0.5;
-ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fresh).toFixed(3) + ')'; this._rr(ctx, px, py, pw, ph, ph / 2); ctx.fill();
-ctx.fillStyle = 'rgb(' + Math.round(66 + 189 * fresh) + ',' + Math.round(66 + 189 * fresh) + ',' + Math.round(69 + 186 * fresh) + ')'; ctx.textAlign = 'center';
+ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (14.5 * cs) + 'px ' + F;
+ctx.fillText(row.when, 16 * cs, y + rowH / 2 + 0.5);
+ctx.font = '600 ' + (11.5 * cs) + 'px ' + F;
+const fr = st.fresh[i] ? 1 : 0, pw = ctx.measureText(row.from).width + 18 * cs, ph = 21 * cs, px = calW - 14 * cs - pw, py = y + rowH / 2 - ph / 2 + 0.5;
+ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fr) + ')'; this._rr(ctx, px, py, pw, ph, ph / 2); ctx.fill();
+ctx.fillStyle = fr ? '#FFFFFF' : '#424245'; ctx.textAlign = 'center';
 ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
 ctx.restore();
-if (i === 0 || want[i === 1 ? 2 : 5]) live.push(row.when);
 }
 ctx.textAlign = 'left';
 ctx.restore();
-this._deskLive = live;
 }
 
 /* What he photographs in the attic: the stain a leak has left on the underside of the roof, with its tide line
@@ -5473,7 +5719,15 @@ const heavy = role === 'booked', qv = this._to(key + '.fly', pop, heavy ? 12 : 1
 if (Math.abs(qv - pop) > 0.005) this._moving = true;
 const R = CARD_POSE[role], r = push ? 1 - Math.max(0, Math.min(1, al)) : 0, L = an.light;
 let cx = x + w / 2, cy = y + h / 2, k = 1, z = R[3], ry = R[0], op = al;
-if (role === 'you') {
+if (role === 'req') {
+/* (the office's requests come in from the screen's right edge, turned a little further away, to their place) */
+const rx0 = Math.min(cx, fr.x + fr.w - 4 - w / 2);
+cx = from.x + (rx0 - from.x) * q; ry = R[0] - 24 * (1 - Math.min(1, q));
+op *= Math.min(1, 2.5 * q);
+} else if (role === 'reply') {
+/* (the office's replies stay in their place: the office turns them in, see _office) */
+op *= Math.min(1, 4 * pop);
+} else if (role === 'you') {
 const b = 0.3 * (1 - q);
 cx += (from.x - cx) * b; cy += (from.y - cy) * b; k = 1 + 0.21 * (1 - q); z += 200 * (1 - q); ry = R[0] * Math.min(1, q);
 op *= Math.min(1, 3 * q);
@@ -5484,7 +5738,7 @@ op *= Math.min(1, 2.5 * q);
 }
 z -= 80 * r; k *= 1 - 0.08 * r;
 /* never out past the free rectangle's right edge, also while it comes larger than it rests */
-cx = Math.min(cx, fr.x + fr.w - 4 - w * k / 2);
+if (role !== 'req') cx = Math.min(cx, fr.x + fr.w - 4 - w * k / 2);
 if (this._cards.page && this._cutNow) op *= 1 - this._cutNow.veil;
 const near = 1 + z / 400;
 cx += an.sway[0] * near; cy += an.sway[1] * near;
