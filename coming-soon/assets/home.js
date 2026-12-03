@@ -1430,8 +1430,17 @@ const dh = (st.rowH || 34 * cs) - 34 * cs;
 for (let i = 0; i < 3; i++) {
 const r = c.rows[i], p = Math.max(0, Math.min(1, st.rows[i]));
 set(c.slots[i], 'sl' + i + '.transform', 'translateY(' + n2(i * dh) + 'px)');
+if (st.slot) {
+/* (the smallest phones: the line's place in the card's window, the older ones fading as they go up and out) */
+const sl = st.slot[i];
+set(c.slots[i], 'sl' + i + '.opacity', i < st.nShow ? '1' : '0');
+set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(sl * st.rowH - i * 34 * cs + dh / 2) + 'px)');
+set(r.el, 'r' + i + '.opacity', String(n2(p * Math.max(0, Math.min(1, 1 + sl)))));
+} else {
+if (L['sl' + i + '.opacity'] != null) set(c.slots[i], 'sl' + i + '.opacity', '1');
 set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(i * dh + dh / 2) + 'px)');
 set(r.el, 'r' + i + '.opacity', String(n2(p)));
+}
 if (L['fr' + i] !== !!st.fresh[i]) { L['fr' + i] = !!st.fresh[i]; r.tag.classList.toggle('fresh', !!st.fresh[i]); }
 set(r.tag, 'tg' + i + '.transform', 'scale(' + n2(st.tags[i]) + ')');
 }
@@ -4272,10 +4281,21 @@ const tabRest = this._deskFit.tab - 4 * s;
 let gap = 8 * s, rowH = 34 * s, over = slot * (tight ? 1 : 2) + nGap * gap + headH + 3 * rowH + 8 * s - (tabRest - 4 * s - yMin);
 if (over > 0) { const g = Math.min(4 * s, over / nGap); gap -= g; over -= g * nGap; }
 if (over > 0) rowH -= Math.min(8 * s, over / 3);
-const hCal = headH + 3 * rowH + 8 * s;
+let hCal = headH + 3 * rowH + 8 * s;
 /* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
 const exH = tight ? slot : slot * 2 + gap;
-const yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s), yCal = yTop + exH + gap;
+let yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s), yCal = yTop + exH + gap;
+/* On the smallest phones even that runs the calendar off the screen's bottom, so the newest line, the one the story
+   is about, would be cut. There the card shows only the lines that fit (at least one, with 10 px under it), the
+   newest at the bottom; the older ones go up and out of its window. The tablet is then out of sight under it. */
+let nShow = 3;
+const room = H - 10 - yCal - headH - 8 * s;
+if (room < 3 * rowH) {
+nShow = Math.max(1, Math.min(3, Math.floor(room / rowH)));
+if (nShow === 1 && room < rowH) rowH = Math.max(room, 20 * s);
+hCal = headH + nShow * rowH + 8 * s;
+yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s); yCal = yTop + exH + gap;
+}
 const fr = this._free(2);
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
 const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
@@ -4369,6 +4389,10 @@ calSt.tags = [0, 1, 2].map((i) => 1 + 0.14 * Math.sin(Math.PI * cl((pay - 0.12 *
 calSt.dg = 1 + rolls(x1, f1) + rolls(x2, f2);
 calSt.pop = 1 + 0.35 * Math.sin(Math.PI * cl((pay - 0.42) / 0.3));
 calSt.title = D.title; calSt.count = D.count; calSt.lines = D.rows; calSt.rowH = rowH;
+/* (where each line stands in the card's window, in lines from its top: on the smallest phones the older ones slide up
+   and fade out as the newest comes in at the bottom) */
+calSt.nShow = nShow;
+if (nShow < 3) { const sh = Math.max(0, Math.min(3 - nShow, 1 + r1 + r2 - nShow)); calSt.slot = calSt.rows.map((p, i) => (p > 0 && p < 1 ? Math.min(i - sh, nShow - 1) : i - sh)); }
 const band = (pay - 0.5) / 0.6;
 if (band > 0 && band < 1) { calSt.sheen = band; this._moving = true; }
 /* the thread from the tablet to the calendar's lower edge, and the rings from the tablet as a request lands */
@@ -4401,7 +4425,7 @@ for (const [xk, f, k, row] of [[x1, f1, 1, 1], [x2, f2, 2, 2]]) {
 const q = xk == null || !isFinite(xk) ? -1 : (xk - f.cap) / (f.land - f.cap);
 const rep = cards.find((c) => c.k === k && c.biz);
 if (!(q > 0 && q < 1) || !rep || !rep.st) continue;
-const a0 = this._cards.pt(rep.st, -rep.w / 2 + 40 * cs, rep.h / 2 - 8 * cs), a1 = this._cards.pt(calSt, -calSt.w / 2 + calSt.w * 0.55, -calSt.h / 2 + headH + row * rowH + rowH / 2);
+const a0 = this._cards.pt(rep.st, -rep.w / 2 + 40 * cs, rep.h / 2 - 8 * cs), a1 = this._cards.pt(calSt, -calSt.w / 2 + calSt.w * 0.55, -calSt.h / 2 + headH + (calSt.slot ? Math.max(0, Math.min(nShow - 1, calSt.slot[row])) : row) * rowH + rowH / 2);
 const e = sm(q), mx = (a0[0] + a1[0]) / 2 + 26 * cs, my = Math.min(a0[1], a1[1]) - 18 * cs;
 const cx = (1 - e) * (1 - e) * a0[0] + 2 * (1 - e) * e * mx + e * e * a1[0], cy = (1 - e) * (1 - e) * a0[1] + 2 * (1 - e) * e * my + e * e * a1[1];
 const cw = 40 * cs, chh = 22 * cs, kq = 1 - 0.25 * e;
@@ -4454,8 +4478,8 @@ ctx.fillText(st.title, 41 * cs, headH / 2 + 2.5 * cs);
 ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
 ctx.fillText(Math.round(st.dg) + ' ' + st.count, calW - 16 * cs, headH / 2 + 2.5 * cs);
 for (let i = 0; i < 3; i++) {
-const p = st.rows[i], y = headH + i * rowH, row = st.lines[i];
-ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * cs, y, calW - 32 * cs, 1);
+const sl = st.slot ? st.slot[i] : i, p = st.slot ? st.rows[i] * Math.max(0, Math.min(1, 1 + sl)) : st.rows[i], y = headH + sl * rowH, row = st.lines[i];
+if (i < (st.nShow || 3)) { ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * cs, headH + i * rowH, calW - 32 * cs, 1); }
 if (p <= 0.004) continue;
 ctx.save();
 ctx.globalAlpha = ctx.globalAlpha * p;

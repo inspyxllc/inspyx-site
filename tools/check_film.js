@@ -2551,6 +2551,7 @@ async function deskScene(browser, url, ok) {
   await deskEarly(browser, url, ok);
   await deskTight(browser, url, ok);
   await flickPast(browser, url, ok);
+  await deskSmall(browser, url, ok);
 }
 // (1) to (4): each moment alone, the stage at the hand-overs, the way back, the order of request, reply and booking
 async function deskStage(browser, url, ok) {
@@ -2955,6 +2956,33 @@ async function flickPast(browser, url, ok) {
   ok('a flick past a scene (the call 300 to 1700, the office 1800 to 3000, each in 0.4 s, then still): its result is whole within 1.5 s of the stop, the put-away begun within 2.5 s, the film at rest within 4 s',
     r.length === 2 && r.every((q) => q.whole != null && q.whole <= 1.5 && q.away != null && q.away <= 2.5 && q.rest <= 4) && c.errs.length === 0, JSON.stringify(r));
 }
+// (9) on the smallest phones (320x568) the office's result is whole: at each of its three rests, waited to rest, the
+//     calendar's newest line stands whole in the card (in, its tag inside the card under the head line), the card's
+//     bottom at least 8 px above the screen's, the head line on screen with its count; an older line still showing is
+//     whole in the card too, never cut through by an edge
+async function deskSmall(browser, url, ok) {
+  const open = opener(browser, url);
+  const c = await open(STEPPED, undefined, { viewport: { width: 320, height: 568 } });
+  const r = await c.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+    const step = async () => { window.__clk += 1000 / 60; await frame(); };
+    for (let k = 0; k < 3; k++) {
+      const y = f.deskMoment(k);
+      window.scrollTo(0, y - 200); for (let i = 0; i < 30; i++) await step();
+      for (let i = 1; i <= 20; i++) { window.scrollTo(0, Math.round(y - 200 + 200 * i / 20)); await step(); }
+      let n = 0; for (let i = 0; i < 900 && n < 30; i++) { await step(); n = f._moving ? 0 : n + 1; }
+      const cal = f._cards.cards['desk.cal'], cr = cal.el.getBoundingClientRect(), head = cal.el.querySelector('.fc-ctitle').getBoundingClientRect();
+      const lines = cal.rows.map((q) => { const t = q.tag.getBoundingClientRect(); return { op: +getComputedStyle(q.el).opacity, top: Math.round(t.top), bottom: Math.round(t.bottom) }; });
+      const inside = (l) => l.top >= head.bottom && l.bottom <= cr.bottom;
+      out.push({ k, card: [Math.round(cr.top), Math.round(cr.bottom)], under: Math.round(innerHeight - cr.bottom), head: Math.round(head.top), count: f._deskNow ? Math.round(f._deskNow.count) : 0,
+        newest: lines[k].op >= 0.98 && inside(lines[k]), cut: lines.filter((l) => l.op > 0.02 && !inside(l)).length, lines });
+    }
+    return out;
+  });
+  await c.ctx.close();
+  ok('the office on the smallest phones (320x568): at each of its three rests the calendar\'s newest line stands whole in the card with at least 8 px under the card, the head line and its count on screen, and no line still showing is cut through by an edge',
+    r.length === 3 && r.every((q) => q.newest && q.under >= 8 && q.head >= 0 && q.count === q.k + 1 && q.cut === 0) && c.errs.length === 0, JSON.stringify(r.map((q) => ({ k: q.k, card: q.card, under: q.under, head: q.head, count: q.count, newest: q.newest, cut: q.cut }))));
+}
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.pace = photoPace;
@@ -2986,6 +3014,7 @@ module.exports.desksweep = deskSweep;
 module.exports.deskearly = deskEarly;
 module.exports.desktight = deskTight;
 module.exports.flick = flickPast;
+module.exports.desksmall = deskSmall;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

@@ -841,8 +841,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     no card covers the tablet. The room is measured once per size along the camera's own path (`_camPath`) from
     where the office begins to where the camera waits for its cards, where the tablet stands highest, with 4 units
     to spare for the breath (`_deskFit`): so the cards never follow the camera, and a place on the page is the same
-    picture from above or below. On 320 x 568 even that is not enough room: there the calendar still covers the
-    tablet.
+    picture from above or below. On 320 x 568 even that is not enough room, and the newest line would run off the
+    screen: there the calendar shows only the lines that fit (`nShow`, one there, at 20 units), with 10 px under the
+    card, its head line and count kept; the newest line sits at the bottom and the older ones slide up and fade out
+    of its window (`slot` on the calendar's state, read by both renderers). The tablet stays out of sight under the
+    card at that size (check `desksmall`; nothing changes at 375 x 667 or 393 x 852).
     Names a checker reads: `_deskNow` (`top`, `away`, `tight`, `tab`,
     `cards`, `rows`, `count`, `fresh`, `cap`, `flip`, `hinge`, `band`, `said`, `playing`), `_deskLive` and
     `_deskBoxes` (the rest of the latest moment, top to bottom, and its places), `_deskUp`, `_deskRang`,
