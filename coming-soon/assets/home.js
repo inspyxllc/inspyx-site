@@ -2961,8 +2961,6 @@ const way = this._wayIn(W, H), out = way ? null : this._wayOut(W, H, E, E2, ramp
 /* (the camera's move in or out, while it is out of the attic) */
 const mv = way || (out && !out.attic ? out : null), hand = mv ? mv.hand : 1;
 if (mv) cam = mv.cam;
-/* (the office measures its room against the camera as it stands before its breath) */
-this._camRest = cam;
 /* the camera breathes: about 3 px at the house's plane, slow, on the film's life time (so it comes to rest with the
    rest of what lives, and stands with motion off and under a held clock) */
 const lt = still ? 0 : this._lifeT || 0;
@@ -4201,18 +4199,18 @@ const headH = 32 * s, calW = Math.min(W - 24, 300 * s), nGap = tight ? 1 : 2, yM
 /* The cards stand between the page's card and the top of the tablet. A phone's screen may not have the room for
    them all: there the gaps between them close first, then the calendar's lines draw closer, so that no card ever
    covers the tablet the jobs come from. */
-/* The room is measured to the tablet as the camera holds it without its breath, less what the breath can move it
-   (4 units), in whole steps of 2 px; and once a moment has begun the least room yet seen at this size is kept, so
-   the cards stand still as the camera breathes and creeps instead of following it (before, the camera is still on
-   its way, and past the put-away it is leaving: what it shows then is not the office's room). */
-const cR = this._camRest || this._cam, tabRest = this._Hh / 2 + (G.yG - 79 - cR.y) * cR.z * G.k - 4 * s;
+/* The room is measured to the tablet along the camera's own path through the office (from where the office begins to
+   where the camera waits for its cards, with nothing laid on it), where the tablet stands highest, less what the
+   breath can move it (4 units): so a place on the page is the same picture however it was reached, and the cards
+   stand still as the camera creeps and breathes. */
+const fitK = W + 'x' + H + ':' + this._ckAt.office + ':' + this._ckAt.spex;
+if (!this._deskFit || this._deskFit.k !== fitK) {
+let lo = Infinity;
+for (let i = 0; i <= 8; i++) { const P = this._camPath(this._ckAt.office + (this._ckAt.spex - this._ckAt.office) * i / 8); lo = Math.min(lo, this._Hh / 2 + (G.yG - 79 - P.y) * P.z * G.k); }
+this._deskFit = { k: fitK, tab: lo };
+}
+const tabRest = this._deskFit.tab - 4 * s;
 let gap = 8 * s, rowH = 34 * s, over = slot * (tight ? 1 : 2) + nGap * gap + headH + 3 * rowH + 8 * s - (tabRest - 4 * s - yMin);
-over = Math.ceil(over / 2) * 2;
-const fitK = W + 'x' + H + ':' + Math.round(yMin) + ':' + tight, FT = this._deskFit;
-const FK = !FT || FT.k !== fitK ? (this._deskFit = { k: fitK, over: -Infinity }) : FT;
-const here = M.some((m, k) => k < AWAY && m.s != null) && M[AWAY].s == null && !!this._camS && this._camS.lead >= this._ckAt.office - 1;
-if (here && over > FK.over) FK.over = over;
-if (FK.over > -Infinity) over = FK.over;
 if (over > 0) { const g = Math.min(4 * s, over / nGap); gap -= g; over -= g * nGap; }
 if (over > 0) rowH -= Math.min(8 * s, over / 3);
 const hCal = headH + 3 * rowH + 8 * s;

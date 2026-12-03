@@ -823,10 +823,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     is not cut in half at the screen's left edge. The cards stand between the page's card and the tablet's top
     (`_deskNow.tab`); where a phone's screen is short of room the gaps between them close (8 to 4 units) and then the
     calendar's lines draw closer (34 to 26 units, `rowH` on the calendar's state, which both renderers draw by), so
-    no card covers the tablet. The room is measured to the tablet as the camera holds it without its breath
-    (`_camRest`), with 4 units to spare for the breath, and the least room seen while a moment is on is kept
-    (`_deskFit`), so the cards never follow the camera's breath. On 320 x 568 even that is not enough room: there the
-    calendar still covers the tablet.
+    no card covers the tablet. The room is measured once per size along the camera's own path (`_camPath`) from
+    where the office begins to where the camera waits for its cards, where the tablet stands highest, with 4 units
+    to spare for the breath (`_deskFit`): so the cards never follow the camera, and a place on the page is the same
+    picture from above or below. On 320 x 568 even that is not enough room: there the calendar still covers the
+    tablet.
     Names a checker reads: `_deskNow` (`top`, `away`, `tight`, `tab`,
     `cards`, `rows`, `count`, `fresh`, `cap`, `flip`, `hinge`, `band`, `said`, `playing`), `_deskLive` and
     `_deskBoxes` (the rest of the latest moment, top to bottom, and its places), `_deskUp`, `_deskRang`,
