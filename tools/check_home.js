@@ -702,7 +702,7 @@ async function open(browser, opts) {
     });
     ok('the attic\'s cards are built from the page\'s own words, a span a word, identical and in order, the result too', built.lines.length === 9 && JSON.stringify(built.cards) === JSON.stringify(built.lines) && built.spans && built.filed === built.want && errs.length === 0, JSON.stringify(built.cards) + ' ' + built.filed);
     ok('Mia\'s call\'s cards are built from the page\'s own words, a span a word, identical and in order, the pill\'s two lines and the result too', built.callLines.length === 4 && JSON.stringify(built.callCards) === JSON.stringify(built.callLines) && built.small === built.callWant, JSON.stringify(built.callCards) + ' ' + built.small);
-    ok('the card layer holds fifteen cards (the attic\'s six lines, one for his three lines while the photo is marked, the result and the photo; the call\'s four lines, its pill and its result; never more than eight show, see the attic\'s and the call\'s stages), is hidden from screen readers and cannot be selected', built.n === 15 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
+    ok('the card layer holds twenty-one cards (the attic\'s six lines, one for his three lines while the photo is marked, the result and the photo; the call\'s four lines, its pill and its result; the office\'s calendar, its four lines and the capsule; never more than eight show, see the attic\'s, the call\'s and the office\'s stages), is hidden from screen readers and cannot be selected', built.n === 21 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
     // at each of the three rests: two cards (three with the result), and every string's card end lies inside its
     // card's box as the page shows it, at least 4 px above its lower edge (it runs 6 px in under the card)
     const rests = [];
@@ -802,7 +802,10 @@ async function open(browser, opts) {
     for (const [n, live] of [[1, '_callLive'], [2, '_deskLive'], [3, '_talkLive']]) {
       seen.push(await page.evaluate(async ([n, live]) => {
         const f = window.__inspyxFilm, s = f._scn.find((x) => x.n === n), sp = f._seqSpan(n, f._V, s.h), out = [];
-        for (const u of (n === 1 ? [0, 0.6, 1] : [0, 0.5, 1])) { window.scrollTo(0, f.seqScroll(n, u)); await new Promise((r) => setTimeout(r, 250)); out.push(f[live].length); }
+        // (the moments play on the film's clock, and one waits for the one before it to put its cards away: each place
+        // is looked at once the film has come to rest there, for up to 6 s)
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        for (const u of (n === 1 ? [0, 0.6, 1] : [0, 0.5, 1])) { window.scrollTo(0, f.seqScroll(n, u)); await sleep(250); for (let i = 0; i < 60 && f._moving; i++) await sleep(100); out.push(f[live].length); }
         return { n, inside: sp[0] >= 0 && sp[1] <= s.h - 149, long: Math.round(sp[1] - sp[0]), T: Math.round(f._lastT * 100) / 100, shown: out.join('') };
       }, [n, live]));
     }

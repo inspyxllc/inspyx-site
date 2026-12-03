@@ -820,7 +820,14 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     Each moment has a short form, so a hurried one plays fast and in order (request, reply, booking, count); each
     reply stands whole `HEARD_S` at least, and the calendar with its new line and count 0.65 s before the put-away
     (checks `deskpace`). On a phone the tailgate's pose sits `DESK_MAN_IN` px further right, so the man on the roof
-    is not cut in half at the screen's left edge. Names a checker reads: `_deskNow` (`top`, `away`, `tight`, `tab`,
+    is not cut in half at the screen's left edge. The cards stand between the page's card and the tablet's top
+    (`_deskNow.tab`); where a phone's screen is short of room the gaps between them close (8 to 4 units) and then the
+    calendar's lines draw closer (34 to 26 units, `rowH` on the calendar's state, which both renderers draw by), so
+    no card covers the tablet. The room is measured to the tablet as the camera holds it without its breath
+    (`_camRest`), with 4 units to spare for the breath, and the least room seen while a moment is on is kept
+    (`_deskFit`), so the cards never follow the camera's breath. On 320 x 568 even that is not enough room: there the
+    calendar still covers the tablet.
+    Names a checker reads: `_deskNow` (`top`, `away`, `tight`, `tab`,
     `cards`, `rows`, `count`, `fresh`, `cap`, `flip`, `hinge`, `band`, `said`, `playing`), `_deskLive` and
     `_deskBoxes` (the rest of the latest moment, top to bottom, and its places), `_deskUp`, `_deskRang`,
     `f._chains.desk.m[k]` and `deskMoment(k)`. Its checks are `check_film.js` part `desk` (`deskstage`,

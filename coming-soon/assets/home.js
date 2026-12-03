@@ -1296,7 +1296,7 @@ cal.dg = mk('span', 'fc-dg', cnt); cal.dgs = mk('span', 'fc-dgs', cal.dg);
 for (let n = 1; n <= 3; n++) mk('span', '', cal.dgs).textContent = String(n);
 cnt.appendChild(doc.createTextNode(' ' + desk.count));
 const rows = mk('span', 'fc-rows', cal.face);
-for (let i = 0; i < 3; i++) mk('span', 'fc-slot', rows).style.top = 'calc(' + i * 34 + 'px * var(--cs))';
+cal.slots = [0, 1, 2].map((i) => { const e = mk('span', 'fc-slot', rows); e.style.top = 'calc(' + i * 34 + 'px * var(--cs))'; return e; });
 cal.rows = desk.rows.slice(0, 3).map((r, i) => {
 const e = mk('span', 'fc-row', rows);
 e.style.top = 'calc(' + i * 34 + 'px * var(--cs))';
@@ -1425,9 +1425,12 @@ return;
 if (c.rows) {
 /* the calendar: each line comes in from the right inside its window, its tag black while it is the newest and
    pulsing with the three doors; the count's digits roll on in theirs, and pop */
+/* on a short screen the lines stand closer than the 34 the page lays them out at (see _office) */
+const dh = (st.rowH || 34 * cs) - 34 * cs;
 for (let i = 0; i < 3; i++) {
 const r = c.rows[i], p = Math.max(0, Math.min(1, st.rows[i]));
-set(r.el, 'r' + i + '.transform', 'translateX(' + n2((1 - p) * st.w * 0.6) + 'px)');
+set(c.slots[i], 'sl' + i + '.transform', 'translateY(' + n2(i * dh) + 'px)');
+set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(i * dh + dh / 2) + 'px)');
 set(r.el, 'r' + i + '.opacity', String(n2(p)));
 if (L['fr' + i] !== !!st.fresh[i]) { L['fr' + i] = !!st.fresh[i]; r.tag.classList.toggle('fresh', !!st.fresh[i]); }
 set(r.tag, 'tg' + i + '.transform', 'scale(' + n2(st.tags[i]) + ')');
@@ -2958,6 +2961,8 @@ const way = this._wayIn(W, H), out = way ? null : this._wayOut(W, H, E, E2, ramp
 /* (the camera's move in or out, while it is out of the attic) */
 const mv = way || (out && !out.attic ? out : null), hand = mv ? mv.hand : 1;
 if (mv) cam = mv.cam;
+/* (the office measures its room against the camera as it stands before its breath) */
+this._camRest = cam;
 /* the camera breathes: about 3 px at the house's plane, slow, on the film's life time (so it comes to rest with the
    rest of what lives, and stands with motion off and under a held clock) */
 const lt = still ? 0 : this._lifeT || 0;
@@ -4188,14 +4193,32 @@ const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => { const q = cl(v); re
 this._screen(ctx);
 /* the top of the tablet on the tailgate, and its middle */
 const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66), tab = { x: tp[0], y: tp[1] - 4 * s };
-const cr = W - 12, maxW = Math.min(W - 24, 372 * s), gap = 8 * s;
+const cr = W - 12, maxW = Math.min(W - 24, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 let slot = 0;
 for (const b of box) slot = Math.max(slot, b.h);
-const rowH = 34 * s, headH = 32 * s, calW = Math.min(W - 24, 300 * s), hCal = headH + 3 * rowH + 8 * s;
+const headH = 32 * s, calW = Math.min(W - 24, 300 * s), nGap = tight ? 1 : 2, yMin = this._tops[2] + 14;
+/* The cards stand between the page's card and the top of the tablet. A phone's screen may not have the room for
+   them all: there the gaps between them close first, then the calendar's lines draw closer, so that no card ever
+   covers the tablet the jobs come from. */
+/* The room is measured to the tablet as the camera holds it without its breath, less what the breath can move it
+   (4 units), in whole steps of 2 px; and once a moment has begun the least room yet seen at this size is kept, so
+   the cards stand still as the camera breathes and creeps instead of following it (before, the camera is still on
+   its way, and past the put-away it is leaving: what it shows then is not the office's room). */
+const cR = this._camRest || this._cam, tabRest = this._Hh / 2 + (G.yG - 79 - cR.y) * cR.z * G.k - 4 * s;
+let gap = 8 * s, rowH = 34 * s, over = slot * (tight ? 1 : 2) + nGap * gap + headH + 3 * rowH + 8 * s - (tabRest - 4 * s - yMin);
+over = Math.ceil(over / 2) * 2;
+const fitK = W + 'x' + H + ':' + Math.round(yMin) + ':' + tight, FT = this._deskFit;
+const FK = !FT || FT.k !== fitK ? (this._deskFit = { k: fitK, over: -Infinity }) : FT;
+const here = M.some((m, k) => k < AWAY && m.s != null) && M[AWAY].s == null && !!this._camS && this._camS.lead >= this._ckAt.office - 1;
+if (here && over > FK.over) FK.over = over;
+if (FK.over > -Infinity) over = FK.over;
+if (over > 0) { const g = Math.min(4 * s, over / nGap); gap -= g; over -= g * nGap; }
+if (over > 0) rowH -= Math.min(8 * s, over / 3);
+const hCal = headH + 3 * rowH + 8 * s;
 /* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
 const exH = tight ? slot : slot * 2 + gap;
-const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + hCal) - 26 * s), yCal = yTop + exH + gap;
+const yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s), yCal = yTop + exH + gap;
 const fr = this._free(2);
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
 const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
@@ -4288,7 +4311,7 @@ calSt.fresh = [x0 != null && x0 >= P[0].fx.fresh && x0 < P[0].fx.stale, r1 > 0.5
 calSt.tags = [0, 1, 2].map((i) => 1 + 0.14 * Math.sin(Math.PI * cl((pay - 0.12 * i) / 0.3)));
 calSt.dg = 1 + rolls(x1, f1) + rolls(x2, f2);
 calSt.pop = 1 + 0.35 * Math.sin(Math.PI * cl((pay - 0.42) / 0.3));
-calSt.title = D.title; calSt.count = D.count; calSt.lines = D.rows;
+calSt.title = D.title; calSt.count = D.count; calSt.lines = D.rows; calSt.rowH = rowH;
 const band = (pay - 0.5) / 0.6;
 if (band > 0 && band < 1) { calSt.sheen = band; this._moving = true; }
 /* the thread from the tablet to the calendar's lower edge, and the rings from the tablet as a request lands */
@@ -4365,7 +4388,7 @@ playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(
 /* The calendar drawn flat into the picture (the canvas renderer's, see CanvasCards): its title and count, and its lines
    as far as they have come. */
 _calDraw(ctx, st) {
-const F = this._FONT, cs = st.cs, headH = 32 * cs, rowH = 34 * cs, calW = st.w;
+const F = this._FONT, cs = st.cs, headH = 32 * cs, rowH = st.rowH || 34 * cs, calW = st.w;
 this._chip(ctx, st.x, st.y, st.w, st.h, st.op, 1, 18 * cs, false, { cx: st.cx, cy: st.cy, k: st.k });
 this._icon(ctx, 'cal', 23 * cs, headH / 2 + 2 * cs, 10.5 * cs);
 ctx.textBaseline = 'middle'; ctx.textAlign = 'left';

@@ -387,10 +387,11 @@ async function film(browser, url, ok) {
       watch('fill', 'fillStyle'); watch('fillRect', 'fillStyle'); watch('stroke', 'strokeStyle');
       const di = P.drawImage; P.drawImage = function () { if (this.canvas === cv && this.globalCompositeOperation === 'multiply') n.multiply[f._fc] = (n.multiply[f._fc] || 0) + 1; return di.apply(this, arguments); };
       const ce = document.createElement; document.createElement = function (t) { if (String(t).toLowerCase() === 'canvas') n.made++; return ce.apply(document, arguments); };
-      // the whole film in steps of half a screen, with the ring, the light's strike and the flash posed on the way
+      // the whole film in steps of a third of a screen (so that the walk has more than 20 places to look at),
+      // with the ring, the light's strike and the flash posed on the way
       const walk = async () => {
         const vh = window.innerHeight, frames = [];
-        for (let y = 0; y <= f._end; y += vh / 2) { window.scrollTo(0, y); await frame(); frames.push([f._fc, f._lastT]); }
+        for (let y = 0; y <= f._end; y += vh / 3) { window.scrollTo(0, y); await frame(); frames.push([f._fc, f._lastT]); }
         for (const [seq, u, pose] of [['call', 0.08, null], ['talk', 0.52, { strike: 0.08 }], ['talk', 0.755, { flash: 0.05 }]]) {
           window.__inspyxClock.pose = pose; window.scrollTo(0, 0); await frame(); window.scrollTo(0, f[seq + 'Scroll'](u)); await frame(); frames.push([f._fc, f._lastT]);
         }
@@ -399,7 +400,8 @@ async function film(browser, url, ok) {
       };
       const first = await walk(), made = n.made; n.made = 0;
       await walk();
-      const attic = first.filter(([, T]) => T > 3.6 && T < 4.3), street = first.filter(([, T]) => T < 3.3 || T > 4.6);
+      // (the street ends where the way into the attic begins, at about 3.2: from there the attic's dark comes on)
+      const attic = first.filter(([, T]) => T > 3.6 && T < 4.3), street = first.filter(([, T]) => T < 3.2 || T > 4.6);
       return { frames: first.length, blendGrad: n.blendGrad, where: n.where.slice(0, 4), madeFirst: made, madeAgain: n.made, atticFrames: attic.length, atticOnce: attic.every(([fc]) => n.multiply[fc] === 1), streetNone: street.every(([fc]) => !n.multiply[fc]) };
     });
     ok('no light is a gradient filled under a blending mode; the light bitmaps are made once and kept; in the attic the dark is multiplied on once a frame, and nowhere else', r.frames > 20 && r.blendGrad === 0 && r.madeAgain === 0 && r.atticFrames >= 2 && r.atticOnce && r.streetNone && errs.length === 0, JSON.stringify(r) + (errs.length ? ' | ' + errs.join(' | ') : ''));
@@ -529,10 +531,11 @@ async function film(browser, url, ok) {
     const r = await page.evaluate(async () => {
       const f = window.__inspyxFilm, { frame, steps } = window.__t, L = () => f._lightNow || {};
       // into the attic from the street, a screen a second, then at rest
-      const y1 = f.talkScroll(0.025);
-      window.scrollTo(0, y1 - 1400); await frame(); f.settle(); await steps(3, 1000 / 60);
+      // (from past the office's put-away: while the office's cards are up the camera waits at the tailgate)
+      const y1 = f.talkScroll(0.025), y0 = Math.max(y1 - 1400, f.deskMoment(3) + 40);
+      window.scrollTo(0, y0); await frame(); f.settle(); await steps(3, 1000 / 60);
       // the eye, frame by frame from the first frame of the attic (each frame 1/60 s)
-      const eyes = [], y0 = y1 - 1400;
+      const eyes = [];
       for (let i = 0; i < 260; i++) { window.scrollTo(0, Math.min(y1, y0 + 14 * i)); await steps(1, 1000 / 60); if (f._cutNow.scene === 'attic' && (eyes.length || L().eye != null)) eyes.push(L().eye); }
       const openAt = eyes.indexOf(1);
       // across the start of the second moment at a reading pace; Spex's light strikes on its cue ("light on,"), seen
