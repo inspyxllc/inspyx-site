@@ -780,10 +780,82 @@ async function film(browser, url, ok) {
   await cameraBoth(browser, url, ok);
   await cameraWait(browser, url, ok);
   await phoneObject(browser, url, ok);
+  await sunShadow(browser, url, ok);
   await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
   await wayOut(browser, url, ok);
   await pageCards(browser, url, ok);
+}
+
+// ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
+//      the first screen reaches at least twice as far beyond its footprint as in the office (worked out from the
+//      ground's points of its shadow, along the way the shadow falls); (2) in the evening's pose the shadows fall to
+//      the other side from the first screen's; (3) no shadow is drawn while the attic is the picture, nor once the
+//      report's pages are up; (4) four outdoor places (first screen, the call, the office, the evening's pose) are
+//      each one picture, with the same shadows, reached from above or from below; (5) on a phone, through the
+//      first screen and the call, where a shadow lies over the film's last rows at the right-hand end the page's
+//      ground under the film darkens by as much as they do (the ground check in check_home.js, at its size, with
+//      the same place drawn once without shadows to compare)
+async function sunShadow(browser, url, ok) {
+  const open = opener(browser, url);
+  const a = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const r = await a.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame, picture } = window.__t;
+    const at = async (y) => { window.scrollTo(0, Math.max(0, y)); await frame(); await frame(); return f._shadowsNow.map((q) => ({ who: q.who, foot: q.foot, shade: q.shade })); };
+    const mid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+    const reach = (list) => {
+      const tr = list.filter((q) => q.who === 'truck');
+      if (!tr.length) return 0;
+      const fo = mid([].concat(...tr.map((q) => q.foot))), sh = mid([].concat(...tr.map((q) => q.shade))), l = Math.hypot(sh[0] - fo[0], sh[1] - fo[1]) || 1, u = [(sh[0] - fo[0]) / l, (sh[1] - fo[1]) / l];
+      const along = (pts) => Math.max(...pts.map((p) => p[0] * u[0] + p[1] * u[1]));
+      return Math.max(...tr.map((q) => along(q.shade) - along(q.foot)));
+    };
+    const side = (list) => list.reduce((s, q) => s + (mid(q.shade)[0] - mid(q.foot)[0]), 0) / Math.max(1, list.length);
+    const s4 = f._scn.find((x) => x.n === 4), eve = Math.round(s4.top - f._V + 900), end = Math.round(s4.top - f._V + s4.h + 400);
+    const first = await at(0), office = await at(f.deskScroll(0.5)), evening = await at(eve);
+    const attic = [];
+    for (const u of [0.2, 0.5, 0.8]) { const n = (await at(f.talkScroll(u))).length; attic.push({ u, n, scene: f._cutNow.scene }); }
+    const report = (await at(end)).length;
+    const both = [];
+    for (const y of [150, f.callMoment(1), f.deskScroll(0.5), eve]) {
+      await at(y - 400); const da = await at(y); const down = picture();
+      await at(y + 400); const ua = await at(y);
+      both.push({ y, n: da.length, same: picture() === down && JSON.stringify(da) === JSON.stringify(ua) });
+    }
+    return { truck: [reach(first), reach(office)], side: [side(first), side(evening)], n: [first.length, office.length, evening.length], attic, report, both };
+  });
+  await a.ctx.close();
+  const t = r.truck, rnd = (v) => Math.round(v * 10) / 10;
+  ok('the hour as a shape: the truck\'s shadow on the first screen reaches at least twice as far as in the office (' + rnd(t[0]) + ' and ' + rnd(t[1]) + ' units beyond its footprint)',
+    t[1] > 0 && t[0] >= 2 * t[1] && a.errs.length === 0, JSON.stringify(r.truck));
+  ok('the shadows fall to the right on the first screen and to the left in the evening\'s pose', r.n[0] > 0 && r.n[2] > 0 && r.side[0] > 0 && r.side[1] < 0, JSON.stringify({ side: r.side.map(rnd), n: r.n }));
+  ok('no shadow is drawn while the attic is the picture, nor once the report\'s pages are up', r.attic.every((q) => q.scene === 'attic' && q.n === 0) && r.report === 0, JSON.stringify({ attic: r.attic, report: r.report }));
+  ok('with the clock held, the first screen, the call, the office and the evening\'s pose are each one picture with the same shadows, reached from above or from below',
+    r.both.every((q) => q.same && q.n > 0) && a.errs.length === 0, JSON.stringify(r.both));
+  const g = await open(HELD, undefined, { viewport: { width: 390, height: 844 } });
+  const rows = await g.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, c = f._cv, own = f._casters, out = [];
+    const read = () => {
+      const d = c.getContext('2d').getImageData(c.width - 14, c.height - 40, 6, 40).data, film = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) film[k] += d[i + k] / (d.length / 4);
+      return { film, ground: (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number) };
+    };
+    for (let y = 0; y <= f.callMoment(2); y += 40) {
+      window.scrollTo(0, y); await frame(); await frame();
+      const shade = [4, 20, 36].some((dy) => f._shadowsNow.some((q) => f._inPoly(q.poly, [f._W - 11 / f._dpr, (f._Hc || f._Hh) - dy / f._dpr])));
+      if (!shade) continue;
+      const a = read();
+      // the same place drawn without any shadow (the film's caster list emptied from outside, then given back)
+      f._casters = () => []; window.scrollTo(0, y - 1); await frame(); window.scrollTo(0, y); await frame(); await frame();
+      const b = read(); f._casters = own;
+      const dFilm = [0, 1, 2].map((i) => b.film[i] - a.film[i]), dGround = [0, 1, 2].map((i) => b.ground[i] - a.ground[i]);
+      out.push({ y, dFilm: Math.round(Math.max(...dFilm)), off: Math.round(Math.max(...dFilm.map((v, i) => Math.abs(v - dGround[i])))) });
+    }
+    return out;
+  });
+  await g.ctx.close();
+  ok('where a shadow lies over the film\'s last rows at the right-hand end, the page\'s ground under the film darkens with it, by as much as those rows do (390x844, first screen and call: within 6 levels)',
+    rows.some((q) => q.dFilm >= 6) && rows.every((q) => q.off <= 6) && g.errs.length === 0, JSON.stringify(rows));
 }
 
 // ---- no one-off moment while the page flies past (a link's glide down the page; a part of its own: `flypast`)
@@ -2423,6 +2495,7 @@ module.exports.camera = cameraPath;
 module.exports.cameraboth = cameraBoth;
 module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
+module.exports.sun = sunShadow;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

@@ -2984,9 +2984,13 @@ const street = this._rgb(this._P.street2, 0.3), attic = this._atticGround || [34
 /* (on the way in, what the way in shows there: a board, the wall, or the attic in the gap) */
 const wg = vn ? this._ventAt(W - 11, Hc - 20) : null;
 let low = wg === 'attic' ? attic.map((v) => v * 0.92) : wg || (inAttic ? attic.map((v) => v * 0.92) : street);
-/* (a cast shadow lying over those rows darkens the street there as it does in the picture, see _castDraw) */
-const corner = [W - 11 / dpr, Hc - 20 / dpr];
-if (low === street && this._shadowsNow.some((q) => this._inPoly(q.poly, corner))) low = low.map((v, i) => v * this._sun.mul[i] / 255);
+/* (a cast shadow lying over those rows darkens the street there as it does in the picture, as much of them as it
+   covers: five points down the 40 rows, see _castDraw) */
+if (low === street && this._shadowsNow.length) {
+let cov = 0;
+for (let j = 0; j < 5; j++) { const pt = [W - 11 / dpr, Hc - (4 + 8 * j) / dpr]; if (this._shadowsNow.some((q) => this._inPoly(q.poly, pt))) cov += 0.2; }
+if (cov > 0) low = low.map((v, i) => v * (1 - cov + cov * this._sun.mul[i] / 255));
+}
 this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
 }
 

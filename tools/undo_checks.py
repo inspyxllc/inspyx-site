@@ -37,6 +37,25 @@ PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
+    # ---- sun and shadow ("Sun and shadow: the hour as a shape" in the manual)
+    ("the shadows reach as far at noon as in the morning", JS,
+     "const S = this._sun, G = this._G, dx = S.dir[0] * S.len, dv = S.dir[1] * S.len, out = [];",
+     "const S = this._sun, G = this._G, dx = S.dir[0], dv = S.dir[1], out = [];"),
+    ("the evening's shadows fall to the right as the morning's do", JS,
+     "dir: [L.shDir / n, SUN_FWD / n]",
+     "dir: [Math.abs(L.shDir) / n, SUN_FWD / n]"),
+    ("the street's shadows are left over in the attic", JS,
+     "this._sun = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));\nthis._shadowsNow = [];\n",
+     "this._sun = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));\n"),
+    ("the shadows stay on under the report's pages", JS,
+     "const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));",
+     "const k = Math.min(1, L.shA / 0.28);"),
+    ("the shadows lag a frame behind the scroll", JS,
+     "this._sun = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));",
+     "this._sun = this._sunNext || this._sunGeo(T, this._L); this._sunNext = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));"),
+    ("the page's ground under the film does not darken with a shadow over its last rows", JS,
+     "if (cov > 0) low = low.map((v, i) => v * (1 - cov + cov * this._sun.mul[i] / 255));",
+     "if (cov > 0) low = low.slice();"),
     # ---- the way out of the attic ("The way out" in the manual)
     ("the evening waits for the scroll before it comes into the attic", JS,
      "!this._still() && !stl ? eveX * (2 - eveX) : 0;",
