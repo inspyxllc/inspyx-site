@@ -196,7 +196,11 @@ var SUN_ABOVE = 55;
    No shadow reaches further than SHADOW_CAP times the height of what casts it, and the sun's way across the ground
    has SUN_FWD of forward to the key's sideways shDir (see _sunGeo): the sun stands behind the house, so a true
    shadow would cover the lawn; this keeps it a long, slanting shape that reads as the hour. */
-var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.7;
+var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.45;
+/* The backyard trees stand TREE_V units behind the front of the house as casters (their shadows reach the lawn only
+   while the sun is low); the eaves stand out EAVE_OV units, so the band of shade under them deepens as the sun
+   climbs, to at most EAVE_MAX. */
+var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
    bottom of the screen, `end` where its bottom does. A fraction is of the screen's height (from 0 for `in`, from
@@ -2808,6 +2812,7 @@ if (T <= tab[i + 1][0]) { d = tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab
 }
 this._L = this._lightAt(d);
 this._sun = this._sunGeo(T);
+this._shadowsNow = [];
 
 const G = this._G, tops = this._tops;
 /* first screen: the trees sit below the words where there is room, and the truck stays clear of the scroll hint;
@@ -2971,7 +2976,11 @@ ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Hc);
 const step = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
 const street = this._rgb(this._P.street2, 0.3), attic = this._atticGround || [34, 33, 37];
 /* (on the way in, what the way in shows there: a board, the wall, or the attic in the gap) */
-const wg = vn ? this._ventAt(W - 11, Hc - 20) : null, low = wg === 'attic' ? attic.map((v) => v * 0.92) : wg || (inAttic ? attic.map((v) => v * 0.92) : street);
+const wg = vn ? this._ventAt(W - 11, Hc - 20) : null;
+let low = wg === 'attic' ? attic.map((v) => v * 0.92) : wg || (inAttic ? attic.map((v) => v * 0.92) : street);
+/* (a cast shadow lying over those rows darkens the street there as it does in the picture, see _castDraw) */
+const corner = [W - 11 / dpr, Hc - 20 / dpr];
+if (low === street && this._shadowsNow.some((q) => this._inPoly(q.poly, corner))) low = low.map((v, i) => v * this._sun.mul[i] / 255);
 this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
 }
 
@@ -3054,6 +3063,100 @@ const L = this._L, el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir
 const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T));
 return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
 low: Math.max(0, Math.min(1, 1 - L.alt)), k: k, mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
+}
+
+/* Flat polygons (in the current layer's units) multiplied by the key's shade at `a` of a shadow's strength, in one
+   fill: a plain colour under multiply, never a gradient, so WebKit pays next to nothing for it. */
+_shade(ctx, polys, a) {
+const S = this._sun, k = S.k * a;
+if (!(k > 0.004) || !polys.length) return;
+ctx.beginPath();
+for (const q of polys) { ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); }
+ctx.globalCompositeOperation = 'multiply';
+ctx.fillStyle = 'rgb(' + this._L.sh.map((v) => Math.round(255 - (255 - v) * k)).join(',') + ')'; ctx.fill();
+ctx.globalCompositeOperation = 'source-over';
+}
+
+/* Whether the point p lies inside the polygon. */
+_inPoly(pts, p) {
+let inside = false;
+for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+const a = pts[i], b = pts[j];
+if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1])) inside = !inside;
+}
+return inside;
+}
+
+/* The convex hull of points [x, v] (counter-clockwise on the ground), so every shadow has the same turn and their
+   union fills once (no shadow is darker where two meet). */
+_hull(pts) {
+const a = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+const lo = [], up = [];
+for (const p of a) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+for (let i = a.length - 1; i >= 0; i--) { const p = a[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/* A polygon cut to the side of a line where f(p) >= 0 (f linear): what is left, in the same turn. */
+_cutPoly(pts, f) {
+const out = [];
+for (let i = 0; i < pts.length; i++) {
+const p = pts[i], q = pts[(i + 1) % pts.length], a = f(p), b = f(q);
+if (a >= 0) out.push(p);
+if ((a >= 0) !== (b >= 0)) { const u = a / (a - b); out.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); }
+}
+return out;
+}
+
+/* What casts a shadow on the street's ground, each as { who, foot, shade }: its footprint and its shadow, points
+   [x, v] of the ground (see _gp). A shadow is the hull of the footprint and of its top points moved along the sun's
+   way by height times `len`. Right-looking, not exact: the house is a box with its roof, the garage a box with its
+   gable, a shrub a ball, the ladder two rails, the man a small block on the roof, the truck three boxes (bonnet, cab,
+   bed), a backyard tree a ball on a trunk. `down` is how far the man has climbed down (null: not there). */
+_casters(shrubs, down) {
+const S = this._sun, G = this._G, dx = S.dir[0] * S.len, dv = S.dir[1] * S.len, out = [];
+if (!(S.k > 0.004)) return out;
+const cast = (who, foot, tops) => out.push({ who: who, foot: foot, shade: this._hull(foot.concat(tops.map((p) => [p[0] + p[2] * dx, p[1] + p[2] * dv]))) });
+const box = (x0, x1, v0, v1) => [[x0, v0], [x1, v0], [x1, v1], [x0, v1]];
+const ring = (cx, cv, rx, rv, h) => { const o = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; o.push([cx + rx * Math.cos(a), cv + rv * Math.sin(a), h]); } return o; };
+cast('house', box(-90, 290, -200, 0), [[-100, 10, 146], [308, 10, 146], [-78, -100, 244], [286, -100, 244], [-100, -210, 146], [308, -210, 146], [200, -60, 273], [240, -60, 273]]);
+cast('garage', box(-400, -90, -150, 0), [[-408, 6, 130], [-82, 6, 130], [-245, 6, 243], [-245, -150, 243], [-408, -150, 130], [-82, -150, 130]]);
+if (down != null) { const h = 150 + 46 * (1 - down * down); cast('man', [[62, -2], [78, -2]], [[56, -2, h], [80, -2, h], [56, -12, h - 6], [80, -12, h - 6]]); }
+for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
+for (const x of [20, 33]) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, 164], [x + 1.5, 10, 164]]);
+/* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
+const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - 70, X = G.xF;
+const prism = (prof) => { const t = []; for (const p of prof) t.push([X + p[0], vF, p[1]], [X + p[0], vT, p[1]]); return t; };
+cast('truck', box(X + 1, X + 74, vF, vT), prism([[3, 40], [13, 52], [74, 57]]));
+cast('truck', box(X + 74, X + 182, vF, vT), prism([[74, 57], [100, 90], [109, 93], [174, 93], [182, 86], [182, 58]]));
+cast('truck', box(X + 182, X + 300, vF, vT), prism([[182, 58], [298, 58], [300, 52]]));
+/* stripes from the backyard trees: a long ball's shadow on its trunk's, on the lawn only while the sun is low */
+const st = Math.min(1.6, 1 / Math.sin(S.el)), ux = S.dir[0], uv = S.dir[1];
+for (const tr of FAR_TREES) {
+const hc = 12 - tr[1], R = 0.45 * tr[2], cx = tr[0] + hc * dx, cv = -TREE_V + hc * dv;
+if (cv + R * st < 0) continue;
+const pts = [[tr[0] - 4, -TREE_V], [tr[0] + 4, -TREE_V]];
+for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, al = R * st * Math.cos(a), ac = R * 0.9 * Math.sin(a); pts.push([cx + ux * al - uv * ac, cv + uv * al + ux * ac]); }
+out.push({ who: 'tree', foot: pts.slice(0, 2), shade: this._hull(pts) });
+}
+return out;
+}
+
+/* The casters' shadows: each cut to the ground in front of the house's wall (behind it lies the house, the fence and
+   the yards, which are drawn as walls), laid on the screen with _gp, and all filled at once (see _shade). Kept for
+   the checks in film._shadowsNow (the polygons in px of the screen, with the ground's points they came from). */
+_castDraw(ctx, list) {
+const now = this._shadowsNow = [], polys = [];
+for (const c of list) {
+const g = this._cutPoly(c.shade, (p) => p[1]);
+if (g.length < 3) continue;
+const poly = g.map((p) => this._gp(p[0], p[1], 0));
+now.push({ who: c.who, foot: c.foot, shade: c.shade, poly: poly });
+polys.push(poly);
+}
+this._screen(ctx);
+this._shade(ctx, polys, 1);
+this._layer(ctx, 1);
 }
 
 _canopy(ctx, x, y, r, base, depth, hx) {
@@ -3240,16 +3343,12 @@ fence(290, 700); fence(-800, -400);
 ctx.fillStyle = c(P.siding); ctx.fillRect(-90, -140, 380, 140);
 this._siding(ctx, -90, -140, 380, 140, 9);
 ctx.fillStyle = c(P.found, 0.2); ctx.fillRect(-90, -5, 380, 5);
-if (L.shDir > 0.2) {
-const sw = Math.min(46, 14 * L.shDir);
-g = ctx.createLinearGradient(-90, 0, -90 + sw, 0);
-g.addColorStop(0, sd(L.shA)); g.addColorStop(1, sd(0));
-ctx.fillStyle = g; ctx.fillRect(-90, -140, sw, 140);
-}
-const es = 9 + 20 * L.alt;
-g = ctx.createLinearGradient(0, -139, 0, -139 + es);
-g.addColorStop(0, sd(L.shA * 1.5)); g.addColorStop(1, sd(0));
-ctx.fillStyle = g; ctx.fillRect(-90, -139, 380, es);
+/* shade cast on the house's front: under the eave, as deep as the sun is high, and in the morning the garage's
+   (it stands forward) on the wall beside it, as wide as the sun is low */
+const S = this._sun, es = Math.min(EAVE_MAX, EAVE_OV * Math.tan(S.el)), gw = Math.min(46, 30 * S.len * Math.max(0, S.dir[0]));
+const wall = [[[-90, -139], [290, -139], [290, -139 + es], [-90, -139 + es]]];
+if (gw > 0.5) wall.push([[-90, -139], [-90 + gw, -139], [-90 + gw, 0], [-90, 0]]);
+this._shade(ctx, wall, 0.75);
 this._shutter(ctx, 46, -106, 14, 67); this._shutter(ctx, 170, -106, 14, 67);
 this._win(ctx, 62, -106, 106, 66, 2, 2);
 this._shutter(ctx, 196, -106, 10, 55); this._shutter(ctx, 258, -106, 10, 55);
@@ -3292,9 +3391,7 @@ for (let y = -221; y < -128; y += 8) { const hw = 163 * (y + 229) / 101; ctx.mov
 ctx.stroke();
 this._shakes(ctx, true, 0);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-408, -134, 326, 7);
-g = ctx.createLinearGradient(0, -127, 0, -127 + es * 0.7);
-g.addColorStop(0, sd(L.shA * 1.3)); g.addColorStop(1, sd(0));
-ctx.fillStyle = g; ctx.fillRect(-400, -127, 310, es * 0.7);
+this._shade(ctx, [[[-400, -127], [-90, -127], [-90, -127 + es * 0.7], [-400, -127 + es * 0.7]]], 0.7);
 ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
 ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-423, -126); ctx.lineTo(-245, -243); ctx.lineTo(-67, -126); ctx.stroke();
@@ -3349,6 +3446,13 @@ this._layer(ctx, 1);
 ctx.fillStyle = c(P.walk, 0.2); ctx.fillRect(-76, -6, 78, 8);
 ctx.fillStyle = c(P.curbTop); ctx.fillRect(-76, -7, 78, 2.2);
 const shrubs = [[-386, 26, 0], [-112, 22, 1], [-8, 15, 0], [44, 20, 1], [112, 27, 0], [186, 23, 1], [268, 26, 0]];
+/* He climbs down off the roof, on the clock, once the scroll is WAY.roof px into the Spex scene's stretch: he sinks
+   behind the eave (the roof's edge hides what has gone over it) and takes his phone from the dash with him, so there
+   is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
+const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
+this._phoneTaken = down > 0.5;
+/* everything's shadow on the ground, under what stands on it */
+this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2]); ctx.restore(); }
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 ctx.beginPath(); ctx.moveTo(24 + L.shDir * 2.5, 0); ctx.lineTo(24 + L.shDir * 2.5, -139); ctx.moveTo(37 + L.shDir * 2.5, 0); ctx.lineTo(37 + L.shDir * 2.5, -139); ctx.stroke();
@@ -3358,11 +3462,6 @@ ctx.lineWidth = 1.5;
 ctx.beginPath();
 for (let y = -8; y > -160; y -= 12.5) { ctx.moveTo(20, y); ctx.lineTo(33, y); }
 ctx.stroke();
-/* He climbs down off the roof, on the clock, once the scroll is WAY.roof px into the Spex scene's stretch: he sinks
-   behind the eave (the roof's edge hides what has gone over it) and takes his phone from the dash with him, so there
-   is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
-const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
-this._phoneTaken = down > 0.5;
 /* (where the top of his cap is on the screen, for the page's self-checks) */
 this._headAt = T < 3.6 && down < 1 ? this._pt(1, 62, -199 + 64 * down * down) : null;
 if (T < 3.6 && down < 1) {
@@ -3400,8 +3499,7 @@ const sd = (al) => me._shadow(al);
 this._layer(ctx, G.k);
 ctx.save();
 ctx.translate(G.xF, G.yG);
-ctx.fillStyle = sd(L.shA + 0.16);
-ctx.beginPath(); ctx.ellipse(152 + L.shDir * 9, 1.5, 168, 8, 0, 0, 6.2832); ctx.fill();
+/* (its shadow is cast on the ground with the rest, see _casters) */
 /* tailgate, down */
 ctx.fillStyle = c(P.truck, 0.12); this._poly(ctx, [[298, -57], [340, -54], [340, -48], [298, -51]]); ctx.fill();
 ctx.fillStyle = c(P.truck, 0.75); this._poly(ctx, [[298, -51], [340, -48], [340, -45.4], [298, -48.4]]); ctx.fill();

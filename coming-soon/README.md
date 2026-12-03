@@ -417,6 +417,16 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       ground, as a point of the screen for this frame's camera. Over the lawn (`LAWN` deep) it goes from the
       house's layer to the street's as the lawn's own fill does; beyond it the street's layer (`ROW` rows to a unit).
       Every shadow is worked out on this one ground, so all of a frame's shadows agree on where the sun is.
+    - Cast shadows (`_casters`, `_castDraw`): the house and the garage (boxes with their roof and gable, the
+      chimney), the man on the roof, the shrubs, the ladder, the truck (bonnet, cab and bed) and stripes from the
+      backyard trees (only while the sun is low). Each is the hull of its footprint and of its top points moved along
+      the sun's way, cut to the ground in front of the house's wall, and all are filled at once as flat polygons in
+      the key's shade colour under `multiply` (no blur, no gradient, no extra canvas; where two meet it is not
+      darker). They lie under what stands on the ground. The truck's old oval is gone. On the house's front, the
+      eave's shade deepens as the sun climbs (`EAVE_OV`, `EAVE_MAX`) and in the morning the garage shades the wall
+      beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
+    - The page's ground under the film (`_groundCol`) is darkened the same way when a shadow lies over the film's
+      last rows at the right-hand end.
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed
