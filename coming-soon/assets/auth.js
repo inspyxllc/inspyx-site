@@ -103,7 +103,12 @@
     s.member = m;
     return keep(s);
   }
-  function keep(s) { try { root.localStorage.setItem(STORE, JSON.stringify(s)); return stored() !== null; } catch (e) { return false; } }
+  function keep(s) {
+    var prev = stored();
+    try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
+    if (!prev || prev.id !== s.id) hold(false);
+    return true;
+  }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
   function forget() {
     try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ }
