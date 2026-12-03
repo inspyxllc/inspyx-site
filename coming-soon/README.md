@@ -407,6 +407,16 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The check: at film times 3.45 and 4.45, and in every frame of both cuts scrolled slowly down and back up,
       no frame draws both scenes and no canvas as big as the film is laid on; each cut closes, swaps and opens;
       a finger trembling across a line does not cut (`tools/check_film.js`).
+  - **Sun and shadow: the hour as a shape.** The street's light is not only a colour: the sun has a place, and
+    things cast shadows from it and catch its light on the edges that face it.
+    - The sun (`_sunGeo`, kept as `film._sun` each frame) comes from the light of the hour, so from film time and
+      nothing else: its height, how far a shadow reaches per unit of height (at most `SHADOW_CAP`, 3.5), the way
+      shadows fall (to the right in the morning, under things at noon, to the left in the evening), the side it is
+      on, how low it is, and how strong a shadow is (none once it has set, and none while the report's pages come).
+    - The ground (`_gp(x, v, h)`): a point x across, v in front of the foot of the house's wall and h above the
+      ground, as a point of the screen for this frame's camera. Over the lawn (`LAWN` deep) it goes from the
+      house's layer to the street's as the lawn's own fill does; beyond it the street's layer (`ROW` rows to a unit).
+      Every shadow is worked out on this one ground, so all of a frame's shadows agree on where the sun is.
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed

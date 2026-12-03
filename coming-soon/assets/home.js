@@ -191,6 +191,12 @@ var FAR_TREES = [[-660, -142, 96], [-480, -160, 102], [-310, -178, 88], [-160, -
    pose (T 4.6) on every screen (less on a short phone, where the page's card would cover it), so the pull-back out
    of the attic brings it into the frame over the trees. */
 var SUN_ABOVE = 55;
+/* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
+   house's wall to the back of the sidewalk; beyond it the street's layer has ROW of its rows to a unit of depth.
+   No shadow reaches further than SHADOW_CAP times the height of what casts it, and the sun's way across the ground
+   has SUN_FWD of forward to the key's sideways shDir (see _sunGeo): the sun stands behind the house, so a true
+   shadow would cover the lawn; this keeps it a long, slanting shape that reads as the hour. */
+var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.7;
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
    bottom of the screen, `end` where its bottom does. A fraction is of the screen's height (from 0 for `in`, from
@@ -2494,6 +2500,19 @@ const z = this._cam.z * k;
 return [this._W / 2 + (x - this._cam.x) * z, this._Hh / 2 + (y - this._cam.y) * z];
 }
 
+/* A point on the ground, v units in front of the foot of the house's wall (behind it below 0), x across, h above
+   the ground, as a point of the screen in the camera's pose of this frame. Every cast shadow is worked out on this
+   one ground, so all of a frame's shadows come from the same sun. Over the lawn the layer and its row go together
+   from the house's (y 0) to the back of the sidewalk (G.k, swT), as the lawn's own fill does; beyond, the street's
+   layer. */
+_gp(x, v, h) {
+const G = this._G;
+let k, y;
+if (v <= LAWN) { const u = v / LAWN; k = 1 + (G.k - 1) * u; y = G.swT * u; }
+else { k = G.k; y = G.swT + (v - LAWN) * ROW; }
+return this._pt(k, x, y - (h || 0));
+}
+
 _rr(ctx, x, y, w, h, r) {
 r = Math.max(0, Math.min(r, w / 2, h / 2));
 ctx.beginPath();
@@ -2788,6 +2807,7 @@ for (let i = 0; i < tab.length - 1; i++) {
 if (T <= tab[i + 1][0]) { d = tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); break; }
 }
 this._L = this._lightAt(d);
+this._sun = this._sunGeo(T);
 
 const G = this._G, tops = this._tops;
 /* first screen: the trees sit below the words where there is room, and the truck stays clear of the scroll hint;
@@ -3021,6 +3041,19 @@ return top;
 _sunXY() {
 const L = this._L, W = this._W, H = this._Hh;
 return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
+}
+
+/* The sun for the street's shadows and rims, from the light of the hour (_lightAt), so from film time and nothing
+   else: it stands still wherever film time does (motion off, a held clock). `el` its height as an angle (alt 0 on the
+   horizon, 1 at noon); `len` how far a shadow reaches per unit of height; `dir` which way a shadow falls (x across, v
+   toward the visitor): to the right in the morning, under things at noon, to the left in the evening; `side` 1 with
+   the sun on the left, -1 on the right; `low` how low it is; `k` how strong a cast shadow is (gone once the sun has
+   set and while the report's pages come in) and `mul` the key's shade at that strength, to multiply the ground by. */
+_sunGeo(T) {
+const L = this._L, el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
+const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T));
+return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
+low: Math.max(0, Math.min(1, 1 - L.alt)), k: k, mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
 }
 
 _canopy(ctx, x, y, r, base, depth, hx) {
