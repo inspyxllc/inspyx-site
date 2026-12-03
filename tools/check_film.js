@@ -2786,7 +2786,8 @@ async function deskSweep(browser, url, ok) {
     out.every((q) => q.next === 0 && q.call === 0 && q.tab === 0 && q.seen > 120 && q.firstDesk > q.lastCall && q.end > 0.9 && q.errs === 0), JSON.stringify(out));
 }
 // (8) the office begins only once the stage is set: at every size the checks run at, at 250 px a second from the
-//     call's last moment over the office's first mark with a rest of a second 12 px past it, the first card of the
+//     call's last moment over the office's first mark with a rest of a second 12 px past it, and again on a quick
+//     thumb (a third of a second) from there onto the mark and a rest (the camera lags, the call's cards are up), the first card of the
 //     office shows (above 0.05) only once the street's camera is at the tailgate, no card of the call is up and the
 //     page's card has landed (above 0.97) clear of the calendar's place; and on a phone the man on the roof stands
 //     whole, his cap at least 30 px in from the screen's left edge through the scene
@@ -2804,21 +2805,29 @@ async function deskEarly(browser, url, ok) {
         const was = window.__clk; window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame();
         for (const an of document.getAnimations()) { if (an.timeline && !(an.timeline instanceof DocumentTimeline)) continue; if (!born.has(an)) born.set(an, was); an.pause(); an.currentTime = window.__clk - born.get(an); }
       };
-      const q = { size: innerWidth + 'x' + innerHeight, first: null, head: [] };
-      const look = () => {
-        if (q.first) return;
+      const q = { size: innerWidth + 'x' + innerHeight, first: null, quick: null, head: [] };
+      const look = (as) => {
+        if (q[as]) return;
         if (!desks().some((s) => s.op > 0.05)) return;
         const c = card.getBoundingClientRect(), cal = (f._deskBoxes || []).find((x) => x[0] === 'cal');
-        q.first = { lead: Math.round(f._camS.lead), office: f._ckAt.office, call: window.__sts.filter((s) => /^call\./.test(s.key) && s.op > 0.05).length,
+        q[as] = { lead: Math.round(f._camS.lead), office: f._ckAt.office, call: window.__sts.filter((s) => /^call\./.test(s.key) && s.op > 0.05).length,
           op: +parseFloat(getComputedStyle(card).opacity).toFixed(3), card: [c.left, c.top, c.right, c.bottom].map(Math.round), cardBottom: Math.round(c.bottom), calTop: cal ? Math.round(cal[2]) : null };
       };
       const y0 = f.callMoment(2), ym = f.deskMoment(0) - 48, y1 = f.deskMoment(1);
       window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
       for (let i = 0; i < 20; i++) await tick(y0);
       const na = Math.round((ym - y0) / 250 * 60), nb = Math.round((y1 - ym) / 250 * 60);
-      for (let k = 1; k <= na; k++) { await tick(y0 + (ym - y0) * k / na); look(); }
-      for (let k = 0; k < 60; k++) { await tick(ym); look(); }
-      for (let k = 1; k <= nb; k++) { await tick(ym + (y1 - ym) * k / nb); look(); }
+      for (let k = 1; k <= na; k++) { await tick(y0 + (ym - y0) * k / na); look('first'); }
+      for (let k = 0; k < 60; k++) { await tick(ym); look('first'); }
+      for (let k = 1; k <= nb; k++) { await tick(ym + (y1 - ym) * k / nb); look('first'); }
+      // a quick thumb (a third of a second, under a flick's pace) from the call's last moment, its cards up, straight
+      // onto the office's first mark, then rest: the camera is still on its way and the call's short forms still play
+      // there, and the office must wait for both
+      const yq = f.deskMoment(0);
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      for (let i = 0; i < 20; i++) await tick(y0);
+      for (let k = 1; k <= 20; k++) { await tick(y0 + (yq - y0) * k / 20); look('quick'); }
+      for (let k = 0; k < 400; k++) { await tick(yq); look('quick'); }
       // the calendar's place: where it stands on the screen at its rest (the film's stage stands still on the screen)
       window.scrollTo(0, f.deskMoment(0)); for (let i = 0; i < 150; i++) await tick(f.deskMoment(0));
       const ce = f._cards.cards['desk.cal'].el.getBoundingClientRect(); q.cal = [ce.left, ce.top, ce.right, ce.bottom].map(Math.round);
@@ -2828,8 +2837,9 @@ async function deskEarly(browser, url, ok) {
     await b.ctx.close();
     out.push(Object.assign(r, { errs: b.errs.length }));
   }
-  ok('the office begins only once the stage is set: at all nine sizes its first card shows only once the camera is at the tailgate, with no card of the call up and the page\'s card landed clear of the calendar\'s place; on a phone the man on the roof stands whole (his cap at least 30 px in from the left edge)',
-    out.every((q) => q.first && q.first.lead >= q.first.office - 1 && q.first.call === 0 && q.first.op > 0.97 && q.cal[2] > q.cal[0] && (q.first.card[3] <= q.cal[1] + 0.5 || q.first.card[1] >= q.cal[3] - 0.5 || q.first.card[2] <= q.cal[0] + 0.5 || q.first.card[0] >= q.cal[2] - 0.5) && q.head.every((x) => x != null && x >= 30) && q.errs === 0), JSON.stringify(out));
+  const set = (q, a) => a && a.lead >= a.office - 1 && a.call === 0 && a.op > 0.97 && (a.card[3] <= q.cal[1] + 0.5 || a.card[1] >= q.cal[3] - 0.5 || a.card[2] <= q.cal[0] + 0.5 || a.card[0] >= q.cal[2] - 0.5);
+  ok('the office begins only once the stage is set: at all nine sizes, at 250 px/s and on a quick thumb from the call\'s last moment onto the office\'s first mark, its first card shows only once the camera is at the tailgate, with no card of the call up and the page\'s card landed clear of the calendar\'s place; on a phone the man on the roof stands whole (his cap at least 30 px in from the left edge)',
+    out.every((q) => q.cal[2] > q.cal[0] && set(q, q.first) && set(q, q.quick) && q.head.every((x) => x != null && x >= 30) && q.errs === 0), JSON.stringify(out));
 }
 // (9) never two texts in one place on a small phone (375 x 667, where a reply takes its request's place): through both
 //     requests' moments at reading pace and hurried by a thumb, wherever two of the office's word cards (above 0.05)
