@@ -215,8 +215,8 @@ Changed from the mock-up on purpose since then:
   black ones, the way the Spex scene shows a conversation. The phone on the dash rings until Mia
   answers, stays lit through the call and dims once the job is booked. The time she books,
   "Tomorrow, 9:00 AM", is the first line of the calendar in the Spex Business scene, marked
-  "Phone". The scene's stretch of page is 2,300 px. On a 390 x 844 phone the camera stops exactly
-  where it did in the mock-up.
+  "Phone". The scene's stretch of page was 2,300 px; on the local branch it is 1,300 px, and the call is
+  three moments on the film's clock (see "Mia's call in three moments" below).
 
 The comparison now leaves all three scenes with a sequence out, from the moment each one's clock
 stops, and compares what follows them further down the page. Of its 11 frames (measured on
@@ -290,11 +290,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
 - **The film** is drawn in code. Scrolling sets the film time: 1 at the top of the page, then one
   unit for each scene's stretch of page (`data-scene="1"` to `"4"`). With "reduce motion" on, each
   scene holds still at its start and then at its end.
-- **Three scenes have a sequence in them**, and a longer stretch of page for it: Mia's scene
-  (2,300 px), the Spex Business scene (2,100 px) and the Spex scene (1,600 px, or the window's
-  height plus 756 px where that is more). In the first two the film's clock runs its usual
-  1,300 px with a pause in the middle, and the sequence plays through the pause (`SEQ_HOLD` in
-  `home.js` says where each scene is fully on and its clock stops). The Spex scene's clock does not
+- **Three scenes have a sequence in them**: Mia's scene (1,300 px, like a scene without one), the
+  Spex Business scene (2,100 px) and the Spex scene (1,600 px, or the window's height plus 756 px
+  where that is more). Mia's call plays its moments on the film's own clock, so its clock runs
+  straight through. In the Spex Business scene the film's clock runs its usual 1,300 px with a pause
+  in the middle, and the sequence plays through the pause (`SEQ_HOLD` in `home.js` says where the
+  scene is fully on and its clock stops). The Spex scene's clock does not
   stop (`SEQ_FLOWS`): past that point it flows on, slower, to the end of the stretch. With "reduce motion" on, each
   piece of a sequence is a still of its own. A sequence starts once the page's card has settled.
   On a very tall window (a large monitor at full scale, or one turned upright) the card settles
@@ -406,6 +407,48 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The check: at film times 3.45 and 4.45, and in every frame of both cuts scrolled slowly down and back up,
       no frame draws both scenes and no canvas as big as the film is laid on; each cut closes, swaps and opens;
       a finger trembling across a line does not cut (`tools/check_film.js`).
+  - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
+    the page moves and its moves read as one gesture.
+    - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed
+      there. From the first pixel of scroll (already moving) it pushes in to the cab, passing the call's first mark
+      with the framing the old push had there (`CAM.ring`, so the pill is clear of the page's card), and reaches the
+      cab 715 px into the call's scene; it creeps on through the whole call, the cab sliding sideways on the screen
+      (`CAM.side`); from 78 px into the office's scene it moves to the tailgate (by 715) and creeps on through the
+      whole office, sliding the other way, to where the way into the attic takes it. The film's clock still pauses
+      in the office for its requests; the camera does not.
+    - Between two keys (`_mixFocus`, beside `_mixPose`): the subject's place on the screen and the zoom's log each
+      run on the one curve (`_glide`) from one key's speed to the next's, so the subject travels in a straight line
+      on the screen and two moves with different subjects meet at one speed (each key's speed is the camera's own,
+      turned into each subject's terms there: `_toSub`, `_dSub`, `_dPose`). The zoom's speed per 100 px across the
+      joins: 0.17%/0.17% at the first mark, 0.0096%/0.0096% at the cab and at the move's start, 0.0024%/0.0024% at
+      the tailgate and where the way in begins (before: 0.14 then 0.96 at the cab, 0.96 then 0.01 at the move's
+      start, 0.01 then 0.56 at the tailgate).
+    - Its weight (`_streetCam`, `CAM`), laid on the path's pose about the point halfway between the man's head and
+      the phone on the dash, so neither leaves its place by much: a settle as it arrives at the cab and at the
+      tailgate going down the page below the fly-past (it carries on 1.5% and comes back over 1.1 s, on the clock);
+      the push on the beat (1.25% when Mia picks up and 1.25% more when the job is booked, following the call's
+      state until the put-away begins, so a place at rest is the same both ways; 2.5% at most, the rule's 3% never
+      reached); a lean with the scroll's speed (0.5% and 3 px at 1,500 px a second, on a soft spring, so a drag's
+      start or end never jolts). In place of the old drift the camera breathes about 3 px at the house's plane, on
+      the film's life time, so it rests with the rest of what lives and stands under a held clock.
+    - It waits for the call. The call's moments finish on the clock, so on a steady scroll the film is behind the
+      scroll; the camera's place on the page (`_camS.lead`) is the thumb's, except while a card of the call is up
+      (`_callUp`, read from the frame before): from 120 px before the move to the tailgate (`CAM.wait`) each px of
+      thumb takes it less far toward the move's start, which it never reaches, and while the thumb is past it creeps
+      on at 30 px a second; so it creeps and breathes in the cab's framing while the cards are up. Once the put-away
+      has taken them it catches up with the thumb along its own path (`_follow`, shared with the way out of the
+      attic: 0.2 s, at least 400 px a second) and never passes it. Scrolling back up it is simply the thumb's. With
+      motion off, while things land finished and when the page flies past, nothing waits.
+    - With motion off the stills keep their old poses (the table by film time) and none of the weight plays. A
+      frame is drawn whenever the scroll moves, also where the film's clock stands.
+    - Names a checker reads: `_camPath(s)` (the pose at s with nothing laid on), `_camJoins()`, `_ckAt` (`cab`,
+      `go`, `office`, `spex`), `_camS` (`lead`, `thumb`, `beat`, `F`), `_headAt` (the top of his cap on the
+      screen), `_phoneAt`. Checks: `check_film.js` parts `camera` (no stretch over 120 px in which the pose stays the
+      same; at each join the zoom moves and its speed changes by under a tenth), `cameraboth` (clock held: four places
+      one picture both ways), `camerawait` (on an even 250 px a second and a thumb's pass: no card of the call above 0.05
+      while the phone is out of the picture or the camera has set off; it never passes the thumb; the beats 2.4 to 3%;
+      his head at least 10 px under a resting page card);
+      `street` runs the three.
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
       the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the
@@ -517,14 +560,16 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       phone without them gets the same opacity from the same ranges, frame by frame, but not the scale and drop (the
       script moving a card of blurred glass would cost a new blur each frame). The wide layout keeps its fade as the
       next section pushes a card.
-    - The evening's card waits for the film. The attic finishes its moments on the clock, so on a steady scroll the
-      film is behind the thumb (about 2.5 s at 250 px a second) and the card would come in over the attic's own cards
-      and the empty attic. While the attic is the picture and the boards have not begun to close (or are opening
-      again on the way back up), the film sets `html.film-wait` (`_evening`, touched only when it changes): the card
-      fades out over 0.3 s, or stays out (`card-go`). When the boards begin to close it sets `html.film-come`: the
-      card comes in over 0.3 s, eased, to what the scroll gives it (`card-come`, whose last keyframe is left to the
-      scroll's own value), and then follows the scroll. The same rules lie over the view timelines and over the
-      script's fade. Not with motion off, the cut or the wide layout: there the card shows as the scroll says.
+    - Two cards wait for the film, by one mechanism (`_wait(n, on)`, touched only when it changes). The attic and
+      Mia's call finish their moments on the clock, so on a steady scroll the film is behind the thumb (about 2.5 s
+      at 250 px a second) and the next card would come in over the scene's own cards. The evening's card waits while
+      the attic is the picture and the boards have not begun to close (or are opening again on the way back up);
+      the office's waits while any card of the call is up (`_deskWait`, set by `_reception`). While it waits the film
+      sets `html.film-wait-4` (or `-2`): the card fades out over 0.3 s, or stays out (`card-go`). Once the film is
+      done it sets `html.film-come-4` (or `-2`): the card comes in over 0.3 s, eased, to what the scroll gives it
+      (`card-come`, whose last keyframe is left to the scroll's own value), and then follows the scroll. The same
+      rules lie over the view timelines and over the script's fade. Not with motion off, the cut or the wide layout:
+      there the card shows as the scroll says.
     - Measured (`notes/build/vent-out/cover.js`, the way `notes/wf1/pageui-proto.js` measures): the worst share of
       the screen under the bar and the cards falls from 73% to 41% at 393x852, and from 96% to 56% at 375x667 (one
       card resting and the bar); two cards at full strength: never (was 1,460 px and 860 px of scroll).
@@ -677,6 +722,54 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     rest of the one before, nothing is said again, no flash. 80 px into the next scene the cards are put away.
     With "reduce motion" on the scene is ten stills (`TALK_STILLS`: a moment held at a time when nothing is on
     its way), never the flash. What the checks read (`_talkLive`) is what the latest moment reached rests on.
+  - **Mia's call in three moments**, built the attic's way, on the same chain and card layer. The scene's stretch is
+    1,300 px. The scroll reaching a mark starts a moment (`CALL_MOMENTS`, shares of the call's part of the stretch,
+    `CALL_FROM` px to 150 px before its end, 24 px of give on the way back: at 480, 802 and 991 px into the scene on
+    every screen). The first mark is the earliest place where the page's card no longer covers the pill's place at
+    any size the checks run at (measured with `notes/build/call-camera/probe-mark.js`: 475 px at 320 x 568, 470 at
+    the others), so a thumb that stops as the card lands sees the phone ring (check `callearly`); 60 px into the next scene (`CALL_AWAY`) the call is put away on the clock (0.45 s)
+    in place of the old fade. `_callPlan` works the cues out once from the lines' word tables (the attic's tempo):
+    - *It rings and Mia picks up* (1.8 s): the pill "Incoming call" comes out of the phone, the phone rings twice
+      (`RING`: two 0.32 s bursts 0.08 s apart, a 0.44 s rest), shaking and flashing with each burst while ripples
+      leave it and he looks toward it; at 1.24 s the same pill turns into "Mia answered": its body springs in width
+      (a scale from its left end, so nothing on it stretches), the handset closes and the tick opens, and five bars
+      rise and sink to an idle that lives.
+    - *The price* (2.9 s): the caller's paper card comes from the left and from in front and settles; the words are
+      said one by one while ripples leave the phone and the pill's disc listens; the pill goes back into the phone
+      and Mia's glass card opens out of it along its string, turned to face the caller's, no sooner than 0.4 s
+      after the caller's last word; her bars kick at each word.
+    - *Booked* (3.5 s): the first pair goes up under the page's card as the caller's next card comes; on Mia's word
+      "booked" the caller's card goes up, hers rises to the upper place and the result drops under it on a heavier
+      spring (12, 0.6) with its band of light; its tick draws itself (two strokes, each grown from its start), a
+      bead runs down its string into the phone and the phone dims; it then stands whole for `BOOKED_S` (0.65 s) at
+      least.
+    Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
+    (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
+    way for the next). The same table names what each moment rests on for the checks. All three moments have a
+    short form (`short`), so what the scroll has passed plays fast and in order (the ring and the answer; the
+    question and the answer; the question, the answer, the result and its tick, which still stands 0.7 s). What
+    Mia answers is always read: once the pill has flipped to "Mia answered" or her price line is whole, the short
+    form runs at the clock's own pace, so each stands whole `HEARD_S` (0.65 s) at least before the next thing takes
+    it, at any pace below the fly-past (check `callheard`; the short forms take 1.35, 1.69 and 1.95 s). A
+    moment the page flew past (RUSH) is finished at once. With motion off each moment is a still, its rest; a
+    tool's clock may pose `moment` seconds into the latest one reached, as for the attic. `_callCue` works the
+    frame's state out once (the truck's phone, the man on the roof and the cards read it). The pill and the result
+    are page cards like the others (`PageCards`: `.fc-pill`, `.fc-booked`); only transforms and opacities are
+    written in a frame. Names a checker reads: `_callNow` (`top`, `away`, `ring`, `answered`, `look`, `screen`,
+    `booked`, `tick`, `said`, `partial`, `playing`), `_callLive` and `_callBoxes` (the rest of the latest moment,
+    top to bottom, and its places), `_callStrings`, `_callRang`, `f._chains.call.m[k]` and `callMoment(k)` (the
+    scroll position 60 px past moment k's mark; 3 is the put-away). Its checks are `check_film.js` part `call`
+    (`callstage`, `callstills`, `callpace`, `callwait` run alone).
+  - **The phone on the dash** (`_truck`), an object seen through the cab's side window (`CAB_GLASS`): a dark body
+    with its side's thickness, an edge that catches the sky and its shadow on the dash. Its screen has three states
+    (`_phoneNow.state`): `ringing` (cool white, a burst of light and a shake with each burst of the ring, a green dot
+    pulsing at its foot), `answered` (a calm green with three short bars, steady while Mia talks) and `booked` (dim,
+    with a small tick, from the moment the phone dims); `off` before the call and once it is put away. Its light is
+    the ready `ring` bitmap already cut to the window's shape (`_roundCut`: made once, no clip()), laid on with
+    'lighter', so the ringing phone lights the inside of the glass and no longer glows through the truck's body.
+    Names a checker reads: `_phoneNow`, `_phoneAt`, `_phoneGlow` (the bitmap laid on and where), `_cabGlass`.
+    Check: `check_film.js` part `phone` (the states in order, ringing at least 1 s, the others at least 0.65 s, at
+    rest past each mark and on a thumb's pass; no pixel of the light outside the window).
   - **Speech that reads in silence.** Each line has ONE table of word times (`_wordTimes`: a word every 150 ms,
     +120 ms after a comma, +240 ms after a full stop); an answer starts no sooner than 0.4 s after the question's
     last word. Words appear whole, inside their card, which has its full size from the start (no cursor, never

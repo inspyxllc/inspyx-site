@@ -215,6 +215,29 @@ a.logo{min-height:44px}
 .fc-filed .fc-txt{left:calc(69px * var(--cs)); top:calc(10.5px * var(--cs))}
 .fc-title{display:block; font-size:calc(15.5px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:700; color:#1D1D1F}
 .fc-note{display:block; font-size:calc(13.5px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:500; color:#424245}
+/* Mia's call: the pill that hangs from the phone (its body springs in width from its left end, what is on it does not
+   stretch: the disc with the handset or the tick, its words, five voice bars), and the booking's result (the
+   calendar in its disc, and the tick that draws itself on the disc's corner, two strokes each grown from its start) */
+.fc-pill .fc-edge,.fc-pill .fc-face{border-radius:calc(23px * var(--cs)); transform-origin:0 50%}
+.fc-pill .fc-sh{transform-origin:0 50%}
+.fc .fc-fg{inset:0}
+.fc-pill .fc-sign{left:calc(8px * var(--cs)); width:calc(30px * var(--cs)); height:calc(30px * var(--cs)); margin-top:calc(-15px * var(--cs))}
+.fc-pill .fc-ring{left:calc(2px * var(--cs))}
+.fc .fc-ico{inset:0}
+.fc-ptxt{position:absolute; left:calc(45px * var(--cs)); top:50%; margin-top:calc(-10px * var(--cs)); font-size:calc(15px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:600; color:#1D1D1F; white-space:nowrap}
+.fc .fc-pbar{top:50%; width:calc(3px * var(--cs)); height:calc(14px * var(--cs)); margin-top:calc(-7px * var(--cs)); border-radius:calc(1.5px * var(--cs)); background:#1D1D1F; opacity:0}
+.fc .fc-pbar:nth-child(5){right:calc(43px * var(--cs))}
+.fc .fc-pbar:nth-child(6){right:calc(36.6px * var(--cs))}
+.fc .fc-pbar:nth-child(7){right:calc(30.2px * var(--cs))}
+.fc .fc-pbar:nth-child(8){right:calc(23.8px * var(--cs))}
+.fc .fc-pbar:nth-child(9){right:calc(17.4px * var(--cs))}
+.fc-booked .fc-edge,.fc-booked .fc-face{border-radius:calc(20px * var(--cs))}
+.fc-booked .fc-sign{left:calc(14px * var(--cs)); width:calc(34px * var(--cs)); height:calc(34px * var(--cs)); margin-top:calc(-17px * var(--cs))}
+.fc-booked .fc-txt{left:calc(58px * var(--cs)); top:calc(11.5px * var(--cs))}
+.fc .fc-tick{left:calc(34px * var(--cs)); top:calc(36px * var(--cs)); width:calc(20px * var(--cs)); height:calc(20px * var(--cs)); border-radius:50%; background:#000; box-shadow:0 0 0 calc(2px * var(--cs)) #fff; opacity:0}
+.fc .fc-tick i{height:calc(1.8px * var(--cs)); margin-top:calc(-0.9px * var(--cs)); border-radius:calc(0.9px * var(--cs)); background:#fff; transform-origin:0 50%}
+.fc .fc-tick i:first-child{left:calc(5.8px * var(--cs)); top:calc(10.4px * var(--cs)); width:calc(4.8px * var(--cs))}
+.fc .fc-tick i:last-child{left:calc(8.6px * var(--cs)); top:calc(13.8px * var(--cs)); width:calc(9px * var(--cs))}
 .fc .fc-dim,.fc .fc-lit{inset:0; opacity:0}
 .fc .fc-dim{background:#000}
 .fc .fc-lit{background:#FFF6EA}
@@ -236,8 +259,6 @@ a.logo{min-height:44px}
 /* One scene of the job: a tall stretch of page with a card that stays in view */
 .scene{min-height:1300px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
 .scene-last{padding-bottom:104px}
-/* Mia's scene is longer: a phone call plays in it */
-.scene-call{min-height:2300px}
 /* so is the Spex scene: a conversation plays in it (on a window taller than a phone the page's card docks later,
    so the stretch grows by as much and the three moments keep their room) */
 .scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
@@ -263,16 +284,17 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
    after the commas are for a page without the script. The words are whole by 60% of the way in, so they are never
    read faded. A browser without view timelines gets the same opacity from the script; with motion off the script
    fades the cards without moving them. */
-/* The evening's card waits for the film: the attic finishes its moments on the clock, so on a steady scroll the film
-   is behind the thumb, and the card would lie over the attic's own cards and over the empty attic. While the film
-   says so (html.film-wait) the card fades out, or stays out; once the camera begins to leave the attic
-   (html.film-come) it comes in over 0.3 s, eased, to what the scroll gives it (its last keyframe is left to the
-   scroll's own value), and then follows the scroll. Laid over the script's fade here and over the view timelines
-   below, the same on both. */
+/* Two cards wait for the film: the evening's for the attic, the office's for Mia's call. Those scenes finish their
+   moments on the clock, so on a steady scroll the film is behind the thumb, and the next card would lie over the
+   scene's own cards (and over the empty attic). While the film says so (html.film-wait-4, html.film-wait-2) the card
+   fades out, or stays out; once the film is done with them (the camera begins to leave the attic; the call's cards
+   are put away: html.film-come-4, html.film-come-2) it comes in over 0.3 s, eased, to what the scroll gives it (its
+   last keyframe is left to the scroll's own value), and then follows the scroll. Laid over the script's fade here and
+   over the view timelines below, the same on both. */
 @media not all and (min-width:860px) and (min-height:520px){
   @media (prefers-reduced-motion:no-preference){
-    html.film-wait .scene[data-scene="4"] > .card{animation:card-go .3s ease forwards}
-    html.film-come .scene[data-scene="4"] > .card{animation:card-come .3s ease}
+    html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card{animation:card-go .3s ease forwards}
+    html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card{animation:card-come .3s ease}
   }
 }
 @supports (animation-timeline: view()){
@@ -280,8 +302,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
     @media (prefers-reduced-motion:no-preference){
       .scene{view-timeline:--scene block}
       .scene > .card{animation:card-in linear backwards, card-out linear forwards; animation-timeline:--scene, --scene; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%)}
-      html.film-wait .scene[data-scene="4"] > .card{animation:card-in linear backwards, card-out linear forwards, card-go .3s ease forwards; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
-      html.film-come .scene[data-scene="4"] > .card{animation:card-in linear backwards, card-out linear forwards, card-come .3s ease; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+      html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card{animation:card-in linear backwards, card-out linear forwards, card-go .3s ease forwards; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+      html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card{animation:card-in linear backwards, card-out linear forwards, card-come .3s ease; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
     }
   }
 }

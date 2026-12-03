@@ -50,14 +50,44 @@ var ATTIC_FLOOR = [198, 171, 127];
    calendar; then the same again for the second request. */
 var DESK_BEATS = [0.04, 0.19, 0.33, 0.50, 0.65, 0.79];
 var DESK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 1];
-/* Mia's scene, the same way: the phone rings, Mia answers, the caller asks and Mia answers, twice over, and
-   the job lands on the calendar. */
-var CALL_BEATS = [0.03, 0.13, 0.25, 0.39, 0.54, 0.68, 0.83];
-var CALL_STILLS = [0.09, 0.20, 0.33, 0.47, 0.62, 0.77, 1];
+/* Mia's scene is three moments, the way the attic's are: it rings and Mia picks up, the price, the booking. The
+   scroll reaching each mark (a share of the call's part of its stretch, see _seqSpan) starts it; it then plays by the
+   film's clock to its end and rests (see _callPlan and _chain). The put-away comes CALL_AWAY px into the next
+   scene. With motion off each moment is a still: its rest. The first mark is 480 px into the scene: the earliest
+   place where, at every size of screen, the page's card has stopped covering the pill's place (measured: 475 px on a
+   320 x 568 phone, 470 on the others), so the phone rings as soon as the stage is set. */
+var CALL_MOMENTS = [0.056, 0.51, 0.776], CALL_AWAY = 60;
+/* where the call's part of its stretch starts, px into it (it ends 150 px before the stretch does); the call is drawn
+   from 40 px before it (CALL_ON, in film time) */
+var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
+/* the cab's side window, in the truck's units: the phone on the dash is seen through it, and its light stays on it */
+var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
+/* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
+   scene; the move to the tailgate runs `go` to `office` px into the office's. Each creep slides the subject sideways
+   on the screen by `side` (a share of the screen's width) over its stretch, so near things slide against far ones. */
+var CAM = { cab: 715, go: 78, office: 715, side: [-0.06, 0.05],
+/* where the phone first rings (the call's first mark, px into its scene) the push has the framing it had there when
+   that mark was measured (0.69 of the old eased push from 78 px), so the pill hangs clear of the page's card */
+ring: 480,
+/* its weight: the settle on arriving at the cab and at the tailgate (a share of the zoom, over `settleS` s), the push
+   on each beat of the call (Mia picks up, the job is booked; never over 3% in all) and the lean with the scroll's
+   speed (at `leanV` px a second and more: a share of the zoom and px on the screen) */
+settle: 0.015, settleS: 1.1, beat: 0.0125, lean: 0.005, leanPx: 3, leanV: 1500,
+/* waiting for the call: from `wait` px before the move to the tailgate it eases toward the move's start without
+   reaching it, creeping on at `crawl` px a second while the thumb is past; then it catches up as the way out of the
+   attic does (_follow: `catch` s, at least `min` px a second) */
+wait: 120, crawl: 30, catch: 0.2, min: 400 };
+/* The phone's ring: two bursts of RING[0] s, RING[1] s apart, then a rest of RING[2] s, and Mia picks up. */
+var RING = [0.32, 0.08, 0.44];
+/* how long the booking's result stands whole with its tick before the scene's end may take it, s (as FILED_S) */
+var BOOKED_S = 0.65;
+/* how long each answer of Mia's ("Mia answered", the price) stands whole, every word said, before the next thing may
+   take it, s, at any pace and in short form: what she answers is the point of the exchange, so it is always read */
+var HEARD_S = 0.65;
 /* A scene with a sequence in it has a longer stretch of page than the others. The scene is fully on this many px
-   into the stretch; there the clock of Mia's and Spex Business's scenes stops, and the sequence plays through the
-   pause (the Spex scene's clock flows on: SEQ_FLOWS). */
-var SEQ_HOLD = { 1: 780, 2: 845, 3: 735 };
+   into the stretch; there the clock of Spex Business's scene stops, and the sequence plays through the pause (the
+   Spex scene's clock flows on: SEQ_FLOWS). Mia's call needs no pause: its moments play on the clock. */
+var SEQ_HOLD = { 2: 845, 3: 735 };
 /* How much of its own stretch a sequence keeps at least, in px, where a very tall window makes it start sooner (see
    _seqSpan): 900, and the attic's 1500 (its two moments that mark the photo take 600 more), so that its start is
    the same as before they were added, on every screen. */
@@ -73,8 +103,8 @@ try { var cardsQ = /[?&]cards=(page|canvas)\b/.exec(location.search); if (cardsQ
 /* The cards' rest pose by role, in the report stage's terms: [turn about the upright axis, lean back, roll, in
    degrees; depth, px]. His words face toward Spex's answer and the answer toward him, so the two read as two
    parties talking; the result turns toward the middle of the screen. The newest and most important floats nearest. */
-var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140] };
-var SEQ_STILLS = { 1: CALL_STILLS, 2: DESK_STILLS, 3: TALK_STILLS };
+var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140], booked: [-8, 4, 0, 140], pill: [0, 2, 0, 80] };
+var SEQ_STILLS = { 2: DESK_STILLS, 3: TALK_STILLS };
 /* How tall the Spex Business scene's cards stand, before scaling: a request with its reply under it and
    the full calendar (roomy), or one card's place and the full calendar (tight). */
 var DESK_ROOMY = 310, DESK_TIGHT = 225;
@@ -1077,6 +1107,23 @@ ctx.restore();
 return;
 }
 const h = st.h;
+if (st.kind === 'pill' || st.kind === 'booked') {
+/* Mia's call: the pill (the ringing call, or Mia's answer and her bars) and the booking, drawn flat */
+const ans = st.kind === 'pill' && st.flip >= 0.5, w = st.w * (st.sx == null ? 1 : st.sx);
+f._chip(ctx, st.x, st.y, w, h, st.op, 1, st.kind === 'booked' ? 20 * cs : null, false, { cx: at.cx - (st.w - w) / 2 * at.k, cy: at.cy, k: at.k });
+ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F';
+if (st.kind === 'booked') {
+f._icon(ctx, st.tick >= 1 ? 'check' : 'cal', 31 * cs, h / 2, 17 * cs);
+ctx.font = '700 ' + (15.5 * cs) + 'px ' + f._FONT; ctx.fillText(st.title, 58 * cs, h / 2 - 9.5 * cs);
+ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + f._FONT; ctx.fillText(st.note, 58 * cs, h / 2 + 10.5 * cs);
+} else {
+f._icon(ctx, ans ? 'check' : 'phone', h / 2, h / 2, 15 * cs);
+ctx.font = '600 ' + (15 * cs) + 'px ' + f._FONT; ctx.fillText(ans ? f._call.answered : f._call.ring, h / 2 + 22 * cs, h / 2 + 0.5);
+if (ans) for (let k = 0; k < 5; k++) { const hh = 14 * cs * st.bars[k]; f._rr(ctx, w - (46 - k * 6.4) * cs, h / 2 - hh / 2, 3 * cs, hh, 1.5 * cs); ctx.fill(); }
+}
+ctx.restore();
+return;
+}
 f._chip(ctx, st.x, st.y, st.w, h, st.op, 1, 20 * cs, false, at);
 /* the photo's place at the left, its picture once it has landed, and the check landing on its corner */
 ctx.fillStyle = '#E4E7EC'; f._rr(ctx, 11 * cs, h / 2 - 18 * cs, 48 * cs, 36 * cs, 4 * cs); ctx.fill();
@@ -1114,11 +1161,13 @@ box.appendChild(el);
 const mk = (tag, cls, parent) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
 const MIC = '<svg viewBox="0 0 32 32"><rect x="13.28" y="7.68" width="5.44" height="10.56" rx="2.72"/><path d="M22.01 16.59A6.08 6.08 0 0 1 9.99 16.59M16 21.76V24.96" fill="none" stroke-width="2.72" stroke-linecap="round"/></svg>';
 const CHECK = '<svg viewBox="0 0 34 34"><path d="M9.86 17.68L15.3 23.12L24.82 11.56" fill="none" stroke-width="2.89" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PHONE = '<svg viewBox="0 0 32 32"><path stroke="none" d="M11.6 8.4c.6-.6 1.5-.6 2 0l2.1 2.2c.5.5.6 1.3.1 1.9l-1.2 1.4c.9 1.8 2.3 3.3 4.1 4.2l1.4-1.2c.6-.5 1.4-.4 1.9.1l2.2 2.1c.6.5.6 1.4 0 2l-1.3 1.3c-.9.9-2.2 1.2-3.4.8-4.3-1.6-7.6-4.9-9.2-9.2-.4-1.2-.1-2.5.8-3.4z"/></svg>';
+const CAL = '<svg viewBox="0 0 34 34"><rect x="9.2" y="10.2" width="15.6" height="14.3" rx="2.4" fill="none" stroke-width="2.9"/><path d="M9.2 15H24.8" fill="none" stroke-width="2.9"/></svg>';
 const card = (key, glass) => {
 const c = { key: key, el: mk('div', 'fc ' + (glass ? 'fc-glass' : 'fc-paper')), last: {}, on: false };
 mk('i', 'fc-sh', c.el); mk('i', 'fc-edge', c.el);
 c.face = mk('div', 'fc-face', c.el);
-c.sh = c.el.firstChild;
+c.sh = c.el.firstChild; c.edge = c.sh.nextSibling;
 return c;
 };
 /* a line's words in a card (into o): the speaker's name with its three dots, then one span a word */
@@ -1171,6 +1220,43 @@ this.cards[c.key] = c; el.appendChild(c.el);
 const ph = card('talk.photo', false);
 ph.el.classList.add('fc-photo'); ph.face.appendChild(film._photo.cv);
 this.cards[ph.key] = ph; el.appendChild(ph.el);
+}
+/* Mia's call: the caller's words on paper (the handset in their disc), Mia's on glass (her voice's bars), the pill
+   that hangs from the phone and the booking's result; later elements lie over earlier ones */
+const call = film._call;
+if (call) {
+for (const i of [0, 2, 1, 3]) {
+const l = call.say[i], glass = l.who === 'mia', c = card('call.pop' + i, glass);
+const sign = mk('i', 'fc-sign', c.face);
+if (glass) { c.bars = []; for (let b = 0; b < 4; b++) c.bars.push(mk('i', 'fc-bar', sign)); }
+else { sign.innerHTML = PHONE; c.ring = mk('i', 'fc-ring', c.face); }
+line(c, c, l);
+this.cards[c.key] = c; el.appendChild(c.el);
+}
+/* the pill: its body (shadow, edge, face) springs in width, what is on it (fg) does not stretch: the disc with the
+   handset and the tick, the two lines of words, and five voice bars at its right end */
+const p = card('call.pill', false);
+p.el.classList.add('fc-pill');
+const fg = mk('i', 'fc-fg', p.el);
+p.ring = mk('i', 'fc-ring', fg);
+const disc = mk('i', 'fc-sign', fg);
+p.hs = mk('i', 'fc-ico', disc); p.hs.innerHTML = PHONE;
+p.tk = mk('i', 'fc-ico', disc); p.tk.innerHTML = CHECK;
+p.t0 = mk('b', 'fc-ptxt', fg); p.t0.textContent = call.ring;
+p.t1 = mk('b', 'fc-ptxt', fg); p.t1.textContent = call.answered;
+p.pb = []; for (let b = 0; b < 5; b++) p.pb.push(mk('i', 'fc-pbar', fg));
+this.cards[p.key] = p; el.appendChild(p.el);
+/* the result: the calendar in its disc, the time and the note, and the tick that draws itself on the disc's corner
+   (two strokes, each grown from its start) */
+const r = card('call.booked', false);
+r.el.classList.add('fc-booked');
+mk('i', 'fc-sign', r.face).innerHTML = CAL;
+const rt = mk('span', 'fc-txt', r.face);
+mk('b', 'fc-title', rt).textContent = call.booked[0];
+mk('span', 'fc-note', rt).textContent = call.booked[1];
+r.tick = mk('i', 'fc-tick', r.face);
+r.arms = [mk('i', '', r.tick), mk('i', '', r.tick)];
+this.cards[r.key] = r; el.appendChild(r.el);
 }
 for (const k in this.cards) {
 const c = this.cards[k];
@@ -1245,12 +1331,38 @@ const P = st.P, view = P + '|' + n2(st.ox) + '|' + n2(st.oy);
 if (view !== this.view) { this.view = view; this.el.style.perspective = P + 'px'; this.el.style.perspectiveOrigin = n2(st.ox) + 'px ' + n2(st.oy) + 'px'; }
 set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) rotateZ(' + n2(st.rz) + 'deg) scale(' + Math.round(st.k * 10000) / 10000 + ') translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
 set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
-set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px) scale(' + n2(st.shk) + ')');
+/* (the pill's body is as wide as the pill is now: its width by a scale from its left end, sx) */
+const sx = st.sx == null ? 1 : Math.round(st.sx * 1000) / 1000;
+set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px) scale(' + (st.sx == null ? n2(st.shk) : n2(st.shk * sx) + ',' + n2(st.shk)) + ')');
+if (st.sx != null) { set(c.face, 'face.transform', 'scaleX(' + sx + ')'); set(c.edge, 'edge.transform', 'translateY(' + n2(5 * st.cs) + 'px) scaleX(' + sx + ')'); }
 set(c.sh, 'sh.opacity', String(n2(st.sho)));
 set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
 set(c.lit, 'lit.opacity', String(n2(st.lit)));
 set(c.sheen, 'sheen.opacity', st.sheen >= 0 ? '1' : '0');
 if (st.sheen >= 0) set(c.sheen, 'sheen.transform', 'translateX(' + Math.round(st.sheen * 2000) / 10 + '%)');
+if (st.kind === 'pill') {
+/* the handset turns into the tick (each squeezed to nothing and opened out, so no frame shows both), and wiggles
+   with the ring; one line of words gives way to the other; the bars stand in steps of 1/16 */
+const fl = Math.max(0, Math.min(1, st.flip)), hq = Math.max(0, 1 - 2 * fl), tq = Math.max(0, 2 * fl - 1);
+set(c.hs, 'hs.transform', 'rotate(' + Math.round(st.wig || 0) + 'deg) scaleX(' + n2(hq) + ')');
+set(c.tk, 'tk.transform', 'scaleX(' + n2(tq) + ')');
+set(c.t0, 't0.opacity', String(n2(hq)));
+set(c.t1, 't1.opacity', String(n2(tq)));
+for (let i = 0; i < 5; i++) { set(c.pb[i], 'pb' + i + '.transform', 'scaleY(' + Math.round(st.bars[i] * 16) / 16 + ')'); set(c.pb[i], 'pb' + i + '.opacity', String(n2(tq))); }
+const lk = Math.round((st.listen || 0) * 16) / 16;
+set(c.ring, 'ring.opacity', String(n2(0.35 * lk)));
+set(c.ring, 'ring.transform', 'scale(' + n2((17.5 + 3.5 * (1 - lk)) / 21) + ')');
+return;
+}
+if (c.arms) {
+/* the tick: the short stroke in its first 40%, the long one after, the badge landing as it starts */
+const k = Math.max(0, Math.min(1, st.tick == null ? 1 : st.tick)), b = Math.min(1, k / 0.25), e = 1 - Math.pow(1 - b, 3);
+set(c.tick, 'tick.opacity', String(n2(b)));
+set(c.tick, 'tick.transform', 'scale(' + n2(1 + 0.6 * (1 - e)) + ')');
+set(c.arms[0], 'arm0.transform', 'rotate(45deg) scaleX(' + n2(Math.min(1, k / 0.4)) + ')');
+set(c.arms[1], 'arm1.transform', 'rotate(-50.5deg) scaleX(' + n2(Math.max(0, (k - 0.4) / 0.6)) + ')');
+return;
+}
 if (!c.w && !c.sets) return;
 /* the line it shows: its own, or of several the one being said (the one before going first, then the new one
    coming in) */
@@ -1312,7 +1424,10 @@ this._call = null; this._callU = 0; this._lastCall = -1; this._callLive = []; th
 const call = doc.querySelector('[data-call]');
 if (call) {
 const say = lines(call);
-if (say.length >= 4) this._call = { say: say, ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
+if (say.length >= 4) {
+this._call = { say: say, ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
+this._callWords = say.map((l) => this._wordTimes(l.text));
+}
 }
 /* The Spex Business scene's words ([data-desk]): two requests with their replies, and the three lines of
    the calendar. */
@@ -1756,7 +1871,7 @@ this._layout(y0, st, now);
 const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
-if (off) { this._night(false); this._evening(false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
+if (off) { this._night(false); this._wait(4, false); this._wait(2, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away;
@@ -1779,20 +1894,21 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
      pace (LIFE): about 30 times a second where a voice or a ringing phone shows, about 11 for clouds and treetops.
    - Nothing at all while nothing can change: with "reduce motion" on, and with a clock that stands still.
    - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
-     slowly (the Spex scene's long stretch). */
+     slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
-const changed = resized || settle || stirred || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+const changed = resized || settle || stirred || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && now - this._lastDraw >= LIFE[this._life];
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
-this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
+this._drawnSt = st; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
 this._cards.end();
 this._top(this._cutNow);
 this._bars(st);
 this._night(!!this._nightWant);
-this._evening(!!this._eveWait);
+this._wait(4, !!this._eveWait);
+this._wait(2, !!this._deskWait);
 return this._done(true);
 }
 
@@ -1805,17 +1921,19 @@ this._nightOn = on;
 doc.documentElement.classList.toggle('film-night', on);
 }
 
-/* The evening's page card waits for the film (see index.html): on a steady scroll the attic finishes its moments on
-   the clock, behind the thumb, and the card would come in over the attic's own cards and the empty attic. While the
-   film says wait (html.film-wait) the card fades out, or stays out; once the boards begin to close (html.film-come)
-   it comes in over 0.3 s to what the scroll gives it, and from then on follows the scroll. The class is touched only
-   when it changes. */
-_evening(wait) {
-if (wait === !!this._eveWaitOn) return;
-this._eveWaitOn = wait;
+/* A page card that waits for the film (see index.html): scene n's. On a steady scroll a scene before it finishes its
+   moments on the clock, behind the thumb, and the card would come in over that scene's own cards: the evening's card
+   over the attic's (it waits while the attic is the picture), the office's over the call's (it waits while a card of
+   the call is up). While the film says wait (html.film-wait-n) the card fades out, or stays out; once it may come
+   (html.film-come-n) it comes in over 0.3 s to what the scroll gives it, and from then on follows the scroll. The
+   classes are touched only when they change. */
+_wait(n, wait) {
+const O = this._waitOn || (this._waitOn = {});
+if (wait === !!O[n]) return;
+O[n] = wait;
 const cl = doc.documentElement.classList;
-if (wait) { cl.remove('film-come'); cl.add('film-wait'); }
-else if (cl.contains('film-wait')) { cl.remove('film-wait'); cl.add('film-come'); }
+if (wait) { cl.remove('film-come-' + n); cl.add('film-wait-' + n); }
+else if (cl.contains('film-wait-' + n)) { cl.remove('film-wait-' + n); cl.add('film-come-' + n); }
 }
 
 /* The light on the night card's top edge: how much (0 to 1) and where along it (0 to 100). Stepped (twentieths, 2%
@@ -2064,9 +2182,9 @@ if (g.op !== op) { g.op = op; g.el.style.opacity = op; }
 }
 
 /* Film time: 1 at the top of the page, then one unit for each scene's stretch of page.
-   Mia's scene, the Spex Business scene and the Spex scene have longer stretches than the last one. In the first two
-   the film's clock runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through
-   the pause; in the Spex scene it runs 1,300 px a unit until the scene is fully on and then flows on, slower, to the
+   The Spex Business scene and the Spex scene have longer stretches than the others. In the first the film's clock
+   runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through the pause; in Mia's
+   scene the clock runs straight on (its moments play on the film's own clock); in the Spex scene it runs 1,300 px a unit until the scene is fully on and then flows on, slower, to the
    end of the stretch, so no drag there moves nothing. this._callU (the phone call), this._deskU (the two requests)
    and this._talkU (the conversation) each go 0 to 1 over their sequence; with motion off this._talkStill says which
    of the conversation's stills shows (-1 before it). */
@@ -2081,7 +2199,15 @@ const n = a[i].n, h = a[i].h, hold = SEQ_HOLD[n];
 if (n > 1) call = 1;
 if (n > 2) desk = 1;
 if (n > 3) talk = 1;
-if (hold && h > 1300) {
+if (n === 1) {
+/* Mia's call: the clock runs straight through its stretch, and the call's place in it (call, 0 to 1) only says which
+   of its moments the scroll has reached; with motion off the scene before holds until the first of them, and then
+   the picture is the cab's */
+const sp = this._seqSpan(1, V, h);
+this._callSpan = sp[1] - sp[0];
+call = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
+T = n + (still ? (call >= CALL_MOMENTS[0] ? 0.995 : 0) : Math.min(1, e / h));
+} else if (hold && h > 1300) {
 const sp = this._seqSpan(n, V, h);
 const raw = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
 /* the clock stops just after the scene is fully on, and starts again that far from the end */
@@ -2098,7 +2224,7 @@ const on = hold / 1300;
 T = n + (SEQ_FLOWS[n] ? (e <= hold ? e / 1300 : on + (1 - on) * Math.min(1, (e - hold) / (h - hold))) : Math.min(1, pl / 1300));
 u = raw;
 }
-if (n === 1) call = u; else if (n === 2) desk = u; else talk = u;
+if (n === 2) desk = u; else talk = u;
 } else {
 const q = Math.min(1, e / h);
 T = n + (still ? (q < 0.5 ? 0 : 0.995) : q);
@@ -2120,6 +2246,8 @@ return T;
    (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 900 px of its own (SEQ_KEEP). */
 _seqSpan(n, V, h) {
 const t1 = h - 150;
+/* (Mia's call: its three moments' marks lie in the same place of its stretch on every screen) */
+if (n === 1) return [CALL_FROM, Math.max(CALL_FROM + 300, t1)];
 const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - (SEQ_KEEP[n] || 900)));
 return [t0, Math.max(t0 + 600, t1)];
 }
@@ -2173,6 +2301,13 @@ return 0;
 talkScroll(u) { return this.seqScroll(3, u); }
 deskScroll(u) { return this.seqScroll(2, u); }
 callScroll(u) { return this.seqScroll(1, u); }
+/* For the tools: the scroll position 60 px past the mark of the call's moment k (3: the put-away), where it rests. */
+callMoment(k) {
+const s1 = (this._scn || []).find((x) => x.n === 1), s2 = (this._scn || []).find((x) => x.n === 2);
+if (k >= CALL_MOMENTS.length) return s2 ? Math.round(s2.top - this._V + CALL_AWAY + 60) : 0;
+const sp = s1 ? this._seqSpan(1, this._V, s1.h) : [0, 1];
+return s1 ? Math.round(s1.top - this._V + sp[0] + CALL_MOMENTS[k] * (sp[1] - sp[0]) + 60) : 0;
+}
 
 _initFilm() {
 const H = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -2283,6 +2418,23 @@ x.putImageData(im, 0, 0);
 return (this._wedge = c);
 }
 
+/* A round light bitmap cut to a shape given in its own px (the shape a light may lie on), kept for that bitmap and
+   shape: made once, with no clip() (a clipped bitmap's edge differs in WebKit by the side a place was reached from),
+   the same copy every frame. */
+_roundCut(bmp, pts) {
+const C = this._roundCuts || (this._roundCuts = new Map()), id = bmp.id + '|' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+let c = C.get(id);
+if (c) return c;
+c = doc.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+const x = c.getContext('2d');
+x.drawImage(bmp, 0, 0);
+x.globalCompositeOperation = 'destination-in'; x.fillStyle = '#000';
+x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill();
+if (C.size >= 8) C.delete(C.keys().next().value);
+C.set(id, c);
+return c;
+}
+
 /* A round light bitmap laid on at (x, y), radius r, strength a (in the drawing's own units and blending). */
 _glow(ctx, bmp, x, y, r, a) {
 if (!(a > 0)) return;
@@ -2369,6 +2521,120 @@ _mixPose(a, b, u) {
 return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z * Math.pow(b.z / a.z, u) };
 }
 
+/* A pose as its subject sees it: where the subject S (a point of layer k) is on the screen, and the zoom's log; and
+   a camera's speed (per px of page: x, y and the zoom's log `l`) in those terms, and back. */
+_toSub(P, S, k) { return [this._W / 2 + (S[0] - P.x) * P.z * k, this._Hh / 2 + (S[1] - P.y) * P.z * k, Math.log(P.z)]; }
+_dSub(P, V, S, k) { const zk = P.z * k; return [-V.x * zk + (S[0] - P.x) * zk * V.l, -V.y * zk + (S[1] - P.y) * zk * V.l, V.l]; }
+_dPose(P, d, S, k) { const zk = P.z * k; return { x: -d[0] / zk + (S[0] - P.x) * d[2], y: -d[1] / zk + (S[1] - P.y) * d[2], l: d[2] }; }
+
+/* The camera between two keys of its path ({ s: px of page, P: pose, V: speed }), at s: the subject's place on the
+   screen and the zoom's log each run on the one curve (_glide), from one key at its speed to the next at its speed.
+   The subject travels in a straight line on the screen (when the keys' speeds lie along it, or are 0), and two moves
+   with different subjects meet at one speed, since each key's speed is the camera's own, turned into each subject's
+   terms there. */
+_mixFocus(a, b, s, S, k) {
+const fa = this._toSub(a.P, S, k), fb = this._toSub(b.P, S, k), da = this._dSub(a.P, a.V, S, k), db = this._dSub(b.P, b.V, S, k);
+const g = (i) => this._glide([[a.s, fa[i], da[i]], [b.s, fb[i], db[i]]], s);
+const z = Math.exp(g(2)), zk = z * k;
+return { x: S[0] - (g(0) - this._W / 2) / zk, y: S[1] - (g(1) - this._Hh / 2) / zk, z: z };
+}
+
+/* The street's camera path, keyed in px of the page (scroll positions), worked out each frame from the poses: from
+   the first pixel of scroll (already moving) it pushes in from the first screen (A) to the cab (B) by CAM.cab px into Mia's scene,
+   passing the call's first mark (CAM.ring) with the framing the old push had there; it creeps on toward B2 through the whole call, the cab sliding sideways on the screen; from CAM.go px into the office's
+   scene it moves to the tailgate (C) by CAM.office; it creeps on toward C2 through the whole office, sliding the other
+   way, to where the way into the attic takes over (0.6 of the way to C2, at the Spex scene's top), and, for the cut
+   only, on to C2 390 px later. The creeps run straight (in their subject's terms), and each move meets a creep at the
+   creep's own speed, so the zoom's speed runs on through every join. */
+_camKeys(W, H, A, B, B2, C, C2) {
+const G = this._G, sc = this._scn || [], top = (n) => { const q = sc.find((x) => x.n === n); return q ? q.top - this._V : 0; };
+const cab = [G.xF + 118, G.yG - 75], tail = [G.xF + 318, G.yG - 52], k = G.k, Z = { x: 0, y: 0, l: 0 };
+const slide = (P, f) => ({ x: P.x - f * W / (P.z * k), y: P.y, z: P.z });
+const s1 = top(1) + CAM.cab, s2 = top(2) + CAM.go, s3 = top(2) + CAM.office, s4 = Math.max(s3 + 300, top(3));
+const P2 = slide(B2, CAM.side[0]), P4 = slide(this._mixPose(C, C2, 0.6), 0.6 * CAM.side[1]), P5 = slide(C2, CAM.side[1]);
+/* a creep's speed: straight from one pose to the other in its subject's terms */
+const creep = (Pa, Pb, S, L) => { const a = this._toSub(Pa, S, k), b = this._toSub(Pb, S, k); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L]; };
+const s0 = Math.min(0, s1 - 300), c1 = creep(B, P2, cab, s2 - s1), c2 = creep(C, P4, tail, s4 - s3);
+/* the push passes the first mark with the framing and the speed the old eased push had there */
+const sr = top(1) + CAM.ring, r = (CAM.ring - 78) / (CAM.cab - 78), du = 6 * r * (1 - r) / (CAM.cab - 78), Pr = this._mixPose(A, B, r * r * (3 - 2 * r));
+const Vr = { x: (B.x - A.x) * du, y: (B.y - A.y) * du, l: Math.log(B.z / A.z) * du };
+/* (the push leaves the first screen already moving, at 40% of its mean speed: the first pixel of scroll moves it) */
+const c0 = creep(A, Pr, cab, sr - s0).map((v) => 0.4 * v);
+this._ckAt = { cab: s1, go: s2, office: s3, spex: s4 };
+this._ck = [
+{ s: s0, P: A, V: this._dPose(A, c0, cab, k), S: cab },
+{ s: sr, P: Pr, V: Vr, S: cab },
+{ s: s1, P: B, V: this._dPose(B, c1, cab, k), S: cab },
+{ s: s2, P: P2, V: this._dPose(P2, c1, cab, k), S: tail },
+{ s: s3, P: C, V: this._dPose(C, c2, tail, k), S: tail },
+{ s: s4, P: P4, V: this._dPose(P4, c2, tail, k), S: tail },
+{ s: s4 + 390, P: P5, V: Z, S: tail }
+];
+}
+
+/* The path's pose at s (px of page), with nothing laid on it. For the tools too, with the keys' places (_camJoins). */
+_camPath(s) {
+const K = this._ck, k = this._G.k;
+if (!K) return null;
+if (s <= K[0].s) return K[0].P;
+for (let i = 0; i < K.length - 1; i++) if (s <= K[i + 1].s) return this._mixFocus(K[i], K[i + 1], s, K[i].S, k);
+return K[K.length - 1].P;
+}
+_camJoins() { return (this._ck || []).map((q) => q.s); }
+
+/* The street's camera for the frame: the path at the camera's place on the page (the scroll), with its weight laid
+   on: a settle as it arrives at the cab and at the tailgate going down the page at a pace below the fly-past (it
+   carries on by CAM.settle and comes back, on the clock), a push on each beat of the call (Mia picks up, the job is
+   booked: CAM.beat each), and a small lean with the scroll's speed. All of it about a point halfway between the man on
+   the roof and the phone on the dash, so neither leaves its place by much; all of it at rest is the same however the
+   place was reached (the beats follow the call's state, the rest goes back to nothing). With motion off nothing of
+   it plays (this is not called then). */
+_streetCam(W, H, T) {
+const st = this._lastSt || 0, G = this._G, dt = this._dt, now = (this._now || 0) / 1000;
+const S = this._camS || (this._camS = { lead: st, locked: true, crawl: 0, settle: null });
+const was = S.lead, w0 = this._ckAt.go - CAM.wait, up = !!this._callUpWas;
+/* it waits for the call: while a card of it is up (seen in the frame before), from CAM.wait px before the move to
+   the tailgate each px of thumb takes it less far toward the move's start, which it never reaches, and while the
+   thumb is past it creeps on, on the clock; once the cards are gone it catches up (_follow). Scrolling back up it is
+   simply where the thumb is: it never passes the thumb. */
+if (st < S.lead) { S.lead = st; S.locked = true; }
+let to = st;
+if (up && st > w0) {
+S.crawl = Math.min(4 * CAM.wait, S.crawl + dt * CAM.crawl);
+to = Math.min(st, w0 + CAM.wait * (1 - Math.exp(-(st - w0 + S.crawl) / CAM.wait)));
+} else S.crawl = 0;
+this._follow(S, st, to, CAM);
+S.thumb = st; S.up = up; S.away = S.lead > this._ckAt.go;
+const P = this._camPath(S.lead);
+/* the settle, on the clock from the frame the camera arrives */
+const v = dt > 0 ? (S.lead - was) / dt : 0;
+if (this._snap) S.settle = null;
+else for (const a of [this._ckAt.cab, this._ckAt.office]) if (was < a && S.lead >= a && v > 60 && v < RUSH * (this._vh || 800)) S.settle = now;
+let F = 1;
+if (S.settle != null) {
+const a = (now - S.settle) / CAM.settleS;
+if (a < 0 || a >= 1) S.settle = null;
+else { const q = Math.sin(Math.PI * a); F *= 1 + CAM.settle * q * q; this._moving = true; }
+}
+/* the beats: while the call is up, once Mia has picked up, and again once the job is booked */
+const cc = this._callCue(T), away = !cc || (cc.x[3] != null && cc.x[3] >= 0);
+const beats = away ? 0 : (cc.answered ? 1 : 0) + (cc.x[2] != null && cc.x[2] >= cc.P[2].fx.booked ? 1 : 0);
+const bt = this._to('cam.beat', CAM.beat * beats, 6, 1);
+S.beat = bt; F *= 1 + bt;
+/* the lean, with the scroll's speed (evened out), on a soft spring so a drag's start or end never jolts it; it
+   rides on the frames that are drawn anyway (the scroll's, and what lives), so it never keeps the film drawing by
+   itself, and a moment at rest is at rest */
+const lp = S.lp || (S.lp = { x: 0, v: 0 }), lt0 = Math.max(-1, Math.min(1, (this._speed || 0) / CAM.leanV)), mv = this._moving;
+if (this._snap) { lp.x = lt0; lp.v = 0; } else { this._step(lp, lt0, 6, 1, dt); this._moving = mv; }
+const ln = lp.x;
+F *= 1 + CAM.lean * ln;
+S.F = F;
+/* about the point halfway between his head and the phone on the dash */
+const k = G.k, ph = [W / 2 + (G.xF + 106 - P.x) * P.z * k, H / 2 + (G.yG - 69 - P.y) * P.z * k], hd = [W / 2 + (62 - P.x) * P.z, H / 2 + (-199 - P.y) * P.z];
+const m = [(ph[0] + hd[0]) / 2, (ph[1] + hd[1]) / 2], z = P.z * F;
+return { x: P.x + (m[0] - W / 2) * (1 / P.z - 1 / z), y: P.y + (m[1] - H / 2) * (1 / P.z - 1 / z) + CAM.leanPx * ln / z, z: z };
+}
+
 /* The curve of the camera's big moves, driven by the scroll (so a place on the page always has the same picture,
    whichever way it was reached). `keys` are [x, value, slope] in order of x: between two keys the value goes from
    one to the next on a fifth-degree curve that leaves the first at its slope and arrives at the second at its slope,
@@ -2399,14 +2665,15 @@ return { s: s, ox: W / 2 - 195 * s, oy: Math.max(top, H - 492 * s) };
    across) and where the vent's aim (VENT.aim) is on the screen; the camera follows from them, so the aim travels
    on its own path and then stays exactly on its target while everything else grows. The target is the place the
    attic's far vent takes at its first rest, so the dive ends looking down the attic at it.
-   The move leaves the office's pose at the speed that pose was creeping with, so there is no stop between them.
+   The move leaves the street's path (_camPath) where the Spex scene's stretch begins, at the speed the path was
+   creeping with, so there is no stop between them.
    Returns null outside the move, with motion off, and when the address asks for the cut. */
-_wayIn(W, H, C, C2, ramp) {
+_wayIn(W, H) {
 const e = this._e3, E1 = this._E1;
 if (WAY_IN !== 'vent' || this._still() || !(e >= 0) || e >= E1) return null;
 const A = VENT.aim, r = WAY.rate, G = (k) => this._glide(k, e);
-/* the office's pose at the start of the stretch, and one px later: its creep, per px of scroll */
-const p0 = this._mixPose(C, C2, ramp(2.55, 3.3, 3)), p1 = this._mixPose(C, C2, ramp(2.55, 3.3, 3 + 1 / 1300));
+/* the street's path at the start of the stretch, and one px later: its creep, per px of scroll */
+const s4 = this._ckAt.spex, p0 = this._camPath(s4), p1 = this._camPath(s4 + 1);
 const on = (p) => [W / 2 + (A[0] - p.x) * p.z, H / 2 + (A[1] - p.y) * p.z], f0 = on(p0), f1 = on(p1);
 const d0 = Math.log2(W / p0.z), d1 = Math.log2(W / p1.z);
 const af = this._atticFrame(W, H), tg = [af.ox + ATTIC_VP[0] * af.s, af.oy + (ATTIC_VP[1] - 22) * af.s];
@@ -2443,7 +2710,8 @@ if (WAY_IN !== 'vent' || this._still() || !(this._e4 > -1e8)) { this._outS = nul
 const e = this._e4, O = OUT, dt = this._dt;
 const S = this._outS || (this._outS = { lead: e, part: e >= O.close ? 0 : 1, locked: true });
 const rush = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
-if (this._snap || rush) { S.lead = e; S.part = e >= O.close ? 0 : 1; S.locked = true; S.go = e >= O.close; }
+let to = e;
+if (this._snap || rush) { S.part = e >= O.close ? 0 : 1; S.go = e >= O.close; }
 else {
 /* the boards: shut once the camera is at them and the thumb is past them; open otherwise (S.go: they are closing or
    shut, the camera is on its way out, and the evening's page card may come in, see _evening) */
@@ -2454,16 +2722,9 @@ let lo = -Infinity, hi = Infinity;
 if (!this._leftNow) hi = O.from;
 if (S.part > 0) hi = Math.min(hi, O.close);
 if (S.part < 1) lo = O.close;
-const to = Math.max(lo, Math.min(hi, e));
-if (to !== e) S.locked = false;
-if (S.locked) S.lead = e;
-else {
-const gap = to - S.lead, step = Math.max(Math.abs(gap) * (1 - Math.exp(-dt / O.catch)), O.min * dt);
-S.lead = Math.abs(gap) <= step ? to : S.lead + Math.sign(gap) * step;
-if (S.lead === e) S.locked = true; else this._moving = true;
+to = Math.max(lo, Math.min(hi, e));
 }
-}
-const L = S.lead;
+const L = this._follow(S, e, to, O);
 if (L <= O.from || L > O.to) return null;
 const ez = (x) => x * x * (3 - 2 * x);
 if (L < O.close) { const k = ez(ramp(O.from, O.close, L)); return { out: true, attic: true, k: k, dl: 0.03 * k }; }
@@ -2489,13 +2750,33 @@ part: b * b * (3 - 2 * b), dl: 0.03 + 0.06 * G([[C, 0, 0], [C + O.hold, 1, 0]]),
 };
 }
 
+/* A camera's place on the page (S.lead) that follows the thumb (e) but may have to wait: `to` is where it may be
+   this frame (e itself when nothing holds it). Where it must wait it goes to `to`; once free it catches up with the
+   thumb (C.catch s, at least C.min px a second), and is the thumb's again (locked) once there. While things land
+   finished, or the page flies past, it is simply where the thumb is. The way out of the attic and the street's camera
+   share it. */
+_follow(S, e, to, C) {
+const dt = this._dt, rush = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
+if (this._snap || rush) { S.lead = e; S.locked = true; return e; }
+if (to !== e) S.locked = false;
+if (S.locked) S.lead = e;
+else {
+const gap = to - S.lead, step = Math.max(Math.abs(gap) * (1 - Math.exp(-dt / C.catch)), C.min * dt);
+S.lead = Math.abs(gap) <= step ? to : S.lead + Math.sign(gap) * step;
+if (S.lead === e) S.locked = true; else this._moving = true;
+}
+return S.lead;
+}
+
 _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
    by itself in the picture says so in this._life (see LIFE) */
-this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0;
+this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false;
+/* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
+this._callUpWas = !!this._callUp; this._callUp = false;
 this._cards.begin(ctx); this._talkStrings = [];
-const Hc = this._Hc || H;
+const Hc = this._Hc || H, still = this._still();
 const cl = (x) => Math.min(1, Math.max(0, x));
 const ramp = (a, b, x) => cl((x - a) / (b - a));
 const ease = (x) => x * x * (3 - 2 * x);
@@ -2550,19 +2831,26 @@ const C = this._pose(G.k, G.xF + 318, G.yG - 52, 0.52, ayC, 262);
 const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, 0.52, ayC, 248);
 const E = this._pose(1, -40, 0, 0.5, 0.82, 585);
 const E2 = this._pose(1, -40, 0, 0.5, 0.82, 640);
+this._camKeys(W, H, A, B, B2, C, C2);
 let cam;
-if (T < 1.06) cam = A;
+/* the street: the camera's path at its place on the page (see _camKeys and _streetCam); with motion off the stills
+   keep their poses */
+if (T >= 3.6) cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
+else if (!still) cam = this._streetCam(W, H, T);
+else if (T < 1.06) cam = A;
 else if (T < 1.55) cam = this._mixPose(A, B, ease(ramp(1.06, 1.55, T)));
 else if (T < 2.06) cam = this._mixPose(B, B2, ramp(1.55, 2.06, T));
 else if (T < 2.55) cam = this._mixPose(B2, C, ease(ramp(2.06, 2.55, T)));
-else if (T < 3.6) cam = this._mixPose(C, C2, ramp(2.55, 3.3, T));
-else cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
+else cam = this._mixPose(C, C2, ramp(2.55, 3.3, T));
 /* the way in, while the scroll is in it (see _wayIn) */
-const way = this._wayIn(W, H, C, C2, ramp), out = way ? null : this._wayOut(W, H, E, E2, ramp);
+const way = this._wayIn(W, H), out = way ? null : this._wayOut(W, H, E, E2, ramp);
 /* (the camera's move in or out, while it is out of the attic) */
 const mv = way || (out && !out.attic ? out : null), hand = mv ? mv.hand : 1;
 if (mv) cam = mv.cam;
-cam = { x: cam.x + hand * Math.sin(t * 0.23) * 1.6 / cam.z, y: cam.y + hand * Math.sin(t * 0.31 + 1) * 0.9 / cam.z, z: cam.z * (1 + hand * 0.007 * Math.sin(t * 0.17)) };
+/* the camera breathes: about 3 px at the house's plane, slow, on the film's life time (so it comes to rest with the
+   rest of what lives, and stands with motion off and under a held clock) */
+const lt = still ? 0 : this._lifeT || 0;
+cam = { x: cam.x + hand * 3 * Math.sin(lt * 1.03) / cam.z, y: cam.y + hand * 1.8 * Math.sin(lt * 0.76 + 1) / cam.z, z: cam.z * (1 + hand * 0.0025 * Math.sin(lt * 0.64)) };
 this._cam = cam;
 this._way = way;
 this._outNow = out;
@@ -2624,12 +2912,14 @@ this._inGap = false;
 ctx.restore();
 }
 if (T < 1.8) this._mist(ctx, W, H);
-if (T > 1.5 && T < 2.25) this._reception(ctx, W, H, t, T);
+/* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
+if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && T < 3.56) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T);
 }
 /* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
 if (inAttic || !(T > 2.5 && T < 3.56)) this._deskLive = [];
+if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
 this._screen(ctx);
 /* The eye coming out: on the way out, the frame the house is first seen beyond the boards (going down the page, at
    a pace below the fly-past) the picture is OUT_EYE over, as an eye used to the dark attic finds the low sun, and it
@@ -3040,6 +3330,8 @@ ctx.stroke();
    is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
 const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
 this._phoneTaken = down > 0.5;
+/* (where the top of his cap is on the screen, for the page's self-checks) */
+this._headAt = T < 3.6 && down < 1 ? this._pt(1, 62, -199 + 64 * down * down) : null;
 if (T < 3.6 && down < 1) {
 ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
 ctx.translate(0, 64 * down * down);
@@ -3054,10 +3346,8 @@ _roofGuy(ctx, t, T) {
 const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, ramp = this._ramp, ease = this._ease;
 /* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
 const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z + cam.y + 150];
-/* he looks toward his phone while it rings, until Mia answers (the call's own sums, as _reception has them) */
-const cu = this._call ? this._callU || 0 : 0;
-const popC = (i) => ease(ramp(CALL_BEATS[i], CALL_BEATS[i] + 0.035, cu));
-const callOn = this._call && T > 1.5 && T < 2.25 ? 1 - ramp(2.06, 2.2, T) : 0;
+/* he looks toward his phone while it rings, until Mia answers (see _callCue) */
+const cc = this._callCue(T);
 ctx.save();
 ctx.translate(70, -150);
 MAN.roof(ctx, {
@@ -3065,7 +3355,7 @@ c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, 
 P: this._P, L: L, t: t, still: this._still(),
 /* his light comes from the sun's place on the screen */
 sun: here(this._sunXY()),
-call: { ring: popC(0) * (1 - popC(1)) * callOn }
+call: { ring: cc ? cc.look : 0 }
 });
 ctx.restore();
 }
@@ -3119,26 +3409,44 @@ ctx.stroke();
 /* glass */
 const glass = this._glass();
 ctx.fillStyle = glass;
-this._poly(ctx, [[98, -62], [112, -87.5], [139, -87.5], [139, -62]]); ctx.fill();
+this._poly(ctx, CAB_GLASS); ctx.fill();
 this._poly(ctx, [[146, -87.5], [172, -87.5], [176, -62], [146, -62]]); ctx.fill();
 ctx.fillStyle = sd(0.5);
 this._poly(ctx, [[80, -59.5], [101, -89], [105, -89], [91, -60.5]]); ctx.fill();
 ctx.fillStyle = 'rgba(255,255,255,0.14)';
 this._poly(ctx, [[101, -66], [112, -86], [121, -86], [108, -62]]); ctx.fill();
-/* the phone on the dash, seen through the window: it rings until Mia answers, stays lit through the call,
-   and dims once the job is booked */
-const ringing = this._ramp(1.57, 1.59, T) * (1 - this._ramp(2.02, 2.1, T));
-if (!this._phoneTaken) { ctx.fillStyle = '#15171B'; this._rr(ctx, 103.5, -74, 5.2, 9.6, 1.2); ctx.fill(); }
-if (ringing > 0) {
-const cu = this._call ? this._callU || 0 : 0;
-const taken = this._ease(this._ramp(CALL_BEATS[1], CALL_BEATS[1] + 0.035, cu)), over = this._ease(this._ramp(CALL_BEATS[6], CALL_BEATS[6] + 0.035, cu));
-const pulse = (0.72 + 0.28 * Math.sin(t * 9)) * (1 - taken) + taken * (1 - 0.6 * over);
-if (taken < 1) this._life = 2;
-ctx.fillStyle = 'rgba(190,228,255,' + (ringing * pulse).toFixed(3) + ')'; this._rr(ctx, 104.2, -73.2, 3.8, 8, 0.8); ctx.fill();
-ctx.globalCompositeOperation = 'lighter';
-this._glow(ctx, this._lightBmp('ring', 64, [[0, 1], [1, 0]], [150, 205, 255]), 106, -69, 26, 0.55 * ringing * pulse);
-ctx.globalCompositeOperation = 'source-over';
+/* The phone on the dash, seen through the side window (see _callCue), an object: a dark body with its side's
+   thickness, an edge that catches the sky, its shadow on the dash. Its screen has three states: ringing (a cool white
+   that flashes with each burst of the ring, the phone shaking with it, a green dot pulsing at its foot), steady while
+   Mia talks (a calm green, three short bars) and dim once the job is booked (a small tick); it is dark before the call
+   and once the call is put away. Its light lies on the inside of the glass only: a ready bitmap already cut to the
+   window's shape (_roundCut), so it never glows through the truck's body. */
+const cc = this._callCue(T), scr = cc ? cc.screen : 0, dx = cc ? cc.shake : 0;
+/* (where the phone is on the screen, for the page's self-checks) */
+this._phoneAt = this._phoneTaken ? null : this._pt(G.k, G.xF + 106, G.yG - 69);
+const state = !cc || scr <= 0.004 || this._phoneTaken ? 'off' : !cc.answered ? 'ringing' : cc.x[2] != null && cc.x[2] >= cc.P[2].fx.dim ? 'booked' : 'answered';
+this._phoneNow = { state: state, screen: scr };
+this._cabGlass = CAB_GLASS;
+if (!this._phoneTaken) {
+ctx.fillStyle = sd(0.35); this._rr(ctx, 103.4 + dx, -64.9, 6.2, 1.3, 0.6); ctx.fill();
+ctx.fillStyle = '#0D0F12'; this._rr(ctx, 103.5 + dx, -74, 5.2, 9.6, 1.2); ctx.fill();
+ctx.fillStyle = '#2B3038'; this._rr(ctx, 108.1 + dx, -73.6, 0.6, 8.8, 0.3); ctx.fill();
+ctx.strokeStyle = 'rgba(214,226,240,0.6)'; ctx.lineWidth = 0.3; this._rr(ctx, 103.65 + dx, -73.85, 4.9, 9.3, 1.05); ctx.stroke();
 }
+if (state !== 'off') {
+const lit = state === 'ringing' ? [206, 232, 255] : state === 'answered' ? [176, 236, 206] : [150, 170, 190];
+ctx.fillStyle = 'rgba(' + lit.join(',') + ',' + scr.toFixed(3) + ')'; this._rr(ctx, 104.2 + dx, -73.2, 3.8, 8, 0.8); ctx.fill();
+const env = cc.env;
+if (state === 'ringing') { ctx.fillStyle = 'rgba(52,199,89,' + (0.6 + 0.4 * env).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(106.1 + dx, -66.6, 0.75 + 0.25 * env, 0, 6.2832); ctx.fill(); }
+else if (state === 'answered') { ctx.fillStyle = 'rgba(20,90,60,0.7)'; for (let i = 0; i < 3; i++) { const hh = 1.2 + 0.6 * ((i + 1) % 3 === 0 ? 1 : i); ctx.fillRect(105.0 + i * 0.9 + dx, -69 - hh / 2, 0.5, hh); } }
+else { ctx.strokeStyle = 'rgba(235,245,255,0.8)'; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.moveTo(105.1 + dx, -69.1); ctx.lineTo(105.9 + dx, -68.3); ctx.lineTo(107.3 + dx, -70); ctx.stroke(); }
+/* its light on the inside of the glass (not shaken: the glass does not move) */
+const R = 30, cut = this._roundCut(this._lightBmp('ring', 64, [[0, 1], [1, 0]], [150, 205, 255]), CAB_GLASS.map((q) => [(q[0] - 106 + R) * 64 / (2 * R), (q[1] + 69 + R) * 64 / (2 * R)]));
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, cut, 106, -69, R, 0.6 * scr);
+ctx.globalCompositeOperation = 'source-over';
+this._phoneGlow = { bmp: cut, x: 106 - R, y: -69 - R, w: 2 * R, a: 0.6 * scr };
+} else this._phoneGlow = null;
 /* trim, lights, handles */
 ctx.fillStyle = c(P.bumper); this._rr(ctx, 88, -68, 8, 6, 2); ctx.fill();
 ctx.fillStyle = c(P.bumper, 0.2); this._rr(ctx, 126, -55, 9, 2.6, 1.2); ctx.fill(); this._rr(ctx, 160, -55, 9, 2.6, 1.2); ctx.fill();
@@ -3272,132 +3580,266 @@ ctx.beginPath(); ctx.moveTo(cx - r * 0.2, cy + r * 0.3); ctx.lineTo(cx - r * 0.3
 ctx.restore();
 }
 
-/* Mia's scene. His phone rings on the truck's dash while he is on the roof. Mia answers; the caller asks
-   what callers ask and Mia answers, twice over; and the job lands on his calendar. Mia's words hang on a
-   thin line from the phone, and a ring spreads from it as the caller speaks.
-   The words are read from the page (index.html, [data-call]); u runs 0 to 1 through the call. */
+/* Mia's call as cues on the clock, in seconds from each moment's start, worked out once from the lines' word tables
+   (as _talkPlan does for the attic). Each card says its `key`, when it comes (`in`), when its words are said from
+   (`say`), the cues [moment, seconds] at which it is done (`outs`; every card is also done at the put-away) and its
+   place (`slot`: 0 the upper, 1 the lower, near the phone; `up`: the cue at which it rises to the upper one). Each
+   moment says what it does (`fx`) and when it is over (`end`).
+   - It rings and Mia picks up: the pill "Incoming call" comes out of the phone, the phone rings twice (RING), and at
+     `answer` the same pill turns into "Mia answered".
+   - The price: the caller's card comes and the caller speaks while Mia's pill listens; the pill goes back into the
+     phone (`pillOut`) and Mia's card opens out of it, no sooner than ANSWER_S after the caller's last word.
+   - The booking: the caller's next card comes as the first pair goes up; Mia answers, and on her word "booked" the
+     caller's card goes up, hers rises to its place and the result drops under it (`booked`); its tick draws itself
+     (`tick`), a bead runs down its string into the phone (`bead`), the phone dims (`dim`), and the result stands whole
+     with its tick for BOOKED_S at least before the end.
+   - The put-away, as the next scene begins: Mia's last card goes up, the result down its string into the phone.
+   On a small phone (`tight`, one card at a time) each card makes way for the next where the two would not fit.
+   Each moment also says its short form (`short`, as the attic's photo does, see _chain): what plays of it once the
+   scroll has moved on past it, every step in its order, fast, the result with its tick still standing BOOKED_S. */
+_callPlan(tight) {
+const C = this._cPlans || (this._cPlans = {});
+if (C[tight]) return C[tight];
+const W = this._callWords || [], wl = (i) => (W[i] ? W[i].last : 0), tail = WORD_S + STOP_S, land = 0.35, M = [];
+/* it rings and Mia picks up */
+const ring = 0.08, rang = ring + 2 * RING[0] + RING[1], answer = rang + RING[2];
+/* (an answer is whole once its last word is said, or the pill has flipped and sprung to its width, 0.3 s; from
+   there the short form runs at the clock's own pace, so it stands HEARD_S however the moment was hurried) */
+M.push({ cards: [{ key: 'call.pill', kind: 'pill', in: 0, outs: [], slot: 1 }], fx: { ring: ring, answer: answer }, end: answer + 0.3 + HEARD_S });
+M[0].short = [[0, 0], [ring, 0.02], [rang, 0.3], [answer, 0.4], [M[0].end, 0.4 + M[0].end - answer]];
+/* the price */
+let a = 0.25 + wl(0) + ANSWER_S;
+const pillOut = a - 0.5;
+M[0].cards[0].outs = [[1, tight ? 0 : pillOut]];
+M.push({ cards: [{ key: 'call.pop0', i: 0, in: 0, say: 0.25, outs: [tight ? [1, a - 0.25] : [2, 0]], slot: 0 },
+{ key: 'call.pop1', i: 1, in: a - 0.25, say: a, outs: [[2, 0]], slot: tight ? 0 : 1 }], fx: { pillOut: pillOut }, end: a + wl(1) + Math.max(tail + land, 0.1 + HEARD_S) });
+M[1].short = [[0, 0], [pillOut, 0.45], [a - 0.25, 0.65], [a + wl(1), 0.95], [M[1].end, 0.95 + M[1].end - a - wl(1)]];
+/* booked: on Mia's word that starts with "booked" (the end of her line if the words ever change) */
+a = 0.25 + wl(2) + ANSWER_S;
+const words = this._call ? this._call.say[3].text.split(/\s+/) : [], bw = words.findIndex((w) => /^booked/i.test(w));
+const booked = a + (W[3] && bw >= 0 ? W[3].at[bw] : wl(3)), tick = booked + 0.4, bead = booked + 0.55, dim = bead + 0.5;
+M.push({ cards: [{ key: 'call.pop2', i: 2, in: 0, say: 0.25, outs: [[2, tight ? a - 0.25 : booked]], slot: 0 },
+{ key: 'call.pop3', i: 3, in: a - 0.25, say: a, outs: tight ? [[2, booked]] : [], slot: tight ? 0 : 1, up: tight ? null : booked },
+{ key: 'call.booked', kind: 'booked', in: booked, outs: [], slot: tight ? 0 : 1 }], fx: { booked: booked, tick: tick, bead: bead, dim: dim }, end: Math.max(a + wl(3) + tail, dim) + BOOKED_S });
+M[2].short = [[0, 0], [a - 0.25, 0.4], [booked, 0.75], [tick, 1.05], [tick + 0.3, 1.25], [M[2].end, 1.3 + BOOKED_S]];
+/* the put-away */
+M.push({ cards: [], fx: {}, end: 0.45 });
+return (C[tight] = M);
+}
+
+/* The call's state for the frame, worked out once a frame, since the truck, the man on the roof and the cards all
+   read it: which moments the scroll has reached (with 24 px of give on the way back up, and the put-away CALL_AWAY px
+   into the next scene), the chain of moments, and what the phone on the dash does: its screen (lit as the call
+   comes in, a burst of light with each ring, steady once Mia answers, dimmed once the job is booked and dark once
+   the call is put away) and its shake in step with the ring; and whether he looks toward it (while it rings).
+   With motion off the chain is held at the rest of the latest moment reached; a tool's clock may pose `moment`,
+   seconds into it, as for the attic. */
+_callCue(T) {
+if (!this._call) return null;
+const K = this._cCue;
+if (K && K.fc === this._fc) return K;
+const tight = !this._callRoomy, P = this._callPlan(tight), now = (this._now || 0) / 1000, u = this._callU || 0, AWAY = CALL_MOMENTS.length;
+const reached = CALL_MOMENTS.map((m, k) => this._on('call.m' + k, u, m, 24 / (this._callSpan || 710))).concat(this._on('call.away', T, 2 + CALL_AWAY / 1300));
+let top = -1;
+for (let k = 0; k < reached.length; k++) if (reached[k]) top = k;
+let stl = this._still() ? [top, top < 0 ? 0 : Infinity] : null;
+if (!stl && this._posed && this._posed.moment != null && T < 2.5 && top >= 0 && top < AWAY) stl = [top, this._posed.moment];
+const ch = this._chain('call', reached, P, stl), M = ch.m;
+for (let k = 0; k < M.length; k++) if (!this._snap && M[k].s != null && !M[k].skip && now < ch.due(k, P[k].end)) this._moving = true;
+/* seconds into each moment as its picture shows them; a moment the page flew past is finished at once (its steps are
+   not played out later on the clock) */
+const x = M.map((m, k) => (m.h != null && !m.w && now >= m.h ? Infinity : ch.x(k))), f0 = P[0].fx, f2 = P[2].fx;
+/* a burst of the ring: 1 while it sounds, with a quick rise and fall */
+let env = 0;
+if (x[0] != null && isFinite(x[0])) for (const b of [f0.ring, f0.ring + RING[0] + RING[1]]) { const r = x[0] - b; if (r > 0 && r < RING[0]) env = Math.max(env, Math.min(1, r / 0.03, (RING[0] - r) / 0.05)); }
+const answered = x[0] != null && now >= ch.due(0, f0.answer);
+/* (for the page's self-checks: the phone has rung) */
+if (env > 0 && !this._snap) this._callRang = true;
+const base = x[0] == null || (x[AWAY] != null && x[AWAY] >= 0.2) ? 0 : !answered ? 0.55 : x[2] != null && x[2] >= f2.dim ? 0.4 : 1;
+const scr = this._to('call.screen', base, 14, 1);
+return (this._cCue = {
+fc: this._fc, P: P, M: M, ch: ch, now: now, stl: stl, x: x, tight: tight, env: env, answered: answered,
+screen: Math.min(1, scr + 0.45 * env), shake: 0.45 * env * Math.sin(now * 6.2832 * 22),
+look: this._to('call.look', x[0] != null && !answered ? 1 : 0, 10, 1)
+});
+}
+
+/* Mia's scene. His phone rings on the truck's dash while he is on the roof; Mia answers, the caller asks what callers
+   ask and Mia answers, twice over, and the job lands on his calendar: three moments on the clock (see _callPlan). The
+   cards are those of the attic's card layer (_cardSt, this._cards): the caller's words on paper, coming from the left
+   and from in front; Mia's on glass, opening out of the phone along a string and turning to face the caller's; the
+   pill that hangs from the phone; the result, dropping under Mia's card on the heavier spring. They hang between the
+   eave he kneels above and the truck's roof, a question over its answer (or one at a time on a small phone), and are
+   laid out from what is wanted, never from what happens to show (see _come). Drawn here, into the canvas: the
+   strings from the phone, the ripples that leave it while the caller speaks or it rings, and the bead.
+   The words are read from the page (index.html, [data-call]). */
 _reception(ctx, W, H, t, T) {
-const D = this._call;
-const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
-const fade = 1 - ramp(2.06, 2.2, T);
-if (!D || fade <= 0) { this._callLive = []; this._callBoxes = []; return; }
-const s = this._sB || Math.min(1.12, W / 390), roomy = !!this._callRoomy;
-const u = this._callU || 0, B = CALL_BEATS;
-/* scrolling reaches each moment of the call; the moment then plays by itself (see _on, _come and _shot) */
+const D = this._call, cc = this._callCue(T);
+this._callLive = []; this._callBoxes = []; this._callStrings = []; this._callNow = null;
+if (!D || !cc) return;
+const P = cc.P, M = cc.M, ch = cc.ch, now = cc.now, stl = cc.stl, AWAY = CALL_MOMENTS.length, G = this._G, F = this._FONT, WT = this._callWords || [];
+const s = this._sB || Math.min(1.12, W / 390), cs = s, tight = cc.tight;
 this._screen(ctx);
-/* the phone on the dash, and the bottom of the eave he kneels above */
-const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1];
-const gap = 8 * s, maxW = Math.min(W - 24, 372 * s);
-const box = [];
-for (let i = 0; i < 4; i++) box.push(this._sayBox(ctx, D.say[i], s, maxW));
-/* the small cards: the pill that says the phone is ringing and then that Mia answered, and the job on the calendar */
+/* the phone on the dash (its top, where the strings and Mia's cards come from), and the bottom of the eave */
+const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1], phone = { x: pp[0], y: pp[1] - 6 * s };
+const maxW = Math.min(W - 24, 372 * s);
+const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
+/* the pill (the ringing call, then Mia's answer), and the job on the calendar */
 ctx.font = '600 ' + (15 * s) + 'px ' + F;
 const hP = 46 * s, wRing = hP / 2 + 44 * s + ctx.measureText(D.ring).width, wAns = hP / 2 + 84 * s + ctx.measureText(D.answered).width;
 ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
 const wNote = ctx.measureText(D.booked[1]).width;
 ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
 const hC = 62 * s, wC = 82 * s + Math.max(wNote, ctx.measureText(D.booked[0]).width);
-let widest = Math.max(wRing, wAns, wC);
-for (let i = 0; i < 4; i++) widest = Math.max(widest, box[i].w);
-/* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone */
+let widest = Math.max(wAns, wC);
+for (let i = 0; i < box.length; i++) widest = Math.max(widest, box[i].w);
+/* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone;
+   the upper place under the eave, the lower one sitting on the truck's roof */
 const x0 = Math.max(12, Math.min(W - 12 - widest, pp[0] - 150 * s));
-const yTop = Math.max(this._tops[1] + 14, eave + 8);
-const reach = (i) => this._on('call.pop' + i, u, B[i] + 0.008), R = [0, 1, 2, 3, 4, 5, 6].map(reach);
-
-/* What is on screen at this point of the call, top to bottom, in the order of the story; each card is wanted once
-   the scroll has reached it, until a later one replaces it. With room, a question sits over its answer, and at the
-   end the caller's last words make way for the job on the calendar; without, one card shows at a time. The cards
-   are laid out from what is wanted (see _come). */
-const pillOut = roomy && this._on('call.pillOut', u, B[2] - 0.015), out1 = roomy && this._on('call.out1', u, B[4] - 0.015);
-const by = (i) => R[i + 1];
-const items = [
-{ kind: 'ring', w: wRing, h: hP, ref: null, line: 1, gone: roomy ? R[1] || pillOut : R[1] },
-{ kind: 'answered', w: wAns, h: hP, ref: null, line: 1, gone: roomy ? pillOut : R[2] },
-{ kind: 'say', w: box[0].w, h: box[0].h, ref: box[0], line: 0, gone: roomy ? out1 : by(2) },
-{ kind: 'say', w: box[1].w, h: box[1].h, ref: box[1], line: 1, gone: roomy ? out1 : by(3) },
-{ kind: 'say', w: box[2].w, h: box[2].h, ref: box[2], line: 0, gone: roomy ? R[6] : by(4) },
-{ kind: 'say', w: box[3].w, h: box[3].h, ref: box[3], line: 1, gone: roomy ? false : by(5) },
-{ kind: 'booked', w: wC, h: hC, ref: null, line: 1, gone: false }];
-let yW = yTop;
-for (let i = 0; i < items.length; i++) {
-const it = items[i];
-it.want = R[i] && !it.gone;
-if (it.want) { it.yW = yW; if (roomy) yW += it.h + gap; }
-const pa = this._come('call.pop' + i, R[i], it.gone, 'call');
-it.p = pa[0]; it.a = pa[1];
-it.y = this._place('call.y' + i, it.want ? it.yW : null, it.p * it.a > 0);
+const yTop = Math.max(this._tops[1] + 14, eave + 8), yBot = yTop + CALL_ROOMY * s;
+const fr = this._free(1), TP = 6.2832;
+/* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
+   and daylight (paper at its full white) */
+const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
+const due = (k, v) => (M[k].s == null ? Infinity : ch.due(k, v)), ms = (v) => (isFinite(v) ? v * 1000 : null);
+/* the cards, in the order of the story: wanted once their cue is due, until one of their `outs` is (or the put-away) */
+const cards = [];
+for (let k = 0; k < AWAY; k++) for (const cd of P[k].cards) {
+const kind = cd.kind || 'say', b = kind === 'say' ? box[cd.i] : null, dIn = due(k, cd.in), reached = now >= dIn;
+let out = M[k].skip ? now : Infinity, why = -1;
+for (const o of cd.outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
+const up = cd.up != null && now >= due(k, cd.up);
+cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: kind === 'pill' ? wAns : kind === 'booked' ? wC : b.w, h: kind === 'pill' ? hP : kind === 'booked' ? hC : b.h,
+reached: reached, replaced: out <= now, away: why === AWAY, at: out <= now ? ms(out) : reached ? ms(dIn) : null, slot: up ? 0 : cd.slot,
+mia: kind === 'say' && D.say[cd.i].who === 'mia', home: kind !== 'say' });
 }
-/* Mia's last words give their line to the phone to the job on the calendar */
-items[5].line = 1 - items[6].p * items[6].a;
-
-/* the phone rings until Mia answers; after that, a ring spreads from it as the caller speaks */
-const ringing = items[0].p * items[0].a * fade;
-if (ringing > 0) {
-this._life = 2;
-for (let i = 0; i < 3; i++) {
-const ph = (t * 0.9 + i / 3) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - ph) * ringing).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(pp[0], pp[1], (9 + ph * 36) * s, 0, 6.2832); ctx.stroke();
+/* who is speaking: a card's words are said from its cue on, and its sign speaks while they come (a hurried moment
+   says what it has left at once) */
+const voice = (it) => {
+if (it.kind !== 'say') return { said: null, n: -1 };
+const wt = WT[it.cd.i], t0 = ch.due(it.k, it.cd.say), hu = M[it.k].h;
+if (!wt || !(now - t0 < wt.last + 0.3) || (hu != null && now >= hu)) return { said: null, n: -1 };
+if (now < t0) return { said: 0, n: -1 };
+let n = 0;
+while (n < wt.at.length && wt.at[n] <= now - t0) n++;
+return { said: n, n: n, kick: n ? Math.exp(-(now - t0 - wt.at[n - 1]) / 0.12) : 0, t0: t0, last: wt.last };
+};
+/* One flight at a time: the cards that go are taken first, so a card that comes waits its turn after them. A card
+   done goes up under the page's card; the pill and the result go into the phone, the pill back where it came from,
+   the result down its string (and, scrolled back above the booking, back up into Mia's card). */
+const kept = this._saidKept || (this._saidKept = {});
+for (const pass of [0, 1]) for (const it of cards) {
+it.want = it.reached && !it.replaced;
+if (it.want !== (pass === 1)) continue;
+const pa = this._come(it.key, it.reached, it.replaced, 'call', it.at);
+it.p = pa[0]; it.a = pa[1]; it.x = x0;
+it.yW = tight || it.slot === 0 ? yTop : yBot - it.h;
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? this._tops[1] - it.h - 10 * cs : null, it.p * it.a > 0);
+it.v = voice(it);
+if (it.want) kept[it.key] = it.v.said;
+else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
 }
-}
-for (let e = 0; e < 2; e++) {
-/* sent once as the caller's words are due, then it lives three quarters of a second by the clock */
-const rT = this._shot('call.ring' + e, u, B[2 + 2 * e] - 0.025, 0.75, 0.3, 'call.rings'), ph = rT < 0 ? 0 : rT / 0.75;
-if (ph <= 0 || ph >= 1) continue;
-for (let i = 0; i < 2; i++) {
-const q = (ph + i * 0.5) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - q) * fade).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(pp[0], pp[1], (8 + q * 32) * s, 0, 6.2832); ctx.stroke();
-}
-}
-
-/* the thin lines from the phone: to the pill, to Mia's words, to the job on the calendar */
-for (let i = 0; i < items.length; i++) {
-const it = items[i], al = it.a * it.p * it.line * fade;
-if (al <= 0.01 || it.y + it.h + 10 * s > pp[1] - 8 * s) continue;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * al).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(pp[0], pp[1] - 8 * s); ctx.lineTo(Math.max(x0 + 26 * s, Math.min(x0 + it.w - 26 * s, pp[0])), it.y + it.h + 4 * s); ctx.stroke();
-}
-
-/* what is showing, for the page's self-checks: what is wanted (what the moment ends on), and where it sits */
-const live = [], boxes = [];
-for (let i = 0; i < items.length; i++) {
-const it = items[i], h = it.h;
-if (it.want) {
-boxes.push([it.kind === 'say' ? it.ref.who : it.kind, x0, it.yW, it.w, h]);
-live.push(it.kind === 'say' ? it.ref.rows.join(' ') : it.kind === 'booked' ? D.booked[0] : it.kind === 'answered' ? D.answered : D.ring);
-}
-if (it.a * it.p <= 0.004) continue;
-if (it.kind === 'say') {
-this._sayDraw(ctx, it.ref, x0, it.y, fade * it.a, it.p, s, t);
-continue;
-}
-/* (_chip saves the drawing state and moves to the card's corner; the restore below gives it back) */
-const answered = it.kind === 'answered';
-this._chip(ctx, x0, it.y, it.w, h, fade * it.a, it.p, it.kind === 'booked' ? 20 * s : null);
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-if (it.kind === 'booked') {
-this._icon(ctx, 'cal', 31 * s, h / 2, 17 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[0], 58 * s, h / 2 - 9.5 * s);
-ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[1], 58 * s, h / 2 + 10.5 * s);
+const mia2 = cards.find((c) => c.mia && c.k === 2), q1 = cards.find((c) => c.key === 'call.pop0');
+const x2 = M[2].s == null ? null : cc.x[2], f2 = P[2].fx;
+let up = false, beadFrom = null;
+const sts = [];
+for (const it of cards) {
+if (!(it.a * it.p > 0.004)) continue;
+up = true;
+let st;
+if (it.home) {
+const leaving = !it.want;
+const from = it.kind === 'pill' || it.away || !mia2 ? phone : { x: mia2.x + Math.min(34 * cs, mia2.w * 0.3), y: mia2.y + mia2.h };
+st = this._cardSt(it.key, it.kind, it.x, it.y, it.w, it.h, leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, from, fr, an);
+st.kind = it.kind;
+if (it.kind === 'pill') {
+/* the pill: its width springs from the ringing call's to the answer's, the handset turns into a tick, and five
+   voice bars rise and sink to an idle that lives; while the caller speaks its disc listens */
+const wv = this._to('call.pillW', cc.answered ? 1 : 0, 15, 0.55), fl = this._to('call.flip', cc.answered ? 1 : 0, 20, 1);
+const since = cc.answered ? cc.x[0] - P[0].fx.answer : -1, bump = since < 0 ? 0 : since < 0.15 ? since / 0.15 : Math.exp(-(since - 0.15) / 0.2), lt = this._lifeT || 0;
+st.sx = (wRing + (wAns - wRing) * wv) / wAns; st.flip = fl; st.wig = 14 * cc.env * Math.sin(now * TP * 11);
+st.bars = [0.7, 1, 0.85, 0.95, 0.6].map((pk, i) => { const idle = 0.42 + 0.12 * Math.sin(lt * 2.6 + i * 1.9); return idle + (pk - idle) * bump; });
+st.listen = q1 && q1.v.n >= 0 ? q1.v.kick : 0;
+if (cc.answered && !this._still()) this._life = 2;
 } else {
-this._icon(ctx, answered ? 'check' : 'ring', h / 2, h / 2, 15 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '600 ' + (15 * s) + 'px ' + F;
-ctx.fillText(answered ? D.answered : D.ring, h / 2 + 22 * s, h / 2 + 0.5);
-if (answered) {
-/* her voice */
+st.title = D.booked[0]; st.note = D.booked[1];
+st.tick = x2 == null ? 1 : Math.max(0, Math.min(1, (x2 - f2.tick) / 0.3));
+if (st.tick < 1 && it.want) this._moving = true;
+}
+} else {
+/* scrolled back, a card goes back the way it came; done, it keeps its size and fades as it goes up */
+const back = !it.want && !it.replaced, pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
+st = this._cardSt(it.key, it.mia ? 'spex' : 'you', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, it.mia ? phone : { x: -0.5 * W, y: it.y + it.h / 2 }, fr, an);
+let sign = 'rest', kick = 0, beat = 0;
+if (it.v.n >= 0) { sign = 'speak'; kick = it.v.kick; beat = it.v.n; }
+else if (!it.mia) { const ans = cards.find((c) => c.mia && c.k === it.k && c.v && c.v.n >= 0 && c.a * c.p > 0.004); if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; } }
+st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = sign; st.kick = kick; st.beat = beat;
+/* the caller speaks far away: ripples leave the phone while the words come */
+if (!it.mia && it.v.n >= 0) {
+const age = now - it.v.t0, fade = Math.max(0, Math.min(1, (it.v.last + 0.3 - age) / 0.3));
+for (let i = 0; i < 2; i++) {
+if (age < i * 0.4) continue;
+const ph = (age * 1.25 + i * 0.5) % 1;
+ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * (1 - ph) * fade * it.a).toFixed(3) + ')'; ctx.lineWidth = 1.8 * s;
+ctx.beginPath(); ctx.arc(pp[0], pp[1], (8 + ph * 30) * s, 0, TP); ctx.stroke();
+}
 this._life = 2;
-for (let k = 0; k < 5; k++) {
-const hh = (5 + 9 * Math.abs(Math.sin(t * 5.2 + k * 1.3))) * s;
-ctx.fillStyle = '#1D1D1F'; this._rr(ctx, it.w - (46 - k * 6.4) * s, h / 2 - hh / 2, 3 * s, hh, 1.5 * s); ctx.fill();
 }
 }
+/* its string, from the phone to a point 6 px in under the card's lower edge: the pill's disc, near the left end
+   of Mia's card, the result's disc; the caller is not here, so the caller's card has none */
+if (it.mia || it.home) {
+const ux = it.kind === 'pill' ? hP / 2 : it.kind === 'booked' ? 31 * cs : Math.min(34 * cs, it.w * 0.3);
+const end = this._cards.pt(st, ux - it.w / 2, it.h / 2 - 6);
+this._string(ctx, phone.x, phone.y, end[0], end[1], 0.85 * it.a * Math.min(1, it.p));
+this._callStrings.push([it.key, end[0], end[1]]);
+if (it.kind === 'booked' && it.want) beadFrom = end;
 }
-ctx.restore();
+sts.push(st);
 }
-this._callLive = live; this._callBoxes = boxes;
+/* while it rings, two ripples leave the phone with each burst */
+if (cc.env > 0) for (let i = 0; i < 2; i++) {
+const ph = (now * 2.6 + i * 0.5) % 1;
+ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - ph) * cc.env).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
+ctx.beginPath(); ctx.arc(pp[0], pp[1], (9 + ph * 34) * s, 0, TP); ctx.stroke();
+}
+/* the booking kept: a bead of light runs down the result's string into the phone */
+const bq = beadFrom && x2 != null && isFinite(x2) ? (x2 - f2.bead) / 0.5 : -1;
+if (bq > 0 && bq < 1) {
+const e = bq * bq * (3 - 2 * bq), bx = beadFrom[0] + (phone.x - beadFrom[0]) * e, by = beadFrom[1] + (phone.y - beadFrom[1]) * e;
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('bead', 32, [[0, 1], [1, 0]], [255, 244, 214]), bx, by, 8 * s, 0.75);
+ctx.globalCompositeOperation = 'source-over';
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(bx, by, 2.3 * s, 0, TP); ctx.fill();
+}
+for (let i = 0; i < sts.length; i++) this._cards.put(sts[i]);
+/* the office's page card waits while a card of the call is up (see _wait) */
+this._deskWait = up && !this._still() && !this._isWide;
+this._callUp = up && !this._still();
+/* What shows, for the page's self-checks: what the latest moment reached rests on (with motion off or a posed
+   moment, what that picture shows), named from the moment it is reached, top to bottom, with its place at rest */
+let kTop = -1;
+for (let k = 0; k < AWAY; k++) if (M[k].s != null) kTop = k;
+const away = M[AWAY].s != null && now >= M[AWAY].s;
+if (kTop >= 0 && !away) {
+const lim = stl && stl[0] === kTop ? stl[1] : Infinity, at = (k, v) => k < kTop || (k === kTop && v <= lim);
+const rest = cards.filter((c) => at(c.k, c.cd.in) && !c.cd.outs.some((o) => at(o[0], o[1])));
+const slot = (c) => (tight ? 0 : c.cd.up != null && at(c.k, c.cd.up) ? 0 : c.cd.slot);
+rest.sort((a, b) => slot(a) - slot(b));
+for (const c of rest) {
+const ring = c.kind === 'pill' && kTop === 0 && lim < P[0].fx.answer, w = c.kind === 'pill' ? (ring ? wRing : wAns) : c.w;
+this._callBoxes.push([c.kind === 'say' ? c.box.who : c.kind === 'pill' ? (ring ? 'ring' : 'answered') : 'booked', x0, slot(c) === 0 ? yTop : yBot - c.h, w, c.h]);
+this._callLive.push(c.kind === 'say' ? c.box.rows.join(' ') : c.kind === 'booked' ? D.booked[0] : ring ? D.ring : D.answered);
+}
+}
+const shown = cards.filter((c) => c.a * c.p > 0.004);
+this._callNow = {
+top: kTop, away: away, ring: cc.env, answered: cc.answered, look: cc.look, screen: cc.screen, cards: shown.length,
+booked: cards.some((c) => c.kind === 'booked' && c.want), tick: (sts.find((x) => x.kind === 'booked') || {}).tick,
+said: cards.map((c) => (c.v && c.v.said != null ? c.v.said : c.a * c.p > 0.004 ? 'all' : 0)),
+partial: shown.some((c) => c.kind === 'say' && c.v.said != null && c.v.said < (WT[c.cd.i] ? WT[c.cd.i].at.length : 0)),
+playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(k, P[k].end))
+};
 }
 
 /* The Spex Business scene. The office runs itself on the tailgate while he is on the roof: a request comes
@@ -3593,7 +4035,7 @@ const hh = (o.sign === 'speak' ? 4 + 12 * k * (0.45 + 0.55 * Math.abs(Math.sin(b
 ctx.fillStyle = '#101114'; this._rr(ctx, (20.3 + i * 4.4) * cs, h / 2 - hh / 2, 2.4 * cs, hh, 1.2 * cs); ctx.fill();
 }
 } else {
-this._icon(ctx, 'mic', 28 * cs, h / 2, 16 * cs);
+this._icon(ctx, box.who === 'call' ? 'phone' : 'mic', 28 * cs, h / 2, 16 * cs);
 if (o.sign === 'speak' && k > 0.01) {
 ctx.strokeStyle = 'rgba(0,0,0,' + (0.35 * k).toFixed(3) + ')'; ctx.lineWidth = 1.6 * cs;
 ctx.beginPath(); ctx.arc(28 * cs, h / 2, (17.5 + 3.5 * (1 - k)) * cs, 0, 6.2832); ctx.stroke();
@@ -4820,19 +5262,21 @@ x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.cv, 0, 0, W, H);
    - his words come from his side and from in front of the picture (21% larger, 200 px nearer, a third of the way
      toward his cap) and settle back into their place;
    - Spex's answer opens out of the phone along its string, from 35% of its size, turning in from 28 degrees;
-   - the result comes out of the foot of the answer and drops to the front (depth 100 to 140);
+   - the result comes out of the foot of the answer and drops to the front (depth 100 to 140); the call's result
+     (role 'booked') on a heavier spring, and the call's pill (role 'pill') comes out of the phone (depth 40 to 80);
    - pushed out, a card recedes 80 px and dims by 12% as it fades; scrolled back, it goes back the way it came.
    Its middle is (cx, cy) and k its size on the screen, whatever its depth (the layout is the scene's); its depth
    (z) sets its shadow and its sway, and its turn (ry, rx, rz, degrees) is drawn by the page renderer about the
    vanishing point (ox, oy) in the perspective P. It leans back up to 3 degrees with the scroll's speed and sways with the room at rest, a little
-   more the nearer it is. The light: paper at 84% in the dark, 92% under the torch, 100% in the flash (`level`); a
+   more the nearer it is. The light (in daylight, `light.day`, paper is its own white): paper at 84% in the dark, 92% under the torch, 100% in the flash (`level`); a
    tint of at most 6% toward the torch, and the flash's white frame as its own brightening (`lit`); its shadow plate
    lies away from the lens when the light is on and under it in the dark, at 40% there (shx, shy, sho, shk); a band
    of sheen crosses it once as it lands (`sheen`, 0 to 1 while it crosses). */
 _cardSt(key, role, x, y, w, h, pop, al, push, out, from, fr, an) {
 /* Its way in is drawn on a slower spring that follows `pop` (about 2.7 a second, a little bounce), so a card is seen
    to travel and settle with some weight; its way out follows `pop` itself, so it is gone when the card is. */
-const qv = this._to(key + '.fly', pop, 17, 0.72), q = Math.max(0, out ? Math.min(pop, qv) : qv);
+/* (a result drops on a heavier spring: slower, with more of a bounce) */
+const heavy = role === 'booked', qv = this._to(key + '.fly', pop, heavy ? 12 : 17, heavy ? 0.6 : 0.72), q = Math.max(0, out ? Math.min(pop, qv) : qv);
 if (Math.abs(qv - pop) > 0.005) this._moving = true;
 const R = CARD_POSE[role], r = push ? 1 - Math.max(0, Math.min(1, al)) : 0, L = an.light;
 let cx = x + w / 2, cy = y + h / 2, k = 1, z = R[3], ry = R[0], op = al;
@@ -4842,7 +5286,7 @@ cx += (from.x - cx) * b; cy += (from.y - cy) * b; k = 1 + 0.21 * (1 - q); z += 2
 op *= Math.min(1, 3 * q);
 } else {
 cx = from.x + (cx - from.x) * q; cy = from.y + (cy - from.y) * q;
-if (role === 'spex') { k = 0.35 + 0.65 * q; ry = R[0] + 22 * (1 - q); } else { k = 0.6 + 0.4 * q; z = 100 + 40 * Math.min(1, q); }
+if (role === 'spex') { k = 0.35 + 0.65 * q; ry = R[0] + 22 * (1 - q); } else { k = 0.6 + 0.4 * q; z = R[3] - 40 + 40 * Math.min(1, q); }
 op *= Math.min(1, 2.5 * q);
 }
 z -= 80 * r; k *= 1 - 0.08 * r;
@@ -4853,9 +5297,10 @@ const near = 1 + z / 400;
 cx += an.sway[0] * near; cy += an.sway[1] * near;
 const lean = this._still() ? 0 : 3 * Math.tanh((this._speed || 0) / 1500);
 const wash = Math.max(L.flash, L.veil), lt = Math.max(L.torch, L.flash), zf = Math.max(0, z) / 80;
-let level = 0.84 + 0.08 * L.torch;
+/* (in daylight, L.day, paper is its own white) */
+let level = L.day ? 1 : 0.84 + 0.08 * L.torch;
 level = (level + (1 - level) * wash) * (1 - 0.12 * r);
-const lit = Math.max(0.06 * L.torch * (1 - wash), role === 'spex' ? Math.max(0.05 * L.flash, 0.85 * L.veil) : 0);
+const lit = L.day ? 0 : Math.max(0.06 * L.torch * (1 - wash), role === 'spex' ? Math.max(0.05 * L.flash, 0.85 * L.veil) : 0);
 let ux = cx - L.lens[0], uy = cy - L.lens[1];
 const ul = Math.hypot(ux, uy) || 1, reach = 6 + 8 * zf;
 ux /= ul; uy /= ul;

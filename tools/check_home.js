@@ -15,6 +15,8 @@ const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PA
 async function open(browser, opts) {
   const o = opts || {};
   const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: 1, hasTouch: !o.desktop, isMobile: !o.desktop, reducedMotion: o.still ? 'reduce' : 'no-preference' });
+  // (`init`: something set up before the page's own scripts run, such as a held clock for the film)
+  if (o.init) await ctx.addInitScript(o.init);
   const page = await ctx.newPage();
   const errs = [], calls = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
@@ -322,7 +324,9 @@ async function open(browser, opts) {
   {
     const { ctx, page, errs } = await open(browser, { still: true });
     const T = [];
-    for (const y of [0, 500, 900, 3000, 3300, 5661]) {
+    // (Mia's stretch is 1,300 px: the places in the scenes after it lie 1,000 px higher than they did; her first mark
+    // is 480 px into it, so its start is looked at 420 px in)
+    for (const y of [0, 420, 900, 2000, 2300, 4661]) {
       await page.evaluate((v) => window.scrollTo(0, v), y);
       await page.waitForTimeout(250);
       T.push(await page.evaluate(() => Math.round(window.__inspyxFilm._lastT * 1000) / 1000));
@@ -339,45 +343,67 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the phone call in Mia's scene
+  // ---- the phone call in Mia's scene: three moments on the film's clock (it rings and Mia picks up, the price, the
+  //      booking). What the checks read is what the latest moment reached rests on, or, with the clock held and a
+  //      pose of `moment` seconds into it, what that picture shows: three rest lists and four posed mid-states.
   const Q1 = '“How much for a 2,000-square-foot house?”', A1 = '“A house that size is $425.”';
   const Q2 = '“Can you come tomorrow morning?”', A2 = '“Yes. You’re booked for 9:00 AM.”';
-  const CALL_AT = [0.09, 0.2, 0.33, 0.47, 0.62, 0.77, 1];
-  const callAt = async (page, u) => { await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.callScroll(v)), u); await page.waitForTimeout(250); return page.evaluate(() => window.__inspyxFilm._callLive.join(' | ')); };
+  const CALL_AT = [[0, 0.5], [0, null], [1, 1.0], [1, null], [2, 0.5], [2, 1.5], [2, null]];
+  const HELD = () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; };
+  const callAt = async (page, k, x) => page.evaluate(async ([k, x]) => {
+    const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    window.__inspyxClock.pose = x == null ? null : { moment: x };
+    window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.callMoment(k)); await fr(); f.settle(); await fr();
+    return f._callLive.join(' | ');
+  }, [k, x]);
   {
-    const { ctx, page, errs } = await open(browser, {});
-    const w = await page.evaluate(() => { const f = window.__inspyxFilm, c = f._call; return { say: c.say.map((l) => l.who + ' / ' + l.label + ': ' + l.text), small: [c.ring, c.answered, c.booked[0], c.booked[1]].join(' / '), next: f._desk.rows[0].when + ' / ' + f._desk.rows[0].from, text: document.querySelector('[data-call]').textContent.replace(/\s+/g, ' ').trim() }; });
+    const { ctx, page, errs } = await open(browser, { init: HELD });
+    const w = await page.evaluate(() => { const f = window.__inspyxFilm, c = f._call; return { say: c.say.map((l) => l.who + ' / ' + l.label + ': ' + l.text), small: [c.ring, c.answered, c.booked[0], c.booked[1]].join(' / '), booked: document.querySelector('[data-call]').getAttribute('data-booked'), when: document.querySelector('[data-desk] [data-row]').getAttribute('data-when'), from: f._desk.rows[0].from, text: document.querySelector('[data-call]').textContent.replace(/\s+/g, ' ').trim() }; });
     ok('Mia\'s scene: two questions, two answers and the small cards, read from the page\'s own words',
       w.say.length === 4 && w.say[0] === 'call / Caller: How much for a 2,000-square-foot house?' && w.say[1] === 'mia / Mia: A house that size is $425.'
       && w.say[2] === 'call / Caller: Can you come tomorrow morning?' && w.say[3] === 'mia / Mia: Yes. You\'re booked for 9:00 AM.'
       && w.small === 'Incoming call / Mia answered / Tomorrow, 9:00 AM / Booked on your calendar', w.say.join(' | ') + ' || ' + w.small);
-    ok('the job Mia books is the first line of the calendar in the next scene, marked Phone', w.next === 'Tomorrow, 9:00 AM / Phone' && w.small.includes(' / Tomorrow, 9:00 AM / '), w.next);
+    ok('the time Mia books (the call\'s data-booked) is the calendar\'s first line in the next scene (its first data-when), marked Phone', w.booked === w.when && w.booked === 'Tomorrow, 9:00 AM' && w.from === 'Phone', w.booked + ' / ' + w.when + ' / ' + w.from);
     ok('the same call is in the page as text, for people who can\'t see the film', /your phone rings while you are on the roof, and Mia answers it\. The caller: How much for a 2,000-square-foot house\? Mia: A house that size is \$425\./.test(w.text) && /Booked on your calendar: tomorrow at 9:00 AM\./.test(w.text), w.text.slice(0, 120));
     const seen = [];
-    for (const u of CALL_AT) seen.push(await callAt(page, u));
-    ok('scrolling: the phone rings, Mia answers, the caller asks the price and Mia gives it', seen[0] === 'Incoming call' && seen[1] === 'Mia answered' && seen[2] === Q1 && seen[3] === Q1 + ' | ' + A1 && errs.length === 0, seen.slice(0, 4).join(' || '));
+    for (const [k, x] of CALL_AT) seen.push(await callAt(page, k, x));
+    ok('it rings ("Incoming call") and the same pill turns into "Mia answered"; the caller asks the price and Mia gives it', seen[0] === 'Incoming call' && seen[1] === 'Mia answered' && seen[2] === Q1 && seen[3] === Q1 + ' | ' + A1 && errs.length === 0, seen.slice(0, 4).join(' || '));
     ok('then the caller asks for tomorrow morning, and Mia books it', seen[4] === Q2 && seen[5] === Q2 + ' | ' + A2, seen.slice(4, 6).join(' || '));
     ok('it ends with the job on the calendar, under Mia\'s last words', seen[6] === A2 + ' | Tomorrow, 9:00 AM', seen[6]);
-    const T = await page.evaluate(() => { const f = window.__inspyxFilm; return [Math.round(f._lastT * 1000) / 1000, f._callU, f._deskU]; });
-    ok('the film\'s clock waits through the call, and runs on afterwards', T[1] === 1 && T[0] > 1.6 && T[0] < 2 && T[2] === 0, T.join(', '));
-    // the caller's words are in a white card and Mia's in a black one
-    await callAt(page, 0.47);
-    const ink = await page.evaluate(() => { const f = window.__inspyxFilm, c = f._cv.getContext('2d'); return f._callBoxes.map((b) => { const d = c.getImageData(Math.round(b[1] + b[3] - 12), Math.round(b[2] + b[4] / 2), 1, 1).data; return b[0] + ':' + (d[0] + d[1] + d[2] < 150 ? 'black' : d[0] + d[1] + d[2] > 600 ? 'white' : 'other'); }).join(' '); });
-    ok('the caller\'s words show on a white card and Mia\'s on a black one', ink === 'call:white mia:black', ink);
+    const T = await page.evaluate(() => { const f = window.__inspyxFilm, s = f._scn; return [Math.round(f._lastT * 1000) / 1000, Math.round(f._callU * 100) / 100, f._deskU, s[0].h, s[1].top - s[0].top]; });
+    ok('Mia\'s stretch of page is 1,300 px and the film\'s clock runs straight through it: resting on the booking it is short of the next scene', T[0] > 1.7 && T[0] < 2 && T[1] > 0.73 && T[1] < 1 && T[2] === 0 && T[3] === 1300 && T[4] === 1300, T.join(', '));
     await ctx.close();
   }
-  // at every size, through the whole call: the cards stay on the screen, below the page's own card and the
-  // eave he kneels on, and clear of the phone on the dash
+  {
+    // the caller's words on a white card and Mia's on a black one: the page's own pixels, 12 px inside each card's
+    // right edge, half way down, summed over the three channels (paper above 600, glass under 150), at the rests of
+    // the price and of the booking (the result is paper)
+    const { ctx, page } = await open(browser, { init: HELD });
+    const px = async (x, y) => { const b = await page.screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } }); const zlib = require('zlib'); let o = 8, idat = []; while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8); if (t === 'IDAT') idat.push(b.slice(o + 8, o + 8 + n)); o += 12 + n; } const raw = zlib.inflateSync(Buffer.concat(idat)); return raw[1] + raw[2] + raw[3]; };
+    const ink = [];
+    for (const k of [1, 2]) {
+      await callAt(page, k, null);
+      const cards = await page.evaluate(() => { const f = window.__inspyxFilm, C = f._cards.cards; return Object.keys(C).filter((k) => /^call\./.test(k) && C[k].el.classList.contains('on')).map((k) => { const c = C[k], b = c.el.getBoundingClientRect(); return [k, c.el.classList.contains('fc-glass') ? 'glass' : 'paper', b.right - 12, (b.top + b.bottom) / 2]; }); });
+      const got = [];
+      for (const [key, kind, x, y] of cards) { const v = await px(x, y); got.push(key.slice(5) + ':' + kind + ':' + (kind === 'glass' ? (v < 150 ? 'black' : v) : (v > 600 ? 'white' : v))); }
+      ink.push(got.join(' '));
+    }
+    ok('the caller\'s words show on a white card and Mia\'s on a black one, and the result on white, read from the page at rest', ink.join(' | ') === 'pop0:paper:white pop1:glass:black | pop3:glass:black booked:paper:white', ink.join(' | '));
+    await ctx.close();
+  }
+  // at every size, at the three rests and the four posed mid-states: the cards stay on the screen, below the page's
+  // own card and the eave he kneels on, and clear of the phone on the dash
   for (const [w, h, desktop, roomy] of [[390, 844, false, true], [390, 664, false, true], [375, 667, false, true], [360, 640, false, true], [430, 932, false, true], [320, 568, false, false], [768, 1024, false, true], [1440, 900, true, true], [1280, 620, true, true]]) {
-    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
     const bad = [];
     let count = '';
-    for (const u of CALL_AT) {
-      await callAt(page, u);
+    for (const [k, x] of CALL_AT) {
+      await callAt(page, k, x);
+      const u = k + '/' + x;
       const r = await page.evaluate(() => {
-        const f = window.__inspyxFilm, G = f._G, k = f._cam.z * G.k;
+        const f = window.__inspyxFilm, G = f._G, kk = f._cam.z * G.k;
         const phone = f._pt(G.k, G.xF + 106, G.yG - 69), eave = f._pt(1, 0, -139)[1];
-        return { boxes: f._callBoxes, W: f._W, H: f._Hh, top: Math.max(f._tops[1] + 13, eave + 7), phoneTop: phone[1] - 4.8 * k, phoneBottom: phone[1] + 4.8 * k, roomy: f._callRoomy, s: f._sB };
+        return { boxes: f._callBoxes, W: f._W, H: f._Hh, top: Math.max(f._tops[1] + 13, eave + 7), phoneTop: phone[1] - 4.8 * kk, phoneBottom: phone[1] + 4.8 * kk, roomy: f._callRoomy, s: f._sB };
       });
       count += r.boxes.length;
       if (r.roomy !== roomy) bad.push(u + ': roomy ' + r.roomy);
@@ -388,27 +414,29 @@ async function open(browser, opts) {
         if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits too high');
         if (b[2] + b[4] > r.phoneTop + 0.5) bad.push(u + ': ' + b[0] + ' covers the phone on the dash');
       }
+      for (let i = 1; i < r.boxes.length; i++) if (r.boxes[i][2] < r.boxes[i - 1][2] + r.boxes[i - 1][4] - 0.5) bad.push(u + ': ' + r.boxes[i][0] + ' lies over ' + r.boxes[i - 1][0]);
     }
     ok(w + ' x ' + h + ': through the whole call the cards keep to their place' + (roomy ? ', a question over its answer' : ', one at a time'), bad.length === 0 && count === (roomy ? '1112122' : '1111111') && errs.length === 0, bad.join(' ; ') + ' cards: ' + count);
     await ctx.close();
   }
   {
     // a phone with its browser bars showing: the truck sits lower, so the cards keep their full size
-    const { ctx, page } = await open(browser, { w: 390, h: 664 });
-    await callAt(page, 0.47);
+    const { ctx, page } = await open(browser, { w: 390, h: 664, init: HELD });
+    await callAt(page, 1, null);
     const r = await page.evaluate(() => { const f = window.__inspyxFilm, G = f._G; return { s: f._sB, ground: f._pt(G.k, 0, G.yG)[1], H: f._Hh }; });
     ok('a phone with its bars showing: the cards keep their full size, and the truck still stands on the screen', r.s > 0.95 && r.ground < r.H, JSON.stringify(r));
     await ctx.close();
   }
   {
+    // motion off: each of the three moments is a still, its rest (and nothing before the first)
     const { ctx, page, errs } = await open(browser, { still: true });
     const seen = [];
-    for (const u of [0.05, 0.5, 0.95]) {
+    for (const u of [0.03, 0.2, 0.6, 0.9]) {
       await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.callScroll(v)), u);
       await page.waitForTimeout(250);
-      seen.push(await page.evaluate(() => window.__inspyxFilm._callU + ':' + window.__inspyxFilm._callLive.length));
+      seen.push(await page.evaluate(() => window.__inspyxFilm._callLive.join(' | ')));
     }
-    ok('motion off: the call is a row of stills, one piece at a time', JSON.stringify(seen) === JSON.stringify(['0.09:1', '0.47:2', '1:2']) && errs.length === 0, seen.join(', '));
+    ok('motion off: the call is three stills, each its moment\'s rest', JSON.stringify(seen) === JSON.stringify(['', 'Mia answered', Q1 + ' | ' + A1, A2 + ' | Tomorrow, 9:00 AM']) && errs.length === 0, seen.join(' || '));
     await ctx.close();
   }
 
@@ -646,10 +674,17 @@ async function open(browser, opts) {
       // (his three lines while the photo is marked are the three sets of words of one card)
       for (let i = 0; i < lines.length; i++) { const j = [6, 7, 8].indexOf(i), c = j >= 0 ? C['talk.ask'] && C['talk.ask'].sets[j] : C['talk.pop' + i], el = c && (j >= 0 ? c.txt : c.el); out.push(el ? el.querySelector('.fc-label').firstChild.textContent + ' ' + Array.from(el.querySelectorAll('.fc-words .w')).map((w) => w.textContent).join(' ') : '(none)'); }
       const t = document.querySelector('[data-talk]'), fc = C['talk.pop6'];
-      return { lines, cards: out, spans: Array.from(L.querySelectorAll('.fc-words')).every((w) => w.querySelectorAll('.w').length === w.textContent.trim().split(/\s+/).length), filed: fc ? fc.el.querySelector('.fc-title').textContent + ' | ' + fc.el.querySelector('.fc-note').textContent : '', want: t.getAttribute('data-filed') + ' | ' + t.getAttribute('data-filed-note'), n: L.children.length, hidden: L.getAttribute('aria-hidden') === 'true' && !!L.closest('[aria-hidden="true"]'), select: getComputedStyle(L).userSelect || getComputedStyle(L).webkitUserSelect };
+      // (Mia's call: its four lines, the pill's two lines and the result, from the page's words)
+      const cl = Array.from(document.querySelectorAll('[data-call] [data-who]')).map((p) => p.getAttribute('data-label') + ' ' + p.querySelector('q').textContent.trim());
+      const cc = [0, 1, 2, 3].map((i) => { const c = C['call.pop' + i]; return c ? c.el.querySelector('.fc-label').firstChild.textContent + ' ' + Array.from(c.el.querySelectorAll('.fc-words .w')).map((w) => w.textContent).join(' ') : '(none)'; });
+      const d = document.querySelector('[data-call]'), pill = C['call.pill'], res = C['call.booked'];
+      const small = (pill ? Array.from(pill.el.querySelectorAll('.fc-ptxt')).map((e) => e.textContent).join(' / ') : '') + ' / ' + (res ? res.el.querySelector('.fc-title').textContent + ' / ' + res.el.querySelector('.fc-note').textContent : '');
+      const callWant = [d.getAttribute('data-ring'), d.getAttribute('data-answered'), d.getAttribute('data-booked'), d.getAttribute('data-booked-note')].join(' / ');
+      return { callLines: cl, callCards: cc, small, callWant, lines, cards: out, spans: Array.from(L.querySelectorAll('.fc-words')).every((w) => w.querySelectorAll('.w').length === w.textContent.trim().split(/\s+/).length), filed: fc ? fc.el.querySelector('.fc-title').textContent + ' | ' + fc.el.querySelector('.fc-note').textContent : '', want: t.getAttribute('data-filed') + ' | ' + t.getAttribute('data-filed-note'), n: L.children.length, hidden: L.getAttribute('aria-hidden') === 'true' && !!L.closest('[aria-hidden="true"]'), select: getComputedStyle(L).userSelect || getComputedStyle(L).webkitUserSelect };
     });
     ok('the attic\'s cards are built from the page\'s own words, a span a word, identical and in order, the result too', built.lines.length === 9 && JSON.stringify(built.cards) === JSON.stringify(built.lines) && built.spans && built.filed === built.want && errs.length === 0, JSON.stringify(built.cards) + ' ' + built.filed);
-    ok('the card layer holds nine cards (six lines, one for his three lines while the photo is marked, the result and the photo; never more than eight show, see the attic\'s stage), is hidden from screen readers and cannot be selected', built.n === 9 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
+    ok('Mia\'s call\'s cards are built from the page\'s own words, a span a word, identical and in order, the pill\'s two lines and the result too', built.callLines.length === 4 && JSON.stringify(built.callCards) === JSON.stringify(built.callLines) && built.small === built.callWant, JSON.stringify(built.callCards) + ' ' + built.small);
+    ok('the card layer holds fifteen cards (the attic\'s six lines, one for his three lines while the photo is marked, the result and the photo; the call\'s four lines, its pill and its result; never more than eight show, see the attic\'s and the call\'s stages), is hidden from screen readers and cannot be selected', built.n === 15 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
     // at each of the three rests: two cards (three with the result), and every string's card end lies inside its
     // card's box as the page shows it, at least 4 px above its lower edge (it runs 6 px in under the card)
     const rests = [];
@@ -749,14 +784,16 @@ async function open(browser, opts) {
     for (const [n, live] of [[1, '_callLive'], [2, '_deskLive'], [3, '_talkLive']]) {
       seen.push(await page.evaluate(async ([n, live]) => {
         const f = window.__inspyxFilm, s = f._scn.find((x) => x.n === n), sp = f._seqSpan(n, f._V, s.h), out = [];
-        for (const u of [0, 0.5, 1]) { window.scrollTo(0, f.seqScroll(n, u)); await new Promise((r) => setTimeout(r, 250)); out.push(f[live].length); }
+        for (const u of (n === 1 ? [0, 0.6, 1] : [0, 0.5, 1])) { window.scrollTo(0, f.seqScroll(n, u)); await new Promise((r) => setTimeout(r, 250)); out.push(f[live].length); }
         return { n, inside: sp[0] >= 0 && sp[1] <= s.h - 149, long: Math.round(sp[1] - sp[0]), T: Math.round(f._lastT * 100) / 100, shown: out.join('') };
       }, [n, live]));
     }
     // how many pieces show at the start, the middle and the end: the call (nothing, a question with its answer, Mia's last words with the job),
     // the requests (the calendar's first line, two lines, both cards with three lines), the conversation (nothing, two lines, his caption line with the card)
     const want = ['022', '125', '022'];
-    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= 900 && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
+    // (the call's three moments are marks at fixed places of its 1,300 px stretch, 480 to 991 px into it; its middle
+    // is looked at in the price's moment, 0.6 of its part)
+    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= (r.n === 1 ? 550 : 900) && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
     await ctx.close();
   }
 
