@@ -167,7 +167,7 @@ async function open(browser, opts) {
     const near = (col, rgb, by) => { const m = (col.match(/\d+/g) || []).map(Number); return m.length >= 3 && Math.max(Math.abs(m[0] - rgb[0]), Math.abs(m[1] - rgb[1]), Math.abs(m[2] - rgb[2])) <= by; };
     const at = async (js) => { await page.evaluate(async (js) => { const f = window.__inspyxFilm; window.scrollTo(0, eval(js)); f.settle(); await f.rest(); }, js); return lid(); };
     const top = await lid();
-    const attic = await at('window.__inspyxFilm.talkScroll(0.6)');
+    const attic = await at('window.__inspyxFilm.talkScroll(0.319)');
     const sheet = await at('document.querySelector("[data-sheet]").getBoundingClientRect().top + window.pageYOffset + 200');
     const wait = await at('document.querySelector("#waitlist").getBoundingClientRect().top + window.pageYOffset + 60');
     ok('on an iPhone a strip is pinned to the top edge of the screen: 12 px deep, full width, over everything', top.show === 'block' && top.pos === 'fixed' && top.top === 0 && top.w === 390 && top.h === 12 && top.z === '7' && errs.length === 0, JSON.stringify(top) + (errs.length ? ' | ' + errs.join(' | ') : ''));
@@ -565,15 +565,15 @@ async function open(browser, opts) {
   // ---- the conversation in the Spex scene
   {
     const { ctx, page, errs } = await open(browser, {});
-    const w = await page.evaluate(() => { const f = window.__inspyxFilm; return { say: f._say.map((l) => l.label + ': ' + l.text), filed: f._filed, text: document.querySelector('[data-talk]').textContent.replace(/\s+/g, ' ').trim() }; });
-    ok('the Spex scene: six lines of conversation and the "filed" card, read from the page\'s own words', w.say.length === 6 && w.say[0] === 'You: Spex, open the camera.' && w.say[1] === 'Spex: Camera open.' && w.say[4] === 'You: Take it.' && w.say[5] === 'Spex: Got it.' && w.filed && w.filed[0] === 'Filed under Attic', w.say.join(' | '));
+    const w = await page.evaluate(() => { const f = window.__inspyxFilm; return { say: f._say.map((l) => l.label + ': ' + l.text), filed: f._filed, caption: f._caption, text: document.querySelector('[data-talk]').textContent.replace(/\s+/g, ' ').trim() }; });
+    ok('the Spex scene: nine lines of conversation, the caption on the photo and the "filed" card, read from the page\'s own words', w.say.length === 9 && w.say[0] === 'You: Spex, open the camera.' && w.say[1] === 'Spex: Camera open.' && w.say[4] === 'You: Take it.' && w.say[5] === 'Spex: Got it.' && w.say[6] === 'You: Hey Spex, draw a circle around the pipe.' && w.say[7] === 'You: Hey Spex, change it to white.' && w.say[8] === 'You: Hey Spex, add a caption: water stain at the vent pipe.' && w.caption === 'Water stain at the vent pipe' && w.filed && w.filed[0] === 'Filed under Attic', w.say.join(' | ') + ' | ' + w.caption);
     ok('the same conversation is in the page as text, for people who can\'t see the film', /You: Spex, open the camera\. Spex: Camera open\./.test(w.text) && /Filed under Attic\./.test(w.text), w.text.slice(0, 110));
     // each place is jumped to (settle: its moment lands finished) and read once the film is at rest, never after a fixed wait
     const at = async (u) => page.evaluate(async (v) => { const f = window.__inspyxFilm; window.scrollTo(0, f.talkScroll(v)); f.settle(); await f.rest(); return f._talkLive.join(' | '); }, u);
     // what each of the three moments rests on: nothing before the first; then his words with Spex's answer, each time
-    const z = await at(0.02), a = await at(0.2), c = await at(0.5), d = await at(1);
+    const z = await at(0.009), a = await at(0.105), c = await at(0.265), d0 = await at(0.45), d1 = await at(0.7), d = await at(1);
     ok('scrolling: each moment rests on his words with Spex\'s answer', z === '' && a === '\u201CSpex, open the camera.\u201D | \u201CCamera open.\u201D' && c === '\u201CSpex, put the flash on, put the light on, and zoom in 4\u00D7.\u201D | \u201CFlash on, light on, 4\u00D7.\u201D' && errs.length === 0, [z, a, c].join(' || '));
-    ok('it ends with the photo taken and filed', d === '\u201CTake it.\u201D | \u201CGot it.\u201D | Filed under Attic', d);
+    ok('then the photo is taken, he asks for a circle and for white, and it ends with his caption and the photo filed', d0 === '\u201CTake it.\u201D | \u201CGot it.\u201D' && d1 === '\u201CHey Spex, change it to white.\u201D' && d === '\u201CHey Spex, add a caption: water stain at the vent pipe.\u201D | Filed under Attic', [d0, d1, d].join(' || '));
     const T = [];
     for (const u of [0, 0.5, 1]) { await at(u); T.push(await page.evaluate(() => { const f = window.__inspyxFilm; return Math.round(f._lastT * 1000) / 1000; })); }
     ok('the film\'s clock does not stop in the attic: it moves on all through the conversation and stays inside the scene', T[0] > 3.5 && T[1] > T[0] + 0.02 && T[2] > T[1] + 0.02 && T[2] < 4, T.join(', '));
@@ -589,10 +589,10 @@ async function open(browser, opts) {
         return { spot: mean(p[0] - 12, p[1] - 58, 24, 20), away: mean(8, cv.height / k - 40, 24, 24) };
       });
     };
-    const dark = await lum(0.3), lit = await lum(0.6);
+    const dark = await lum(0.159), lit = await lum(0.319);
     // The flash goes off by itself, by the film's clock (since 2026-11-26). For reading how bright it is, it is held at its peak.
     await page.evaluate(() => { window.__inspyxFilm._force = { flash: 1 }; });
-    const fl = await lum(0.755);
+    const fl = await lum(0.401);
     await page.evaluate(() => { window.__inspyxFilm._force = null; });
     ok('the attic is dark before the light comes on, where the light will fall and away from it', dark.spot < 50 && dark.away < 50, JSON.stringify(dark));
     ok('Spex\'s light opens a patch of the attic: bright where it falls, half-dark away from it', lit.spot > dark.spot + 60 && lit.spot > lit.away + 40 && lit.away < 90, JSON.stringify(lit));
@@ -602,10 +602,10 @@ async function open(browser, opts) {
     const shot = await page.evaluate(async () => {
       const f = window.__inspyxFilm, at = (u) => window.scrollTo(0, f.talkScroll(u));
       const watch = async (ms) => { let top = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); top = Math.max(top, f._flashNow || 0); } return top; };
-      at(0.55); f.settle(); await f.rest();
-      at(0.70); const peak = await watch(1600);
+      at(0.292); f.settle(); await f.rest();
+      at(0.372); const peak = await watch(1600);
       await f.rest(); const over = f._flashNow || 0;
-      at(0.55); const back = await watch(500);
+      at(0.292); const back = await watch(500);
       return { peak: Math.round(peak * 100) / 100, over: over, back: back };
     });
     ok('the flash goes off by itself after "Take it.", is over within a second and a half, and stays off on the way back up', shot.peak > 0.9 && shot.over === 0 && shot.back === 0, JSON.stringify(shot));
@@ -618,7 +618,7 @@ async function open(browser, opts) {
       await page.evaluate(async (v) => { const f = window.__inspyxFilm; window.scrollTo(0, f.talkScroll(v)); await f.rest(); }, u);
       seen.push(await page.evaluate(() => window.__inspyxFilm._talkStill + ':' + window.__inspyxFilm._talkLive.length));
     }
-    ok('motion off: the conversation is a row of stills, one line at a time', JSON.stringify(seen) === JSON.stringify(['0:1', '3:2', '6:3']) && errs.length === 0, seen.join(', '));
+    ok('motion off: the conversation is a row of stills, one line at a time', JSON.stringify(seen) === JSON.stringify(['0:1', '5:2', '9:2']) && errs.length === 0, seen.join(', '));
     await ctx.close();
   }
 
@@ -641,25 +641,29 @@ async function open(browser, opts) {
     const built = await page.evaluate(() => {
       const f = window.__inspyxFilm, L = document.querySelector('.film-cards'), C = f._cards.cards, out = [];
       const lines = Array.from(document.querySelectorAll('[data-talk] [data-who]')).map((p) => p.getAttribute('data-label') + ' ' + p.querySelector('q').textContent.trim());
-      for (let i = 0; i < lines.length; i++) { const c = C['talk.pop' + i]; out.push(c ? c.el.querySelector('.fc-label').firstChild.textContent + ' ' + Array.from(c.el.querySelectorAll('.fc-words .w')).map((w) => w.textContent).join(' ') : '(none)'); }
+      // (his three lines while the photo is marked are the three sets of words of one card)
+      for (let i = 0; i < lines.length; i++) { const j = [6, 7, 8].indexOf(i), c = j >= 0 ? C['talk.ask'] && C['talk.ask'].sets[j] : C['talk.pop' + i], el = c && (j >= 0 ? c.txt : c.el); out.push(el ? el.querySelector('.fc-label').firstChild.textContent + ' ' + Array.from(el.querySelectorAll('.fc-words .w')).map((w) => w.textContent).join(' ') : '(none)'); }
       const t = document.querySelector('[data-talk]'), fc = C['talk.pop6'];
       return { lines, cards: out, spans: Array.from(L.querySelectorAll('.fc-words')).every((w) => w.querySelectorAll('.w').length === w.textContent.trim().split(/\s+/).length), filed: fc ? fc.el.querySelector('.fc-title').textContent + ' | ' + fc.el.querySelector('.fc-note').textContent : '', want: t.getAttribute('data-filed') + ' | ' + t.getAttribute('data-filed-note'), n: L.children.length, hidden: L.getAttribute('aria-hidden') === 'true' && !!L.closest('[aria-hidden="true"]'), select: getComputedStyle(L).userSelect || getComputedStyle(L).webkitUserSelect };
     });
-    ok('the attic\'s cards are built from the page\'s own words, a span a word, identical and in order, the result too', built.lines.length === 6 && JSON.stringify(built.cards) === JSON.stringify(built.lines) && built.spans && built.filed === built.want && errs.length === 0, JSON.stringify(built.cards) + ' ' + built.filed);
-    ok('the card layer holds at most eight cards (the six lines, the result and the photo), is hidden from screen readers and cannot be selected', built.n <= 8 && built.n === 8 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
+    ok('the attic\'s cards are built from the page\'s own words, a span a word, identical and in order, the result too', built.lines.length === 9 && JSON.stringify(built.cards) === JSON.stringify(built.lines) && built.spans && built.filed === built.want && errs.length === 0, JSON.stringify(built.cards) + ' ' + built.filed);
+    ok('the card layer holds nine cards (six lines, one for his three lines while the photo is marked, the result and the photo; never more than eight show, see the attic\'s stage), is hidden from screen readers and cannot be selected', built.n === 9 && built.hidden && built.select === 'none', JSON.stringify({ n: built.n, hidden: built.hidden, select: built.select }));
     // at each of the three rests: two cards (three with the result), and every string's card end lies inside its
     // card's box as the page shows it, at least 4 px above its lower edge (it runs 6 px in under the card)
     const rests = [];
-    for (const u of [0.2, 0.5, 0.95]) {
+    for (const u of [0.105, 0.265, 0.45, 0.7, 0.95]) {
       rests.push(await page.evaluate(async (u) => {
         const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         window.scrollTo(0, f.talkScroll(u)); await fr(); f.settle(); await fr();
         const shown = Object.keys(f._cards.cards).filter((k) => f._cards.cards[k].el.classList.contains('on')).sort();
         const bad = f._talkStrings.filter(([k, x, y]) => { const b = f._cards.cards[k].el.getBoundingClientRect(); return !(x > b.left + 4 && x < b.right - 4 && y > b.top + 4 && y < b.bottom - 4); });
-        return { u, shown: shown.join(','), strings: f._talkStrings.length, bad: bad.map((s) => s.map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ')) };
+        // (the photo lies behind the cards at rest; his card of three lines shows one of them)
+        const ph = f._cards.cards['talk.photo'], ask = f._cards.cards['talk.ask'];
+        const z = ph && ph.el.classList.contains('on') ? getComputedStyle(ph.el).zIndex : '-', lines = ask && ask.el.classList.contains('on') ? ask.sets.filter((o) => +(o.txt.style.opacity || 0) > 0).length : '-';
+        return { u, shown: shown.join(','), strings: f._talkStrings.length, z, lines, bad: bad.map((s) => s.map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ')) };
       }, u));
     }
-    ok('at each rest the cards show as page elements, and every string runs in under its own card', rests[0].shown === 'talk.pop0,talk.pop1' && rests[1].shown === 'talk.pop2,talk.pop3' && rests[2].shown === 'talk.pop4,talk.pop5,talk.pop6' && rests.every((r) => r.strings === 2 && r.bad.length === 0), JSON.stringify(rests));
+    ok('at each rest the cards show as page elements (the photo behind them, his card of three lines showing one), and every string runs in under its own card', rests[0].shown === 'talk.pop0,talk.pop1' && rests[1].shown === 'talk.pop2,talk.pop3' && rests[2].shown === 'talk.photo,talk.pop4,talk.pop5' && rests[3].shown === 'talk.ask,talk.photo' && rests[4].shown === 'talk.ask,talk.pop6' && rests.map((r) => r.strings).join() === '2,2,2,1,1' && rests.map((r) => r.z + '/' + r.lines).join() === '-/-,-/-,-1/-,-1/1,-/1' && rests.every((r) => r.bad.length === 0), JSON.stringify(rests));
     await ctx.close();
     // the card ink, read from the page as it shows (12 px inside each card's right edge, half way down, summed over
     // the three channels): his words and the result on paper above 600, Spex's glass under 150, in the dark, under
@@ -668,18 +672,19 @@ async function open(browser, opts) {
       const { ctx, page } = await open(browser, {});
       const px = async (x, y) => { const b = await page.screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } }); const zlib = require('zlib'); let o = 8, idat = []; while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8); if (t === 'IDAT') idat.push(b.slice(o + 8, o + 8 + n)); o += 12 + n; } const raw = zlib.inflateSync(Buffer.concat(idat)); return raw[1] + raw[2] + raw[3]; };
       const ink = [];
-      for (const [name, u, force] of [['dark', 0.3, null], ['torch', 0.6, null], ['flash', 0.755, { flash: 1 }]]) {
+      for (const [name, u, force] of [['dark', 0.159, null], ['torch', 0.319, null], ['flash', 0.401, { flash: 1 }]]) {
         const cards = await page.evaluate(async ([u, force]) => {
           const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           f._force = force; window.scrollTo(0, f.talkScroll(u)); await fr(); f.settle(); await fr();
-          return Object.keys(f._cards.cards).filter((k) => f._cards.cards[k].el.classList.contains('on')).map((k) => { const c = f._cards.cards[k], b = c.el.getBoundingClientRect(); return [c.el.classList.contains('fc-glass') ? 'glass' : 'paper', b.right - 12, (b.top + b.bottom) / 2]; });
+          // (the photo is a picture, not ink on paper)
+          return Object.keys(f._cards.cards).filter((k) => k !== 'talk.photo' && f._cards.cards[k].el.classList.contains('on')).map((k) => { const c = f._cards.cards[k], b = c.el.getBoundingClientRect(); return [c.el.classList.contains('fc-glass') ? 'glass' : 'paper', b.right - 12, (b.top + b.bottom) / 2]; });
         }, [u, force]);
         const got = [];
         for (const [kind, x, y] of cards) { const v = await px(x, y); got.push(kind + ':' + (kind === 'glass' ? (v < 150 ? 'black' : v) : (v > 600 ? 'white' : v))); }
         ink.push(name + ' ' + got.join(' '));
       }
       await page.evaluate(() => { window.__inspyxFilm._force = null; });
-      ok('the attic\'s card ink: paper stays white (above 600) and Spex\'s glass black (under 150) in the dark, under the torch and in the flash', ink.join(' | ') === 'dark paper:white glass:black | torch paper:white glass:black | flash paper:white glass:black paper:white', ink.join(' | '));
+      ok('the attic\'s card ink: paper stays white (above 600) and Spex\'s glass black (under 150) in the dark, under the torch and in the flash', ink.join(' | ') === 'dark paper:white glass:black | torch paper:white glass:black | flash paper:white glass:black', ink.join(' | '));
       await ctx.close();
     }
   }
@@ -747,8 +752,8 @@ async function open(browser, opts) {
       }, [n, live]));
     }
     // how many pieces show at the start, the middle and the end: the call (nothing, a question with its answer, Mia's last words with the job),
-    // the requests (the calendar's first line, two lines, both cards with three lines), the conversation (nothing, two lines, two lines with the card)
-    const want = ['022', '125', '023'];
+    // the requests (the calendar's first line, two lines, both cards with three lines), the conversation (nothing, two lines, his caption line with the card)
+    const want = ['022', '125', '022'];
     ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= 900 && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
     await ctx.close();
   }

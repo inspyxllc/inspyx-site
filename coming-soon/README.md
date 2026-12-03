@@ -551,17 +551,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `_callBoxes`) is what is wanted, so it names a card from the frame it is reached. The motion is the same at 30,
     60 and 120 frames a second, also for a card that waits for its turn (its landing starts at its turn, not at the
     frame that lets it in).
-  - **The attic's three moments** (open the camera, light it up, take it). The scroll reaching a mark
+  - **The attic's five moments** (open the camera, light it up, take it; then a circle round the pipe, made white;
+    a caption, and the photo filed). The first three lie about 205 px of scroll apart, the last two about 300 px
+    each (they play about 4.7 and 4.2 s); the scene's stretch is 600 px longer for them
+    (`.scene-talk{min-height:max(2200px, calc(100svh + 1356px))}`). The scroll reaching a mark
     (`TALK_MOMENTS`, shares of the sequence; 24 px of give on the way back) starts a moment, and the moment then
     plays a chain of cues on the clock to its end and rests: `_talkPlan` works the cues out once from the lines'
     word tables (his card at 0, his words from 0.25 s; the phone up; Spex's card and answer; the light at "light
-    on,", the zoom at "4x"; the flash 0.9 s into "take it", Spex's "Got it." about a second later, the "filed" card
-    after it), and `_chain` keeps each moment's start. Reaching the next moment while one plays hurries it: its
+    on,", the zoom at "4x"; the flash 0.9 s into "take it", Spex's "Got it." about a second later; his three asks
+    for marks, each done on the photo once his words are said; the "filed" card after the caption), and `_chain`
+    keeps each moment's start. Reaching the next moment while one plays hurries it: its
     remaining cues are all due at once, its cards land TURN apart, and the new moment starts once they have
     landed. A moment still waiting for its start when a later one is reached is skipped, so a flick plays only the
     last moment it reaches in full. Scrolled back above a moment, it is simply not reached: the picture is the
     rest of the one before, nothing is said again, no flash. 80 px into the next scene the cards are put away.
-    With "reduce motion" on the scene is seven stills (`TALK_STILLS`: a moment held at a time when nothing is on
+    With "reduce motion" on the scene is ten stills (`TALK_STILLS`: a moment held at a time when nothing is on
     its way), never the flash. What the checks read (`_talkLive`) is what the latest moment reached rests on.
   - **Speech that reads in silence.** Each line has ONE table of word times (`_wordTimes`: a word every 150 ms,
     +120 ms after a comma, +240 ms after a full stop); an answer starts no sooner than 0.4 s after the question's
@@ -591,29 +595,48 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     with it too. For the self-checks, `_marksNow` says how strongly the marks and the bolt are drawn and the
     frame's half width; the check (`tools/check_film.js`, `.marks`) reads it at each moment's rest, through the
     bolt's cue to the flash, and in the three stills of the moments' rests with "reduce motion".
-  - **The photo: taken, marked, filed.** The three verbs of the page's own card, one after another, on the third
-    moment's cues (`_talkPlan`, `fx.lift`, `fx.mark`, `fx.fly`, `fx.land`; `PHOTO_LIFT` 0.55 s, `PHOTO_MARK` 0.35 s,
-    `PHOTO_FLY` 0.42 s). Taken: 0.1 s after the flash the camera's tight frame on the roof becomes a white paper
-    print that lifts off the boards and turns upright to its place at the left, level with the top caption (about
-    80 by 60 px, never under 56 wide, kept left of every caption of the moment), and the corner marks go with it.
-    Marked: a red ellipse runs round the stain in its picture, the app's own mark (#E5262B, a fifth larger than
-    what it rings), while Spex says "Got it.". Filed: the "filed" card drops with an empty place at its left (the
-    card is 12 px wider for it; its words are the same), the print flies into that place on a low arc and is its
-    picture from then on, and the card's check lands on the picture's corner. `_photoSt` gives the print's state
-    as one 2D matrix (the page writes one transform), `_photoPic` draws its picture once per step of the mark into
-    a small canvas, and a 48 by 36 copy for the card once the mark is whole. It plays only in a pass whose flash
-    went off: a flick across the scene (no flash), a hurried moment or a jump simply shows the card with its
-    picture and check; scrolled back above the moment, the card takes the picture away with it, with no flash and
-    no flight; with "reduce motion" the stills show it marked at its place, or in the card. A card that comes
-    again after the page went back above it shows first without its picture (checked on the picture's own
-    element). Both card
-    renderers draw it. For the self-checks, `_photoNow.phase` says none, lift, rest, mark, fly or in.
+  - **The photo: taken, marked, filed.** The three verbs of the page's own card, each in its moment, the marks on
+    his word (`_talkPlan`; `PHOTO_LIFT` 0.55 s, `PHOTO_CIRCLE` 0.45 s, `PHOTO_WHITE` 0.3 s, `PHOTO_CAPTION` 0.6 s,
+    `PHOTO_FLY` 0.42 s). Taken (third moment, `fx.lift`): 0.1 s after the flash the camera's tight frame on the
+    roof becomes a white paper print that lifts off the boards and turns upright to its place at the left, and the
+    corner marks go with it; it rests there plain, held. The print is big enough to read what is drawn on it: 46%
+    of the film's width (4 by 3, a white border of 3.5%, a paper edge and a shadow plate like the cards'; never too
+    narrow for its caption at 11 px, `_captionFit`), under his card and above the phone, turned 2.5 degrees
+    clockwise. It lies behind the cards (a card coming in passes in front of it) and in front only while it flies
+    (`over`). Marked (fourth moment): he says "Hey Spex, draw a circle around the pipe."; once his words are said
+    (`heard`: 0.25 s after his last word) a red ellipse runs round the pipe (`fx.circle`), the app's own mark
+    (#E5262B, a fifth larger than what it rings); then "Hey Spex, change it to white." and the circle turns white
+    along its own stroke over a thin dark stroke that keeps it readable on the wood (`fx.white`). Captioned and
+    filed (fifth moment): "Hey Spex, add a caption: water stain at the vent pipe." and the caption (the page's
+    `data-caption`) writes itself on a dark label along the lower edge, 11 to 13 px times the scale (`fx.caption`);
+    then the "filed" card drops from under his card and the print flies into the place at its left and is its
+    picture from then on, the card's check landing on its corner. Spex says nothing back to the three: what is done
+    on the photo is its answer, and its voice bars move while it is done. `_photoSt` gives the print's state as one
+    2D matrix (the page writes one transform); `_photoPic` draws the plain picture once for its size and lays the
+    marks, in 60ths, over a copy of it in a small canvas (nothing is drawn while no mark moves), and a 48 by 36 copy
+    for the card once every mark is whole. Each of its moments plays only in a pass at reading pace whose flash went
+    off; a flick (no flash), a hurried moment or a jump simply shows that moment done, and at the end the card with
+    its picture (white circle, caption) and check. A print that shows without its lift (passed in a flick, back
+    from the card) comes in over 0.3 s. Scrolled back above a moment, exactly its steps are undone: above the last
+    the card goes with its picture and the print rests white once the card has gone, above the circle it rests
+    plain, above the third moment it is gone; no flash, no flight. With "reduce motion" the stills show it plain,
+    red, white, captioned, in the card. A card that comes again after the page went back above it shows first
+    without its picture (checked on the picture's own element). Both card renderers draw it. For the self-checks,
+    `_photoNow` says its `phase` (none, lift, rest, circle, white, caption, fly or in), `mark` (none, red or white),
+    `caption` (on or not) and the marks' progress (c, wh, cap); `_photo.fs` is the caption's size. The check reads
+    the print at rest on a 393 by 852 and a 375 by 667 phone through its three moments: its share of the width,
+    and that its turned outline covers no word of the page's card, not his head, the phone or a card at rest.
     The attic's checks read each place once the film is at rest (`settle()`, then `rest()`), never after a fixed
     wait; the stage's own checks (the cards' flights, the photo, the voice bars lying down, the camera's creep)
     stand together in `tools/check_film.js` and can be run alone (`require('./tools/check_film.js').attic`). A
     tool's clock may pose `moment` (seconds into the latest attic moment reached): the chain is held there as a
     still is, the flash too.
   - **The film's cards as objects** (the attic's cards; the call's and the office's still draw theirs on the canvas).
+    *His card of three lines.* While the photo is marked his three lines (`TALK_ASK`) share one card, as large as
+    the longest of them, so it never moves or changes size: it comes with the first and stays through both
+    moments; the new line comes into it word by word while the one before fades in 0.2 s (`line`, `prev`, `fade`
+    in its state; on the page each line is its own set of words, broken as its own and in the card's middle when
+    it has one row). The layer holds nine cards; never more than eight show (the stage's check counts them).
     *One small interface, two renderers.* The attic's solver (`_talkCards`) works out each card's state for the
     frame (`_cardSt`: its middle and size on the screen, depth, turn, opacity, the light on it, its shadow, its
     sheen) and hands it to `this._cards.put()`; `end()` shows what was put and hides the rest; `pt()` says where a

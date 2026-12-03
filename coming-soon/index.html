@@ -162,7 +162,7 @@ a.logo{min-height:44px}
    people and results, the stage phone's glass for Spex; an edge 5 px times the scale under each, one ready soft
    shadow plate behind each, and layers for the scene's light (dim, lit) and a band of sheen. Nothing shows through
    a card. Sizes are the film's own, times --cs (the scene's scale for its cards). */
-.film-cards{position:absolute; inset:0; overflow:hidden; pointer-events:none; -webkit-user-select:none; user-select:none; --cs:1}
+.film-cards{position:absolute; inset:0; isolation:isolate; overflow:hidden; pointer-events:none; -webkit-user-select:none; user-select:none; --cs:1}
 .fc{position:absolute; left:0; top:0; display:none; transform-origin:0 0; line-height:1; -webkit-font-smoothing:antialiased}
 .fc.on{display:block}
 .fc i{position:absolute; display:block; font-style:normal}
@@ -181,10 +181,14 @@ a.logo{min-height:44px}
 .fc .fc-thumb{left:calc(11px * var(--cs)); top:50%; width:calc(48px * var(--cs)); height:calc(36px * var(--cs)); margin-top:calc(-18px * var(--cs)); border-radius:calc(4px * var(--cs)); overflow:hidden; background:#E4E7EC; box-shadow:inset 0 0 0 1px rgba(8,12,24,.08)}
 .fc-thumb canvas{display:block; width:100%; height:100%; visibility:hidden}
 .fc-thumb.full canvas{visibility:visible}
-.fc-photo .fc-edge,.fc-photo .fc-face{border-radius:3px}
-.fc-photo .fc-edge{transform:translateY(2px)}
-.fc-photo .fc-sh{inset:4px; border-radius:4px; box-shadow:0 0 10px 4px rgba(8,12,24,.42)}
-.fc-photo .fc-face canvas{position:absolute; left:3px; top:3px; width:calc(100% - 6px); height:calc(100% - 6px)}
+/* the attic's photo lies behind the cards (a card that comes in over it is never hidden), and in front of them while
+   it flies into the "filed" card */
+.fc-photo{z-index:-1}
+.fc-photo.over{z-index:1}
+.fc-photo .fc-edge,.fc-photo .fc-face{border-radius:4px}
+.fc-photo .fc-edge{transform:translateY(3px)}
+.fc-photo .fc-sh{inset:8px; border-radius:6px; box-shadow:0 0 18px 8px rgba(8,12,24,.42)}
+.fc-photo .fc-face canvas{position:absolute; left:var(--pb, 3px); top:var(--pb, 3px); width:calc(100% - 2 * var(--pb, 3px)); height:calc(100% - 2 * var(--pb, 3px))}
 .fc-sign svg{display:block; width:100%; height:100%; fill:#fff; stroke:#fff}
 .fc-glass .fc-sign{background:#fff}
 .fc .fc-bar{top:calc(8px * var(--cs)); width:calc(2.4px * var(--cs)); height:calc(16px * var(--cs)); border-radius:calc(1.2px * var(--cs)); background:#101114}
@@ -236,7 +240,7 @@ a.logo{min-height:44px}
 .scene-call{min-height:2300px}
 /* so is the Spex scene: a conversation plays in it (on a window taller than a phone the page's card docks later,
    so the stretch grows by as much and the three moments keep their room) */
-.scene-talk{min-height:max(1600px, calc(100svh + 756px))}
+.scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
 /* so is the Spex Business scene: two requests come in and are booked */
 .scene-desk{min-height:2100px}
 .card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid var(--glass-edge); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); color:var(--ink); transition:background-color .28s ease, border-color .28s ease, color .28s ease}
@@ -583,7 +587,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <p class="say">Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.</p>
 <!-- The conversation the film shows in this scene. The film draws these very words; they are also here
      as text for anyone who can't see the film. -->
-<div class="sr" data-talk data-filed="Filed under Attic" data-filed-note="Photo taken at 4×">
+<div class="sr" data-talk data-filed="Filed under Attic" data-filed-note="Photo taken at 4×" data-caption="Water stain at the vent pipe">
 <p>In the film, you talk and Spex answers.</p>
 <p data-who="you" data-label="You">You: <q>Spex, open the camera.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Camera open.</q></p>
@@ -591,6 +595,9 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <p data-who="spex" data-label="Spex">Spex: <q>Flash on, light on, 4×.</q></p>
 <p data-who="you" data-label="You">You: <q>Take it.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Got it.</q></p>
+<p data-who="you" data-label="You">You: <q>Hey Spex, draw a circle around the pipe.</q></p>
+<p data-who="you" data-label="You">You: <q>Hey Spex, change it to white.</q></p>
+<p data-who="you" data-label="You">You: <q>Hey Spex, add a caption: water stain at the vent pipe.</q></p>
 <p>Filed under Attic. Photo taken at 4×.</p>
 </div>
 </div>

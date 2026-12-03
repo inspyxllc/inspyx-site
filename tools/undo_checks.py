@@ -11,6 +11,8 @@ usage: python3 -I tools/undo_checks.py <site repo> [--pages | --signin | --plan]
   --plan tries the changes to "Your plan" (/plan) instead, against tools/check_plan.js.
   With words given, only the changes whose name holds them are tried.
   --first=N tries only the first N changes of the list (the newest part of the page stands first).
+  --film=<part> runs only one part of the film's checks for each change (an export of tools/check_film.js, such as
+      wayin): a rehearsal while working, not the proof.
   --part=0/2 and --part=1/2 split the list in two, for two copies of the repo served on two ports:
       git worktree add --detach ../copy HEAD && node ../copy/tools/serve.js 4174 &
       URL=http://localhost:4174/ python3 -I tools/undo_checks.py ../copy --part=1/2
@@ -60,6 +62,12 @@ MUTATIONS = [
     ("the hatch's light reaches the film's last rows at the right", JS,
      "lb.add(hb, round(hb, X(262), g.Hc + 10 * s, 84 * s, 150 * s), null, 0.85 * g.hatch);",
      "lb.add(hb, round(hb, X(262), g.Hc + 10 * s, 260 * s, 150 * s), null, 0.85 * g.hatch);"),
+    ("the street's trees sway by the frames drawn, not by the clock, so the dive's house differs coming from below", JS,
+     "this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3,",
+     "this._canopy(ctx, tr[0] + Math.sin(this._fc * 0.05 + i * 1.7) * 1.3,"),
+    ("the lid takes the sky's colour while the vent's boards fill the film's top row", JS,
+     "const wv = this._ventNow ? this._ventAt(x, y) : null;",
+     "const wv = null;"),
     ("the night glass comes on before the attic's dark covers the page's card", JS,
      "vn.cover = vn.close && vn.gap[0] <= (this._stick3 || 0) && vn.gap[1] >= tops[3];",
      "vn.cover = vn.close;"),
@@ -81,18 +89,67 @@ MUTATIONS = [
      "const creep = 1.0 * ease(u);",
      "const creep = 0;"),
     # ---- the attic's photo ("The photo: taken, marked, filed" in the manual)
+    ("the print rests too small to read", JS,
+     "pw = Math.max(Math.ceil(0.46 * fr.w), this._captionFit())",
+     "pw = Math.ceil(0.3 * fr.w)"),
+    ("the print rests on the phone", JS,
+     "const y0 = Math.min(an.top + askH + 8 * cs, an.phone[1] - 8 - ph);",
+     "const y0 = an.phone[1] - ph / 2;"),
     ("the photo is taken before the flash", JS,
-     "const lift = flash + 0.1, mark = lift + PHOTO_LIFT + 0.07,",
-     "const lift = flash - 0.4, mark = lift + PHOTO_LIFT + 0.07,"),
+     "const lift = flash + 0.1;",
+     "const lift = flash - 0.4;"),
     ("the card shows the photo while it still flies", JS,
-     "out.inCard = x >= fx.land ? 1 : 0;",
+     "out.inCard = land ? 1 : 0;",
      "out.inCard = 1;"),
     ("a flick plays the photo's flight", JS,
-     "pp.calm = !M[1].skip && Math.abs(this._speed || 0) < RUSH * this._vh;",
-     "pp.calm = true;"),
+     "q.calm = !M[k - 1].skip && Math.abs(this._speed || 0) < RUSH * this._vh;",
+     "q.calm = true;"),
     ("a still holds the photo part-way off the roof", JS,
-     "[2, 0.6], [2, 2.2], [2, Infinity]];",
-     "[2, 0.6], [2, 1.3], [2, Infinity]];"),
+     "[2, 0.6], [2, Infinity], [3, 2.35],",
+     "[2, 0.6], [2, 1.3], [3, 2.35],"),
+    # ---- the photo marked on his word ("The photo: taken, marked, filed" in the manual)
+    ("the way in skips px where the film's time moves on slowly", JS,
+     "inWay !== this._lastWay || ",
+     ""),
+    ("the attic's sequence starts later now that its stretch is longer", JS,
+     "var SEQ_KEEP = { 3: 1500 };",
+     "var SEQ_KEEP = {};"),
+    ("the photo is taken with a mark on it", JS,
+     "const l = at(x[0], f2.lift, PHOTO_LIFT), c = at(x[1], f3.circle, PHOTO_CIRCLE),",
+     "const l = at(x[0], f2.lift, PHOTO_LIFT), c = x[1] == null ? 1 : at(x[1], f3.circle, PHOTO_CIRCLE),"),
+    ("the circle is drawn before he has asked for it", JS,
+     "const circle = heard(6, 0.25),",
+     "const circle = 0.5,"),
+    ("the circle turns white before he has asked for it", JS,
+     "white = heard(7, say7);",
+     "white = say7;"),
+    ("the caption writes itself before he has asked for it", JS,
+     "const caption = heard(8, 0.25),",
+     "const caption = 0.4,"),
+    ("the photo is filed before its caption is written", JS,
+     "filed = caption + PHOTO_CAPTION + 0.35,",
+     "filed = caption + 0.2,"),
+    ("the photo's marks show before their moments are reached", JS,
+     "const at = (v, c, d) => (v == null ? 0 : cl((v - c) / d));",
+     "const at = (v, c, d) => (v == null ? 1 : cl((v - c) / d));"),
+    ("the print shows beside the card's picture on the way back", JS,
+     "if (land || (fst && x[2] == null)) return out;",
+     "if (land) return out;"),
+    ("a print passed in a flick pops in at once", JS,
+     "P.op = this._snap || this._still() || l < 1 ? 1 : fresh ? 0 :",
+     "P.op = this._snap || this._still() || l < 1 ? 1 : fresh ? 1 :"),
+    ("the photo lies over the cards while it rests", JS,
+     "c.el.classList.toggle('over', st.over);",
+     "c.el.classList.toggle('over', true);"),
+    ("his card shows his old lines under the new one", JS,
+     "j === st.line ? '1' : j === st.prev ? String(n2(st.fade)) : '0'",
+     "'1'"),
+    ("the caption is too small to read", JS,
+     "fs = Math.max(11, Math.min(13 * cs, 11 * (pw - 14) / (P.w11 || 1)));",
+     "fs = 9;"),
+    ("the photo's two moments come right after the third", JS,
+     "var TALK_MOMENTS = [0.02, 0.18, 0.34, 0.575, 0.81];",
+     "var TALK_MOMENTS = [0.02, 0.18, 0.34, 0.4, 0.45];"),
     # ---- the attic's cards as page elements ("The film's cards as objects" in the manual)
     ("a card that comes back is taken up before the cards that go", JS,
      "if (it.want !== (pass === 1)) continue;",
@@ -264,7 +321,7 @@ MUTATIONS = [
     ('rest() is kept while a card is still landing', JS,
      "if (this._resting && !this._moving) {",
      "if (this._resting) {"),
-    ('the flash goes off while the page flies past', JS,
+    ('a one-off moment (the flash, a ring) goes off while the page flies past', JS,
      " && Math.abs(this._speed || 0) < RUSH * this._vh) p.t0 = g.t0 = now;",
      ") p.t0 = g.t0 = now;"),
     ('a flash that is going off is not ended when everything lands finished', JS,
@@ -432,7 +489,7 @@ MUTATIONS = [
      "const phone = !!this._groundCol;"),
     # ---- very tall windows (2026-11-12)
     ('on a very tall window a sequence runs on past the end of its stretch again', JS,
-     'const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 900));',
+     'const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - (SEQ_KEEP[n] || 900)));',
      'const t0 = Math.max(SEQ_HOLD[n], V - 80) + 40;'),
     # ---- Mia's phone call (2026-11-12)
     ('Mia never answers the phone', JS,
@@ -999,11 +1056,24 @@ PLAN_MUTATIONS = [
 ]
 
 CHECK = 'tools/check_home.js'
+# --film=<part> runs only that part of the film's checks (one export of tools/check_film.js: clock, attic, marks,
+# wayin, cards, wayout), a rehearsal of a few minutes while working; the proof is still the whole run
+FILM_PART = r"""
+const playwright = require('playwright'), film = require('./tools/check_film.js'), name = process.argv[1];
+const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
+let failed = 0;
+const ok = (n, c, x) => { if (!c) failed++; console.log((c ? 'PASS  ' : 'FAIL  ') + n + (x ? '  [' + x + ']' : '')); };
+(async () => { const b = await engine.launch(); await film[name](b, process.env.URL || 'http://localhost:4173/', ok); await b.close(); process.exit(failed ? 1 : 0); })()
+  .catch((e) => { console.error(e); process.exit(1); });
+"""
+# a whole run takes 8 to 12 minutes
+TIMEOUT = 1800
 
 
 def run_checks():
     env = dict(os.environ)
-    out = subprocess.run(['node', CHECK], cwd=repo, env=env, capture_output=True, text=True, timeout=600)
+    cmd = ['node', '-e', FILM_PART, FILM[0][7:]] if FILM else ['node', CHECK]
+    out = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=TIMEOUT)
     lines = (out.stdout + out.stderr).splitlines()
     fails = [l[6:].split('  [')[0] for l in lines if l.startswith('FAIL')]
     passes = sum(1 for l in lines if l.startswith('PASS'))
@@ -1023,6 +1093,7 @@ if '--signin' in args:
 if '--plan' in args:
     MUTATIONS, CHECK = PLAN_MUTATIONS, 'tools/check_plan.js'
 part = [a for a in args if a.startswith('--part=')]
+FILM = [a for a in args if a.startswith('--film=')]
 only = ' '.join(a for a in args if not a.startswith('--'))
 if only:
     MUTATIONS = [m for m in MUTATIONS if only in m[0]]

@@ -5,24 +5,29 @@
 
 var doc = document;
 
-/* The conversation in the Spex scene is three moments: open the camera, light it up, take it. The scroll reaching
-   each mark (a share of the scene's stretch of page) starts it; it then plays by the film's clock to its end and
-   rests (see _talkPlan and _chain). With motion turned off the scene is seven stills instead, each a moment held at
-   a time where nothing is on its way: [moment, seconds into it, or Infinity for its rest]. */
-var TALK_MOMENTS = [0.04, 0.34, 0.64];
+/* The conversation in the Spex scene is five moments: open the camera, light it up, take it, then two that mark the
+   photo on his word (a circle round the pipe, made white; a caption, and the photo filed). The scroll reaching each
+   mark (a share of the scene's stretch of page) starts it; it then plays by the film's clock to its end and rests
+   (see _talkPlan and _chain). The first three lie about 205 px of scroll apart, the two that mark the photo about
+   300 px (each plays about 4 s). With motion turned off the scene is ten stills instead, each a moment held at a
+   time where nothing is on its way: [moment, seconds into it, or Infinity for its rest]. */
+var TALK_MOMENTS = [0.02, 0.18, 0.34, 0.575, 0.81];
 /* The attic's far vanishing point (the far gable's middle, in the Spex scene's units) and his depth in the room, in
    the rafters' steps (the far gable is 1, the nearest rafters 9): the camera moves every depth at its own rate. */
 var ATTIC_VP = [150, 236], ATTIC_KM = 8;
 /* the depth at which the vent pipe stands on the floor: the left eave's point below the stain (0.42 of the way up
    the rafter at depth 2.9) */
 var PIPE_K = 2.9 * 0.58;
-var TALK_STILLS = [[0, 0.95], [0, Infinity], [1, 2.6], [1, Infinity], [2, 0.6], [2, 2.2], [2, Infinity]];
+var TALK_STILLS = [[0, 0.95], [0, Infinity], [1, 2.6], [1, Infinity], [2, 0.6], [2, Infinity], [3, 2.35], [3, Infinity], [4, 2.9], [4, Infinity]];
+/* His three lines while the photo is marked (their places in the page's conversation): they share one card, whose
+   line changes as he speaks again (see _talkCards). */
+var TALK_ASK = [6, 7, 8];
 /* How speech is paced while no voice plays: a word every 150 ms, longer after a comma and a full stop; an answer
    starts no sooner than 0.4 s after the question's last word. */
 var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
-/* The attic's photo, in seconds: lifting off the roof and turning upright, the red mark drawn round, the flight into
-   the "filed" card (see _talkPlan and _photoSt). */
-var PHOTO_LIFT = 0.55, PHOTO_MARK = 0.35, PHOTO_FLY = 0.42;
+/* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
+   circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
+var PHOTO_LIFT = 0.55, PHOTO_CIRCLE = 0.45, PHOTO_WHITE = 0.3, PHOTO_CAPTION = 0.6, PHOTO_FLY = 0.42;
 /* The clock of these scenes never stops: past the place where the scene is fully on (SEQ_HOLD), the rest of its
    stretch is the rest of its unit of film time. */
 var SEQ_FLOWS = { 3: true };
@@ -40,6 +45,10 @@ var CALL_STILLS = [0.09, 0.20, 0.33, 0.47, 0.62, 0.77, 1];
    into the stretch; there the clock of Mia's and Spex Business's scenes stops, and the sequence plays through the
    pause (the Spex scene's clock flows on: SEQ_FLOWS). */
 var SEQ_HOLD = { 1: 780, 2: 845, 3: 735 };
+/* How much of its own stretch a sequence keeps at least, in px, where a very tall window makes it start sooner (see
+   _seqSpan): 900, and the attic's 1500 (its two moments that mark the photo take 600 more), so that its start is
+   the same as before they were added, on every screen. */
+var SEQ_KEEP = { 3: 1500 };
 /* A card of a conversation that is due while the card before it is still coming or going waits this many ms
    after it (see _come). */
 var TURN = 70;
@@ -998,7 +1007,7 @@ ctx.save(); ctx.setTransform(d * m[0], d * m[1], d * m[2], d * m[3], d * m[4], d
 ctx.shadowColor = 'rgba(8,12,24,' + (0.5 * st.sho).toFixed(3) + ')'; ctx.shadowBlur = 8 * d; ctx.shadowOffsetY = st.shy * d;
 ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, st.w, st.h);
 ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-if (f._photo.cv.width) ctx.drawImage(f._photo.cv, 3, 3, st.w - 6, st.h - 6);
+if (f._photo.cv.width) ctx.drawImage(f._photo.cv, st.pb, st.pb, st.w - 2 * st.pb, st.h - 2 * st.pb);
 ctx.restore();
 return;
 }
@@ -1047,26 +1056,40 @@ c.face = mk('div', 'fc-face', c.el);
 c.sh = c.el.firstChild;
 return c;
 };
+/* a line's words in a card (into o): the speaker's name with its three dots, then one span a word */
+const line = (c, o, l) => {
+const txt = o.txt = mk('span', 'fc-txt', c.face);
+const lab = mk('b', 'fc-label', txt);
+lab.appendChild(doc.createTextNode(l.label));
+const dots = mk('i', 'fc-dots', lab);
+o.dots = [mk('i', '', dots), mk('i', '', dots), mk('i', '', dots)];
+const ws = o.words = mk('span', 'fc-words', txt);
+o.w = [];
+const words = l.text.split(/\s+/).filter(Boolean);
+for (let w = 0; w < words.length; w++) {
+if (w) ws.appendChild(doc.createTextNode(' '));
+const s = mk('span', 'w', ws); s.textContent = words[w]; o.w.push(s);
+}
+o.br = doc.createElement('br');
+return o;
+};
 /* the people's words first, then Spex's, then the result: later elements lie over earlier ones, nearest last */
-const order = say.map((l, i) => i).sort((a, b) => (say[a].who === 'spex') - (say[b].who === 'spex') || a - b);
+const order = say.map((l, i) => i).filter((i) => TALK_ASK.indexOf(i) < 0).sort((a, b) => (say[a].who === 'spex') - (say[b].who === 'spex') || a - b);
 for (const i of order) {
 const l = say[i], glass = l.who === 'spex', c = card('talk.pop' + i, glass);
 const sign = mk('i', 'fc-sign', c.face);
 if (glass) { c.bars = []; for (let b = 0; b < 4; b++) c.bars.push(mk('i', 'fc-bar', sign)); }
 else { sign.innerHTML = MIC; c.ring = mk('i', 'fc-ring', c.face); }
-const txt = c.txt = mk('span', 'fc-txt', c.face);
-const lab = mk('b', 'fc-label', txt);
-lab.appendChild(doc.createTextNode(l.label));
-const dots = mk('i', 'fc-dots', lab);
-c.dots = [mk('i', '', dots), mk('i', '', dots), mk('i', '', dots)];
-const ws = c.words = mk('span', 'fc-words', txt);
-c.w = [];
-const words = l.text.split(/\s+/).filter(Boolean);
-for (let w = 0; w < words.length; w++) {
-if (w) ws.appendChild(doc.createTextNode(' '));
-const s = mk('span', 'w', ws); s.textContent = words[w]; c.w.push(s);
+line(c, c, l);
+this.cards[c.key] = c; el.appendChild(c.el);
 }
-c.br = doc.createElement('br');
+/* his lines while the photo is marked: one card, each line its own set of words laid over the others; only the
+   line being said shows, the one before it fading as it goes (see _talkCards) */
+const ask = TALK_ASK.filter((i) => say[i]);
+if (ask.length) {
+const c = card('talk.ask', false);
+mk('i', 'fc-sign', c.face).innerHTML = MIC; c.ring = mk('i', 'fc-ring', c.face);
+c.sets = ask.map((i) => line(c, {}, say[i]));
 this.cards[c.key] = c; el.appendChild(c.el);
 }
 if (filed) {
@@ -1116,14 +1139,22 @@ const L = c.last, n2 = (v) => Math.round(v * 100) / 100, set = (e, name, v) => {
 const cs = n2(st.cs);
 if (cs !== this.cs) { this.cs = cs; this.el.style.setProperty('--cs', cs); }
 /* the card's size and its rows: only when the screen's size or the fonts have changed (a kept measure is new) */
-const geo = st.w + 'x' + st.h + (st.box ? '|' + st.box.cuts[0].length + '|' + st.box.rows.length : '');
+const geo = st.w + 'x' + st.h + (st.boxes ? '|' + st.boxes.map((b) => b.cuts[0].length + '/' + b.rows.length).join(',') : st.box ? '|' + st.box.cuts[0].length + '|' + st.box.rows.length : '');
 if (L.geo !== geo) {
 L.geo = geo;
 c.el.style.width = st.w + 'px'; c.el.style.height = st.h + 'px';
+if (st.pb != null) c.el.style.setProperty('--pb', st.pb + 'px');
 if (c.w) {
 const two = st.box.rows.length > 1;
 c.el.classList.toggle('two', two);
 if (two) c.words.insertBefore(c.br, c.w[st.box.cuts[0].length]); else if (c.br.parentNode) c.br.parentNode.removeChild(c.br);
+}
+/* a card of several lines: each line broken as its own, its name and words in the card's middle when it has one
+   row (the card is as tall as its longest line) */
+if (c.sets) for (let j = 0; j < c.sets.length; j++) {
+const o = c.sets[j], b = st.boxes[j], two = b.rows.length > 1;
+if (two) o.words.insertBefore(o.br, o.w[b.cuts[0].length]); else if (o.br.parentNode) o.br.parentNode.removeChild(o.br);
+o.txt.style.top = n2(two ? 6.5 * st.cs : st.h / 2 - 19.5 * st.cs) + 'px';
 }
 }
 if (st.kind === 'photo') {
@@ -1131,6 +1162,7 @@ if (st.kind === 'photo') {
 const m = st.m, n4 = (v) => Math.round(v * 10000) / 10000;
 set(c.el, 'el.transform', 'matrix(' + n4(m[0]) + ',' + n4(m[1]) + ',' + n4(m[2]) + ',' + n4(m[3]) + ',' + n2(m[4]) + ',' + n2(m[5]) + ')');
 set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
+if (L.over !== st.over) { L.over = st.over; c.el.classList.toggle('over', st.over); }
 set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px)');
 set(c.sh, 'sh.opacity', String(n2(st.sho)));
 set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
@@ -1154,10 +1186,13 @@ set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
 set(c.lit, 'lit.opacity', String(n2(st.lit)));
 set(c.sheen, 'sheen.opacity', st.sheen >= 0 ? '1' : '0');
 if (st.sheen >= 0) set(c.sheen, 'sheen.transform', 'translateX(' + Math.round(st.sheen * 2000) / 10 + '%)');
-if (!c.w) return;
+if (!c.w && !c.sets) return;
+/* the line it shows: its own, or of several the one being said (the one before fading as it goes) */
+const o = c.sets ? c.sets[st.line] : c;
+if (c.sets) for (let j = 0; j < c.sets.length; j++) set(c.sets[j].txt, 'set' + j + '.opacity', j === st.line ? '1' : j === st.prev ? String(n2(st.fade)) : '0');
 /* the words said so far (all of them when nothing is being said) */
-const said = st.said == null ? c.w.length : st.said;
-if (L.said !== said) { L.said = said; for (let i = 0; i < c.w.length; i++) c.w[i].classList.toggle('on', i < said); }
+const said = st.said == null ? o.w.length : st.said;
+if (L['said' + st.line] !== said) { L['said' + st.line] = said; for (let i = 0; i < o.w.length; i++) o.w[i].classList.toggle('on', i < said); }
 /* the speaker's sign: Spex's bars kick at each word, his microphone's ring pulses, and three dots after the name
    flick while the other one speaks (in steps of 1/16, so a still sign writes nothing) */
 const kq = Math.round((st.kick || 0) * 16) / 16, b = st.beat || 0, speak = st.sign === 'speak', listen = st.sign === 'listen';
@@ -1166,8 +1201,8 @@ if (L.sign === sk) return;
 L.sign = sk;
 if (c.bars) for (let i = 0; i < 4; i++) c.bars[i].style.transform = 'scaleY(' + n2((speak ? 4 + 12 * kq * (0.45 + 0.55 * Math.abs(Math.sin(b * 2.3 + i * 1.7))) : [5, 8, 6, 4][i]) / 16) + ')';
 if (c.ring) { const on = speak && kq > 0.01; c.ring.style.opacity = on ? String(n2(0.35 * kq)) : '0'; c.ring.style.transform = 'scale(' + n2((17.5 + 3.5 * (1 - kq)) / 21) + ')'; }
-c.dots[0].parentNode.style.opacity = listen ? '1' : '0';
-for (let i = 0; i < 3; i++) c.dots[i].style.opacity = listen ? String(n2(0.4 + 0.5 * (b % 3 === i ? kq : 0))) : '0';
+o.dots[0].parentNode.style.opacity = listen ? '1' : '0';
+for (let i = 0; i < 3; i++) o.dots[i].style.opacity = listen ? String(n2(0.4 + 0.5 * (b % 3 === i ? kq : 0))) : '0';
 }
 }
 
@@ -1202,6 +1237,8 @@ if (talk) {
 this._say = lines(talk);
 this._talkWords = this._say.map((l) => this._wordTimes(l.text));
 if (talk.getAttribute('data-filed')) this._filed = [talk.getAttribute('data-filed'), talk.getAttribute('data-filed-note') || ''];
+/* the caption Spex writes on the photo */
+this._caption = talk.getAttribute('data-caption') || '';
 }
 /* The phone call in Mia's scene ([data-call]): what the caller asks and Mia answers, twice over, and the
    words on the small cards before and after. */
@@ -1234,7 +1271,7 @@ this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-
 this._life = 0; this._lastFk = -1;
 this._initFilm();
 /* the attic's photo and its copy in the "filed" card: two small canvases (see _photoPic) */
-this._photo = { cv: doc.createElement('canvas'), th: doc.createElement('canvas'), key: '', tkey: '' };
+this._photo = { cv: doc.createElement('canvas'), th: doc.createElement('canvas'), base: doc.createElement('canvas'), key: '', tkey: '', bkey: '' };
 /* the attic's cards: page elements, or the canvas (CARDS); the other scenes draw theirs on the canvas */
 this._cards = CARDS === 'page' ? new PageCards(this, this._box, this._say, this._filed) : new CanvasCards(this);
 this._sheens = {};
@@ -1482,9 +1519,12 @@ return { at: at, last: at.length ? at[at.length - 1] : 0, ends: ends };
    lines' word tables: each card (line i comes at `in` and is said from `say`), what each moment does (`fx`) and when
    it is over (`end`). His card rises at 0 and he speaks a quarter second later; Spex answers no sooner than ANSWER_S
    after his last word. Open the camera: he raises the phone, then Spex answers. Light it up: each of Spex's phrases
-   does what it says (the flash armed at the first, the light at the second, the zoom at the third). Take it: he holds still, the flash, the
-   photo lifts off the roof and is marked while Spex says "Got it.", the "filed" card drops from under the answer
-   and the photo flies into it. The fourth entry is the put-away as the scene ends. */
+   does what it says (the flash armed at the first, the light at the second, the zoom at the third). Take it: he holds
+   still, the flash, the photo lifts off the roof and comes to rest, plain, while Spex says "Got it.". Then the photo
+   is marked on his word, in two moments; Spex says nothing back: what he asks for is done on the photo once his
+   words are said (`heard`). A circle: drawn round the pipe in red; white: the circle turns white along its stroke.
+   A caption: it writes itself along the photo's lower edge; then the "filed" card drops from under his card and the
+   photo flies into it. The last entry is the put-away as the scene ends. */
 _talkPlan() {
 if (this._plan) return this._plan;
 const W = this._talkWords || [], wl = (i) => (W[i] ? W[i].last : 0), said = (i, k) => (W[i] && W[i].ends.length ? W[i].at[W[i].ends[Math.min(k, W[i].ends.length - 1)]] : 0);
@@ -1497,10 +1537,17 @@ q = 0.3 + wl(2); a = q + ANSWER_S;
 M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + wl(3) + tail, a + said(3, 2) + 0.55) });
 /* take it */
 q = 0.25 + wl(4); const flash = Math.max(q + 0.5, 0.9); a = Math.max(flash + 0.8, q + ANSWER_S);
-/* the photo: taken (it lifts off the roof, PHOTO_LIFT s), marked (PHOTO_MARK s), filed (it flies PHOTO_FLY s into the
-   "filed" card, which drops once Spex has said "Got it." and the mark is done); each verb done before the next */
-const lift = flash + 0.1, mark = lift + PHOTO_LIFT + 0.07, filed = Math.max(a + wl(5) + tail, mark + PHOTO_MARK) + 0.05, fly = filed + 0.25;
-M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }, { i: 'filed', in: filed }], fx: { flash: flash, lift: lift, mark: mark, fly: fly, land: fly + PHOTO_FLY }, end: fly + PHOTO_FLY + land });
+/* the photo is taken: it lifts off the roof (PHOTO_LIFT s) and rests, plain, held where it can be read */
+const lift = flash + 0.1;
+M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }], fx: { flash: flash, lift: lift }, end: Math.max(a + wl(5) + tail, lift + PHOTO_LIFT) + land });
+/* a circle round the pipe (PHOTO_CIRCLE s, red), and once it has been seen his next line comes into the same card:
+   white (PHOTO_WHITE s) */
+const heard = (i, say) => say + wl(i) + WORD_S + 0.1;
+const circle = heard(6, 0.25), say7 = circle + PHOTO_CIRCLE + 0.7, white = heard(7, say7);
+M.push({ cards: [{ i: 6, in: 0, say: 0.25 }, { i: 7, in: say7 - 0.25, say: say7 }], fx: { circle: circle, white: white }, end: white + PHOTO_WHITE + land });
+/* a caption (PHOTO_CAPTION s), then filed: the "filed" card drops and the photo flies PHOTO_FLY s into it */
+const caption = heard(8, 0.25), filed = caption + PHOTO_CAPTION + 0.35, fly = filed + 0.25;
+M.push({ cards: [{ i: 8, in: 0, say: 0.25 }, { i: 'filed', in: filed }], fx: { caption: caption, fly: fly, land: fly + PHOTO_FLY }, end: fly + PHOTO_FLY + land });
 /* the put-away */
 M.push({ cards: [], fx: {}, end: 0.6 });
 return (this._plan = M);
@@ -1610,12 +1657,15 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
    - Every frame while the page is being scrolled, or a moment is playing (this._moving), or the picture's size changed.
    - What only moves by itself in the picture (this._life, set by whatever draws it) is drawn at its own, slower
      pace (LIFE): about 30 times a second where a voice or a ringing phone shows, about 11 for clouds and treetops.
-   - Nothing at all while nothing can change: with "reduce motion" on, and with a clock that stands still. */
-const changed = resized || settle || stirred || hk !== this._lastHk || fk !== this._lastFk || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+   - Nothing at all while nothing can change: with "reduce motion" on, and with a clock that stands still.
+   - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
+     slowly (the Spex scene's long stretch). */
+const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
+const changed = resized || settle || stirred || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && now - this._lastDraw >= LIFE[this._life];
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
-this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk;
+this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
 this._cards.end();
@@ -1885,10 +1935,10 @@ return T;
 /* Where a scene's sequence starts and ends, in px from where its stretch enters the screen:
    from just after the scene is fully on and its card has settled, to a little before the stretch ends.
    On a very tall window the card settles late, and the sequence would run on past the end of its stretch
-   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 900 px of its own. */
+   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 900 px of its own (SEQ_KEEP). */
 _seqSpan(n, V, h) {
 const t1 = h - 150;
-const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 900));
+const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - (SEQ_KEEP[n] || 900)));
 return [t0, Math.max(t0 + 600, t1)];
 }
 
@@ -3590,9 +3640,9 @@ this._life = this._lifeA > 0 ? 2 : 0;
 /* (seen through the vent on the way in, it is a picture of the scroll alone: no life, no sway, its dolly (way.dl) on
    the way to its rest) */
 if (way) this._life = 0;
-/* Scrolling reaches each of the conversation's three moments (TALK_MOMENTS, with 24 px of give on the way back up),
+/* Scrolling reaches each of the conversation's five moments (TALK_MOMENTS, with 24 px of give on the way back up),
    and the put-away 80 px into the next scene; each moment then plays by the clock, cue after cue (see _talkPlan and
-   _chain). With motion off one of the seven stills shows instead. */
+   _chain). With motion off one of the ten stills shows instead. */
 const sc = (this._scn || []).find((x) => x.n === 3), sp = sc ? this._seqSpan(3, this._V, sc.h) : [0, 675];
 const give = 24 / Math.max(300, sp[1] - sp[0]);
 let stl = this._still() ? (this._talkStill >= 0 ? TALK_STILLS[this._talkStill] : [-1, 0]) : null;
@@ -3601,7 +3651,7 @@ const reached = TALK_MOMENTS.map((m, k) => this._on('talk.m' + k, u, m, give)).c
    reached, and the chain is held there as a still is (the flash too, at that time, see below). */
 const pm = !stl && this._posed && this._posed.moment != null ? this._posed.moment : null;
 let kPose = -1;
-if (pm != null) { for (let k = 0; k < 3; k++) if (reached[k]) kPose = k; if (kPose >= 0) stl = [kPose, pm]; }
+if (pm != null) { for (let k = 0; k < TALK_MOMENTS.length; k++) if (reached[k]) kPose = k; if (kPose >= 0) stl = [kPose, pm]; }
 const ch = this._chain('talk', reached, TP, stl), M = ch.m;
 const on = (k, x) => now >= ch.due(k, x), since = (k, x) => now - ch.due(k, x);
 /* a moment that plays (not one simply finished, nor one skipped): only such a one sets off the light's strike or the flash */
@@ -3611,7 +3661,7 @@ for (let k = 0; k < M.length; k++) if (!this._snap && M[k].s != null && !M[k].sk
 /* The put-away: once the cards are put away he lowers the phone (0.3 s into it), the pool slides down the boards
    with his aim, and the light goes out (at 0.55 s). Scrolled back up, he raises it again and the light is simply on
    (no strike, no flash). */
-const lower = on(3, 0.3), dark = on(3, 0.55);
+const AWAY = TALK_MOMENTS.length, lower = on(AWAY, 0.3), dark = on(AWAY, 0.55);
 const up = on(0, TP[0].fx.raise) && !lower;
 const raise = this._to('talk.raise', up ? 1 : 0, 13, 0.62);
 /* Spex's light comes on at "light on," and strikes by the clock (talk.strike) */
@@ -3630,7 +3680,10 @@ const lock = this._to('talk.lock', up ? 1 : 0, 16, 0.55), bolt = this._to('talk.
 /* Spex's voice bars move only while someone speaks (his words: Spex listens; its answer: Spex speaks), and lie
    down between */
 const WS = this._talkWords || [];
-const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd.i === 'number' && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + (WS[cd.i] ? WS[cd.i].last : 0) + WORD_S)));
+/* (and while Spex marks the photo: what it does is its answer) */
+const acts = [[3, 'circle', PHOTO_CIRCLE], [3, 'white', PHOTO_WHITE], [4, 'caption', PHOTO_CAPTION]];
+const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd.i === 'number' && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + (WS[cd.i] ? WS[cd.i].last : 0) + WORD_S))) ||
+  acts.some(([k, c, d]) => plays(k) && now >= ch.due(k, TP[k].fx[c]) && now < ch.due(k, TP[k].fx[c] + d));
 const voiceA = this._to('talk.voice', speaking ? 1 : 0, 12, 1);
 /* (for the page's self-checks: the voice bars, and the room's plates as the camera saw them) */
 this._voiceNow = voiceA;
@@ -3654,16 +3707,22 @@ if (this._force && this._force.flash != null) { flash = this._force.flash; veil 
 if (flash < 0.004) flash = 0;
 if (veil < 0.004) veil = 0;
 this._flashNow = flash;
-/* The photo (see _photoSt): how far into the third moment it is, in seconds, while that moment is reached and the
-   cards are not put away. It plays when the moment was reached at reading pace (not in a flick: the moment before
-   it skipped, or the page flying past) and its flash goes off on its cue (in a still, it is held at the still's
-   time). Otherwise it is simply filed (Infinity): the card comes with its picture and check, nothing flies. */
+/* The photo (see _photoSt): how far into each of its three moments (taken; circled and made white; captioned and
+   filed) it is, in seconds, null for a moment not reached, while the third is reached and the cards are not put
+   away. A moment plays when it was reached at reading pace (not in a flick: the moment before it skipped, or the
+   page flying past) and is not hurried, and the photo is taken only by a flash that went off on its cue (in a
+   still, each is held at the still's time). Otherwise that moment is simply done (Infinity): nothing of it moves,
+   and at the end the card comes with the photo's picture and check. */
 let pho = null;
-if (M[2].s != null && !(M[3].s != null && now >= M[3].s)) {
-const pp = this._phoPass || (this._phoPass = { s: null, calm: false });
-if (pp.s !== M[2].s) { pp.s = M[2].s; pp.calm = !M[1].skip && Math.abs(this._speed || 0) < RUSH * this._vh; }
-const fl = this._shots && this._shots['talk.flash'], fired = fl && fl.t0 >= M[2].s - 1e-6;
-pho = stl || (plays(2) && M[2].h == null && pp.calm && (fired || now < ch.due(2, TP[2].fx.flash))) ? now - M[2].s : Infinity;
+if (M[2].s != null && !(M[AWAY].s != null && now >= M[AWAY].s)) {
+const pp = this._phoPass || (this._phoPass = {}), fl = this._shots && this._shots['talk.flash'];
+pho = [2, 3, 4].map((k) => {
+if (M[k].s == null) return null;
+const q = pp[k] || (pp[k] = { s: null, calm: false });
+if (q.s !== M[k].s) { q.s = M[k].s; q.calm = !M[k - 1].skip && Math.abs(this._speed || 0) < RUSH * this._vh; }
+const fired = k !== 2 || (fl && fl.t0 >= M[2].s - 1e-6) || now < ch.due(2, TP[2].fx.flash);
+return stl || (plays(k) && M[k].h == null && q.calm && fired) ? now - M[k].s : Infinity;
+});
 }
 /* The light the attic is in, as numbers (see "The attic's light" below and _atticLight):
    - the eye (_eye): 0.45 open as the attic first shows, open in about 1.5 s; knocked back by the flash;
@@ -3877,7 +3936,7 @@ air.push({ bmp: fb, at: Z(lens), r: 340 * s * zoom, a: 0.35 * flashL, out: far.m
 }
 glow(starBmp, lens[0], lens[1], 34 * s, veil);
 /* the marks go as the photo is taken: it is what lifts off from inside them */
-const tk = pho == null ? 0 : Math.max(0, Math.min(1, (pho - TP[2].fx.lift) / PHOTO_LIFT));
+const tk = pho == null ? 0 : Math.max(0, Math.min(1, (pho[0] - TP[2].fx.lift) / PHOTO_LIFT));
 this._camMarks(ctx, room, s, lock, zin, bolt, 1 - tk);
 ctx.restore();
 /* His colours as the dark leaves them where he is: lit, then taken toward the night blue as far as the dark lies
@@ -4067,21 +4126,40 @@ const say = this._say || [], WT = this._talkWords || [];
 const cs = an.cs, cr = fr.x + fr.w - 12, maxW = Math.min(fr.w - 24, 372 * cs), gap = 8 * cs;
 const head = an.head, phone = an.phone;
 const fromHead = { x: head[0], y: head[1] - 4 * s }, fromPhone = { x: phone[0], y: phone[1] };
-const away = M[3].s != null && now >= M[3].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
+const AWAY = TALK_MOMENTS.length, away = M[AWAY].s != null && now >= M[AWAY].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
 /* The cards, in the order of the story. Each is wanted once its cue is due, until a later moment starts (or this one
    was skipped); they are laid out from what is wanted (see _come). */
-const cards = [];
+const cards = [], asks = [];
 let filedCue = null;
-for (let k = 0; k < 3; k++) {
+/* when a later moment than k replaced its cards (or k was skipped), on the clock; null while they stand */
+const repOf = (k) => {
 let rep = M[k].skip ? now : null;
 for (let j = k + 1; j < M.length; j++) if (M[j].s != null && !M[j].skip && M[j].s <= now) rep = rep == null ? M[j].s : Math.min(rep, M[j].s);
+return rep;
+};
+for (let k = 0; k < AWAY; k++) {
+const rep = repOf(k);
 for (const cd of TP[k].cards) {
 if (cd.i === 'filed') { filedCue = { k: k, cd: cd }; continue; }
 const line = say[cd.i];
 if (!line) continue;
+if (TALK_ASK.indexOf(cd.i) >= 0) { asks.push({ k: k, cd: cd }); continue; }
 const dIn = ch.due(k, cd.in), reachedC = now >= dIn;
 cards.push({ key: 'talk.pop' + cd.i, k: k, cd: cd, box: this._sayBox(ctx, line, cs, maxW), reached: reachedC, replaced: rep != null, at: rep != null ? ms(rep) : reachedC ? ms(dIn) : null, spex: line.who === 'spex' });
 }
+}
+/* His lines while the photo is marked share one card: it comes with the first of them and stays, through both of
+   their moments, until a moment after them; it shows the latest line that is due (`line`), the one before fading
+   out in 0.2 s as the new one comes (`prev`, `fade`), and it is as large as its longest line, so it never changes
+   its size or place. */
+if (asks.length) {
+let cur = -1;
+for (let j = 0; j < asks.length; j++) if (now >= ch.due(asks[j].k, asks[j].cd.in)) cur = j;
+const a0 = asks[0], aq = asks[Math.max(0, cur)], rep = repOf(asks[asks.length - 1].k), dIn = ch.due(a0.k, a0.cd.in), reachedC = cur >= 0;
+const boxes = asks.map((q) => this._sayBox(ctx, say[q.cd.i], cs, maxW)), bw = Math.max(...boxes.map((b) => b.w)), bh = Math.max(...boxes.map((b) => b.h));
+const fade = cur > 0 ? 1 - Math.max(0, Math.min(1, (now - ch.due(aq.k, aq.cd.in)) / 0.2)) : 0;
+if (fade > 0) this._moving = true;
+cards.push({ key: 'talk.ask', k: aq.k, cd: aq.cd, ask: true, box: Object.assign({}, boxes[Math.max(0, cur)], { w: bw, h: bh }), boxes: boxes.map((b) => Object.assign({}, b, { w: bw, h: bh })), line: Math.max(0, cur), prev: fade > 0 ? cur - 1 : -1, fade: fade, reached: reachedC, replaced: rep != null, at: rep != null ? ms(rep) : reachedC ? ms(dIn) : null, spex: false });
 }
 const filed = this._filed, fDue = filed && filedCue ? ch.due(filedCue.k, filedCue.cd.in) : Infinity, fReached = now >= fDue;
 let wanted = cards.filter((c) => c.reached && !c.replaced);
@@ -4111,7 +4189,7 @@ return { said: n, n: n, kick: n ? Math.exp(-(now - t0 - wt.at[n - 1]) / 0.12) : 
 };
 /* One flight at a time: the cards that go are taken up first, so a card that comes (or comes back) waits its turn
    after them, also when the scroll goes back up or hurries; the "filed" card goes with its moment. */
-const fGo = () => (filed ? this._come('talk.pop6', fReached, away, 'talk', away ? ms(M[3].s) : fReached ? ms(fDue) : null) : [0, 0]);
+const fGo = () => (filed ? this._come('talk.pop6', fReached, away, 'talk', away ? ms(M[AWAY].s) : fReached ? ms(fDue) : null) : [0, 0]);
 let fp = null;
 for (const pass of [0, 1]) {
 if (pass === 1 && !fp) fp = fGo();
@@ -4145,6 +4223,7 @@ if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; }
 }
 const st = this._cardSt(it.key, it.spex ? 'spex' : 'you', it.x, it.y, it.box.w, it.box.h, it.pop, it.al, it.replaced && !it.want, !it.want, it.spex ? fromPhone : fromHead, fr, an);
 st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = sign; st.kick = kick; st.beat = beat;
+if (it.ask) { st.boxes = it.boxes; st.line = it.line; st.prev = it.prev; st.fade = it.fade; }
 /* its string, from the phone or his cap to a point 6 px in under the card's lower edge (above his head, or near
    the card's left end for Spex) */
 const to = it.spex ? phone : head;
@@ -4154,8 +4233,8 @@ this._string(ctx, to[0], to[1] - 3 * s, end[0], end[1], 0.85 * it.a * Math.min(1
 this._talkStrings.push([it.key, end[0], end[1]]);
 sts.push(st);
 }
-/* the "filed" card drops from under the answer that filed it; as the scene ends it goes into the phone */
-const ans = cards.find((c) => c.k === 2 && c.spex);
+/* the "filed" card drops from under his card that asked for the last mark; as the scene ends it goes into the phone */
+const ans = cards.find((c) => c.ask);
 const pf = fp[0], af = fp[1];
 if (filed) y = this._place('talk.filed.y', fReached && !away ? y : null, pf * af > 0);
 /* its size: 12 px wider than its words need, for the photo's place at its left (see _photoSt) */
@@ -4174,19 +4253,25 @@ const st = this._cardSt('talk.pop6', 'filed', cr - w, y, w, h, leaving ? pf * af
 st.kind = 'filed'; st.title = filed[0]; st.note = filed[1];
 sts.push(st); fst = st;
 }
-/* the photo, and whether it is in the "filed" card yet (its picture there, the card's check landed) */
-const left = Math.min(cr - fw, ...cards.filter((c) => c.k === 2).map((c) => c.x));
-const ph = this._photoSt(cue.pho, TP[2].fx, cue.slope, fst, fr, an, left);
+/* the photo, and whether it is in the "filed" card yet (its picture there, the card's check landed); it rests under
+   his card */
+const askC = cards.find((c) => c.ask);
+const ph = this._photoSt(cue.pho, TP, cue.slope, fst, fr, an, askC ? askC.box.h : 75 * cs);
 if (fst) { fst.thumb = ph.inCard; fst.badge = ph.badge; }
-if (ph.st) sts.push(ph.st);
+/* (behind the cards, but in front while it flies into the "filed" card) */
+if (ph.st) { if (ph.st.over) sts.push(ph.st); else sts.unshift(ph.st); }
 for (let i = 0; i < sts.length; i++) this._cards.put(sts[i]);
 /* What shows, for the page's self-checks: what the latest moment reached rests on (with motion off, what its still
    shows), named from the moment it is reached. */
 let kTop = -1;
-for (let k = 0; k < 3; k++) if (M[k].s != null) kTop = k;
+for (let k = 0; k < AWAY; k++) if (M[k].s != null) kTop = k;
 const live = [];
 if (kTop >= 0 && !away) {
-const lim = stl && stl[0] === kTop ? stl[1] : Infinity, rest = cards.filter((c) => c.k === kTop && c.cd.in <= lim);
+const lim = stl && stl[0] === kTop ? stl[1] : Infinity, rest = cards.filter((c) => !c.ask && c.k === kTop && c.cd.in <= lim);
+/* his card of several lines rests on the last of them this moment brings */
+let aj = -1;
+for (let j = 0; j < asks.length; j++) if (asks[j].k === kTop && asks[j].cd.in <= lim) aj = j;
+if (askC && aj >= 0) rest.push({ box: askC.boxes[aj] });
 const restFiled = filedCue && filedCue.k === kTop && filedCue.cd.in <= lim;
 const shown = restFiled && tooTall(rest) ? rest.slice(1) : rest;
 for (let i = 0; i < shown.length; i++) live.push(shown[i].box.rows.join(' '));
@@ -4196,30 +4281,43 @@ this._talkLive = live;
 this._talkNow = { top: kTop, away: away, said: cards.map((c) => (c.v.said == null ? (c.a * c.p > 0.004 ? 'all' : 0) : c.v.said)), partial: cards.some((c) => c.a * c.p > 0.004 && c.v.said != null && c.v.said < (WT[c.cd.i] ? WT[c.cd.i].at.length : 0)), playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(k, TP[k].end)) };
 }
 
-/* The photo of the third moment, as a card's state (kind 'photo'), from how far into the moment it is (x seconds,
-   Infinity once finished, null when the moment is not reached; see _shotD) and its cues (fx):
-   - taken: from `lift` it is the camera's tight frame on the roof (slope: its middle and half sides on the screen),
-     a paper print that lifts off the boards, grows and turns upright in PHOTO_LIFT s to its place, left of the
-     captions (`left`, the leftmost of them) and clear of his head and the phone: about 80 by 60 px;
-   - marked: from `mark` a red ellipse runs round the stain in PHOTO_MARK s (see _photoPic);
-   - filed: from `fly` it flies in PHOTO_FLY s, on a low arc, into the place at the left of the "filed" card (fst)
-     and is that card's picture from `land` on; the card's check lands with it (badge, 0 to 1 over 0.3 s).
-   Its place, size and turn are one 2D matrix (m, for a print of w by h), so the page writes a single transform.
-   Returns { st, inCard, badge }. For the page's self-checks, this._photoNow names its phase. */
-_photoSt(x, fx, slope, fst, fr, an, left) {
+/* The photo, as a card's state (kind 'photo'), from how far into each of its three moments it is (x: seconds,
+   Infinity once finished, null when not reached; see _shotD) and their cues (TP):
+   - taken (third moment): from `lift` it is the camera's tight frame on the roof (slope: its middle and half sides on
+     the screen), a paper print that lifts off the boards, grows and turns upright in PHOTO_LIFT s to its place (see
+     below), and rests there plain;
+   - circled and made white (fourth): from `circle` a red ellipse runs round the pipe in PHOTO_CIRCLE s, and from
+     `white` it turns white along its stroke in PHOTO_WHITE s;
+   - captioned and filed (fifth): from `caption` the caption writes itself along its lower edge in PHOTO_CAPTION s;
+     from `fly` it flies in PHOTO_FLY s, on a low arc, into the place at the left of the "filed" card (fst) and is
+     that card's picture from `land` on; the card's check lands with it (badge, 0 to 1 over 0.3 s).
+   While the "filed" card still shows its picture (scrolled back above the last moment, the card going) the print
+   does not show: the photo is in one place at a time. A print that shows without its lift (back from the card, or
+   passed in a flick) comes in over 0.3 s instead of popping. It lies behind the cards, so a card that comes in over it
+   is never hidden, and in front of them only while it flies into the "filed" card (`over`). Its place, size and turn
+   are one 2D matrix (m, for a print of w by h), so the page writes a single transform. `askH` is how tall his card
+   above it is.
+   Returns { st, inCard, badge }. For the page's self-checks, this._photoNow names its phase and its marks. */
+_photoSt(x, TP, slope, fst, fr, an, askH) {
 const cl = (v) => Math.max(0, Math.min(1, v)), io = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
-const out = { st: null, inCard: 1, badge: 1 };
-if (x == null) { this._photoNow = { phase: 'none' }; return out; }
-const l = cl((x - fx.lift) / PHOTO_LIFT), mk = cl((x - fx.mark) / PHOTO_MARK), f = cl((x - fx.fly) / PHOTO_FLY);
-out.inCard = x >= fx.land ? 1 : 0; out.badge = cl((x - fx.land) / 0.3);
-const phase = x < fx.lift ? 'none' : x >= fx.land ? 'in' : f > 0 ? 'fly' : mk > 0 && mk < 1 ? 'mark' : l < 1 ? 'lift' : 'rest';
-this._photoNow = { phase: phase, l: l, mk: mk, f: f };
-/* the picture (with the mark as far as it has run) is ready whenever the photo or the card's picture shows */
-const cs = an.cs, pw = Math.round(Math.max(56, Math.min(80 * Math.min(cs, 1.15), left - 26 - fr.x))), ph = Math.round(pw * 0.75);
-if (phase !== 'none') this._photoPic(pw, ph, out.inCard ? 1 : mk, fst ? fst.cs : cs);
-if (phase === 'none' || phase === 'in') return out;
-/* its place at rest: at the left, level with the top caption, turned 4 degrees */
-const rx = fr.x + 14 + pw / 2, ry = an.top + 6 * cs + ph / 2, rz = -4 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz);
+const out = { st: null, inCard: 1, badge: 1 }, f2 = TP[2].fx, f3 = TP[3].fx, f4 = TP[4].fx;
+if (x == null || !(x[0] >= f2.lift)) { this._photoNow = { phase: 'none', mark: 'none', caption: false }; return out; }
+const at = (v, c, d) => (v == null ? 0 : cl((v - c) / d));
+const l = at(x[0], f2.lift, PHOTO_LIFT), c = at(x[1], f3.circle, PHOTO_CIRCLE), wh = at(x[1], f3.white, PHOTO_WHITE);
+const cap = at(x[2], f4.caption, PHOTO_CAPTION), f = at(x[2], f4.fly, PHOTO_FLY), land = x[2] != null && x[2] >= f4.land;
+if (x[2] != null) { out.inCard = land ? 1 : 0; out.badge = at(x[2], f4.land, 0.3); }
+const phase = land ? 'in' : f > 0 ? 'fly' : l < 1 ? 'lift' : cap > 0 && cap < 1 ? 'caption' : wh > 0 && wh < 1 ? 'white' : c > 0 && c < 1 ? 'circle' : 'rest';
+this._photoNow = { phase: phase, l: l, c: c, wh: wh, cap: cap, f: f, mark: wh >= 1 ? 'white' : c > 0 ? 'red' : 'none', caption: cap > 0 };
+/* Its size and place at rest: big enough to read what is drawn on it, 46% of the film's width (and never too
+   narrow for its caption at 11 px), 4 by 3 with a white border of 3.5% of it; at the left, under his card so his
+   words never lie on it, and above the phone; turned 2.5 degrees clockwise, so that its right end, under his card
+   and over the phone, keeps clear of both on the smallest phone. */
+const cs = an.cs, pw = Math.max(Math.ceil(0.46 * fr.w), this._captionFit()), ph = Math.round(pw * 0.75), pb = Math.round(pw * 0.035);
+/* the picture (with its marks as far as they have run) is ready whenever the photo or the card's picture shows */
+this._photoPic(pw, ph, pb, land ? { c: 1, wh: 1, cap: 1 } : { c: c, wh: wh, cap: cap }, fst ? fst.cs : cs);
+if (land || (fst && x[2] == null)) return out;
+const y0 = Math.min(an.top + askH + 8 * cs, an.phone[1] - 8 - ph);
+const rx = fr.x + 14 + pw / 2, ry = y0 + ph / 2, rz = 2.5 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz);
 let C = [rx, ry], A = [co * pw / 2, si * pw / 2], B = [-si * ph / 2, co * ph / 2];
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 if (l < 1) {
@@ -4232,45 +4330,85 @@ const e = io(f), T = this._cards.pt(fst, 35 * fst.cs - fst.w / 2, 0), hw = 24 * 
 C = lerp(C, T, e); C[1] -= 28 * cs * Math.sin(Math.PI * e);
 A = lerp(A, [hw, 0], e); B = lerp(B, [0, hh], e);
 }
+const P = this._photo, fresh = P.fc !== this._fc - 1;
+P.op = this._snap || this._still() || l < 1 ? 1 : fresh ? 0 : Math.min(1, P.op + (this._dt || 0) / 0.3);
+P.fc = this._fc;
+if (P.op < 1) this._moving = true;
 const L = an.light, wash = Math.max(L.flash, L.veil), lvl = 0.84 + 0.08 * L.torch, up = l < 1 ? io(l) : 1;
 const st = {
-key: 'talk.photo', kind: 'photo', w: pw, h: ph, cs: cs, x: C[0] - pw / 2, y: C[1] - ph / 2, al: 1, pop: 1, out: false,
+key: 'talk.photo', kind: 'photo', w: pw, h: ph, pb: pb, cs: cs, x: C[0] - pw / 2, y: C[1] - ph / 2, al: 1, pop: 1, out: false, over: f > 0,
 m: [2 * A[0] / pw, 2 * A[1] / pw, 2 * B[0] / ph, 2 * B[1] / ph, C[0] - A[0] - B[0], C[1] - A[1] - B[1]],
-cx: C[0], cy: C[1], k: Math.hypot(A[0], A[1]) * 2 / pw, op: 1,
+cx: C[0], cy: C[1], k: Math.hypot(A[0], A[1]) * 2 / pw, op: P.op,
 level: lvl + (1 - lvl) * wash, lit: 0, sheen: -1,
 /* its shadow plate falls further from it as it lifts off the boards */
-shx: 2 * up, shy: 2 + 7 * up, shk: 1, sho: 0.25 + 0.45 * up
+shx: 3 * up, shy: 2 + 10 * up, shk: 1, sho: 0.25 + 0.45 * up
 };
 out.st = st;
 return out;
 }
 
-/* The photo's picture (the camera's view of the stain in the flash's light, see _camView), with the red mark run
-   round it as far as `mk` (0 to 1), into this._photo.cv (w - 6 by h - 6 px, inside its white border), and once the
-   mark is whole, the same picture at 48 by 36 times `cs` into this._photo.th (the "filed" card's picture). Drawn
-   only when its size or the mark has moved on (in 60ths of the mark). The mark copies the app's own: red
-   (#E5262B), an ellipse a fifth larger than what it rings, the stain left of the middle. */
-_photoPic(w, h, mk, cs) {
-const P = this._photo, d = Math.min(2, this._dpr || 1), pw = w - 6, ph = h - 6, q = Math.round(mk * 60), key = [pw, ph, d, q].join(',');
+/* How wide the print must be at least for its caption to fit at 11 px (its words measured once a font). */
+_captionFit() {
+const P = this._photo, fk = (doc.fonts ? doc.fonts.status : '') + '|' + this._caption;
+if (P.fitKey !== fk) {
+P.fitKey = fk;
+const x = P.base.getContext('2d');
+x.font = '500 11px ' + this._FONT;
+P.w11 = this._caption ? x.measureText(this._caption).width : 0;
+}
+return P.w11 ? Math.ceil((P.w11 + 14) / 0.93) : 0;
+}
+
+/* The photo's picture (the camera's view of the stain in the flash's light, see _camView) with its marks as far as
+   they have run (m: c, the red circle; wh, white along it; cap, the caption; each 0 to 1), into this._photo.cv (w by h
+   less its border pb all round), and once every mark is whole, the same picture at 48 by 36 times `cs` into
+   this._photo.th (the "filed" card's picture). The plain picture is drawn once for its size (this._photo.base) and
+   the marks, in steps of 60ths, are laid over a copy of it: a mark that runs costs a copy and a stroke a frame, and
+   nothing is drawn while none moves. The stain sits a little above the middle, so the caption along the lower edge
+   leaves the circle whole. The marks copy the app's own: red (#E5262B) by default, an ellipse a fifth larger than
+   what it rings, the stain left of the middle; made white, a thin dark stroke under it keeps it readable on the
+   light wood; the caption in white on a dark label. */
+_photoPic(w, h, pb, m, cs) {
+const P = this._photo, d = Math.min(2, this._dpr || 1), pw = w - 2 * pb, ph = h - 2 * pb;
+const qc = Math.round(m.c * 60), qw = Math.round(m.wh * 60), qt = Math.round(m.cap * 60), key = [pw, ph, d, qc, qw, qt, this._caption].join(',');
+const u = pw / 165, sx = -pw * 0.08, sy = -ph * 0.11;
+const fit = (cv, W, H) => { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return cv.getContext('2d'); };
 if (P.key !== key) {
 P.key = key;
-const cv = P.cv, W = Math.round(pw * d), H = Math.round(ph * d);
-if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-const x = cv.getContext('2d'), u = pw / 140, sx = -pw * 0.08;
+const W = Math.round(pw * d), H = Math.round(ph * d), bk = W + ',' + H;
+if (P.bkey !== bk) {
+P.bkey = bk;
+const b = fit(P.base, W, H);
+b.setTransform(d, 0, 0, d, d * pw / 2, d * ph / 2);
+this._camView(b, pw, ph, u, sx, sy - 10 * u, 1, true, 0.5);
+}
+const x = fit(P.cv, W, H);
+x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.base, 0, 0);
 x.setTransform(d, 0, 0, d, d * pw / 2, d * ph / 2);
-this._camView(x, pw, ph, u, sx, -10 * u, 1, true, 0.5);
-if (q > 0) {
-x.strokeStyle = '#E5262B'; x.lineWidth = Math.max(1.8, 0.04 * ph); x.lineCap = 'round';
-const a0 = -2.5, span = 6.2832 * 1.06 * q / 60;
-x.beginPath(); x.ellipse(sx + u, u, 47 * 1.2 * u + 1.5, 36 * 1.2 * u + 1.5, -0.2, a0, a0 + span); x.stroke();
+const lw = Math.max(1.8, 0.035 * ph), a0 = -2.5, span = 6.2832 * 1.06;
+const ring = (to) => { x.beginPath(); x.ellipse(sx + u, sy + u, 47 * 1.2 * u + 1.5, 36 * 1.2 * u + 1.5, -0.2, a0, a0 + span * to); x.stroke(); };
+x.lineCap = 'round';
+if (qc > 0) { x.strokeStyle = '#E5262B'; x.lineWidth = lw; ring(qc / 60); }
+if (qw > 0) {
+x.strokeStyle = 'rgba(28,18,10,0.6)'; x.lineWidth = lw + 2; ring(qw / 60);
+x.strokeStyle = '#FFFFFF'; x.lineWidth = lw; ring(qw / 60);
+}
+if (qt > 0 && this._caption) {
+/* the caption: its dark label opens along the lower edge in the first fifth, then the words write themselves */
+const k = qt / 60, text = this._caption, fs = Math.max(11, Math.min(13 * cs, 11 * (pw - 14) / (P.w11 || 1)));
+P.fs = fs; x.font = '500 ' + fs.toFixed(2) + 'px ' + this._FONT;
+const tw = x.measureText(text).width, pad = 4, lh = Math.round(fs * 1.6), lx = -pw / 2 + 3, ly = ph / 2 - 3 - lh;
+const open = Math.min(1, k / 0.2), n = Math.round(text.length * Math.max(0, Math.min(1, (k - 0.2) / 0.8)));
+x.globalAlpha = Math.min(1, open * 1.5);
+x.fillStyle = 'rgba(14,16,20,0.78)'; this._rr(x, lx, ly, (tw + 2 * pad) * (0.25 + 0.75 * (1 - Math.pow(1 - open, 3))), lh, 3); x.fill();
+x.globalAlpha = 1;
+if (n > 0) { x.fillStyle = '#FFFFFF'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(text.slice(0, n), lx + pad, ly + lh / 2 + 0.5); }
 }
 }
 const tk = key + '|' + cs;
-if (q === 60 && P.tkey !== tk) {
+if (qc === 60 && qw === 60 && qt === 60 && P.tkey !== tk) {
 P.tkey = tk;
-const th = P.th, W = Math.round(48 * cs * d), H = Math.round(36 * cs * d);
-if (th.width !== W || th.height !== H) { th.width = W; th.height = H; }
-const x = th.getContext('2d');
+const W = Math.round(48 * cs * d), H = Math.round(36 * cs * d), x = fit(P.th, W, H);
 x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.cv, 0, 0, W, H);
 }
 }
