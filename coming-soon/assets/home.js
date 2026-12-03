@@ -201,6 +201,9 @@ var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.45;
    while the sun is low); the eaves stand out EAVE_OV units, so the band of shade under them deepens as the sun
    climbs, to at most EAVE_MAX. */
 var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
+/* The light on the edges that face the sun: RIM_W px wide on the screen, at most RIM_A strong (wider or stronger, it
+   reads as an outline, not as light). */
+var RIM_W = 1.2, RIM_A = 0.6;
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
    bottom of the screen, `end` where its bottom does. A fraction is of the screen's height (from 0 for `in`, from
@@ -3057,12 +3060,16 @@ return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
    horizon, 1 at noon); `len` how far a shadow reaches per unit of height; `dir` which way a shadow falls (x across, v
    toward the visitor): to the right in the morning, under things at noon, to the left in the evening; `side` 1 with
    the sun on the left, -1 on the right; `low` how low it is; `k` how strong a cast shadow is (gone once the sun has
-   set and while the report's pages come in) and `mul` the key's shade at that strength, to multiply the ground by. */
+   set and while the report's pages come in) and `mul` the key's shade at that strength, to multiply the ground by;
+   `rim` how strong the light on the edges that face the sun is (the lower the sun, the stronger, see _rim), and
+   `front` how much of the key's shade the fronts take that face away from a low sun (a quarter, at most). */
 _sunGeo(T) {
 const L = this._L, el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
 const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T));
 return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
-low: Math.max(0, Math.min(1, 1 - L.alt)), k: k, mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
+low: Math.max(0, Math.min(1, 1 - L.alt)), k: k,
+rim: RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T)),
+front: 0.25 * Math.max(0, Math.min(1, (0.7 - L.alt) / 0.45)), mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
 }
 
 /* Flat polygons (in the current layer's units) multiplied by the key's shade at `a` of a shadow's strength, in one
@@ -3075,6 +3082,23 @@ for (const q of polys) { ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.len
 ctx.globalCompositeOperation = 'multiply';
 ctx.fillStyle = 'rgb(' + this._L.sh.map((v) => Math.round(255 - (255 - v) * k)).join(',') + ')'; ctx.fill();
 ctx.globalCompositeOperation = 'source-over';
+}
+
+/* Thin strokes of the sun's colour added on (lighter: a flat colour, never a gradient) along the edges that face the
+   sun, in the current layer (its scale k): `edges` is a list of [weight, points...] polylines, each as strong as its
+   weight times the sun's rim strength. */
+_rim(ctx, k, edges) {
+const S = this._sun, by = new Map();
+if (!(S.rim > 0.01)) return;
+for (const e of edges) { const w = Math.round(Math.max(0, Math.min(1, e[0])) * 20) / 20; if (w > 0) { if (!by.has(w)) by.set(w, []); by.get(w).push(e.slice(1)); } }
+ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = RIM_W / (this._cam.z * k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+for (const [w, list] of by) {
+ctx.strokeStyle = this._rgba(this._L.sun, S.rim * w);
+ctx.beginPath();
+for (const pl of list) { if (typeof pl[0] === 'function') { pl[0](ctx); continue; } ctx.moveTo(pl[0][0], pl[0][1]); for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i][0], pl[i][1]); }
+ctx.stroke();
+}
+ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
 
 /* Whether the point p lies inside the polygon. */
@@ -3183,8 +3207,11 @@ const P = this._P, L = this._L;
 ctx.fillStyle = this._c(P.trim); ctx.fillRect(x - 5, y - 5, w + 10, h + 11);
 ctx.fillStyle = this._glass(); ctx.fillRect(x, y, w, h);
 if (L.win < 0.6) {
+/* the sky's streak on the pane slides across it as the sun goes over (cut to the pane, never a clip) */
+const sl = w * 0.45 * (1 - this._sun.side) / 2, box = (q) => [(p) => p[0] - x, (p) => x + w - p[0], (p) => p[1] - y, (p) => y + h - p[1]].reduce((a, f) => a.length > 2 ? this._cutPoly(a, f) : a, q);
+const st = box([[x + sl, y + h * 0.72], [x + sl + w * 0.5, y], [x + sl + w * 0.8, y], [x + sl, y + h]]);
 ctx.fillStyle = 'rgba(255,255,255,' + (0.12 * (1 - L.win)).toFixed(3) + ')';
-this._poly(ctx, [[x, y + h * 0.72], [x + w * 0.5, y], [x + w * 0.8, y], [x, y + h]]); ctx.fill();
+if (st.length > 2) { this._poly(ctx, st); ctx.fill(); }
 } else {
 ctx.fillStyle = 'rgba(170,110,50,0.20)'; ctx.fillRect(x, y, w * 0.14, h); ctx.fillRect(x + w * 0.86, y, w * 0.14, h);
 }
@@ -3327,6 +3354,9 @@ for (let i = 0; i < trees.length; i++) {
 const tr = trees[i];
 this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3, tr[1], tr[2], i % 2 ? P.treeA : P.treeB, 0.5, hx);
 }
+/* the crowns' edges toward the sun (the two top puffs of each, see _canopy) */
+const sa = -Math.PI / 2 - 0.7 * this._sun.side;
+this._rim(ctx, FAR_K, [[0.45, (cx) => { for (let i = 0; i < trees.length; i++) { const tr = trees[i], x = tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3; for (const p of [[-0.32, -0.44, 0.72], [0.36, -0.42, 0.74]]) { const ax = x + p[0] * tr[2], ay = tr[1] + p[1] * tr[2], q = p[2] * tr[2] * 0.62; cx.moveTo(ax + q * Math.cos(sa - 0.8), ay + q * Math.sin(sa - 0.8)); cx.arc(ax, ay, q, sa - 0.8, sa + 0.8); } } }]]);
 
 /* the house */
 this._layer(ctx, 1);
@@ -3340,7 +3370,9 @@ ctx.fillStyle = c(P.fence, 0.45, 0.12); ctx.fillRect(x0, -66, x1 - x0, 3.5);
 };
 fence(290, 700); fence(-800, -400);
 
-ctx.fillStyle = c(P.siding); ctx.fillRect(-90, -140, 380, 140);
+/* (the fronts face away from the sun behind the house: a low sun leaves them a little in shade) */
+const fr = this._sun.front;
+ctx.fillStyle = c(P.siding, fr); ctx.fillRect(-90, -140, 380, 140);
 this._siding(ctx, -90, -140, 380, 140, 9);
 ctx.fillStyle = c(P.found, 0.2); ctx.fillRect(-90, -5, 380, 5);
 /* shade cast on the house's front: under the eave, as deep as the sun is high, and in the morning the garage's
@@ -3355,7 +3387,7 @@ this._shutter(ctx, 196, -106, 10, 55); this._shutter(ctx, 258, -106, 10, 55);
 this._win(ctx, 208, -106, 48, 54, 1, 2);
 
 ctx.fillStyle = c(P.trim); ctx.fillRect(-67, -111, 60, 111);
-ctx.fillStyle = c(P.door, 0.1); ctx.fillRect(-61, -105, 48, 105);
+ctx.fillStyle = c(P.door, 0.1 + fr); ctx.fillRect(-61, -105, 48, 105);
 ctx.fillStyle = this._glass(); ctx.fillRect(-52, -96, 30, 26);
 ctx.fillStyle = c(P.door, 0.1); ctx.fillRect(-37.7, -96, 1.4, 26); ctx.fillRect(-52, -83.7, 30, 1.4);
 ctx.strokeStyle = sd(0.24); ctx.lineWidth = 1;
@@ -3375,13 +3407,21 @@ ctx.stroke();
 ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 3;
 ctx.beginPath(); ctx.moveTo(-78, -244); ctx.lineTo(286, -244); ctx.stroke();
 ctx.fillStyle = c(P.brick); ctx.fillRect(204, -268, 32, 58);
-ctx.fillStyle = c(P.brick, 0.7); ctx.fillRect(hx < 0 ? 226 : 204, -268, 10, 58);
+/* its side away from the sun in shade, the two sides crossing over as the sun goes over (never a flip) */
+const chR = Math.max(0, Math.min(1, 0.5 + 1.5 * this._sun.side));
+if (chR > 0) { ctx.fillStyle = c(P.brick, 0.7, 0, chR.toFixed(3)); ctx.fillRect(226, -268, 10, 58); }
+if (chR < 1) { ctx.fillStyle = c(P.brick, 0.7, 0, (1 - chR).toFixed(3)); ctx.fillRect(204, -268, 10, 58); }
 ctx.fillStyle = c(P.found); ctx.fillRect(200, -273, 40, 6);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-100, -147, 408, 8);
 ctx.fillStyle = sd(0.2); ctx.fillRect(-100, -140.5, 408, 1.5);
+/* the light on the roof's edges that face the sun: the ridge, the roof's end on the sun's side, the chimney's top
+   and its side toward the sun */
+const sL = Math.max(0, this._sun.side), sR = Math.max(0, -this._sun.side);
+this._rim(ctx, 1, [[1, [-78, -245.6], [286, -245.6]], [sL, [-101.5, -147], [-79.5, -244]], [sR, [309.5, -147], [287.5, -244]],
+[1, [200, -273.2], [240, -273.2]], [sL, [203.6, -267], [203.6, -211]], [sR, [236.4, -267], [236.4, -211]]]);
 
 /* garage wing, set forward */
-ctx.fillStyle = c(P.siding2); ctx.fillRect(-400, -130, 310, 130);
+ctx.fillStyle = c(P.siding2, fr); ctx.fillRect(-400, -130, 310, 130);
 this._siding(ctx, -400, -130, 310, 130, 9);
 ctx.fillStyle = c(P.found, 0.2); ctx.fillRect(-400, -5, 310, 5);
 ctx.fillStyle = c(P.shake); this._poly(ctx, [[-408, -128], [-82, -128], [-245, -229]]); ctx.fill();
@@ -3397,10 +3437,12 @@ ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-423, -126); ctx.lineTo(-245, -243); ctx.lineTo(-67, -126); ctx.stroke();
 ctx.strokeStyle = c(P.trim); ctx.lineWidth = 7;
 ctx.beginPath(); ctx.moveTo(-416, -123); ctx.lineTo(-245, -234); ctx.lineTo(-74, -123); ctx.stroke();
+/* the gable's rakes: the outer edge of each, the one on the sun's side the stronger */
+this._rim(ctx, 1, [[0.35 + 0.65 * sL, [-424.9, -128.9], [-246.9, -245.9]], [0.35 + 0.65 * sR, [-243.1, -245.9], [-65.1, -128.9]]]);
 this._louvre(ctx);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-400, -130, 5, 130); ctx.fillRect(-95, -130, 5, 130);
 ctx.fillStyle = c(P.trim); ctx.fillRect(-365, -107, 240, 107);
-ctx.fillStyle = c(P.gdoor, 0.12); ctx.fillRect(-359, -101, 228, 101);
+ctx.fillStyle = c(P.gdoor, 0.12 + fr); ctx.fillRect(-359, -101, 228, 101);
 for (let r = 0; r < 4; r++) {
 const y0 = -101 + r * 25.25;
 ctx.fillStyle = sd(0.12); ctx.fillRect(-359, y0, 228, 1.2);
@@ -3454,6 +3496,8 @@ this._phoneTaken = down > 0.5;
 /* everything's shadow on the ground, under what stands on it */
 this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2]); ctx.restore(); }
+/* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
+this._rim(ctx, 1, [[0.55, (cx) => { for (const sb of shrubs) { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1]; cx.moveTo(sb[0] + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(sb[0], ay, q, sa - 0.75, sa + 0.75); } }]]);
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 ctx.beginPath(); ctx.moveTo(24 + L.shDir * 2.5, 0); ctx.lineTo(24 + L.shDir * 2.5, -139); ctx.moveTo(37 + L.shDir * 2.5, 0); ctx.lineTo(37 + L.shDir * 2.5, -139); ctx.stroke();
 ctx.strokeStyle = c(P.ladder, 0.15); ctx.lineWidth = 2.3; ctx.lineCap = 'butt';
@@ -3528,7 +3572,8 @@ ctx.lineTo(77, -16); ctx.arc(52, -19, 25, 0, Math.PI, true);
 ctx.closePath();
 };
 let g = ctx.createLinearGradient(0, -93, 0, -16);
-g.addColorStop(0, c(P.truck)); g.addColorStop(0.55, c(P.truck, 0.08)); g.addColorStop(1, c(P.truck, 0.6));
+const fr = this._sun.front;
+g.addColorStop(0, c(P.truck, fr)); g.addColorStop(0.55, c(P.truck, 0.08 + fr)); g.addColorStop(1, c(P.truck, 0.6 + 0.4 * fr));
 ctx.fillStyle = g; body(); ctx.fill();
 ctx.strokeStyle = sd(0.20); ctx.lineWidth = 0.8;
 ctx.beginPath();
@@ -3544,8 +3589,10 @@ this._poly(ctx, CAB_GLASS); ctx.fill();
 this._poly(ctx, [[146, -87.5], [172, -87.5], [176, -62], [146, -62]]); ctx.fill();
 ctx.fillStyle = sd(0.5);
 this._poly(ctx, [[80, -59.5], [101, -89], [105, -89], [91, -60.5]]); ctx.fill();
+/* the sky's streak on the glass slides with the sun, cut to the window (never a clip) */
+const sl = 20 * (1 - this._sun.side) / 2, gc = CAB_GLASS.reduce((a, p, i) => { const q = CAB_GLASS[(i + 1) % CAB_GLASS.length]; return a.length > 2 ? this._cutPoly(a, (r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) : a; }, [[101 + sl, -66], [112 + sl, -86], [121 + sl, -86], [108 + sl, -62]]);
 ctx.fillStyle = 'rgba(255,255,255,0.14)';
-this._poly(ctx, [[101, -66], [112, -86], [121, -86], [108, -62]]); ctx.fill();
+if (gc.length > 2) { this._poly(ctx, gc); ctx.fill(); }
 /* The phone on the dash, seen through the side window (see _callCue), an object: a dark body with its side's
    thickness, an edge that catches the sky, its shadow on the dash. Its screen has three states: ringing (a cool white
    that flashes with each burst of the ring, the phone shaking with it, a green dot pulsing at its foot), steady while
@@ -3586,6 +3633,10 @@ ctx.fillStyle = '#FFF4CF'; this._rr(ctx, 1.5, -47, 9, 7, 2); ctx.fill();
 ctx.fillStyle = '#B3261E'; this._rr(ctx, 296, -53, 4.2, 13, 1.2); ctx.fill();
 ctx.strokeStyle = c(P.bumper); ctx.lineWidth = 2.4;
 ctx.beginPath(); ctx.moveTo(182, -58.5); ctx.lineTo(298, -58.5); ctx.stroke();
+/* the light along the truck's roof line, and on its end toward the sun */
+const tL = Math.max(0, this._sun.side), tR = Math.max(0, -this._sun.side);
+this._rim(ctx, G.k, [[1, [13, -52.6], [74, -57.6], [100.4, -90.6], [103, -93.4], [109, -93.6], [174, -93.6], [181.6, -86]], [0.8, [182, -60], [298, -60]],
+[tL, [0.4, -38], [1.4, -46], [12, -52.4]], [tR, [300.6, -52], [300.6, -20]]]);
 ctx.fillStyle = 'rgba(40,50,70,0.55)';
 ctx.font = '700 4.4px ' + this._FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 ctx.fillText('HOME INSPECTION', 116, -31);

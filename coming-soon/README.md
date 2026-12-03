@@ -427,6 +427,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
     - The page's ground under the film (`_groundCol`) is darkened the same way when a shadow lies over the film's
       last rows at the right-hand end.
+    - Rims (`_rim`): thin strokes of the sun's colour added on (`lighter`, a flat colour) along the edges that face
+      the sun: the ridge, the roof's end and the chimney's side on the sun's side, the chimney's top, the gable's
+      rakes (the one toward the sun the stronger), the truck's roof line and its end toward the sun, and the crowns of
+      the shrubs and the backyard trees. `RIM_W` px wide, at most `RIM_A` strong (wider or stronger reads as an
+      outline), stronger the lower the sun, gone at noon and after sunset. The chimney's shaded side crosses over
+      from one side to the other as the sun goes over, instead of flipping.
+    - The fronts face away from the sun behind the house: with a low sun the walls, the doors and the truck's side
+      take up to a quarter of the key's shade (`front`). The sky's streaks on the window panes and on the cab's glass
+      slide across them with the sun, cut to the glass as polygons (never a clip).
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed
