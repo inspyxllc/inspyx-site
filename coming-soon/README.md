@@ -412,7 +412,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The sun (`_sunGeo`, kept as `film._sun` each frame) comes from the light of the hour, so from film time and
       nothing else: its height, how far a shadow reaches per unit of height (at most `SHADOW_CAP`, 3.5), the way
       shadows fall (to the right in the morning, under things at noon, to the left in the evening), the side it is
-      on, how low it is, and how strong a shadow is (none once it has set, and none while the report's pages come).
+      on, how low it is, and how strong a shadow is (none once it has set: they fade as the report's pages settle).
+      Through the office's pause, where film time stands while the requests play down the page, the sun's place
+      goes on by `DAY_CREEP` of film time and the lead runs out over the rest of the scene, so the day never stops
+      while the page moves outdoors and never goes back; the colours stay those of the hour. The man's shadow on
+      the roof and the ladder's rails on the wall fall the same way.
     - The ground (`_gp(x, v, h)`): a point x across, v in front of the foot of the house's wall and h above the
       ground, as a point of the screen for this frame's camera. Over the lawn (`LAWN` deep) it goes from the
       house's layer to the street's as the lawn's own fill does; beyond it the street's layer (`ROW` rows to a unit).

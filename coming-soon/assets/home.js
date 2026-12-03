@@ -201,6 +201,8 @@ var LAWN = 240, ROW = 0.48, SHADOW_CAP = 3.5, SUN_FWD = 0.45;
    while the sun is low); the eaves stand out EAVE_OV units, so the band of shade under them deepens as the sun
    climbs, to at most EAVE_MAX. */
 var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
+/* how much film time the sun moves on through the office's pause (see _draw); below 0.35, so it never goes back */
+var DAY_CREEP = 0.25;
 /* The light on the edges that face the sun: RIM_W px wide on the screen, at most RIM_A strong (wider or stronger, it
    reads as an outline, not as light). */
 var RIM_W = 1.2, RIM_A = 0.6;
@@ -360,7 +362,7 @@ const E = ik2(S, W, 17.3, 14.2, -1);
 const Wf = [-12.8, -4.4];
 const Ef = ik2(Sf, Wf, 17.3, 14.2, -1);
 const shA = o.L.shA || 0.2, sdir = o.L.shDir || 0;
-const sdx = Math.max(-4, Math.min(4, 1.4 + 0.9 * sdir)), sdy = -0.8;
+const sdx = o.cast != null ? o.cast : Math.max(-4, Math.min(4, 1.4 + 0.9 * sdir)), sdy = -0.8;
 ctx.save();
 ctx.translate(sdx, sdy);
 ctx.fillStyle = o.sd(shA * 0.5);
@@ -2809,12 +2811,13 @@ const ease = (x) => x * x * (3 - 2 * x);
 this._ramp = ramp; this._ease = ease;
 
 const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.62, 0.86], [5, 1]];
-let d = 1;
-for (let i = 0; i < tab.length - 1; i++) {
-if (T <= tab[i + 1][0]) { d = tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); break; }
-}
-this._L = this._lightAt(d);
-this._sun = this._sunGeo(T);
+const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); return 1; };
+this._L = this._lightAt(dOf(T));
+/* The sun goes on over through the office's pause, where film time stands while the requests play down the page: its
+   place is taken DAY_CREEP of film time further on as the requests go by, and the lead runs out over the rest of
+   the scene (slower than film time, so the sun never goes back). Its colours stay those of the hour. */
+const Ts = T > 2 && T < 3 ? T + DAY_CREEP * (this._deskU || 0) * (1 - ramp(2.65, 3, T)) : T;
+this._sun = this._sunGeo(T, Ts === T ? this._L : this._lightAt(dOf(Ts)));
 this._shadowsNow = [];
 
 const G = this._G, tops = this._tops;
@@ -3060,15 +3063,16 @@ return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
    horizon, 1 at noon); `len` how far a shadow reaches per unit of height; `dir` which way a shadow falls (x across, v
    toward the visitor): to the right in the morning, under things at noon, to the left in the evening; `side` 1 with
    the sun on the left, -1 on the right; `low` how low it is; `k` how strong a cast shadow is (gone once the sun has
-   set and while the report's pages come in) and `mul` the key's shade at that strength, to multiply the ground by;
+   set and as the report's pages settle) and `mul` the key's shade at that strength, to multiply the ground by;
    `rim` how strong the light on the edges that face the sun is (the lower the sun, the stronger, see _rim), and
-   `front` how much of the key's shade the fronts take that face away from a low sun (a quarter, at most). */
-_sunGeo(T) {
-const L = this._L, el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
-const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T));
+   `front` how much of the key's shade the fronts take that face away from a low sun (a quarter, at most). L is the
+   light the sun's place is taken from (the hour's, or a little later through the office's pause). */
+_sunGeo(T, L) {
+const el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
+const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));
 return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
 low: Math.max(0, Math.min(1, 1 - L.alt)), k: k,
-rim: RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.58, 4.97, T)),
+rim: RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T)),
 front: 0.25 * Math.max(0, Math.min(1, (0.7 - L.alt) / 0.45)), mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)) };
 }
 
@@ -3499,7 +3503,10 @@ for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this.
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
 this._rim(ctx, 1, [[0.55, (cx) => { for (const sb of shrubs) { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1]; cx.moveTo(sb[0] + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(sb[0], ay, q, sa - 0.75, sa + 0.75); } }]]);
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
-ctx.beginPath(); ctx.moveTo(24 + L.shDir * 2.5, 0); ctx.lineTo(24 + L.shDir * 2.5, -139); ctx.moveTo(37 + L.shDir * 2.5, 0); ctx.lineTo(37 + L.shDir * 2.5, -139); ctx.stroke();
+/* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
+   wall, meeting it at the eave) */
+const lo = Math.max(-8, Math.min(8, 3 * this._sun.dir[0] * this._sun.len));
+ctx.beginPath(); ctx.moveTo(24 + lo, 0); ctx.lineTo(24 + lo * 0.3, -139); ctx.moveTo(37 + lo, 0); ctx.lineTo(37 + lo * 0.3, -139); ctx.stroke();
 ctx.strokeStyle = c(P.ladder, 0.15); ctx.lineWidth = 2.3; ctx.lineCap = 'butt';
 ctx.beginPath(); ctx.moveTo(20, 2); ctx.lineTo(20, -164); ctx.moveTo(33, 2); ctx.lineTo(33, -164); ctx.stroke();
 ctx.lineWidth = 1.5;
@@ -3529,8 +3536,8 @@ ctx.translate(70, -150);
 MAN.roof(ctx, {
 c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
 P: this._P, L: L, t: t, still: this._still(),
-/* his light comes from the sun's place on the screen */
-sun: here(this._sunXY()),
+/* his light comes from the sun's place on the screen, and his shadow on the roof falls the way the street's do */
+sun: here(this._sunXY()), cast: Math.max(-5, Math.min(5, 3 * this._sun.dir[0] * this._sun.len)),
 call: { ring: cc ? cc.look : 0 }
 });
 ctx.restore();
