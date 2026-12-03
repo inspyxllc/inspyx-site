@@ -351,36 +351,7 @@ async function film(browser, url, ok) {
     await b.ctx.close();
   }
 
-  // ---- no flash while the page flies past (a link's glide down the page)
-  {
-    // each speed in a page of its own: the flash rests a while after it has gone off, and that rest must not hide
-    // a flash the fast run would set off. At two screens a second the scroll stops at the photo's moment (the third)
-    // and it plays out; at eight the page flies on through the whole attic and past its put-away.
-    const errs = [];
-    const fly = async (screens, past) => { const { ctx, page, errs: e } = await open(STEPPED); const r = await page.evaluate(async ([screens, past]) => {
-      const f = window.__inspyxFilm, { frame, steps } = window.__t, per = screens * window.innerHeight / 60;
-      let y = f.talkScroll(0) - 600, top = 0;
-      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await steps(30, 1000 / 60);
-      const to = past ? f.talkScroll(1) + 900 : f.talkScroll(0.45);
-      while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60); top = Math.max(top, f._flashNow || 0); }
-      await steps(240, 1000 / 60, () => { top = Math.max(top, f._flashNow || 0); });
-      return { top: Math.round(top * 100) / 100, T: Math.round(f._lastT * 100) / 100, live: f._talkLive.join(' | ') };
-    }, [screens, past]); errs.push(...e); await ctx.close(); return r; };
-    // the phone's rings in Mia's and Spex Business's scenes are one-off moments of the same kind, started as the scroll
-    // crosses a line with no moment of their own that a flick would skip: which of them have gone off
-    const ONCE = () => { const S = window.__inspyxFilm._shots || {}; return Object.keys(S).filter((k) => /^(call|desk)\.ring\d$/.test(k) && S[k].t0 > 0).sort().join(','); };
-    const rings = async (screens) => { const { ctx, page, errs: e } = await open(STEPPED); await page.evaluate('window.ONCE = ' + ONCE.toString()); const r = await page.evaluate(async (screens) => {
-      const f = window.__inspyxFilm, { frame, steps } = window.__t, per = screens * window.innerHeight / 60;
-      let y = f.callScroll(0) - 600;
-      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await steps(30, 1000 / 60);
-      const to = f.deskScroll(1) + 200;
-      while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60); }
-      await steps(60, 1000 / 60);
-      return window.ONCE();
-    }, screens); errs.push(...e); await ctx.close(); return r; };
-    const slow = await fly(2, false), fast = await fly(8, true), ringSlow = await rings(2), ringFast = await rings(8);
-    ok('the flash goes off when the attic is scrolled through at two screens a second and the scroll stops at the photo\'s moment, and not when the page flies through the whole attic at eight; the slow pass ends on the photo taken (not yet filed), the fast one with the cards put away; the phone\'s rings in the two scenes before go off at two screens a second and not at eight', slow.top > 0.9 && fast.top === 0 && /Got it/.test(slow.live) && !/Filed/.test(slow.live) && /call\.ring/.test(ringSlow) && /desk\.ring/.test(ringSlow) && ringFast === '' && fast.live === '' && fast.T > 4.45 && errs.length === 0, JSON.stringify({ slow, fast, ringSlow, ringFast }));
-  }
+  await flyPast(browser, url, ok);
 
   await conversations(browser, url, ok);
 
@@ -522,9 +493,9 @@ async function film(browser, url, ok) {
     const gapOk = sp.steps[3].length && sp.steps[2].length && (sp.steps[3][0][0] - sp.steps[2][sp.steps[2].length - 1][0]) / 60 >= 0.4 - 1e-9;
     const paced = sp.at2[1] - sp.at2[0] >= 0.15 + 0.12 - 1e-9 && sp.at2[2] - sp.at2[1] >= 0.15 - 1e-9 && sp.at2[2] - sp.at2[1] < 0.2;
     ok('in the attic speech reads in silence: his words appear one whole word at a time when their table says (about 150 ms a word, longer after a comma), and Spex answers no sooner than 0.4 s after his last word, one word at a time too', whole(2) && whole(3) && onTime && gapOk && paced && a.errs.length === 0, JSON.stringify(sp));
-    // a flick across the whole attic in a quarter of a second: only the last moment plays in full; never more than two
-    // cards arriving at once, the flash at most once, and it ends on the last rest, the picture of that place reached
-    // in one jump
+    // a flick across the whole attic in a quarter of a second (most of it under the fly-past's speed): the film
+    // catches up, the photo's steps in their short form one after another; never more than two cards arriving at
+    // once, the flash at most once, and it ends on the last rest, the picture of that place reached in one jump
     const fl = await a.page.evaluate(async (tools) => {
       const f = window.__inspyxFilm, { frame } = window.__t, T = eval(tools)(), seen = { flashes: 0 };
       const y0 = f.talkScroll(-0.03), y1 = f.talkScroll(1.03), n = 15;
@@ -532,12 +503,13 @@ async function film(browser, url, ok) {
       seen.flashes = 0;
       let most = 0;
       for (let i = 1; i <= n; i++) { window.scrollTo(0, y0 + (y1 - y0) * i / n); await T.run(1, seen); most = Math.max(most, T.arriving()); }
-      for (let i = 0; i < 360; i++) { await T.run(1, seen); most = Math.max(most, T.arriving()); }
+      // (7 s: the short forms, then the last moment at reading pace, which ends with the filed card standing 0.65 s)
+      for (let i = 0; i < 420; i++) { await T.run(1, seen); most = Math.max(most, T.arriving()); }
       const end = T.cards(), le = f._talkLive.join(' | '), moving = !!f._moving;
       window.scrollTo(0, 0); await frame(); window.scrollTo(0, y1); await frame();
       return { most, flashes: seen.flashes, moving, same: end === T.cards() && le === f._talkLive.join(' | '), live: le };
     }, tools.toString());
-    ok('a flick across the attic in a quarter of a second plays only its last moment in full: never more than two cards arriving at once, the flash at most once, and it ends on the last rest, the very picture of that place reached in one jump', fl.most <= 2 && fl.flashes <= 1 && !fl.moving && fl.same && /water stain at the vent pipe.*Filed/.test(fl.live) && a.errs.length === 0, JSON.stringify(fl));
+    ok('a flick across the attic in a quarter of a second catches up, the photo\'s steps in short form: never more than two cards arriving at once, the flash at most once, and it ends on the last rest, the very picture of that place reached in one jump', fl.most <= 2 && fl.flashes <= 1 && !fl.moving && fl.same && /water stain at the vent pipe.*Filed/.test(fl.live) && a.errs.length === 0, JSON.stringify(fl));
     await a.ctx.close();
     // scrolled back above the last moment once it has played: no flash and nothing said again; within half a second the
     // picture is the moment before at rest; scrolled down again, the last moment plays again in full, flash and all
@@ -800,7 +772,48 @@ async function film(browser, url, ok) {
     ok('on the night glass every word stands out from what lies behind it at 4.5 to 1 or more: in the attic\'s dark, in Spex\'s light and in the flash\'s white frame', out.length === 3 && out.every((o) => o.night && o.low >= 4.5 && o.errs === 0), JSON.stringify(out));
   }
   await atticStage(browser, url, ok);
+  await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
+  await wayOut(browser, url, ok);
+  await pageCards(browser, url, ok);
+}
+
+// ---- no one-off moment while the page flies past (a link's glide down the page; a part of its own: `flypast`)
+async function flyPast(browser, url, ok) {
+  const open = opener(browser, url);
+  {
+    // each speed in a page of its own: the flash rests a while after it has gone off, and that rest must not hide
+    // a flash the fast run would set off. At two screens a second the scroll stops at the photo's moment (the third)
+    // and it plays out; at eight the page flies on through the whole attic and past its put-away.
+    const errs = [];
+    // `from` is how far above the attic's sequence the pass starts (px): 600 is early in the way in, 120 is just before
+    // his climb into the attic, where the evened-out speed has not yet caught up with the page's
+    const fly = async (screens, past, from) => { const { ctx, page, errs: e } = await open(STEPPED); const r = await page.evaluate(async ([screens, past, from]) => {
+      const f = window.__inspyxFilm, { frame, steps } = window.__t, per = screens * window.innerHeight / 60;
+      let y = f.talkScroll(0) - from, top = 0;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await steps(30, 1000 / 60);
+      const to = past ? f.talkScroll(1) + 900 : f.talkScroll(0.45);
+      while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60); top = Math.max(top, f._flashNow || 0); }
+      await steps(240, 1000 / 60, () => { top = Math.max(top, f._flashNow || 0); });
+      const arr = (f._shots || {})['talk.arrive'];
+      return { top: Math.round(top * 100) / 100, T: Math.round(f._lastT * 100) / 100, live: f._talkLive.join(' | '), arrive: !!(arr && arr.t0 > 0) };
+    }, [screens, past, from]); errs.push(...e); await ctx.close(); return r; };
+    // the phone's rings in Mia's and Spex Business's scenes are one-off moments of the same kind, started as the scroll
+    // crosses a line with no moment of their own that a flick would skip: which of them have gone off
+    const ONCE = () => { const S = window.__inspyxFilm._shots || {}; return Object.keys(S).filter((k) => /^(call|desk)\.ring\d$/.test(k) && S[k].t0 > 0).sort().join(','); };
+    const rings = async (screens) => { const { ctx, page, errs: e } = await open(STEPPED); await page.evaluate('window.ONCE = ' + ONCE.toString()); const r = await page.evaluate(async (screens) => {
+      const f = window.__inspyxFilm, { frame, steps } = window.__t, per = screens * window.innerHeight / 60;
+      let y = f.callScroll(0) - 600;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await steps(30, 1000 / 60);
+      const to = f.deskScroll(1) + 200;
+      while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60); }
+      await steps(60, 1000 / 60);
+      return window.ONCE();
+    }, screens); errs.push(...e); await ctx.close(); return r; };
+    const slow = await fly(2, false, 600), fast = await fly(8, true, 600), late = await fly(8, true, 120), ringSlow = await rings(2), ringFast = await rings(8);
+    ok('the flash goes off when the attic is scrolled through at two screens a second and the scroll stops at the photo\'s moment, and not when the page flies through the whole attic at eight; the slow pass ends on the photo taken (not yet filed), the fast one with the cards put away; the phone\'s rings in the two scenes before go off at two screens a second and not at eight', slow.top > 0.9 && fast.top === 0 && /Got it/.test(slow.live) && !/Filed/.test(slow.live) && /call\.ring/.test(ringSlow) && /desk\.ring/.test(ringSlow) && ringFast === '' && fast.live === '' && fast.T > 4.45 && errs.length === 0, JSON.stringify({ slow, fast, ringSlow, ringFast }));
+    ok('his climb into the attic plays when the way in is scrolled at two screens a second, and not when the page flies past at eight, also from a start just before it (120 px above the attic\'s sequence), where the evened-out speed is not yet up', slow.arrive && !fast.arrive && !late.arrive && late.top === 0 && errs.length === 0, JSON.stringify({ slow: slow.arrive, fast: fast.arrive, late: late.arrive, lateTop: late.top }));
+  }
 }
 
 // The attic's stage: its cards in flight and the photo. Kept apart so that it can also be run alone while working
@@ -917,8 +930,8 @@ async function atticStage(browser, url, ok) {
   // after the second, the caption only after the third, the "filed" card only once the caption is written, and never
   // the print and the card's picture at once; in the "filed" card with its check at the last rest, nothing of it
   // moving 600 ms after the moment's end. Scrolled back above each moment, exactly that moment's steps are undone,
-  // with no flash and no flight. A flick across the scene shows no flight and no flash and ends filed, white and
-  // captioned. With motion off each still is finished.
+  // with no flash and no flight. The page flying past the scene (a flick that ends faster than the fly-past's speed)
+  // shows no flight and no flash and ends filed, white and captioned. With motion off each still is finished.
   {
     const a = await open(STEPPED);
     const r = await a.page.evaluate(async () => {
@@ -961,16 +974,18 @@ async function atticStage(browser, url, ok) {
         out.back[name] = Object.assign(now(), { filed: !!filed(), print: !!photo() });
       }
       out.back.flashes = flashes; out.back.twice = twice; out.back.shows = shows;
-      // a flick across the whole scene: no print in flight at any frame, no flash, and the card ends with its picture
+      // a flick across the whole scene that ends faster than the fly-past (6 screens a second, read from the film's own
+      // speed): no print in flight at any frame, no flash, and the card ends with its picture
       const y0 = f.talkScroll(-0.03);
       window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle(); await run(60);
       shows = 0; flashes = 0;
+      let top = 0;
       // (passed on the way, the print may begin to come in at its place; it is never in flight and never more than half there)
       const seenF = () => { const q = photo(); if (q && (q.op > 0.5 || f._photoNow.phase === 'lift' || f._photoNow.phase === 'fly')) shows++; if (f._flashNow > 0) flashes++; };
-      for (let i = 1; i <= 12; i++) { window.scrollTo(0, y0 + (f.talkScroll(0.9) - y0) * i / 12); await run(1, seenF); }
+      for (let i = 1; i <= 12; i++) { window.scrollTo(0, y0 + (f.talkScroll(0.9) - y0) * i / 12); await run(1, seenF); top = Math.max(top, Math.abs(f._speed || 0) / innerHeight); }
       await run(Math.round((end + 0.6) * 60), seenF);
       const ff = filed();
-      out.flick = Object.assign(now(), { shows, flashes, thumb: ff ? ff.thumb : null, badge: ff ? ff.badge : null });
+      out.flick = Object.assign(now(), { top: Math.round(top * 100) / 100, shows, flashes, thumb: ff ? ff.thumb : null, badge: ff ? ff.badge : null });
       // down to the last rest, back up to the scene's 0.05, then down again at reading pace (5 px a frame): in the first
       // frame the "filed" card shows (above 5%) its picture is not shown, and it shows only once the photo has landed
       // (on the page renderer, the picture's element itself is read)
@@ -1000,7 +1015,7 @@ async function atticStage(browser, url, ok) {
     const k = r.back;
     ok('scrolling back above each of the photo\'s moments undoes exactly its steps: above the last the "filed" card goes and the print rests white with no caption, above the circle it rests plain, above the photo\'s moment it is gone; no flash, no flight, never the print and the card\'s picture at once',
       k.fourth.phase === 'rest' && k.fourth.mark === 'white' && !k.fourth.caption && !k.fourth.filed && k.fourth.print && k.third.phase === 'rest' && k.third.mark === 'none' && !k.third.caption && k.third.print && k.above.phase === 'none' && !k.above.print && !k.above.filed && k.shows === 0 && k.flashes === 0 && k.twice === 0 && a.errs.length === 0, JSON.stringify(k));
-    ok('a flick across the attic shows the photo in no flight and no flash, and lands on the "filed" card with its picture and check, the circle white and the caption on', r.flick.shows === 0 && r.flick.flashes === 0 && r.flick.thumb === 1 && r.flick.badge === 1 && r.flick.phase === 'in' && r.flick.mark === 'white' && r.flick.caption && a.errs.length === 0, JSON.stringify(r.flick));
+    ok('the page flying past the attic (a flick that ends faster than 6 screens a second) shows the photo in no flight and no flash, and lands on the "filed" card with its picture and check, the circle white and the caption on', r.flick.top >= 6 && r.flick.shows === 0 && r.flick.flashes === 0 && r.flick.thumb === 1 && r.flick.badge === 1 && r.flick.phase === 'in' && r.flick.mark === 'white' && r.flick.caption && a.errs.length === 0, JSON.stringify(r.flick));
     ok('the "filed" card that comes again after the page went back above it first shows without its picture, and the picture shows only once the photo has landed', r.again.had && r.again.hidden && r.again.first === false && r.again.early === 0 && r.again.landed && a.errs.length === 0, JSON.stringify(r.again));
     await a.ctx.close();
     // with motion off: before the flash no photo; then the photo plain at its place; the red circle; the white circle;
@@ -1058,6 +1073,149 @@ async function atticStage(browser, url, ok) {
     await c.ctx.close();
   }
   await cameraMarks(browser, url, ok);
+}
+
+// The photo's steps at any pace below the fly-past, on a 393 x 852 and a 375 x 667 phone, stepped 1/60 s at a time on
+// the film's clock and read in every frame from the film's own state: passes from the second moment's rest (the light
+// on) to 60 px past the last marking moment's point, then 4 s of rest: steady at 100, 250, 600 and 1500 px a second,
+// and a thumb (250 px in half a second, a rest of 1.5 s, again), and one at reading pace (stopped in each moment until
+// it has finished). In each frame the print's state is one of: - none, P plain (lifting or at rest), r the red circle
+// being drawn, R red and whole, w turning white, W white and whole, c the caption being written, C captioned and
+// whole, f flying, F in the "filed" card; and his card's lines are read as the film gives them and as the page shows
+// them. The chain's own note of each moment is read too (its start, and whether it plays in short form), and the
+// words of his line the page shows as said.
+async function photoPace(browser, url, ok) {
+  const open = opener(browser, url);
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const a = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, put = f._cards.put, d = f._draw, ORDER = '-PrRwWcCfF';
+      let sts = [];
+      f._cards.put = function (st) { sts.push(st); return put.apply(this, arguments); };
+      f._draw = function () { sts = []; return d.apply(this, arguments); };
+      // the circle's path in the print's picture, as _photoPic lays it, in that canvas's own pixels: how many of 48
+      // points on it are clearly red and how many clearly white
+      const ring = () => {
+        const P = f._photo, cv = P.cv, q = Math.min(2, f._dpr || 1), pw = cv.width / q, ph = cv.height / q, u = pw / 165;
+        const cx = pw / 2 - pw * 0.08 + u, cy = ph / 2 - ph * 0.11 + u, rx = 47 * 1.2 * u + 1.5, ry = 36 * 1.2 * u + 1.5, co = Math.cos(-0.2), si = Math.sin(-0.2);
+        const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, out = { red: 0, white: 0 };
+        for (let i = 0; i < 48; i++) {
+          const t = 6.2832 * i / 48, ex = rx * Math.cos(t), ey = ry * Math.sin(t), x = Math.round((cx + ex * co - ey * si) * q), y = Math.round((cy + ex * si + ey * co) * q), j = (y * cv.width + x) * 4;
+          if (px[j] > 200 && px[j + 1] < 80 && px[j + 2] < 80) out.red++;
+          if (px[j] > 225 && px[j + 1] > 225 && px[j + 2] > 225) out.white++;
+        }
+        return out;
+      };
+      // how many words of moment k's line (the first card of the moment) the page shows as said, and of how many: his
+      // lines while the photo is marked share his card (TALK_ASK in the film), the others have a card each
+      const ASK = [6, 7, 8], TP = f._talkPlan();
+      const words = (k) => {
+        const i = TP[k].cards[0].i, j = ASK.indexOf(i), c = f._cards.cards && f._cards.cards[j >= 0 ? 'talk.ask' : 'talk.pop' + i];
+        const o = c && (j >= 0 ? c.sets && c.sets[j] : c);
+        if (!c || !c.on || !o || !o.w) return null;
+        return [o.w.filter((e) => e.classList.contains('on')).length, o.w.length];
+      };
+      const pass = async (kind) => {
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, f.talkScroll(0.292)); await frame(); f.settle();
+        for (let i = 0; i < 30; i++) { window.__clk += 1000 / 60; await frame(); }
+        const y0 = f.talkScroll(0.292), y1 = f.talkScroll(0.81) + 60, log = [], two = { film: 0, page: 0 };
+        let stop = -1, rest = -1, was = null, len = 0, still = false, stopT = 0, restT = 0;
+        const pix = {}, M = () => f._chains.talk.m, rests = {}, moving = {};
+        // the last moment reached; while the scroll rests (and, in the slow steady pass, all along) whether that moment
+        // plays in short form, whether its line is seen half said at least 0.5 s after it began, and whether its mark
+        // (the circle, the caption) is begun before his line is whole
+        const last = () => { let k = -1; M().forEach((q, i) => { if (q.s != null) k = i; }); return k; };
+        const said = (into) => {
+          const k = last(), q = M()[k];
+          if (k < 2 || !TP[k].short) return;
+          const e = into[k] || (into[k] = { frames: 0, short: 0, half: 0, early: 0 }), wd = words(k), t = f._now / 1000 - q.s, n = f._photoNow;
+          e.frames++;
+          if (q.w) e.short++;
+          if (wd && wd[0] < wd[1] && (k === 3 ? n.c > 0 : k === 4 ? n.cap > 0 : false)) e.early++;
+          if (wd && t >= 0.5 && wd[0] > 0 && wd[0] < wd[1]) e.half++;
+        };
+        const look = () => {
+          const n = f._photoNow, ph = sts.find((s) => s.kind === 'photo'), fs = sts.find((s) => s.kind === 'filed'), ask = sts.find((s) => s.key === 'talk.ask');
+          const s = n.phase === 'none' ? '-' : n.phase === 'in' ? 'F' : n.f > 0 ? 'f' : n.cap >= 1 ? 'C' : n.cap > 0 ? 'c' : n.wh >= 1 ? 'W' : n.wh > 0 ? 'w' : n.c >= 1 ? 'R' : n.c > 0 ? 'r' : 'P';
+          log.push({ s, op: ph ? ph.op : s === 'F' ? 1 : 0 });
+          // in pixels, in the fifth frame red and whole and the fifth white and whole
+          len = s === was ? len + 1 : 1; was = s;
+          if (len === 5 && (s === 'R' || s === 'W') && !pix[s]) pix[s] = ring();
+          // his lines: as the film gives them (the line shown, the one going) and as the page shows them
+          if (ask && ask.op > 0.02) {
+            const lit = ask.boxes.map((b, j) => (j === ask.line ? (ask.inA == null ? 1 : ask.inA) : j === ask.prev ? ask.fade : 0)).filter((v) => v > 0.02).length;
+            if (lit > 1) two.film++;
+          }
+          const c = f._cards.cards && f._cards.cards['talk.ask'];
+          if (c && c.on && c.sets && c.sets.filter((q) => +(q.txt.style.opacity || 0) > 0.02).length > 1) two.page++;
+          const still1 = s === 'F' && fs && fs.badge === 1 && fs.thumb === 1;
+          if (still1 && !restT) restT = f._now / 1000;
+          if (stop >= 0 && rest < 0 && still1) rest = log.length - 1 - stop;
+          if (still) said(rests);
+          else if (kind === 100) said(moving);
+        };
+        const to = async (y) => { const p = window.pageYOffset; window.scrollTo(0, Math.round(y)); still = Math.round(y) === Math.round(p); window.__clk += 1000 / 60; await frame(); look(); };
+        if (kind === 'thumb') {
+          // a thumb: 250 px in half a second, easing in and out, then 1.5 s still, again until the end
+          for (let y = y0; y < y1; ) {
+            const b = Math.min(y1, y + 250);
+            for (let k = 1; k <= 30; k++) { const t = k / 30; await to(y + (b - y) * t * t * (3 - 2 * t)); }
+            y = b;
+            if (y < y1) for (let k = 0; k < 90; k++) await to(y);
+          }
+        } else if (kind === 'read') {
+          // at reading pace: into each moment in a second, then still until it has finished
+          for (const [u, k] of [[0.36, 2], [0.59, 3], [0.825, 4]]) {
+            const p = window.pageYOffset, b = f.talkScroll(u);
+            for (let i = 1; i <= 60; i++) await to(p + (b - p) * i / 60);
+            for (let i = Math.round((f._talkPlan()[k].end + 0.3) * 60); i > 0; i--) await to(b);
+          }
+        } else for (let y = y0; y < y1; ) { y = Math.min(y1, y + kind / 60); await to(y); }
+        stop = log.length - 1; stopT = f._now / 1000;
+        const lastK = last();
+        for (let i = Math.round((2.5 + TP[lastK].end + 0.5) * 60); i > 0; i--) await to(window.pageYOffset);
+        // the run of each state, in order; how long each step stood before the next began
+        const runs = [];
+        for (const e of log) { const q = runs[runs.length - 1]; if (q && q.s === e.s) { q.n++; if (e.op > 0.5) q.seen++; } else runs.push({ s: e.s, n: 1, seen: e.op > 0.5 ? 1 : 0 }); }
+        const seq = runs.map((q) => q.s).join(''), back = runs.some((q, i) => i && ORDER.indexOf(q.s) < ORDER.indexOf(runs[i - 1].s));
+        const run = (s) => { const q = runs.find((x) => x.s === s); return q ? (s === 'P' ? q.seen : q.n) : 0; };
+        // when the last moment reached began, from the stop, and when the film first came to rest, from the stop and
+        // from that moment's start
+        const sL = M()[lastK].s, r3 = (v) => +v.toFixed(3);
+        const out = { seq: runs.map((q) => q.s + q.n).join(' '), back, all: ['P', 'R', 'W', 'C', 'F'].every((s) => seq.includes(s)), plain: run('P'), red: run('R'), white: run('W'), capt: run('C'), rest, two, pix,
+          lastK, began: r3(sL - stopT), atRest: rest >= 0 ? r3(restT - stopT) : null, played: rest >= 0 ? r3(restT - sL) : null, endL: r3(TP[lastK].end), shortLast: M()[lastK].w, rests, moving };
+        return out;
+      };
+      const out = {};
+      for (const k of [100, 250, 600, 1500, 'thumb', 'read']) out[k] = await pass(k);
+      return out;
+    });
+    // print (a) the steps in order, each long enough to be seen; (b) his card; (c) the film catches up
+    const fast = ['100', '250', '600', '1500', 'thumb'].map((k) => r[k]);
+    ok(w + ' x ' + h + ': at any pace below the fly-past the photo\'s steps are each seen, in order: plain at least 0.2 s, then red and whole at least 0.15 s, white and whole at least 0.12 s before the caption begins, captioned and whole at least 0.2 s before it flies, then filed; never a step after a later one',
+      fast.every((x) => !x.back && x.all && x.plain >= 12 && x.red >= 9 && x.white >= 7 && x.capt >= 12) && a.errs.length === 0, JSON.stringify(r));
+    const px = r.thumb.pix;
+    ok(w + ' x ' + h + ': in pixels, at a thumb\'s pace: on the circle\'s path clearly red points while it is red and none white; while it is white clearly white points and none red',
+      !!px.R && !!px.W && px.R.red >= 24 && px.R.white === 0 && px.W.red === 0 && px.W.white >= 24 && a.errs.length === 0, JSON.stringify(px));
+    ok(w + ' x ' + h + ': his card never shows two lines at once, at every pace and at reading pace (as the film gives them and as the page shows them)',
+      Object.values(r).every((x) => x.two.film === 0 && x.two.page === 0) && a.errs.length === 0, JSON.stringify(Object.entries(r).map(([k, x]) => k + ':' + x.two.film + '/' + x.two.page)));
+    // (c) the film catches up with what was scrolled past, and the last moment reached plays at reading pace: it
+    // begins within 2.5 s of the stop (the moments before it have shown every step by then), the film is at rest no
+    // later than 2.5 s plus that moment's reading-pace length after the stop, and no sooner after the moment began
+    // than at reading pace (the reading-pace pass gives that time)
+    const L = r.read.played, tick = 1.5 / 60;
+    ok(w + ' x ' + h + ': the film catches up: in every pass the steps of the moments before the last one reached are shown within 2.5 s of the scroll stopping, and the last one then plays at reading pace: filed, white and captioned in its card with its check no later than 2.5 s plus its reading-pace length after the stop, and no sooner after it began than at reading pace',
+      L > 1 && fast.every((x) => x.lastK === r.read.lastK && !x.shortLast && x.began <= 2.5 && x.atRest != null && x.atRest <= 2.5 + x.endL && x.played >= L - tick) && a.errs.length === 0,
+      JSON.stringify(Object.entries(r).map(([k, x]) => k + ': moment ' + x.lastK + ' began ' + x.began + ' s after the stop, at rest ' + x.atRest + ' s after it, ' + x.played + ' s after the moment began (its length ' + x.endL + ')')));
+    // (d) the moment the scroll rests on is said at speaking pace: with a thumb, during every rest the last moment
+    // reached is not in short form, and his line of each marking moment is seen half said at least 0.5 s after the
+    // moment began; at a slow steady 100 px a second the same holds for the circle's moment
+    const T = r.thumb.rests, S = r['100'].moving[3];
+    ok(w + ' x ' + h + ': the moment the scroll rests on is said at speaking pace: while a thumb rests, the moment just reached is never in short form and his lines "draw a circle" and "add a caption" are said word by word, the mark after them; at 100 px a second so is the circle\'s moment',
+      [3, 4].every((k) => T[k] && T[k].half > 0) && Object.values(T).every((e) => e.short === 0 && e.early === 0) && !!S && S.short === 0 && S.early === 0 && S.half > 0 && a.errs.length === 0,
+      JSON.stringify({ thumb: T, steady100: r['100'].moving }));
+    await a.ctx.close();
+  }
 }
 
 async function cameraMarks(browser, url, ok) {
@@ -1226,12 +1384,13 @@ async function wayIn(browser, url, ok) {
       const f = window.__inspyxFilm, { frame, picture } = window.__t, ys = window.__ys, E1 = window.__E1, out = [];
       const at = async (from, e) => { window.scrollTo(0, ys(from)); await frame(); f.settle(); await frame(); for (let k = from < e ? from + 40 : from - 40; from < e ? k < e : k > e; k += from < e ? 40 : -40) { window.scrollTo(0, ys(k)); await frame(); }
         window.scrollTo(0, ys(e)); await frame(); f.settle(); await frame(); await frame(); return picture(); };
-      for (const e of [300, 450]) { const down = await at(-100, e), up = await at(E1 + 150, e); out.push({ e, same: down === up, house: !!f._ventNow && !f._ventNow.close }); }
+      // (and the boards close up with the attic in their gap)
+      for (const e of [300, 450, 650]) { const down = await at(-100, e), up = await at(E1 + 150, e); out.push({ e, same: down === up, house: !!f._ventNow && !f._ventNow.close, gap: !!f._ventNow && f._ventNow.attic }); }
       return out;
     });
     await h.ctx.close();
-    ok('the way in is driven by the scroll alone: scrolled back up, two places of the dive show the very pictures they showed on the way down, and with the clock held so do two places where the house is seen',
-      r.same.length === 2 && r.same.every(Boolean) && held.length === 2 && held.every((x) => x.same && x.house) && a.errs.length === 0 && h.errs.length === 0, JSON.stringify({ running: r.same, held }));
+    ok('the way in is driven by the scroll alone: scrolled back up, two places of the dive show the very pictures they showed on the way down, and with the clock held so do two places where the house is seen and one with the attic in the boards\' gap',
+      r.same.length === 2 && r.same.every(Boolean) && held.length === 3 && held.every((x) => x.same) && held[0].house && held[1].house && held[2].gap && a.errs.length === 0 && h.errs.length === 0, JSON.stringify({ running: r.same, held }));
   }
   // he arrives: once the attic alone is drawn he climbs up into the frame in two steps (a pause between them), the
   // hatch's light open and then shut behind him; the film's last 40 rows at the right-hand end (the page's ground,
@@ -1284,13 +1443,446 @@ async function wayIn(browser, url, ok) {
   }
 }
 
+// ---- the way out of the attic, by the same vent (a part of its own: `wayout`). The scroll position of a point of the
+// way out: px into the evening scene's stretch (e4)
+const OUTPOS = () => { const f = window.__inspyxFilm, sc = f._scn.find((x) => x.n === 4); window.__ys4 = (e) => Math.round(sc.top - f._V + e); };
+async function wayOut(browser, url, ok) {
+  const open = opener(browser, url);
+  // one scene's pixels per place: at three points where the attic shows in the gap, the frame drawn with the attic
+  // left out differs from the real one only inside the gap; all along the way out, down and back up, no canvas as big
+  // as the film is laid on, and the attic is drawn whole only when it is alone or the gap covers the screen
+  {
+    const a = await open(STEPPED);
+    await a.page.evaluate(OUTPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { steps } = window.__t, P = CanvasRenderingContext2D.prototype, cv = f._cv, g = cv.getContext('2d'), ys = window.__ys4, d = f._dpr;
+      const out = { places: [] };
+      for (const e of [480, 540, 580]) {
+        window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(e)); await steps(2, 16); f.settle(); await steps(2, 16);
+        const v = f._ventNow, A = g.getImageData(0, 0, cv.width, cv.height).data;
+        const own = f._shotD; f._shotD = function () {}; f.settle(); await steps(2, 16); f._shotD = own;
+        const B = g.getImageData(0, 0, cv.width, cv.height).data;
+        let y0 = 1e9, y1 = -1, x0 = 1e9, x1 = -1, n = 0;
+        for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) { const p = i / 4, x = p % cv.width, y = (p - x) / cv.width; n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+        const inside = !!v && v.out && v.attic && y0 >= Math.floor(v.gap[0] * d) - 1 && y1 <= Math.ceil(v.gap[1] * d) + 1 && x0 >= Math.floor(Math.max(0, v.x[0]) * d) - 1 && x1 <= Math.ceil(Math.min(f._W, v.x[1]) * d) + 1;
+        out.places.push({ e, n, inside, gap: v ? v.gap.map((x) => Math.round(x)) : null });
+      }
+      const seen = {}; let big = 0, full = 0, frames = 0, house = 0;
+      const mark = (name) => { const own = f[name]; f[name] = function () { (seen[f._fc] || (seen[f._fc] = {}))[name] = 1; return own.apply(this, arguments); }; };
+      mark('_world'); mark('_shotD'); mark('_ventClose');
+      const di = P.drawImage; P.drawImage = function (src) { if (this.canvas === cv && src instanceof HTMLCanvasElement && src.width >= cv.width * 0.9 && src.height >= cv.height * 0.9) big++; return di.apply(this, arguments); };
+      const look = () => {
+        const sn = seen[f._fc]; if (!sn) return; frames++;
+        const v = f._ventNow, street = sn._world || sn._ventClose;
+        if (sn._world) house++;
+        if (sn._shotD && street && !(v && v.attic && v.gap[1] - v.gap[0] < f._Hc - 1)) full++;
+        if (sn._shotD && !street && f._cutNow.scene !== 'attic' && !(v && v.whole)) full++;
+      };
+      window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(-60)); await steps(2, 16); f.settle(); await steps(30, 16);
+      for (let e = -60; e <= 900; e += 8) { window.scrollTo(0, ys(e)); await steps(1, 16, look); }
+      await steps(120, 16, look);
+      for (let e = 900; e >= -60; e -= 8) { window.scrollTo(0, ys(e)); await steps(1, 16, look); }
+      await steps(120, 16, look);
+      Object.assign(out, { big, full, frames, house });
+      return out;
+    });
+    await a.ctx.close();
+    ok('the way out shows one scene at each place: the attic only inside the gap of the boards closing behind the camera, never two scenes laid over each other, no second full-size canvas, down and back up',
+      r.places.every((p) => p.n > 50 && p.inside) && r.big === 0 && r.full === 0 && r.frames > 150 && r.house > 40 && a.errs.length === 0, JSON.stringify(r));
+  }
+  // scrolling up through the way out plays the same pictures in reverse: with the clock held (on a running clock the
+  // sky's clouds and the trees drift, as they should), four places spread over the whole of it (backing down the
+  // attic, the boards closed close up, the house part of the pull-back, the evening's pose) reached from above and
+  // from below show one picture each
+  {
+    const h = await open(HELD);
+    await h.page.evaluate(OUTPOS);
+    const r = await h.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame, picture } = window.__t, ys = window.__ys4, out = [];
+      const at = async (from, e) => { window.scrollTo(0, ys(from)); await frame(); f.settle(); await frame(); for (let k = from < e ? from + 40 : from - 40; from < e ? k < e : k > e; k += from < e ? 40 : -40) { window.scrollTo(0, ys(k)); await frame(); }
+        window.scrollTo(0, ys(e)); await frame(); f.settle(); await frame(); await frame(); return picture(); };
+      // (each place twice from each side, by turns: a difference of a level in a few pixels that hangs on the way a
+      // place was reached shows only now and then in WebKit)
+      for (const e of [330, 500, 650, 760]) { const pics = []; for (let i = 0; i < 4; i++) pics.push(await at(i % 2 ? 1100 : -200, e)); const v = f._ventNow; out.push({ e, same: pics.every((p) => p === pics[0]), scene: f._cutNow.scene, house: !v || !v.close }); }
+      // the louvre's shafts and the hatch's slab are filled shapes, never a bitmap under clip(): WebKit cuts a clip's
+      // edge differently on the processor and on the graphics card, so the same place came out a level apart
+      const P = CanvasRenderingContext2D.prototype, own = P.clip, beam = f._beam; let inBeam = 0, beams = 0, cut = 0;
+      P.clip = function () { if (inBeam) cut++; return own.apply(this, arguments); };
+      f._beam = function () { inBeam++; beams++; try { return beam.apply(this, arguments); } finally { inBeam--; } };
+      for (const e of [-100, 200, 330, 500]) { window.scrollTo(0, ys(e)); await frame(); f.settle(); await frame(); }
+      P.clip = own; f._beam = beam;
+      return { out, beams, cut };
+    });
+    await h.ctx.close();
+    ok('the way out is driven by the scroll: with the clock held, four places over the whole of it (the attic, the boards close up, the house, the evening\'s pose) show the very picture reached from above and from below, twice each by turns; the attic\'s beams are never cut with clip()',
+      r.out.length === 4 && r.out.every((x) => x.same) && r.out[0].scene === 'attic' && r.out[1].scene === 'street' && !r.out[1].house && r.out[2].house && r.out[3].house && r.beams > 0 && r.cut === 0 && h.errs.length === 0, JSON.stringify(r));
+  }
+  // he puts the phone away and leaves, and the camera moves, only once the photo's steps have been shown: from a rest
+  // on the circle's moment, a steady scroll at 250 and at 1000 px a second (both below the fly-past) on to the
+  // evening's pose; the photo lands in its card before the light goes out, he steps down after it, and the camera
+  // leaves its place only once he is out of sight and the attic's cards have gone; the night glass is off before the
+  // house is seen again
+  {
+    const pass = async (pxs) => {
+      const a = await open(STEPPED);
+      await a.page.evaluate(OUTPOS);
+      const r = await a.page.evaluate(async (pxs) => {
+        const f = window.__inspyxFilm, { steps } = window.__t, ys = window.__ys4;
+        let y = f.talkScroll(0.59);
+        window.scrollTo(0, y); await steps(2, 16); f.settle(); await steps(20, 1000 / 60);
+        const to = ys(800), per = pxs / 60, ev = { landed: -1, dark: -1, down: -1, move: -1, cardsAtMove: null, houseNight: 0, house: 0 };
+        let i = 0;
+        const look = () => {
+          i++;
+          const ph = f._photoNow, ln = f._lightNow, s = f._outS, v = f._ventNow;
+          if (ev.landed < 0 && ph && ph.phase === 'in') ev.landed = i;
+          if (ev.dark < 0 && ln && ln.torch === 0 && f._cutNow.scene === 'attic') ev.dark = i;
+          if (ev.down < 0 && f._arriveNow && f._arriveNow.rise > 0 && f._cutNow.scene === 'attic') ev.down = i;
+          if (ev.move < 0 && s && s.lead > 240) { ev.move = i; ev.cardsAtMove = f._talkLive.join(' | '); }
+          if (f._cutNow.scene === 'street' && (!v || !v.close)) { ev.house++; if (document.documentElement.classList.contains('film-night')) ev.houseNight++; }
+        };
+        while (y < to) { y = Math.min(to, y + per); window.scrollTo(0, y); await steps(1, 1000 / 60, look); }
+        // (5 s still: at 1000 px a second the film is then still filing the photo, standing the filed card for 0.65 s,
+        // putting the phone away and seeing him out, and only then backs out to the house)
+        await steps(300, 1000 / 60, look);
+        return ev;
+      }, pxs);
+      await a.ctx.close();
+      return Object.assign(r, { pxs, errs: a.errs.length });
+    };
+    const out = [await pass(250), await pass(1000)];
+    ok('the photo\'s steps are all shown before he puts the phone away and leaves, and the camera moves only once he is out of sight and the attic\'s cards have gone (a steady scroll at 250 and 1000 px a second from the circle\'s moment)',
+      out.every((x) => x.landed > 0 && x.dark > x.landed && x.down > x.dark && x.move > x.down && x.cardsAtMove === '' && x.errs === 0), JSON.stringify(out));
+    ok('the page\'s night glass is off whenever the house is seen again on the way out',
+      out.every((x) => x.house > 20 && x.houseNight === 0), JSON.stringify(out.map((x) => ({ pxs: x.pxs, house: x.house, night: x.houseNight }))));
+  }
+  // the end of the photo's story is seen: a thumb (250 px in half a second, then 1.5 s still, again) whose first drag
+  // reaches the caption's moment, from three starting places, so that a later drag crosses the put-away while the
+  // photo is being filed: the filed card, with the photo's picture in it and its check landed, stands whole for at least 0.6 s on
+  // the clock before the put-away takes the cards (and so before he lowers the phone); in at least one pass the
+  // filing was hurried (its short form)
+  {
+    const a = await open(STEPPED);
+    await a.page.evaluate(OUTPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, ys = window.__ys4, put = f._cards.put, d = f._draw, out = [];
+      let sts = [];
+      f._cards.put = function (st) { sts.push(st); return put.apply(this, arguments); };
+      f._draw = function () { sts = []; return d.apply(this, arguments); };
+      const to = async (y) => { window.scrollTo(0, Math.round(y)); window.__clk += 1000 / 60; await frame(); };
+      for (const from of [20, 120, 220]) {
+        window.scrollTo(0, 0); await frame(); const y0 = f.talkScroll(0.81) - from; window.scrollTo(0, y0); await frame(); f.settle();
+        const M = () => f._chains.talk.m, AWAY = M().length - 1;
+        let whole = 0, best = 0, hurried = false, awayAt = -1, i = 0;
+        const look = () => {
+          i++;
+          const fs = sts.find((s) => s.kind === 'filed'), m = M();
+          if (fs && !fs.out && fs.op > 0.98 && fs.badge === 1 && fs.thumb === 1) { whole++; best = Math.max(best, whole); } else whole = 0;
+          if (awayAt < 0 && m[AWAY].s != null && f._now / 1000 >= m[AWAY].s) { awayAt = i; hurried = !!m[4].w; }
+        };
+        for (let k = 0; k < 90; k++) { await to(y0); look(); }
+        for (let y = y0; y < ys(320); ) {
+          const b = y + 250;
+          for (let k = 1; k <= 30; k++) { const t = k / 30; await to(y + (b - y) * t * t * (3 - 2 * t)); look(); }
+          y = b;
+          for (let k = 0; k < 90; k++) { await to(y); look(); }
+        }
+        out.push({ from, best, s: +(best / 60).toFixed(2), hurried, awayAt });
+      }
+      return out;
+    });
+    await a.ctx.close();
+    ok('the end of the photo\'s story is seen: in a thumb\'s pass whose drag crosses the put-away, the filed card with the photo\'s picture and its check stands whole for at least 0.6 s before the cards are put away',
+      r.every((x) => x.best >= 36 && x.awayAt > 0) && r.some((x) => x.hurried) && a.errs.length === 0, JSON.stringify(r));
+  }
+  // the page's glass changes between day and night over about 0.3 s, eased, both ways: a steady 250 px a second through
+  // the way in (the attic's card as the boards part) and the way out (the evening's card), 60 frames a second on the
+  // film's clock, the page's own transitions stepped on the same clock from the frame each began in; across each
+  // change of the night glass no frame-to-frame step of a card's background is more than a fifth of the whole change
+  {
+    const a = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, born = new WeakMap(), html = document.documentElement;
+      const cards = [3, 4].map((n) => document.querySelector('[data-scene="' + n + '"] [data-card]'));
+      const bg = (el) => { const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], 255 * (m.length > 3 ? m[3] : 1)]; };
+      const dist = (p, q) => Math.max(...p.map((v, i) => Math.abs(v - q[i])));
+      const tick = async () => {
+        const was = window.__clk; window.__clk += 1000 / 60; await frame();
+        for (const an of document.getAnimations()) { if (an.transitionProperty == null) continue; if (!born.has(an)) born.set(an, was); an.pause(); an.currentTime = window.__clk - born.get(an); }
+        return { night: html.classList.contains('film-night'), bg: cards.map(bg) };
+      };
+      const walk = async (n, from, to) => {
+        const sc = f._scn.find((x) => x.n === n), ys = (e) => Math.round(sc.top - f._V + e), log = [];
+        window.scrollTo(0, ys(from)); await frame(); f.settle(); for (let i = 0; i < 40; i++) await tick();
+        for (let e = from; e <= to + 300; e += 250 / 60) { window.scrollTo(0, ys(Math.min(e, to))); log.push(await tick()); }
+        return log;
+      };
+      const E1 = f._seqSpan(3, f._V, f._scn.find((x) => x.n === 3).h)[0];
+      const out = [];
+      for (const [name, log] of [['in', await walk(3, 300, E1 + 120)], ['out', await walk(4, 100, 800)]]) {
+        for (let i = 1; i < log.length; i++) {
+          if (log[i].night === log[i - 1].night) continue;
+          for (let c = 0; c < 2; c++) {
+            const end = Math.min(log.length - 1, i + 45), total = dist(log[i - 1].bg[c], log[end].bg[c]);
+            let step = 0; for (let j = i - 1; j < end; j++) step = Math.max(step, dist(log[j].bg[c], log[j + 1].bg[c]));
+            if (total >= 20) out.push({ way: name, at: i, card: c + 3, night: log[i].night, total: Math.round(total), step: Math.round(step), share: +(step / total).toFixed(3) });
+          }
+        }
+      }
+      return out;
+    });
+    await a.ctx.close();
+    ok('the page\'s glass changes between day and night over about 0.3 s, eased, both ways: across each change no frame-to-frame step of a card\'s background is more than a fifth of the whole change (60 frames a second)',
+      r.some((x) => x.way === 'in' && x.night) && r.some((x) => x.way === 'out' && !x.night) && r.every((x) => x.share <= 0.2) && a.errs.length === 0, JSON.stringify(r));
+  }
+  // while the camera waits for the thumb in the empty attic (he has gone, the boards not yet closing), it is the whole
+  // evening and lives on by itself: at three places from e4 110 to 458, on a 393 x 852 phone with the clock running,
+  // the evening's share is whole, and two pictures half a second apart differ in at least 300 pixels by more than 6
+  // levels (the dust in the evening's shafts, the light breathing); left alone, it comes to rest as the rest of the
+  // attic does (two pictures half a second apart the same)
+  {
+    const a = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+    await a.page.evaluate(OUTPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { steps } = window.__t, ys = window.__ys4, g = f._cv.getContext('2d'), cv = f._cv, out = [];
+      const pic = () => g.getImageData(0, 0, cv.width, cv.height).data;
+      const apart = (A, B) => { let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 6) n++; return n; };
+      for (const e of [110, 300, 458]) {
+        window.scrollTo(0, ys(-60)); await steps(2, 16); f.settle(); await steps(2, 16);
+        for (let k = -40; k < e; k += 40) { window.scrollTo(0, ys(k)); await steps(1, 16); }
+        window.scrollTo(0, ys(e)); await steps(1, 16); f.settle(); f._stir = true; await steps(60, 1000 / 60);
+        const A = pic(); await steps(30, 1000 / 60); const B = pic();
+        const live = apart(A, B), scene = f._cutNow.scene, left = !!f._leftNow, eve = f._eveS ? f._eveS.x : -1;
+        await steps(11 * 60, 1000 / 60);
+        const C = pic(); await steps(30, 1000 / 60); const D = pic();
+        out.push({ e, live, rest: apart(C, D), scene, left, eve });
+      }
+      return out;
+    });
+    await a.ctx.close();
+    ok('while the camera waits in the empty attic it is the whole evening and lives on: from e4 110 to 458, with the clock running, two pictures half a second apart differ in at least 300 pixels (by more than 6 levels), and left alone it comes to rest',
+      r.every((x) => x.live >= 300 && x.rest === 0 && x.scene === 'attic' && x.left && x.eve === 1) && a.errs.length === 0, JSON.stringify(r));
+  }
+  // the evening comes in on the clock once his light is out, wherever the thumb rests: a thumb (250 px in half a second,
+  // then 1.5 s still) from the attic's caption moment whose last drag ends at e4 208, where it rests: within 2 s of the
+  // light going out the attic is the whole evening (and after the first 0.7 s at least half of it), the thumb still
+  // at rest there
+  {
+    const a = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+    await a.page.evaluate(OUTPOS);
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, ys = window.__ys4, at = ys(208);
+      const y0 = f.talkScroll(0.81); window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      let i = 0, out = -1, whole = -1, half = -1;
+      const to = async (y) => {
+        window.scrollTo(0, Math.round(y)); window.__clk += 1000 / 60; await frame(); i++;
+        const ln = f._lightNow, M = f._chains.talk.m, x = f._eveS ? f._eveS.x : 0;
+        if (out < 0 && ln && ln.torch === 0 && f._cutNow.scene === 'attic' && M[M.length - 1].s != null) out = i;
+        if (out > 0 && half < 0 && x >= 0.5) half = i;
+        if (out > 0 && whole < 0 && x === 1) whole = i;
+      };
+      for (let k = 0; k < 60; k++) await to(y0);
+      for (let y = y0; y < at; ) { const b = Math.min(at, y + 250); for (let k = 1; k <= 30; k++) { const t = k / 30; await to(y + (b - y) * t * t * (3 - 2 * t)); } y = b; if (y < at) for (let k = 0; k < 90; k++) await to(y); }
+      const rest = i;
+      for (let k = 0; k < 360 && whole < 0; k++) await to(at);
+      return { out, rest, half: half > 0 ? +((half - out) / 60).toFixed(2) : null, whole: whole > 0 ? +((whole - out) / 60).toFixed(2) : null, y: Math.round(window.pageYOffset - at) };
+    });
+    await a.ctx.close();
+    ok('the evening comes in on the clock once his light is out: with the thumb at rest at e4 208 the attic is the whole evening within 2 s of the light going out, half of it within 0.7 s',
+      r.out > 0 && r.whole != null && r.whole <= 2 && r.half != null && r.half <= 0.7 && r.y === 0 && a.errs.length === 0, JSON.stringify(r));
+  }
+  // the sun: at the evening's pose its lower edge is above the far trees' tops, it is whole in the frame and below the
+  // page's card, and its middle and its lower edge are seen (bright: nothing stands in front of it), on 393 x 852 and
+  // 375 x 667
+  {
+    const out = [];
+    for (const [w, hh] of [[393, 852], [375, 667]]) {
+      const a = await open(HELD, undefined, { viewport: { width: w, height: hh } });
+      await a.page.evaluate(OUTPOS);
+      const r = await a.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { frame } = window.__t, ys = window.__ys4;
+        window.scrollTo(0, ys(780)); await frame(); f.settle(); await frame(); await frame();
+        const S = f._sunAt, W = f._W, rS = W * 0.043, cam = f._cam, k = 0.84;
+        // the far trees' tops under the sun, on the screen
+        const wx = cam.x + (S[0] - W / 2) / (cam.z * k), tree = f._Hh / 2 + (f._treeTop(wx) - cam.y) * cam.z * k;
+        const g = f._cv.getContext('2d'), d = f._dpr, px = (x, y) => Array.from(g.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data.slice(0, 3));
+        const card = document.querySelector('[data-scene="4"] [data-card]').getBoundingClientRect();
+        return { sun: S.map(Math.round), r: Math.round(rS), tree: Math.round(tree), above: Math.round(tree - (S[1] + rS)), whole: S[0] - rS >= 0 && S[0] + rS <= W && S[1] - rS >= 0, clear: Math.round(S[1] - rS - card.bottom), mid: px(S[0], S[1]), low: px(S[0], S[1] + rS - 3) };
+      });
+      await a.ctx.close();
+      out.push(Object.assign({ layout: w + 'x' + hh, errs: a.errs.length }, r));
+    }
+    ok('the sun at the evening\'s pose: its lower edge above the far trees\' tops, whole in the frame, clear of the page\'s card and seen, on 393x852 and 375x667',
+      out.every((x) => x.above > 0 && x.whole && x.clear > 0 && x.mid.every((c) => c >= 225) && x.low.every((c) => c >= 225) && x.errs === 0), JSON.stringify(out));
+  }
+  // with motion off, and with the address's in=cut, the way out is the cut: no camera move, no vent
+  {
+    const run = async (more, q) => {
+      const a = await open(STEPPED, undefined, more, q);
+      await a.page.evaluate(OUTPOS);
+      const r = await a.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { steps } = window.__t, ys = window.__ys4, out = { moves: 0, vent: 0, scenes: [] };
+        for (let e = -100; e <= 900; e += 10) {
+          window.scrollTo(0, ys(e)); await steps(2, 16);
+          if (f._outNow) out.moves++;
+          if (f._ventNow) out.vent++;
+          const sc = f._cutNow.scene; if (out.scenes[out.scenes.length - 1] !== sc) out.scenes.push(sc);
+        }
+        return out;
+      });
+      await a.ctx.close();
+      return Object.assign(r, { errs: a.errs.length });
+    };
+    const still = await run({ reducedMotion: 'reduce' }), cut = await run(undefined, 'in=cut');
+    ok('with motion off the way out of the attic is the cut, never the move; the address\'s in=cut gives the cut too',
+      [still, cut].every((x) => x.moves === 0 && x.vent === 0 && x.scenes.join('>') === 'attic>street' && x.errs === 0), JSON.stringify({ still, cut }));
+  }
+}
+
+// ---- one glass card at a time, on a phone (a part of its own: `pagecards`). Each walk runs in the page's view
+// timelines where the engine has them, and again with them taken away (the script's own fade, as in a browser without
+// them), at 393 x 852 and 375 x 667:
+// - through the dive's cruise (the Spex scene's stretch 260 to 700 px in, 45 steps) the vent the camera flies into
+//   lies under a card of opacity above 0.15 in at most 15% of the steps, and as the cruise begins no card is above 0.1;
+// - all down the page never two of the page's glass cards above 0.9 at once;
+// - only one of the two ever moves a card: the script writes nothing where the view timelines run, and the view
+//   timelines run nothing where the script does; the script writes the opacity only (no transform).
+// (as in such a browser, the page's rules for view timelines are taken away, and its other rules kept; `step` gives
+// the film a clock the check steps, otherwise it is held)
+const NO_VIEW_TIMELINES = (step) => {
+  window.__clk = 5000;
+  window.__inspyxClock = step ? { now: () => window.__clk, mode: 'step' } : { now: () => 5000, mode: 'hold' };
+  const own = CSS.supports.bind(CSS);
+  CSS.supports = (a, b) => (/animation-timeline/.test(String(a) + (b || '')) ? false : own(a, b));
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const sh of document.styleSheets) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (let i = rules.length - 1; i >= 0; i--) if (rules[i] instanceof CSSSupportsRule && /animation-timeline/.test(rules[i].conditionText)) sh.deleteRule(i);
+    }
+  });
+};
+async function pageCards(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    for (const path of ['view timelines', 'script']) {
+      const b = await open(path === 'script' ? NO_VIEW_TIMELINES : HELD, undefined, { viewport: { width: w, height: h } });
+      const r = await b.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { frame } = window.__t, cards = [...document.querySelectorAll('[data-card]')];
+        const css = CSS.supports('animation-timeline: view()');
+        const op = (e) => parseFloat(getComputedStyle(e).opacity);
+        const sc = f._scn.find((x) => x.n === 3), ys = (e) => Math.round(sc.top - f._V + e);
+        let both = 0, tf = 0;
+        const who = () => { for (const c of cards) { const wrote = c.style.opacity !== '' || c.style.transform !== '', runs = getComputedStyle(c).animationName.indexOf('card-in') >= 0; if (wrote && runs) both++; if (c.style.transform !== '') tf++; } };
+        window.scrollTo(0, ys(300)); await frame(); f.settle(); await frame();
+        const vp = f._ventPlace;
+        let under = 0, moved = 0;
+        window.scrollTo(0, ys(260)); await frame();
+        const atStart = Math.max(...cards.map((c) => { const k = c.getBoundingClientRect(); return k.bottom > 0 && k.top < innerHeight ? op(c) : 0; }));
+        for (let i = 0; i < 45; i++) {
+          window.scrollTo(0, ys(260 + (440 * i) / 44)); await frame(); who();
+          for (const c of cards) { const k = c.getBoundingClientRect(); if (op(c) > 0.15 && vp[0] >= k.left && vp[0] <= k.right && vp[1] >= k.top && vp[1] <= k.bottom) { under++; break; } }
+          if (cards.some((c) => getComputedStyle(c).transform !== 'none')) moved++;
+        }
+        // and the way out's pull-back (the evening scene's stretch 460 to 760 px in, 45 steps): the vent's gap, where the
+        // camera comes back out, under a readable card
+        const s4 = f._scn.find((x) => x.n === 4), y4 = (e) => Math.round(s4.top - f._V + e);
+        let outUnder = 0;
+        for (let i = 0; i < 45; i++) {
+          window.scrollTo(0, y4(460 + (300 * i) / 44)); await frame(); f.settle(); await frame();
+          const v = f._ventNow; if (!v) continue;
+          for (const c of cards) { const k = c.getBoundingClientRect(); if (op(c) > 0.15 && v.aim[0] >= k.left && v.aim[0] <= k.right && v.aim[1] >= k.top && v.aim[1] <= k.bottom) { outUnder++; break; } }
+        }
+        const end = Math.round(document.querySelector('[data-sheet]').getBoundingClientRect().top + window.pageYOffset);
+        const two = [], ops = [];
+        // (what plays on the clock, such as the evening's card coming in as the film catches up, is shown at its end:
+        // this walk compares places)
+        const landed = () => { for (const c of cards) for (const an of c.getAnimations()) if (an.timeline instanceof DocumentTimeline) an.finish(); };
+        for (let y = 0; y <= end; y += 20) { window.scrollTo(0, y); await frame(); landed(); who(); ops.push(cards.map(op)); if (cards.filter((c) => { const k = c.getBoundingClientRect(); return op(c) > 0.9 && k.bottom > 0 && k.top < innerHeight; }).length >= 2) two.push(y); }
+        return { css, under, outUnder, moved, atStart: Math.round(atStart * 100) / 100, two: two.length, twoAt: two.slice(0, 3), both, tf, vent: vp.map(Math.round), ops };
+      });
+      await b.ctx.close();
+      out.push(Object.assign({ layout: w + 'x' + h, path, errs: b.errs.length }, r));
+    }
+  }
+  // the script's fade and the view timelines give each card the same opacity at every 20 px of the page
+  let apart = 0, part = 0;
+  for (const L of ['393x852', '375x667']) { const [a, b] = ['view timelines', 'script'].map((p) => out.find((x) => x.layout === L && x.path === p).ops); for (let i = 0; i < Math.min(a.length, b.length); i++) for (let j = 0; j < a[i].length; j++) { apart = Math.max(apart, Math.abs(a[i][j] - b[i][j])); if (a[i][j] > 0.02 && a[i][j] < 0.98) part++; } }
+  apart = Math.round(apart * 1000) / 1000;
+  // (an engine without view timelines checks the script's path twice, and says so)
+  const engineHas = out.some((x) => x.path === 'view timelines' && x.css);
+  const moves = (x) => (x.path === 'view timelines' && x.css ? x.moved > 0 : x.moved === 0 && x.tf === 0);
+  ok('one glass card at a time on a phone: through the dive\'s cruise, and through the way out\'s pull-back, the vent is under a readable card in at most 15% of the steps, and no card is readable as the cruise begins (393x852 and 375x667' + (engineHas ? ', the page\'s view timelines and the script\'s fade' : ', this engine has no view timelines: the script\'s fade twice') + ')',
+    out.every((x) => x.under <= Math.floor(45 * 0.15) && x.outUnder <= Math.floor(45 * 0.15) && x.atStart < 0.1 && x.errs === 0), JSON.stringify(out.map((x) => ({ layout: x.layout, path: x.path, css: x.css, under: x.under, outUnder: x.outUnder, atStart: x.atStart, vent: x.vent }))));
+  ok('one glass card at a time on a phone: all down the page never two of the page\'s glass cards above 0.9 at once, and only one of the view timelines and the script ever moves a card (the script its opacity alone)',
+    out.every((x) => x.two === 0 && x.both === 0 && moves(x) && x.errs === 0), JSON.stringify(out.map((x) => ({ layout: x.layout, path: x.path, two: x.two, at: x.twoAt, both: x.both, moved: x.moved, tf: x.tf }))));
+  ok('one glass card at a time on a phone: the script\'s fade gives every card the opacity the view timelines give it, within 0.03, at every 20 px down the page (393x852 and 375x667)', apart <= 0.03 && part >= 20, 'largest difference ' + apart + ', over ' + part + ' places where a card is part-way in or out');
+  // The evening's card waits for the film. The attic finishes its moments on the clock, so on a steady scroll the film
+  // is behind the thumb; the card stays out while the attic is the picture and comes in, softly, as the boards begin
+  // to close. On a 393 x 852 phone, in the page's view timelines and in the script's fade, the film's clock and the
+  // page's own clocked animations stepped together at 60 frames a second (each from the frame it began in):
+  // - a steady 250 px a second from the attic's fourth moment to the evening's pose: at no frame are the evening's
+  //   card and one of the attic's own cards both above 0.05, and the evening's card is under 0.05 until the boards
+  //   begin to close;
+  // - a slow scroll (100 px a second from the empty attic) and a thumb's pass (250 px in half a second, then
+  //   1.5 s still, from the attic's fourth moment): the card comes in all the same, above 0.9 at the evening's pose at
+  //   rest, and its largest step between two frames is under a fifth.
+  const waits = [];
+  for (const path of ['view timelines', 'script']) {
+    const b = await open(path === 'script' ? NO_VIEW_TIMELINES : STEPPED, path === 'script' ? true : undefined, { viewport: { width: 393, height: 852 } });
+    const r = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, born = new WeakMap(), card = document.querySelector('[data-scene="4"] [data-card]');
+      const s4 = f._scn.find((x) => x.n === 4), ys = (e) => Math.round(s4.top - f._V + e), pose = ys(780);
+      let atticOp = 0;
+      const put = f._cards.put, d = f._draw;
+      f._cards.put = function (st) { atticOp = Math.max(atticOp, st.op || 0); return put.apply(this, arguments); };
+      f._draw = function () { atticOp = 0; return d.apply(this, arguments); };
+      const tick = async (y) => {
+        const was = window.__clk; window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame();
+        for (const an of document.getAnimations()) { if (an.timeline && !(an.timeline instanceof DocumentTimeline)) continue; if (!born.has(an)) born.set(an, was); an.pause(); an.currentTime = window.__clk - born.get(an); }
+        const S = f._outS;
+        return { op: parseFloat(getComputedStyle(card).opacity), attic: atticOp, closing: !!(S && S.part < 1) };
+      };
+      const run = async (y0, legs) => {
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle(); for (let i = 0; i < 30; i++) await tick(y0);
+        const log = []; let y = y0;
+        for (const [to, s] of legs) { const n = Math.max(1, Math.round(s * 60)); for (let k = 1; k <= n; k++) { const t = k / n; log.push(await tick(y + (to - y) * t * t * (3 - 2 * t))); } y = to; }
+        let both = 0, early = 0, step = 0, closeAt = -1;
+        for (let i = 0; i < log.length; i++) {
+          const L = log[i];
+          if (L.op > 0.05 && L.attic > 0.05) both++;
+          if (closeAt < 0 && L.closing) closeAt = i;
+          if (closeAt < 0 && L.op >= 0.05) early++;
+          if (i) step = Math.max(step, Math.abs(L.op - log[i - 1].op));
+        }
+        return { both, early, closeAt, step: +step.toFixed(3), end: +log[log.length - 1].op.toFixed(3), y: Math.round(window.pageYOffset - pose) };
+      };
+      const y4 = f.talkScroll(0.59), steady = await run(y4, [[pose, (pose - y4) / 250], [pose, 5]]);
+      const slow = await run(ys(200), [[pose, (pose - ys(200)) / 100], [pose, 3]]);
+      const legs = []; for (let y = y4; y < pose; ) { const n = Math.min(pose, y + 250); legs.push([n, 0.5], [n, 1.5]); y = n; } legs.push([pose, 4]);
+      const thumb = await run(y4, legs);
+      return { steady, slow, thumb };
+    });
+    await b.ctx.close();
+    waits.push(Object.assign({ path, errs: b.errs.length }, r));
+  }
+  ok('the evening\'s card waits for the film: on a steady 250 px a second from the attic\'s fourth moment it is never seen with one of the attic\'s own cards, and stays under 0.05 until the boards begin to close (393x852, the view timelines and the script\'s fade)',
+    waits.every((x) => x.steady.both === 0 && x.steady.early === 0 && x.steady.closeAt > 0 && x.steady.end > 0.9 && x.errs === 0), JSON.stringify(waits.map((x) => ({ path: x.path, steady: x.steady }))));
+  ok('the evening\'s card comes in all the same, softly: on a slow scroll and on a thumb\'s pass it is above 0.9 at the evening\'s pose at rest, and its largest step between two frames (60 a second) is under a fifth (393x852, the view timelines and the script\'s fade)',
+    waits.every((x) => [x.slow, x.thumb, x.steady].every((p) => p.end > 0.9 && p.step < 0.2 && p.y === 0) && x.errs === 0), JSON.stringify(waits.map((x) => ({ path: x.path, slow: x.slow, thumb: x.thumb }))));
+}
+
 module.exports = film;
 module.exports.attic = atticStage;
+module.exports.pace = photoPace;
+module.exports.flypast = flyPast;
 module.exports.marks = cameraMarks;
 module.exports.wayin = wayIn;
 module.exports.clock = clockStill;
 module.exports.cards = conversations;
 module.exports.lid = lidColour;
+module.exports.pagecards = pageCards;
+module.exports.wayout = wayOut;
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;

@@ -325,7 +325,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       of a scene never go off on top of each other). The attic's flash is one: full in two frames, gone within a
       quarter of a second, and the dark sits a little deeper for a while after it. So are the burst as Spex's
       light comes on and the rings. None goes off while the page flies past at more than six screens a second
-      (`RUSH`): that is a link's glide down the page (measured: up to 35 screens a second), not a visitor.
+      (`RUSH`): that is a link's glide down the page (measured: up to 35 screens a second), not a visitor. The
+      speed is read two ways, evened out over about 80 ms and over the last frame alone (`_speedNow`), and either
+      one above RUSH holds the moment back: a glide that begins just before a moment reaches it before the
+      evened-out speed is up (his climb into the attic went off that way).
   - **When nothing plays** (`this._snap`) everything is simply in its finished place, and a one-off moment that
     was playing is over: with "reduce motion" on (the stills, as before); while a tool holds the clock; after
     more than 0.4 s between two frames (a tab that comes back); after a jump of more than 0.8 of a screen in one
@@ -367,7 +370,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     phone and desktop: on average under 1 level apart, nowhere more than 16, in a handful of pixels).
     - `_lightBmp(key, size, stops, rgb, along)` makes such a canvas (128 or 256 px, round or along a line) once
       and keeps it, under its key and its colour taken in steps of 4: a light whose colour drifts with the hour
-      is made again now and then, not at every frame. The 32 used last are kept. Only canvases in memory: the
+      is made again now and then, not at every frame. The 96 used last are kept (the whole film walked twice
+      makes none again). The sky's glow round the sun and every puff of its clouds are such canvases too (they were
+      seventy radial gradients filled each street frame, about a millisecond in WebKit; the picture moved by at most
+      6 levels, under 1% of the pixels by more than 2). Only canvases in memory: the
       page's security rule (`img-src 'self'`) allows no `data:` or `blob:` pictures.
     - `_glow(ctx, bmp, x, y, r, a)` lays a round one on, `_beam(ctx, bmp, x0, y0, x1, y1, half, a, clip)` one
       along a line inside a shape (the beam, the daylight falling from the vent). Strength is `globalAlpha`.
@@ -443,7 +449,95 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The checks (`.wayin`): the aim within 2 px of the attic's far vent through the dive on a phone with bars, a
       phone and wide, and no doubling in under 90 px; with the attic left out, a frame differs only inside the gap;
       no second full-size canvas, the attic whole only when alone; two places show the same picture scrolled down
-      and back up; with "reduce motion" and with `in=cut` the way in is the cut.
+      and back up, and with the clock held three more (two of the house, one with the attic in the boards' gap); with "reduce motion" and with `in=cut` the way in is the cut.
+  - **The way out.** How the camera leaves the attic, by the same vent, into the evening (it used to dissolve, and
+    rafters and captions showed over the dusk house). In px of the evening scene's stretch (`OUT` in `home.js`):
+    - He leaves (`LEAVE`, on the clock, from the put-away, which itself waits for the photo's steps): the phone
+      down, the light out, then the hatch's light opens under him, he steps down to his shoulders and out of sight,
+      and the hatch closes after him. The camera does not move before he is out of sight and the attic's cards have
+      gone (`_leftNow`).
+    - The evening comes into the attic as soon as his light is out (`eve` in `_shotD`, `EVE_IN`), on the clock alone,
+      wherever the thumb rests: after a beat of dark (0.12 s, the eye adjusting) it rises, quick at first and easing
+      in, to its whole about as the hatch shuts (1.6 s after the light went out), so he steps down as a dark shape
+      against the warming louvre. Scrolled back above the put-away it goes again with his light (never faster than
+      `EVE_S`, 1.1 s for the whole way). The far louvre's light turns to the low sun's colour (`EVE_RGB`: its light pictures in both colours, each made
+      once, laid on in shares, in 32nds) and becomes the picture: its shafts reach 60% further, a third wider and
+      three times as strong, their pools larger and nearly three times as bright; a warm bloom lies on the gable
+      wall and the nearest rafters (`eveWall`), the room beyond takes a little of it (`eveRoom`) and the pools send
+      some back onto the floor and the near rafters (`eveBack`), all in the light buffer, so the room's shape reads
+      while the corners stay dark: dusk in an attic, his light out. While the camera waits it stays alive on the
+      life time: 80 motes drift through the shafts once he has gone, and the evening's light breathes by up to 7%
+      (`br`, two slow periods, 7.3 s and 12.7 s, in 64ths) as if a cloud passed the low sun. Both come to rest with
+      the rest of the attic. Not with motion off or the cut.
+    - `_wayOut`: from 240 the camera backs down the attic toward its far vent: the scroll's creep and lean and the
+      hand's sway run out, and it dollies back. At 460 the boards close behind it to a slit,
+      0.5 s on the clock; the attic is then seen only in the gap (the way in's clip and close-up routine, in the
+      evening's light). From there it pulls back on the way in's curve (`_glide`), the aim held on the gap for 190
+      px, to the evening's pose, met at 760 at that pose's own creep, so the old framing is back for T 4.6.
+    - The camera's place (`lead`) is the thumb's, except where it must wait (he has not left; the boards move, both
+      ways); then it catches up with the thumb in about 0.4 s, never slower than 250 px a second, and never passes
+      it. While things land finished, or the page flies past, it is where the thumb is.
+    - The eye coming out (`OUT_EYE`): the frame the house is first seen beyond the boards, going down the page
+      below the fly-past, the picture is 1.2 over and settles to 1 in 0.35 s on the clock (exp(-age / 0.09)), as
+      eyes do coming out of a dark room into low sun. It is an exposure, not a veil: a flat grey laid on with
+      `color-dodge` divides each colour by (1 - grey), that is multiplies it; dark stays dark. Landing finished,
+      it is 1.
+    - Not a cut: the scene is the street once the camera is at the boards (`_cut`), with no band and no veil. With
+      "reduce motion", and with `?in=cut`, the way out is the old cut.
+    - The sun from the evening on stands on the far trees' layer (`_sunAt`, `_treeTop`, `FAR_TREES`): its lower edge
+      55 px above their tops at the evening's pose (less on a short phone, where the page's card would hide it, 8 px
+      at least), so the pull-back brings it into the frame over the trees; after that it moves with the light of
+      the hour as before.
+    - The checks (`.wayout`): with the attic left out a frame differs only inside the gap, never two scenes in one
+      frame down and back up, no second full-size canvas; with the clock held, four places over the whole way out
+      show the same picture from above and from below, twice each by turns, and the attic's beams are never cut
+      with `clip()`; from the circle's moment at 250 and 1000 px a second, the
+      photo lands before the light goes out, he steps down after it, and the camera moves only once he is out of
+      sight and the cards have gone; the night glass is off whenever the house is seen; at the evening's pose the
+      sun is above the trees, whole, clear of the card and seen (393x852, 375x667); with motion off and `in=cut`,
+      the cut. While the camera waits in the empty attic (e4 110, 300, 458, 393 x 852, clock running) it is the whole
+      evening, two pictures half a second apart differ in at least 300 pixels by more than 6 levels, and left alone
+      it comes to rest. A thumb resting at e4 208: the whole evening within 2 s of the light going out, half of it
+      within 0.7 s.
+  - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
+    at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
+    own range:
+    - `.scene > .card` in `index.html`: each scene is a view timeline (`view-timeline: --scene`), and its card runs
+      two keyframes on it, `card-in` (from opacity 0, 28 px lower, 0.94 the size; the words whole by 60% of the way)
+      and `card-out` (to opacity 0, 10 px lower, 0.96). Only under `@supports (animation-timeline: view())`, on the
+      narrow layout, with motion on. Chromium and WebKit (Safari 26) both run it.
+    - `CARD_AT` in `home.js` is the one table of ranges, in px of the scene's way up the screen (`cover` ranges in
+      CSS). Mia's and the office's cards come in over 3% to 46% of the screen's height; Mia's steps back over 2% to
+      22% past its scene's end; the office's has stepped back 230 px into the Spex scene, before the dive's cruise;
+      the Spex scene's card and the evening's stay out of sight until their bottom edge is above the vent the camera
+      flies through (`film._ventPlace`, the attic's far vent at its first rest) and come in over the rest of their
+      way to where they dock. These are first values, for a thumb on a real phone. `_cardRanges` works them out when
+      the layout changes and hands them to the CSS as `--card-in` and `--card-out`.
+    - `_cardFade`: where the view timelines run (`CARD_CSS`, read once) the script writes nothing to the cards. A
+      phone without them gets the same opacity from the same ranges, frame by frame, but not the scale and drop (the
+      script moving a card of blurred glass would cost a new blur each frame). The wide layout keeps its fade as the
+      next section pushes a card.
+    - The evening's card waits for the film. The attic finishes its moments on the clock, so on a steady scroll the
+      film is behind the thumb (about 2.5 s at 250 px a second) and the card would come in over the attic's own cards
+      and the empty attic. While the attic is the picture and the boards have not begun to close (or are opening
+      again on the way back up), the film sets `html.film-wait` (`_evening`, touched only when it changes): the card
+      fades out over 0.3 s, or stays out (`card-go`). When the boards begin to close it sets `html.film-come`: the
+      card comes in over 0.3 s, eased, to what the scroll gives it (`card-come`, whose last keyframe is left to the
+      scroll's own value), and then follows the scroll. The same rules lie over the view timelines and over the
+      script's fade. Not with motion off, the cut or the wide layout: there the card shows as the scroll says.
+    - Measured (`notes/build/vent-out/cover.js`, the way `notes/wf1/pageui-proto.js` measures): the worst share of
+      the screen under the bar and the cards falls from 73% to 41% at 393x852, and from 96% to 56% at 375x667 (one
+      card resting and the bar); two cards at full strength: never (was 1,460 px and 860 px of scroll).
+    - The checks (`.pagecards`, both ways in each engine: the view timelines, and the script with them taken away;
+      393x852 and 375x667): through the dive's cruise, and through the way out's pull-back, the vent is under a
+      readable card in at most 15% of the steps (0 measured), and no card is readable as the cruise begins; never two cards above 0.9 at once anywhere; never both
+      moving a card, the script its opacity alone; the two give every card the same opacity at every 20 px (what
+      plays on the clock shown at its end). The script's path is a browser without view timelines: the page's rules
+      for them are taken away, its other rules kept. The evening's card, 393x852, the film's clock and the page's
+      clocked animations stepped together at 60 a second: at 250 px a second from the attic's fourth moment it is
+      never seen with one of the attic's own cards and stays under 0.05 until the boards begin to close; on that
+      pass, a slow one and a thumb's it is above 0.9 at the evening's pose at rest, never more than a fifth in one
+      frame.
   - **The lid's colour, worked out.** The lid (below) took its colour by reading the film's top row back from
     the picture, and each read waited for the whole frame to be drawn: 7 to 15 ms in WebKit, up to six times a
     second while scrolling. Now `_top` works it out, every drawn frame, from the numbers the frame was drawn
@@ -502,7 +596,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       cut a clip's edge a level differently from one frame to the next, and held pictures of one place came out
       different. A light along a line fills the shape with its gradient, a round one is laid on from a copy of its
       bitmap cut to the shape (`_cutBmp`, made again only when the shape moves), and a shadow is filled as its
-      common part with the shape (`LightBuf.common`).
+      common part with the shape (`LightBuf.common`). The same holds on the picture itself: the louvre's shafts
+      and the hatch's slab in the air (`_beam`) are laid on from a copy of their bitmap already cut to their shape in
+      the beam's own frame (`_beamCut`, kept, so made once); under a clip they came out a level apart in a few pixels,
+      depending on the way a place was reached.
     - Grain last (`_grain`): one 128 px noise tile from a fixed seed, 0 to 9 levels added with `lighter`, so a
       place keeps one picture; `_grainAt` says what it adds, for the lid's colour.
     - What does not change is not drawn again. The buffer is filled again only when what it is made from changes
@@ -563,7 +660,20 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     keeps each moment's start. Reaching the next moment while one plays hurries it: its
     remaining cues are all due at once, its cards land TURN apart, and the new moment starts once they have
     landed. A moment still waiting for its start when a later one is reached is skipped, so a flick plays only the
-    last moment it reaches in full. Scrolled back above a moment, it is simply not reached: the picture is the
+    last moment it reaches in full. The photo's three moments are the exception, because the order of their steps
+    is the whole message: each says its short form (`short` in `_talkPlan`; `SHORT_TAKE`, `SHORT_MARK`,
+    `SHORT_FILE`). The short form is only for what the visitor has scrolled past: when a later moment is reached,
+    what this one has left plays in short form (all of it, if it had not begun), every step in turn and none left
+    out: the lift in 0.2 s and plain at rest; the red circle drawn in 0.2 s and standing 0.2 s while his next
+    line comes; white in 0.18 s, standing 0.13 s; his line, the caption in 0.25 s, standing 0.25 s while the "filed"
+    card comes; the flight in 0.28 s; the check; then the filed card stands whole with the photo's picture and its
+    check for 0.65 s (`FILED_S`, the end of the photo's story; the moment's own end is that long after the check at
+    reading pace too). All of it takes 2.94 s at most, and the next moment (or the
+    put-away) starts only once it is shown (`_chain` keeps it: a moment hurried in short form has `w`, and `due`
+    and `x` read the short form). The last moment reached always plays at reading pace from its start, after the
+    short forms before it: his line said word by word, the mark after his word, so a visitor who stops on it sees
+    it said and done. While the page flies past (RUSH) the old rule holds for them too. Scrolled back
+    above a moment, it is simply not reached: the picture is the
     rest of the one before, nothing is said again, no flash. 80 px into the next scene the cards are put away.
     With "reduce motion" on the scene is ten stills (`TALK_STILLS`: a moment held at a time when nothing is on
     its way), never the flash. What the checks read (`_talkLive`) is what the latest moment reached rests on.
@@ -614,9 +724,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     on the photo is its answer, and its voice bars move while it is done. `_photoSt` gives the print's state as one
     2D matrix (the page writes one transform); `_photoPic` draws the plain picture once for its size and lays the
     marks, in 60ths, over a copy of it in a small canvas (nothing is drawn while no mark moves), and a 48 by 36 copy
-    for the card once every mark is whole. Each of its moments plays only in a pass at reading pace whose flash went
-    off; a flick (no flash), a hurried moment or a jump simply shows that moment done, and at the end the card with
-    its picture (white circle, caption) and check. A print that shows without its lift (passed in a flick, back
+    for the card once every mark is whole. Each of its moments plays in full in a pass at reading pace whose flash went
+    off, and in its short form once a later moment is reached (see the chain above); the page flying past, a
+    jump, or the photo's moment reached in a flick that skipped the light's, simply shows that moment done, and at
+    the end the card with its picture (white circle, caption) and check. A print that shows without its lift (passed in a flick, back
     from the card) comes in over 0.3 s. Scrolled back above a moment, exactly its steps are undone: above the last
     the card goes with its picture and the print rests white once the card has gone, above the circle it rests
     plain, above the third moment it is gone; no flash, no flight. With "reduce motion" the stills show it plain,
@@ -626,6 +737,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `caption` (on or not) and the marks' progress (c, wh, cap); `_photo.fs` is the caption's size. The check reads
     the print at rest on a 393 by 852 and a 375 by 667 phone through its three moments: its share of the width,
     and that its turned outline covers no word of the page's card, not his head, the phone or a card at rest.
+    The pace check (`pace` in `tools/check_film.js`, both phones) scrolls from the light's rest to 60 px past the
+    last moment at 100, 250, 600 and 1500 px a second, with a thumb (250 px in half a second, 1.5 s still, again)
+    and at reading pace, reading the film's state each 1/60 s: the steps each seen and in order (plain, red, white,
+    caption, filed, each standing long enough), red and white read in the print's own pixels on the circle's path,
+    never two of his lines at once; the moments scrolled past shown within 2.5 s of the scroll stopping and the
+    last one reached then played at reading pace; and while a thumb rests (and at 100 px a second for the circle)
+    the moment just reached is never in short form, his line is said word by word and the mark comes after it.
     The attic's checks read each place once the film is at rest (`settle()`, then `rest()`), never after a fixed
     wait; the stage's own checks (the cards' flights, the photo, the voice bars lying down, the camera's creep)
     stand together in `tools/check_film.js` and can be run alone (`require('./tools/check_film.js').attic`). A
@@ -634,8 +752,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **The film's cards as objects** (the attic's cards; the call's and the office's still draw theirs on the canvas).
     *His card of three lines.* While the photo is marked his three lines (`TALK_ASK`) share one card, as large as
     the longest of them, so it never moves or changes size: it comes with the first and stays through both
-    moments; the new line comes into it word by word while the one before fades in 0.2 s (`line`, `prev`, `fade`
-    in its state; on the page each line is its own set of words, broken as its own and in the card's middle when
+    moments; the line before goes first (0.08 s) and only then the new one comes in (0.1 s), word by word at
+    reading pace and whole at once when the film is catching up, so two lines are never drawn over each other
+    (`line`, `prev`, `fade`, `inA` in its state; on the page each line is its own set of words, broken as its own and in the card's middle when
     it has one row). The layer holds nine cards; never more than eight show (the stage's check counts them).
     *One small interface, two renderers.* The attic's solver (`_talkCards`) works out each card's state for the
     frame (`_cardSt`: its middle and size on the screen, depth, turn, opacity, the light on it, its shadow, its
@@ -711,7 +830,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     attic's card, stepped, so the page is restyled only when the light visibly changes). Two checks: the class is
     on only in the attic (both ways down the page, never in the wide layout), and every word on it stands out at
     4.5 to 1 or more in the dark, in torchlight and in the flash's white frame (measured from the screen, the words
-    taken out: 14.4, 14.4 and 4.9 at the least).
+    taken out: 14.4, 14.4 and 4.9 at the least). A third (`.wayout`): at 250 px a second through the way in and the
+    way out, the page's transitions stepped on the film's clock at 60 frames a second, no frame's step of a card's
+    background is more than a fifth of the whole change, both ways (measured: 0.12 and 0.15). Recordings
+    (`home-anim/tools/clip.js`) step each transition from the frame it began in; they used to set it to the
+    recording's own time, so it landed at once and the glass seemed to flip.
   - **Where things sit.** Where the sections, the cards, the first screen's words and the white sheet sit on the
     page is read again only when one of them changes size, and in the very next frame: a `ResizeObserver` watches
     them (each section's own blocks too, since the first screen keeps its height while its words grow). At rest

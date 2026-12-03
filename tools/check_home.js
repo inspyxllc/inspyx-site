@@ -614,7 +614,9 @@ async function open(browser, opts) {
   {
     const { ctx, page, errs } = await open(browser, { still: true });
     const seen = [];
-    for (const u of [0.05, 0.5, 0.95]) {
+    // (each place in the middle of its still's band: the stills are tenths of the sequence, so 0.5 would lie on the
+    // line between two of them, and an engine's scroll rounding would pick either)
+    for (const u of [0.05, 0.55, 0.95]) {
       await page.evaluate(async (v) => { const f = window.__inspyxFilm; window.scrollTo(0, f.talkScroll(v)); await f.rest(); }, u);
       seen.push(await page.evaluate(() => window.__inspyxFilm._talkStill + ':' + window.__inspyxFilm._talkLive.length));
     }
