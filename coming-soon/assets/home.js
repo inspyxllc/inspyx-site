@@ -5,11 +5,27 @@
 
 var doc = document;
 
-/* The conversation in the Spex scene, as shares of its stretch of page: when each piece comes in
-   (his words, Spex's answer, three times over, then the "filed" card), and the stills shown one by one
-   when the visitor has motion turned off. */
-var TALK_BEATS = [0.05, 0.19, 0.34, 0.49, 0.65, 0.79, 0.90];
-var TALK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 0.87, 1];
+/* The conversation in the Spex scene is three moments: open the camera, light it up, take it. The scroll reaching
+   each mark (a share of the scene's stretch of page) starts it; it then plays by the film's clock to its end and
+   rests (see _talkPlan and _chain). With motion turned off the scene is seven stills instead, each a moment held at
+   a time where nothing is on its way: [moment, seconds into it, or Infinity for its rest]. */
+var TALK_MOMENTS = [0.04, 0.34, 0.64];
+/* The attic's far vanishing point (the far gable's middle, in the Spex scene's units) and his depth in the room, in
+   the rafters' steps (the far gable is 1, the nearest rafters 9): the camera moves every depth at its own rate. */
+var ATTIC_VP = [150, 236], ATTIC_KM = 8;
+/* the depth at which the vent pipe stands on the floor: the left eave's point below the stain (0.42 of the way up
+   the rafter at depth 2.9) */
+var PIPE_K = 2.9 * 0.58;
+var TALK_STILLS = [[0, 0.95], [0, Infinity], [1, 2.6], [1, Infinity], [2, 0.6], [2, 2.2], [2, Infinity]];
+/* How speech is paced while no voice plays: a word every 150 ms, longer after a comma and a full stop; an answer
+   starts no sooner than 0.4 s after the question's last word. */
+var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
+/* The attic's photo, in seconds: lifting off the roof and turning upright, the red mark drawn round, the flight into
+   the "filed" card (see _talkPlan and _photoSt). */
+var PHOTO_LIFT = 0.55, PHOTO_MARK = 0.35, PHOTO_FLY = 0.42;
+/* The clock of these scenes never stops: past the place where the scene is fully on (SEQ_HOLD), the rest of its
+   stretch is the rest of its unit of film time. */
+var SEQ_FLOWS = { 3: true };
 /* The attic's floor in the Spex scene, lit: the insulation in the film's last rows. The dark of the moment is laid over it. */
 var ATTIC_FLOOR = [198, 171, 127];
 /* The Spex Business scene, the same way: a request comes in, Spex Business replies, the job lands on the
@@ -20,9 +36,22 @@ var DESK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 1];
    the job lands on the calendar. */
 var CALL_BEATS = [0.03, 0.13, 0.25, 0.39, 0.54, 0.68, 0.83];
 var CALL_STILLS = [0.09, 0.20, 0.33, 0.47, 0.62, 0.77, 1];
-/* A scene with a sequence in it has a longer stretch of page than the others. Its clock stops this many px
-   into the stretch, once the scene is fully on, and the sequence plays through the pause. */
+/* A scene with a sequence in it has a longer stretch of page than the others. The scene is fully on this many px
+   into the stretch; there the clock of Mia's and Spex Business's scenes stops, and the sequence plays through the
+   pause (the Spex scene's clock flows on: SEQ_FLOWS). */
 var SEQ_HOLD = { 1: 780, 2: 845, 3: 735 };
+/* A card of a conversation that is due while the card before it is still coming or going waits this many ms
+   after it (see _come). */
+var TURN = 70;
+/* Which renderer draws the attic's cards: 'page' (page elements laid over the canvas in the film's own box, as
+   sharp as the page's words, at their own depths) or 'canvas' (drawn flat into the film's picture). The address can
+   ask for either with ?cards=page or ?cards=canvas, so the two can be compared on a phone. */
+var CARDS = 'page';
+try { var cardsQ = /[?&]cards=(page|canvas)\b/.exec(location.search); if (cardsQ) CARDS = cardsQ[1]; } catch (e) { /* no address to read */ }
+/* The cards' rest pose by role, in the report stage's terms: [turn about the upright axis, lean back, roll, in
+   degrees; depth, px]. His words face toward Spex's answer and the answer toward him, so the two read as two
+   parties talking; the result turns toward the middle of the screen. The newest and most important floats nearest. */
+var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140] };
 var SEQ_STILLS = { 1: CALL_STILLS, 2: DESK_STILLS, 3: TALK_STILLS };
 /* How tall the Spex Business scene's cards stand, before scaling: a request with its reply under it and
    the full calendar (roomy), or one card's place and the full calendar (tight). */
@@ -30,8 +59,1097 @@ var DESK_ROOMY = 310, DESK_TIGHT = 225;
 /* How tall the cards of Mia's scene stand, before scaling: a question with its answer under it (roomy), or
    one card at a time (tight). */
 var CALL_ROOMY = 145, CALL_TIGHT = 75;
+/* A one-off moment (the flash, a ring) does not go off while the page flies past faster than this many screens a
+   second: that is a link's glide down the page, not a visitor scrolling. */
+var RUSH = 6;
+/* What moves by itself in the picture is drawn at its own pace: at least this many ms lie between two frames drawn
+   for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
+   a ringing phone, dust in a beam). */
+var LIFE = [0, 90, 30];
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
+
+/* The attic's dark is this night blue, not black. */
+var NIGHT = [9, 12, 24];
+var MAN_BOUNCE = [46, 35, 28], SIL_K = 0.86, SIL_A = 1;
+/* The attic's two lights: the daylight through its far vent, and Spex's work light from the back of the phone. */
+var VENT_RGB = [150, 185, 255], TORCH_RGB = [255, 236, 198];
+/* The grain laid over the attic: each pixel gets 0 to GRAIN_TOP levels added, GRAIN_MEAN on average. */
+var GRAIN_TOP = 9, GRAIN_MEAN = 4;
+/* Where across the film's top row the lid's colour is taken: five points, the middle one counts (see _top). */
+var TOP_AT = [0.04, 0.27, 0.5, 0.73, 0.96];
+/* The cuts between the street and the attic. A frame draws one scene, never two laid over each other. Each cut has
+   its own place on the page (`at`, in film time) and plays by the clock once the scroll passes it: the picture
+   closes into the colour `through` over half of `secs`, the scene is changed under it, and it opens again. In
+   through the attic's own dark, out through light. The scroll must go CUT_BAND past the line, either way, before a
+   cut changes its mind, so a finger resting on the line cannot make the scenes flicker. */
+var CUTS = [
+{ at: 3.46, to: 'attic', through: NIGHT, secs: 0.5 },
+{ at: 4.46, to: 'street', through: [255, 244, 214], secs: 0.5 }
+];
+var CUT_BAND = 0.01;
+
+/* Is (x, y) inside the polygon pts? */
+function inPoly(pts, x, y) {
+let inside = false;
+for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+const a = pts[i], b = pts[j];
+if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+}
+return inside;
+}
+
+/* ------------------------------------------------------------------
+   The inspector. One man in both scenes: on the roof, in profile, and in the attic, from behind. Every part has a lit
+   side and a shadow side that follow the scene's light, so he has volume rather than being a flat cut-out. He is
+   counted in heads, his joints are numbers and his limbs keep their length: the arms are solved from where the hand
+   is. Each function draws in its scene's own units with y down, and is handed what it needs (o) by the scene:
+   - roof(ctx, o): on the roof, the origin where he kneels;
+   - atticBack(ctx, o): in the attic, before the dark is laid on (his body);
+   - atticMid(ctx, o): after the dark and the light, before the phone (his lit sides, his rim, the palm behind it);
+   - atticFront(ctx, o): after the phone (the finger tips and the thumb over it).
+   ------------------------------------------------------------------ */
+var MAN = (function () {
+const TAU = 6.2832, PI = Math.PI;
+const NAVY_LIT = [72, 92, 124], STRIPE = [238, 238, 226], BELT = [62, 50, 42], POUCH = [92, 78, 58], PHONE = [28, 30, 36];
+
+/* ---- shared drawing helpers ---- */
+
+/* a tapered capsule from a (radius ra) to b (radius rb): starts a path, or adds to the current one (cont) */
+function capsule(ctx, ax, ay, bx, by, ra, rb, cont) {
+const ang = Math.atan2(by - ay, bx - ax);
+if (!cont) ctx.beginPath();
+else ctx.moveTo(bx + rb * Math.cos(ang - PI / 2), by + rb * Math.sin(ang - PI / 2));
+ctx.arc(bx, by, rb, ang - PI / 2, ang + PI / 2, false);
+ctx.arc(ax, ay, ra, ang + PI / 2, ang + PI * 1.5, false);
+ctx.closePath();
+}
+
+/* a smooth curve through points (Catmull-Rom): starts a path, or adds to the current one (cont) */
+function smooth(ctx, p, closed, cont) {
+const n = p.length;
+if (!cont) ctx.beginPath();
+ctx.moveTo(p[0][0], p[0][1]);
+const N = closed ? n : n - 1;
+for (let i = 0; i < N; i++) {
+const p0 = p[closed ? (i - 1 + n) % n : Math.max(i - 1, 0)], p1 = p[i];
+const p2 = p[closed ? (i + 1) % n : i + 1], p3 = p[closed ? (i + 2) % n : Math.min(i + 2, n - 1)];
+ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+}
+if (closed) ctx.closePath();
+}
+
+/* a gradient across a limb from a to b, lit on the side that faces the light L, through three tones */
+function across(ctx, ax, ay, bx, by, r, L, tones) {
+const l = Math.hypot(bx - ax, by - ay) || 1;
+let nx = -(by - ay) / l, ny = (bx - ax) / l;
+if (nx * L[0] + ny * L[1] < 0) { nx = -nx; ny = -ny; }
+const mx = (ax + bx) / 2, my = (ay + by) / 2;
+const g = ctx.createLinearGradient(mx + nx * r, my + ny * r, mx - nx * r, my - ny * r);
+g.addColorStop(0, tones[0]); g.addColorStop(0.42, tones[1]); g.addColorStop(1, tones[2]);
+return g;
+}
+
+/* a gradient along a direction (x0, y0) -> (x1, y1) through tones */
+function lin(ctx, x0, y0, x1, y1, tones) {
+const g = ctx.createLinearGradient(x0, y0, x1, y1), n = tones.length - 1;
+for (let i = 0; i <= n; i++) g.addColorStop(i / n, tones[i]);
+return g;
+}
+
+/* a limb: tapered capsule filled with the across-gradient */
+function limb(ctx, a, b, ra, rb, L, tones) {
+ctx.fillStyle = across(ctx, a[0], a[1], b[0], b[1], Math.max(ra, rb), L, tones);
+capsule(ctx, a[0], a[1], b[0], b[1], ra, rb); ctx.fill();
+}
+
+/* two-bone solve in 2D: the elbow for shoulder S, wrist W, bone lengths U, F, bent to the side `side` (+1/-1) */
+function ik2(S, W, U, F, side) {
+let dx = W[0] - S[0], dy = W[1] - S[1], d = Math.hypot(dx, dy) || 1e-6;
+const dc = Math.min(Math.max(d, Math.abs(U - F) + 0.01), U + F - 0.01);
+dx /= d; dy /= d;
+const a = (U * U - F * F + dc * dc) / (2 * dc), h = Math.sqrt(Math.max(0, U * U - a * a));
+return [S[0] + dx * a - dy * h * side, S[1] + dy * a + dx * h * side];
+}
+
+/* two-bone solve in 3D (z away from us): bones keep their length, the elbow leans toward the pole; returns x, y */
+function ik3(S, W, U, F, pole) {
+let dx = W[0] - S[0], dy = W[1] - S[1], dz = W[2] - S[2];
+const d0 = Math.hypot(dx, dy, dz) || 1e-6, d = Math.min(Math.max(d0, Math.abs(U - F) + 0.01), U + F - 0.01);
+dx /= d0; dy /= d0; dz /= d0;
+const a = (U * U - F * F + d * d) / (2 * d), h = Math.sqrt(Math.max(0, U * U - a * a));
+const pd = pole[0] * dx + pole[1] * dy + pole[2] * dz;
+let qx = pole[0] - pd * dx, qy = pole[1] - pd * dy, qz = pole[2] - pd * dz;
+const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
+return [S[0] + dx * a + qx * h, S[1] + dy * a + qy * h];
+}
+
+const ease = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v); };
+
+/* =========================================================================================================
+   ON THE ROOF. House units, origin at his kneeling place, facing left, y down. Rest line y = -1.
+   He sits back on his heels, leans toward the eave, the phone in his near hand, the far hand braced on the
+   roof. Head (crown to chin) 12.6 units; the arm bones 17.3 and 14.2, the same shares of a head as in the attic.
+   ========================================================================================================= */
+function roof(ctx, o) {
+const c = o.c, P = o.P, t = o.still ? 0 : o.t;
+const br = Math.sin(t * TAU / 4.6);                     /* breath */
+const ring = ease((o.call && o.call.ring) || 0);         /* he looks toward his ringing phone */
+
+/* the light: from his middle toward the sun */
+let lx = o.sun[0], ly = o.sun[1] + 25; const ll = Math.hypot(lx, ly) || 1; lx /= ll; ly /= ll;
+const L = [lx, ly];
+const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
+
+/* joints */
+const Pv = [12.5, -13.5];                                /* pelvis */
+const Nb = [-4.6 - 2.6 * ring, -36.2 - 0.35 * br + 1.4 * ring];   /* base of the neck; leans out over the edge to look */
+const ux = Nb[0] - Pv[0], uy = Nb[1] - Pv[1], ul = Math.hypot(ux, uy);
+const fx = uy / ul, fy = -ux / ul;                       /* toward his front (left, a little down) */
+const at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
+const Kn = [-6, -5.2], An = [15.5, -3.9], Hp = [11.5, -11.6];
+const S = at(0.83, -0.8), Sf = [S[0] + 1.6, S[1] - 0.5];
+
+/* --- his cast shadow: his own silhouette laid on the roof behind him, moved the way the ladder's shadow
+falls, and a dark contact line where his shin and boot rest --- */
+const look = -0.36 - 0.5 * ring + 0.03 * Math.sin(t * TAU / 5.3);
+const Np = [Nb[0] - 2.1 - 0.9 * ring, Nb[1] - 2.7 + 0.6 * ring];
+const hc = [Np[0] + Math.cos(look) * -1.6 - Math.sin(look) * -5.2, Np[1] + Math.sin(look) * -1.6 + Math.cos(look) * -5.2];
+/* when his phone rings, the hand with the phone drops off the work toward his knee */
+const G = [-20.5 + 0.3 * Math.sin(t * TAU / 3.7) + 2.5 * ring, -18.6 + 0.5 * Math.sin(t * TAU / 3.7 + 1) + 4 * ring];
+const W = [G[0] + 2.3, G[1] + 0.9];
+const E = ik2(S, W, 17.3, 14.2, -1);
+const Wf = [-12.8, -4.4];
+const Ef = ik2(Sf, Wf, 17.3, 14.2, -1);
+const shA = o.L.shA || 0.2, sdir = o.L.shDir || 0;
+const sdx = Math.max(-4, Math.min(4, 1.4 + 0.9 * sdir)), sdy = -0.8;
+ctx.save();
+ctx.translate(sdx, sdy);
+ctx.fillStyle = o.sd(shA * 0.5);
+ctx.beginPath();
+capsule(ctx, Pv[0], Pv[1], Nb[0], Nb[1], 6.6, 5.4, true);
+capsule(ctx, Kn[0], Kn[1], Hp[0], Hp[1], 4.6, 6.2, true);
+capsule(ctx, Kn[0], Kn[1], An[0] + 8, An[1] + 1, 4.2, 3, true);
+capsule(ctx, S[0], S[1], E[0], E[1], 3.1, 2.5, true);
+capsule(ctx, E[0], E[1], G[0], G[1], 2.5, 2.4, true);
+capsule(ctx, Sf[0], Sf[1], Ef[0], Ef[1], 2.9, 2.4, true);
+capsule(ctx, Ef[0], Ef[1], Wf[0], Wf[1], 2.3, 2.0, true);
+capsule(ctx, Np[0], Np[1], Nb[0], Nb[1], 2.6, 2.6, true);
+ctx.moveTo(hc[0] + 7.4, hc[1]); ctx.arc(hc[0], hc[1], 7.4, 0, TAU);
+ctx.fill();
+ctx.restore();
+ctx.fillStyle = o.sd(shA * 0.9);
+ctx.beginPath(); ctx.ellipse(9 + 0.3 * sdx, -0.7, 19.5, 1.6, 0, 0, TAU); ctx.fill();
+
+/* --- far arm, braced on the roof in front of his knees (behind everything, a tone darker) --- */
+limb(ctx, Ef, Wf, 2.3, 1.9, L, tri(P.cap, 0.3));
+limb(ctx, Sf, Ef, 2.9, 2.4, L, tri(P.cap, 0.3));
+ctx.fillStyle = lin(ctx, -17, -4, -11, -1, [c(P.skin, 0.25), c(P.skin, 0.55)]);
+smooth(ctx, [[-12, -5.2], [-11, -2.6], [-12.6, -1.2], [-17.6, -1.1], [-18.2, -1.9], [-15, -3.2]], true); ctx.fill();
+
+/* --- far leg (offset back and up, darker) --- */
+const off = (p) => [p[0] + 2.2, p[1] - 0.7];
+limb(ctx, off(Kn), off(An), 4.1, 2.8, L, tri(P.jeans, 0.3));
+drawBoot(ctx, o, 2.2, -0.7, 0.3, L);
+limb(ctx, off(Kn), off(Hp), 4.4, 6.0, L, tri(P.jeans, 0.3));
+
+/* --- near leg: shin, boot, thigh --- */
+limb(ctx, Kn, An, 4.2, 2.9, L, tri(P.jeans, 0.04));
+drawBoot(ctx, o, 0, 0, 0, L);
+limb(ctx, Kn, Hp, 4.6, 6.2, L, tri(P.jeans, 0.02));
+/* the knee's crease and the seam where thigh sits on shin */
+ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke();
+
+/* --- torso: navy shirt under the vest --- */
+const prof = [[0, 6.0, 7.6], [0.18, 4.6, 6.0], [0.4, 4.9, 5.5], [0.62, 6.2, 5.7], [0.82, 5.8, 5.6], [0.95, 3.8, 4.4], [1.04, 2.4, 2.9]];
+const outline = (grow, s0, s1) => {
+const fr = [], bk = [];
+for (const p of prof) { if (p[0] < s0 - 1e-6 || p[0] > s1 + 1e-6) continue; fr.push(at(p[0], p[1] + grow)); bk.push(at(p[0], -p[2] - grow)); }
+return fr.concat(bk.reverse());
+};
+const torsoTones = (base, add) => {
+const s = (fx * L[0] + fy * L[1]) >= 0 ? 1 : -1, m = at(0.5, 0);
+return lin(ctx, m[0] + fx * 7 * s, m[1] + fy * 7 * s, m[0] - fx * 7 * s, m[1] - fy * 7 * s,
+[c(base, add), c(base, add + 0.16), c(base, add + 0.5)]);
+};
+ctx.fillStyle = torsoTones(P.cap, 0.12);
+smooth(ctx, [at(-0.1, 2)].concat(outline(0, 0, 1.04), [at(-0.08, -5.5)]), true); ctx.fill();
+/* belt and the pouch on his hip */
+ctx.fillStyle = c(BELT, 0.2); o.poly(ctx, [at(0.02, 6.2), at(0.1, 5.1), at(0.1, -6.7), at(0.02, -7.6)]); ctx.fill();
+ctx.save(); const pc = at(0.03, -3.8); ctx.translate(pc[0], pc[1]); ctx.rotate(Math.atan2(uy, ux) + PI / 2);
+ctx.fillStyle = lin(ctx, -2.6, 0, 2.6, 0, [c(POUCH, 0.1), c(POUCH, 0.5)]); o.rr(ctx, -1.9, -1.6, 3.8, 4.2, 0.9); ctx.fill();
+ctx.fillStyle = c(POUCH, 0.45); ctx.fillRect(-1.9, -1.6, 3.8, 1.0); ctx.restore();
+
+/* the vest, a little proud of the shirt, from the belt to the shoulders */
+const vestPath = () => smooth(ctx, outline(0.45, 0.08, 0.95).concat([]), true);
+ctx.fillStyle = torsoTones(P.vest, 0);
+vestPath(); ctx.fill();
+ctx.save(); vestPath(); ctx.clip();
+/* stripes: one around him at the waist, one down his chest and one down his back; lit on the light's side */
+ctx.fillStyle = torsoTones(STRIPE, 0.02);
+o.poly(ctx, [at(0.29, 9), at(0.37, 9), at(0.37, -9), at(0.29, -9)]); ctx.fill();
+o.poly(ctx, [at(0.37, 4.0), at(0.97, 3.6), at(0.97, 1.9), at(0.37, 2.6)]); ctx.fill();
+o.poly(ctx, [at(0.37, -3.6), at(0.97, -3.3), at(0.97, -1.7), at(0.37, -2.2)]); ctx.fill();
+/* the hem's shadow and a seam under the stripes */
+ctx.fillStyle = o.sd(0.22); o.poly(ctx, [at(0.08, 9), at(0.12, 9), at(0.12, -9), at(0.08, -9)]); ctx.fill();
+ctx.restore();
+ctx.strokeStyle = o.sd(0.3); ctx.lineWidth = 0.45; vestPath(); ctx.stroke();
+
+/* --- neck and head --- */
+/* neck: from inside the collar up under the jaw */
+limb(ctx, [Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, L, tri(P.skin, 0.1));
+/* collar of the shirt */
+ctx.fillStyle = c(P.cap, 0.3);
+capsule(ctx, at(1.0, 3)[0], at(1.0, 3)[1], at(1.0, -3.4)[0], at(1.0, -3.4)[1], 1.1, 1.1); ctx.fill();
+
+ctx.save();
+ctx.translate(Np[0], Np[1]); ctx.rotate(look); ctx.translate(-1.6, -5.2);
+/* the head's own frame: skull centre at (0, 0), face to the left. Light in this frame: */
+const cl = Math.cos(-look), sl = Math.sin(-look);
+const Lh = [L[0] * cl - L[1] * sl, L[0] * sl + L[1] * cl];
+headProfile(ctx, o, Lh);
+ctx.restore();
+
+/* --- near arm, holding the phone toward the eave --- */
+limb(ctx, E, W, 2.4, 2.0, L, tri(P.cap, 0.06));
+limb(ctx, S, E, 3.1, 2.5, L, tri(P.cap, 0.06));
+/* the fold of the sleeve at the elbow */
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 0.5;
+ctx.beginPath(); ctx.arc(E[0], E[1], 1.6, Math.atan2(S[1] - E[1], S[0] - E[0]) + 0.4, Math.atan2(W[1] - E[1], W[0] - E[0]) - 0.4, true); ctx.stroke();
+/* cuff */
+const cdx = W[0] - E[0], cdy = W[1] - E[1], cdl = Math.hypot(cdx, cdy);
+ctx.fillStyle = c(P.cap, 0.4); capsule(ctx, W[0] - cdx / cdl * 1.6, W[1] - cdy / cdl * 1.6, W[0], W[1], 2.2, 2.2); ctx.fill();
+/* the phone, at its real size (8 x 3.9), screen tilted to him; then the fist round it */
+ctx.save(); ctx.translate(G[0], G[1]); ctx.rotate(0.55);
+ctx.fillStyle = c(PHONE, 0.1); o.rr(ctx, -1.95, -4, 3.9, 8, 0.9); ctx.fill();
+ctx.fillStyle = 'rgba(205,226,250,' + (0.8 + 0.2 * ring).toFixed(2) + ')'; o.rr(ctx, -1.7, -3.6, 1.5, 7.2, 0.6); ctx.fill();
+ctx.restore();
+ctx.fillStyle = across(ctx, W[0], W[1], G[0], G[1], 2.4, L, tri(P.skin, 0));
+smooth(ctx, [[W[0] + 0.4, W[1] - 1.6], [G[0] - 0.2, G[1] - 1.9], [G[0] - 2.0, G[1] - 0.4], [G[0] - 1.4, G[1] + 1.6], [G[0] + 1, G[1] + 2.2], [W[0] + 0.5, W[1] + 1.4]], true);
+ctx.fill();
+ctx.strokeStyle = c(P.skin, 0.45); ctx.lineWidth = 0.4;
+ctx.beginPath(); ctx.moveTo(G[0] + 0.6, G[1] - 1.7); ctx.quadraticCurveTo(G[0] - 1.2, G[1] - 1.4, G[0] - 1.7, G[1] - 0.2); ctx.stroke();
+}
+
+/* his boot, flat behind him, sole up and back (he sits on his heels) */
+function drawBoot(ctx, o, dx, dy, add, L) {
+const c = o.c, P = o.P;
+ctx.save(); ctx.translate(dx, dy);
+ctx.fillStyle = lin(ctx, 0, -9 * Math.sign(-L[1] || 1), 0, 0, [c(P.tire, add + 0.0), c(P.tire, add + 0.35)]);
+smooth(ctx, [[13, -7.2], [16.6, -8.5], [21, -6.3], [25.6, -3.4], [26.3, -1.6], [24.5, -0.9], [15, -0.9], [12.6, -3.5]], true); ctx.fill();
+/* the sole and heel, a darker band on the upper back */
+ctx.fillStyle = c([18, 18, 20], add);
+smooth(ctx, [[15.8, -8.7], [17.2, -9.4], [21.6, -6.9], [26.3, -3.8], [26.8, -2.2], [25.6, -3.2], [21, -5.9], [16.6, -7.8]], true); ctx.fill();
+/* a highlight on the toe cap */
+ctx.strokeStyle = c([120, 122, 128], add + 0.1); ctx.lineWidth = 0.45; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(21.5, -1.5); ctx.quadraticCurveTo(24.5, -1.6, 25.6, -2.6); ctx.stroke();
+ctx.restore();
+}
+
+/* his head in profile, facing left, skull centre (0, 0), radius 6.2. Lh: the light in the head's frame */
+function headProfile(ctx, o, Lh) {
+const c = o.c, P = o.P;
+const lit = (base, add, r) => lin(ctx, Lh[0] * r, Lh[1] * r, -Lh[0] * r, -Lh[1] * r, [c(base, add), c(base, add + 0.16), c(base, add + 0.48)]);
+/* ear-side hair and the head with the face's profile, one shape */
+ctx.fillStyle = lit(P.skin, 0, 7);
+smooth(ctx, [[-1.5, -6], [-5, -4.2], [-6.2, -2.1], [-6.6, -0.6], [-6.2, 0.4], [-7.9, 2.1], [-6.4, 2.8], [-6.7, 3.6],
+[-6.2, 4.2], [-6.5, 4.8], [-5.9, 6.3], [-3.2, 7.2], [0.5, 6.0], [3.5, 4.8], [6.0, 1.5], [5.8, -3.0], [3, -5.8]], true);
+ctx.fill();
+/* hair at the back and over the ear's top, under the cap */
+ctx.fillStyle = lit(P.hair, 0, 7);
+smooth(ctx, [[0.6, -2.4], [4.2, -2.6], [6.4, -0.8], [6.0, 2.4], [4.2, 5.0], [2.6, 5.3], [2.4, 2.8], [1.6, 0.0]], true); ctx.fill();
+/* the ear */
+ctx.fillStyle = c(P.skin, 0.12); ctx.beginPath(); ctx.ellipse(1.5, 1.4, 1.35, 2.1, 0.15, 0, TAU); ctx.fill();
+ctx.fillStyle = c(P.skin, 0.45); ctx.beginPath(); ctx.ellipse(1.7, 1.5, 0.55, 1.15, 0.15, 0, TAU); ctx.fill();
+/* the shadow under the jaw, on the neck side */
+ctx.fillStyle = o.sd(0.22);
+smooth(ctx, [[-5.6, 6.4], [-2.6, 7.4], [0.8, 6.2], [0.6, 4.9], [-2.8, 6.0]], true); ctx.fill();
+/* brow and eye */
+ctx.fillStyle = c(P.hair, 0.2); ctx.beginPath(); ctx.ellipse(-4.3, -1.1, 1.3, 0.38, 0.12, 0, TAU); ctx.fill();
+ctx.fillStyle = c([40, 30, 28], 0); ctx.beginPath(); ctx.arc(-4.6, 0.35, 0.5, 0, TAU); ctx.fill();
+/* the cap: dome, band, brim pointing ahead, button */
+ctx.fillStyle = lit(P.cap, 0, 8);
+ctx.beginPath(); ctx.moveTo(6.6, -1.0);
+ctx.bezierCurveTo(7.4, -6.6, 2.8, -8.7, -0.8, -8.5);
+ctx.bezierCurveTo(-4.4, -8.2, -6.6, -5.6, -6.2, -2.4);
+ctx.quadraticCurveTo(0, -3.4, 6.6, -1.0); ctx.closePath(); ctx.fill();
+/* the brim: lit top, dark underside, its shadow on the brow */
+ctx.fillStyle = o.sd(0.28);
+smooth(ctx, [[-6.3, -2.0], [-7.2, -0.6], [-5.0, -1.1], [-2.0, -2.2]], true); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.45);
+smooth(ctx, [[-5.8, -3.2], [-11.6, -2.0], [-11.3, -1.1], [-6.0, -1.7]], true); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.0);
+smooth(ctx, [[-5.8, -3.3], [-9.4, -3.0], [-11.7, -2.2], [-9, -2.4], [-6, -2.6]], true); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.25); ctx.beginPath(); ctx.ellipse(-0.6, -8.6, 1.0, 0.5, -0.05, 0, TAU); ctx.fill();
+/* the panel seam and the band at the back */
+ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.35;
+ctx.beginPath(); ctx.moveTo(-0.7, -8.3); ctx.quadraticCurveTo(-3.6, -6.5, -4.6, -3.0); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(6.4, -1.3); ctx.quadraticCurveTo(3, -2.6, -1, -2.9); ctx.stroke();
+}
+
+/* =========================================================================================================
+   IN THE ATTIC. Scene units, y down. His back to us; the work light is ahead of him, up and to the left,
+   so every part is lit on its left and in shade toward us and to the right. The dark layer leaves only a
+   seventh of a navy shirt, so atticMid paints the lit sides and the rim again after the dark, where they
+   keep the brightness they are given. Head with cap 67 units; the arm bones 88 and 72.
+   ========================================================================================================= */
+const LIGHT = [-0.85, -0.5];                                     /* toward the light: up and to the left */
+const HAIR_LIT = [112, 90, 72];
+
+function atticPose(o) {
+const t = o.still ? 0 : o.t;
+/* his breath and his sway, moved on only by whole steps of o.q (in scene units: the smallest move worth drawing),
+   so a picture of him can be kept until he has visibly moved */
+let br = Math.sin(t * TAU / 4.8), sw = Math.sin(t * TAU / 9.5 + 0.7);
+if (o.q) { br = Math.round(br * 1.3 / o.q) * o.q / 1.3; sw = Math.round(sw * 1.8 / o.q) * o.q / 1.8; }
+const lift = 1.3 * br, hx = 272 + 1.8 * sw;
+const SL = [210 + 1.5 * o.raise, 368 - lift - 4 * o.raise];
+const SR = [334, 368 - lift];
+const WL = o.wrist;
+const d2 = Math.hypot(WL[0] - SL[0], WL[1] - SL[1]);
+const d3 = 70 + 50 * o.raise;
+const EL = ik3([SL[0], SL[1], 0], [WL[0], WL[1], Math.sqrt(Math.max(0, d3 * d3 - d2 * d2))], 88, 72, [-0.15, 1, 0.05]);
+/* the hanging arm: a relaxed bend, the elbow back toward us and a little out */
+const WR = [337 + 1.2 * sw, 514 - 0.6 * lift];
+const ER = ik3([SR[0], SR[1], 0], [WR[0], WR[1], 30], 88, 72, [0.75, 0.1, -1]);
+return { t, br, sw, lift, hx, SL, SR, WL, EL, WR, ER };
+}
+
+/* ---- the attic's shapes, shared by the body (before the dark) and its light (after it). Each one adds to
+   the current path; `fresh` starts a new one. ---- */
+function trunkPath(ctx, p, fresh) {
+const SL = p.SL, SR = p.SR, hx = p.hx, lift = p.lift;
+smooth(ctx, [[254, 336], [236, 345 - lift], [SL[0] + 6, SL[1] - 15], [SL[0] - 9, SL[1] - 11], [SL[0] - 15, SL[1] + 2],
+[SL[0] - 9, SL[1] + 18], [219, 406], [221, 440], [hx - 50, 474], [hx + 50, 474], [323, 440], [325, 406],
+[SR[0] + 9, SR[1] + 16], [SR[0] + 13.5, SR[1] + 1], [SR[0] + 7, SR[1] - 11.5], [SR[0] - 8, SR[1] - 15],
+[308, 345 - lift], [290, 336]], true, !fresh);
+}
+function hairPath(ctx, fresh) {
+smooth(ctx, [[241.2, 298], [241.6, 311], [245, 321], [252, 328], [262, 331], [272, 331.5], [282, 331], [292, 328],
+[299, 321], [302.4, 311], [302.8, 298]], true, !fresh);
+}
+function domePath(ctx, fresh) {
+if (fresh) ctx.beginPath();
+ctx.moveTo(237.5, 303);
+ctx.bezierCurveTo(235.5, 276, 251, 263.7, 272, 263.7);
+ctx.bezierCurveTo(293, 263.7, 308.5, 276, 306.5, 303);
+ctx.quadraticCurveTo(272, 318, 237.5, 303); ctx.closePath();
+}
+function brimPath(ctx, fresh) {
+smooth(ctx, [[243, 296], [231, 299.3], [226.5, 304], [230, 307], [244, 304]], true, !fresh);
+}
+function earPath(ctx, s, fresh) {
+if (fresh) ctx.beginPath();
+const ex = 272 + s * 31.5;
+ctx.moveTo(ex + 6.4, 314); ctx.ellipse(ex, 314, 6.4, 10.6, s * -0.22, 0, TAU);
+}
+/* a limb of varying width along A -> B: ws = [[share, width on the left, width on the right], ...] */
+function taperPath(ctx, A, B, ws, fresh) {
+const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+const pts = [];
+for (const w of ws) pts.push([A[0] + dx * w[0] + nx * w[1], A[1] + dy * w[0] + ny * w[1]]);
+for (let i = ws.length - 1; i >= 0; i--) { const w = ws[i]; pts.push([A[0] + dx * w[0] - nx * w[2], A[1] + dy * w[0] - ny * w[2]]); }
+smooth(ctx, pts, true, !fresh);
+}
+const FORE_R = [[-0.05, 7.5, 8.5], [0.02, 10, 11], [0.3, 11.6, 11.2], [0.72, 8.8, 8.6], [1, 7.6, 7.6]];
+function upperR(ctx, p, fresh) { if (fresh) ctx.beginPath(); capsule(ctx, p.SR[0], p.SR[1], p.ER[0], p.ER[1], 14, 10.6, true); }
+function foreR(ctx, p, fresh) { taperPath(ctx, p.ER, p.WR, FORE_R, fresh); }
+function upperL(ctx, p, fresh) { if (fresh) ctx.beginPath(); capsule(ctx, p.SL[0], p.SL[1], p.EL[0], p.EL[1], 15, 12.5, true); }
+function foreL(ctx, p, fresh) { if (fresh) ctx.beginPath(); capsule(ctx, p.EL[0], p.EL[1], p.WL[0], p.WL[1], 12, 9, true); }
+
+function atticBack(ctx, o) {
+const c = o.c, P = o.P, p = atticPose(o);
+const L = LIGHT;
+/* the navy's lit side is lifted toward a lighter blue, so the sleeves show their roundness */
+const tri = (base, a) => [c(base === P.cap ? NAVY_LIT : base, (a + 0.1)), c(base, (a + 0.28)), c(base, (a + 0.58))];
+const hz = (base, a, x0, x1) => lin(ctx, x0, 0, x1, 0, tri(base, a));
+const hx = p.hx, lift = p.lift;
+
+/* --- jeans: hips shift with his weight, feet stay planted --- */
+ctx.fillStyle = hz(P.jeans, 0.02, hx - 55, hx + 55);
+ctx.beginPath();
+ctx.moveTo(hx - 52.8, 466); ctx.lineTo(hx + 52.8, 466);
+ctx.bezierCurveTo(hx + 57.2, 500, 272 + 56.1, 560, 272 + 50.6, 640);
+ctx.lineTo(272 + 50.6, o.floor); ctx.lineTo(272 + 7.7, o.floor); ctx.lineTo(272 + 5.5, 640);
+ctx.quadraticCurveTo(hx + 3.3, 560, hx, 534);
+ctx.quadraticCurveTo(hx - 3.3, 560, 272 - 5.5, 640);
+ctx.lineTo(272 - 7.7, o.floor); ctx.lineTo(272 - 50.6, o.floor); ctx.lineTo(272 - 50.6, 640);
+ctx.bezierCurveTo(272 - 56.1, 560, hx - 57.2, 500, hx - 52.8, 466);
+ctx.closePath(); ctx.fill();
+/* seat seam, yoke and back pockets, stitched */
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1.1;
+ctx.beginPath(); ctx.moveTo(hx, 470); ctx.lineTo(hx, 534); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(hx - 52, 490); ctx.quadraticCurveTo(hx - 20, 486, hx, 498); ctx.quadraticCurveTo(hx + 20, 486, hx + 52, 490); ctx.stroke();
+for (const s of [-1, 1]) {
+const px = hx + s * 27;
+ctx.fillStyle = c(P.jeans, (s < 0 ? 0.22 : 0.5));
+smooth(ctx, [[px - 14, 500], [px + 14, 500], [px + 13, 524], [px, 531], [px - 13, 524]], true); ctx.fill();
+ctx.strokeStyle = c([196, 150, 90], 0.35); ctx.lineWidth = 0.8; ctx.setLineDash([2.2, 2]);
+smooth(ctx, [[px - 12, 502], [px + 12, 502], [px + 11, 522], [px, 528], [px - 11, 522]], true); ctx.stroke();
+ctx.setLineDash([]);
+}
+
+/* --- the left arm (holds the phone): its upper arm runs forward, away from us, so it goes in BEHIND the
+shoulder; the forearm stands up to the wrist --- */
+ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+const SL = p.SL, EL = p.EL, WL = p.WL;
+limb(ctx, EL, WL, 12, 9, L, tri(P.cap, 0.05));
+limb(ctx, SL, EL, 15, 12.5, L, tri(P.cap, 0.05));
+ctx.strokeStyle = o.sd(0.45); ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.arc(EL[0], EL[1], 6, Math.atan2(SL[1] - EL[1], SL[0] - EL[0]) + 0.3, Math.atan2(WL[1] - EL[1], WL[0] - EL[0]) - 0.3, true); ctx.stroke();
+cuff(ctx, o, EL, WL, c(P.cap, 0.45));
+
+/* --- the trunk in its navy shirt, shoulders round over the joints --- */
+const SR = p.SR;
+ctx.fillStyle = hz(P.cap, 0.05, 200, 345);
+trunkPath(ctx, p, true); ctx.fill();
+
+/* --- the vest --- */
+const vest = [[250, 347 - lift], [237, 349 - lift], [227, 354 - lift], [225, 372], [221, 392], [218, 412], [217, 442],
+[hx - 55, 476], [hx, 485], [hx + 55, 476], [327, 442], [326, 412], [323, 392], [319, 372], [317, 354 - lift],
+[307, 349 - lift], [294, 347 - lift], [272, 357 - lift]];
+ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(P.vest, 0.14), c(P.vest, 0.24), c(P.vest, 0.36), c(P.vest, 0.6)]);
+smooth(ctx, vest, true); ctx.fill();
+ctx.save(); smooth(ctx, vest, true); ctx.clip();
+ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(STRIPE, 0.1), c(STRIPE, 0.22), c(STRIPE, 0.34), c(STRIPE, 0.6)]);
+o.poly(ctx, [[230, 346], [243, 346], [246, 440], [233, 438]]); ctx.fill();
+o.poly(ctx, [[301, 346], [314, 346], [311, 438], [298, 440]]); ctx.fill();
+ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432);
+ctx.lineTo(340, 451); ctx.quadraticCurveTo(272, 465, 205, 451); ctx.closePath(); ctx.fill();
+ctx.strokeStyle = o.sd(0.18); ctx.lineWidth = 0.9;
+ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432); ctx.moveTo(205, 451); ctx.quadraticCurveTo(272, 465, 340, 451); ctx.stroke();
+ctx.fillStyle = lin(ctx, 0, 380, 0, 488, ['rgba(18,24,46,0)', o.sd(0.24)]);
+ctx.fillRect(200, 380, 140, 110);
+ctx.fillStyle = o.sd(0.07);
+smooth(ctx, [[256, 378], [266, 396], [271, 410], [262, 392]], true); ctx.fill();
+ctx.restore();
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1.3; smooth(ctx, vest, true); ctx.stroke();
+ctx.fillStyle = o.sd(0.3);
+ctx.beginPath(); ctx.moveTo(hx - 55, 476); ctx.quadraticCurveTo(hx, 494, hx + 55, 476); ctx.lineTo(hx + 55, 483); ctx.quadraticCurveTo(hx, 500, hx - 55, 483); ctx.closePath(); ctx.fill();
+
+/* --- the right arm hangs: upper arm, a real elbow, forearm, cuff, hand --- */
+const ER = p.ER, WR = p.WR;
+const tR = tri(P.cap, 0.08);
+ctx.fillStyle = across(ctx, ER[0], ER[1], WR[0], WR[1], 11.6, L, tR); foreR(ctx, p, true); ctx.fill();
+ctx.fillStyle = across(ctx, SR[0], SR[1], ER[0], ER[1], 14, L, tR); upperR(ctx, p, true); ctx.fill();
+/* the point of the elbow on the outside, the sleeve bunched in the crook */
+const ax = WR[0] - SR[0], ay = WR[1] - SR[1], al = Math.hypot(ax, ay), ox = ay / al, oy = -ax / al; /* (ox, oy): his left */
+ctx.fillStyle = across(ctx, ER[0], ER[1], WR[0], WR[1], 11.6, L, tR);
+ctx.beginPath(); ctx.ellipse(ER[0] - ox * 8.4, ER[1] - oy * 8.4 + 1.5, 3.2, 5.4, -0.15, 0, TAU); ctx.fill();
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1.3;
+ctx.beginPath();
+ctx.moveTo(ER[0] + ox * 10, ER[1] - 4); ctx.quadraticCurveTo(ER[0] + ox * 3, ER[1] - 1, ER[0] - ox * 2, ER[1] + 3);
+ctx.moveTo(ER[0] + ox * 10.5, ER[1] + 4); ctx.quadraticCurveTo(ER[0] + ox * 5, ER[1] + 5, ER[0] + ox * 1, ER[1] + 9);
+ctx.moveTo(ER[0] - ox * 4, ER[1] - 6); ctx.quadraticCurveTo(ER[0] - ox * 7, ER[1] - 1, ER[0] - ox * 6, ER[1] + 6);
+ctx.stroke();
+hangingHand(ctx, o, ER, WR);
+cuff(ctx, o, ER, WR, c(P.cap, 0.4));
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
+{ const dx = WR[0] - ER[0], dy = WR[1] - ER[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+ctx.beginPath(); ctx.moveTo(WR[0] - ux * 7 + uy * 9.4, WR[1] - uy * 7 - ux * 9.4); ctx.lineTo(WR[0] - ux * 7 - uy * 9.4, WR[1] - uy * 7 + ux * 9.4); ctx.stroke(); }
+
+/* --- neck, collar, ears, hair, cap (the head's top and centre are fixed: captions hang from them) --- */
+ctx.fillStyle = hz(P.skin, 0.02, 252, 292);
+smooth(ctx, [[256, 316], [288, 316], [290, 340], [295, 350], [272, 356], [249, 350], [254, 340]], true); ctx.fill();
+ctx.fillStyle = lin(ctx, 0, 318, 0, 336, [o.sd(0.4), 'rgba(18,24,46,0)']); ctx.fillRect(250, 318, 44, 18);
+ctx.strokeStyle = o.sd(0.16); ctx.lineWidth = 1.4;
+ctx.beginPath(); ctx.moveTo(272, 332); ctx.lineTo(272, 350); ctx.stroke();
+ctx.fillStyle = hz(P.cap, 0.18, 248, 296);
+smooth(ctx, [[248, 351 - lift], [254, 340], [272, 345], [290, 340], [296, 351 - lift], [272, 359 - lift]], true); ctx.fill();
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
+ctx.beginPath(); ctx.moveTo(254, 341); ctx.quadraticCurveTo(272, 347, 290, 341); ctx.stroke();
+/* ears: the backs of them, standing off the head, the fold toward the head in shade */
+for (const s of [-1, 1]) {
+ctx.fillStyle = c(P.skin, (s < 0 ? 0.1 : 0.4)); earPath(ctx, s, true); ctx.fill();
+ctx.fillStyle = c(P.skin, (s < 0 ? 0.45 : 0.65));
+ctx.beginPath(); ctx.ellipse(272 + s * 29, 315, 2.6, 7.6, s * -0.22, 0, TAU); ctx.fill();
+}
+ctx.fillStyle = hz(P.hair, 0, 240, 304);
+hairPath(ctx, true); ctx.fill();
+ctx.strokeStyle = c(P.hair, 0.55); ctx.lineWidth = 1;
+for (let i = 0; i < 7; i++) { const x = 254 + i * 6; ctx.beginPath(); ctx.moveTo(x, 316 + Math.abs(i - 3)); ctx.lineTo(x + 0.6, 327 - Math.abs(i - 3) * 0.8); ctx.stroke(); }
+drawCapBack(ctx, o);
+}
+
+/* the cap from behind: dome (top at 263.7), six-panel seams, the snap opening with hair in it, the brim's end */
+function drawCapBack(ctx, o) {
+const c = o.c, P = o.P;
+ctx.fillStyle = c(P.cap, 0.5); brimPath(ctx, true); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.08);
+smooth(ctx, [[243, 296], [231, 299.3], [226.6, 303.6], [231, 301.5], [244, 299]], true); ctx.fill();
+ctx.fillStyle = lin(ctx, 236, 0, 308, 0, [c(P.cap, 0.06), c(P.cap, 0.2), c(P.cap, 0.32), c(P.cap, 0.6)]);
+domePath(ctx, true); ctx.fill();
+ctx.save(); domePath(ctx, true); ctx.clip();
+ctx.fillStyle = lin(ctx, 0, 264, 0, 312, ['rgba(255,240,220,0.08)', 'rgba(18,24,46,0)', o.sd(0.25)]);
+ctx.fillRect(230, 262, 84, 52);
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
+ctx.beginPath(); ctx.moveTo(272, 266); ctx.lineTo(272, 292);
+ctx.moveTo(270, 266); ctx.quadraticCurveTo(248, 276, 243, 303);
+ctx.moveTo(274, 266); ctx.quadraticCurveTo(296, 276, 301, 303); ctx.stroke();
+ctx.restore();
+ctx.fillStyle = c(P.hair, 0.4);
+ctx.beginPath(); ctx.moveTo(259, 311); ctx.quadraticCurveTo(259.5, 292.5, 272, 292); ctx.quadraticCurveTo(284.5, 292.5, 285, 311); ctx.closePath(); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.4); o.rr(ctx, 258, 302, 28, 5.6, 2.6); ctx.fill();
+ctx.fillStyle = c([150, 154, 162], 0.3); o.rr(ctx, 266, 302.6, 7, 4.4, 1.4); ctx.fill();
+ctx.fillStyle = c(P.cap, 0.15); ctx.beginPath(); ctx.ellipse(272, 265.3, 3.4, 1.6, 0, 0, TAU); ctx.fill();
+}
+
+/* the sleeve's cuff: a band at the end of the forearm */
+function cuff(ctx, o, E, W, col) {
+const dx = W[0] - E[0], dy = W[1] - E[1], l = Math.hypot(dx, dy) || 1;
+ctx.fillStyle = col;
+capsule(ctx, W[0] - dx / l * 7, W[1] - dy / l * 7, W[0] - dx / l * 1, W[1] - dy / l * 1, 9.6, 9.3); ctx.fill();
+}
+
+/* the hanging right hand, seen from behind: the back of the hand, four fingers loosely curled toward the thigh */
+function hangingHand(ctx, o, E, W) {
+const c = o.c, P = o.P;
+const ang = Math.atan2(W[1] - E[1], W[0] - E[0]) - PI / 2;
+ctx.save(); ctx.translate(W[0], W[1]); ctx.rotate(ang);
+const g = lin(ctx, -10, 0, 10, 0, [c(P.skin, 0.12), c(P.skin, 0.3), c(P.skin, 0.6)]);
+ctx.fillStyle = g;
+/* the back of the hand, from the wrist to the knuckles */
+smooth(ctx, [[-6.8, -2], [6.8, -2], [8.6, 10], [8.2, 21], [0, 23.5], [-8, 21.5], [-8.4, 10]], true); ctx.fill();
+/* fingers: index nearest the body (left), little finger outside; each bends in at the middle joint */
+const F = [[-5.6, 21, 2.5, 15, 0.1], [-1.9, 22.3, 2.6, 17, 0.06], [1.9, 22.3, 2.5, 16, 0.02], [5.6, 21, 2.2, 13, -0.02]];
+for (const f of F) {
+ctx.save(); ctx.translate(f[0], f[1]); ctx.rotate(f[4]);
+ctx.fillStyle = g; capsule(ctx, 0, 0, 0.6, f[3] * 0.55, f[2], f[2] * 0.92); ctx.fill();
+ctx.translate(0.6, f[3] * 0.55); ctx.rotate(0.22);
+capsule(ctx, 0, 0, 0, f[3] * 0.45, f[2] * 0.92, f[2] * 0.8); ctx.fill();
+ctx.fillStyle = c(P.skin, 0.5);
+ctx.beginPath(); ctx.ellipse(0, -0.3, f[2] * 0.85, 1, 0, 0, PI); ctx.fill();
+ctx.restore();
+}
+ctx.strokeStyle = c(P.skin, 0.55); ctx.lineWidth = 0.9;
+ctx.beginPath(); ctx.moveTo(-6, 18); ctx.quadraticCurveTo(0, 20, 7, 17.5); ctx.stroke();
+ctx.restore();
+}
+
+/* ---- light painted after the dark ---- */
+const rgbaS = (v, a) => 'rgba(' + Math.round(v[0]) + ',' + Math.round(v[1]) + ',' + Math.round(v[2]) + ',' + Math.max(0, a).toFixed(3) + ')';
+
+/* the rim: the shape minus itself moved away from the light (toward L, LIGHT unless given), so it sits exactly on
+   the outline and tapers to nothing where the outline turns from the light; `style` fades it along its length */
+function rimOn(ctx, build, w, style, clipFn, L) {
+L = L || LIGHT;
+ctx.save();
+if (clipFn) clipFn();
+build(true); ctx.clip();
+build(true);
+ctx.save(); ctx.translate(-L[0] * w, -L[1] * w); build(false); ctx.restore();
+ctx.fillStyle = style; ctx.fill('evenodd');
+ctx.restore();
+}
+/* the lit side: the shape filled with its lit colour, fading out toward the shadow side */
+function litOn(ctx, build, x0, y0, x1, y1, rgb, a) {
+const g = ctx.createLinearGradient(x0, y0, x1, y1);
+g.addColorStop(0, rgbaS(rgb, a)); g.addColorStop(1, rgbaS(rgb, 0));
+ctx.fillStyle = g; build(true); ctx.fill();
+}
+/* the two ends of the lit side across a limb A -> B of radius r */
+function litAcross(A, B, r) {
+const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+let nx = -(B[1] - A[1]) / l, ny = (B[0] - A[0]) / l;
+if (nx * LIGHT[0] + ny * LIGHT[1] < 0) { nx = -nx; ny = -ny; }
+const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+return [mx + nx * r, my + ny * r, mx - nx * r * 0.1, my - ny * r * 0.1];
+}
+
+function atticMid(ctx, o) {
+const p = atticPose(o), P = o.P;
+const Lt = o.light, F = o.flash, lw = 1 - F;
+/* the upper left arm goes in behind his shoulder: its light stops at the trunk's outline */
+/* below the cap's band, with a unit to spare so no seam of light shows along its edge */
+const notDome = () => {
+ctx.beginPath(); ctx.rect(0, 0, 600, 900); ctx.save(); ctx.translate(0, 1); domePath(ctx, false); ctx.restore(); ctx.clip('evenodd');
+ctx.beginPath(); ctx.rect(0, 306.5, 600, 600); ctx.rect(244, 0, 400, 600); ctx.clip();
+};
+const notTrunk = () => { ctx.beginPath(); ctx.rect(0, 0, 600, 900); trunkPath(ctx, p, false); ctx.clip('evenodd'); };
+const rgbOf = (s) => { const m = s.match(/[\d.]+/g); return [+m[0], +m[1], +m[2]]; };
+
+/* --- the lit sides: the work light (or, before it, the daylight of the far vent) catches his left --- */
+if (lw > 0.02) {
+const k = 0.74 - 0.08 * Lt, a = (0.75 + 0.2 * Lt) * lw;
+const navy = rgbOf(o.cDark(NAVY_LIT, 0, k)), hair = rgbOf(o.cDark(HAIR_LIT, 0, k)), skin = rgbOf(o.cDark(P.skin, 0.05, k));
+ctx.save(); notTrunk();
+litOn(ctx, (f) => upperL(ctx, p, f), ...litAcross(p.SL, p.EL, 15), navy, a);
+litOn(ctx, (f) => foreL(ctx, p, f), ...litAcross(p.EL, p.WL, 12), navy, a);
+ctx.restore();
+ctx.save(); ctx.beginPath(); ctx.rect(150, 300, 86, 75); ctx.clip();
+litOn(ctx, (f) => trunkPath(ctx, p, f), 198, 352, 232, 376, navy, a);
+ctx.restore();
+litOn(ctx, (f) => upperR(ctx, p, f), ...litAcross(p.SR, p.ER, 14), navy, a * 0.55);
+litOn(ctx, (f) => foreR(ctx, p, f), ...litAcross(p.ER, p.WR, 11.6), navy, a * 0.6);
+/* the head: hair below the cap, then the left ear, then the dome and the brim */
+ctx.save(); notDome();
+litOn(ctx, (f) => hairPath(ctx, f), 241, 302, 270, 318, hair, a);
+litOn(ctx, (f) => earPath(ctx, -1, f), 233, 308, 246, 318, skin, a);
+ctx.restore();
+litOn(ctx, (f) => domePath(ctx, f), 240, 276, 268, 296, navy, a);
+litOn(ctx, (f) => brimPath(ctx, f), 228, 298, 240, 305, navy, a * 0.7);
+/* the reflected light on his shadow side: a faint cool edge on the right of the head and of the hanging arm */
+const cool = 'rgba(120,140,190,' + (0.12 * lw).toFixed(3) + ')';
+for (const b of [(f) => hairPath(ctx, f), (f) => upperR(ctx, p, f)]) {
+ctx.save(); notDome(); b(true); ctx.clip(); b(true);
+ctx.save(); ctx.translate(-2.2, 0); b(false); ctx.restore();
+ctx.fillStyle = cool; ctx.fill('evenodd'); ctx.restore();
+}
+}
+
+/* --- the rims on his outline, each the colour and strength of a light that reaches him (from the scene's own
+lights): o.rim on the side toward the lit slope (the work light's warm white, the cold vent before it, white in
+the flash); o.rimC, the gable vent's cold daylight from higher up, along the top of the cap and the far shoulder.
+Two colours from two sides are what give him volume. --- */
+const col = o.rim.col, ra = o.rim.a, w = o.rim.w, colC = o.rimC.col, raC = o.rimC.a;
+const along = (x0, y0, x1, y1, a0, a1, cold) => { const g = ctx.createLinearGradient(x0, y0, x1, y1), k = cold ? colC : col, a = cold ? raC : ra; g.addColorStop(0, rgbaS(k, a * a0)); g.addColorStop(1, rgbaS(k, a * a1)); return g; };
+const UP = [-0.25, -1];
+rimOn(ctx, (f) => domePath(ctx, f), w, along(272, 263, 238, 304, 1, 0.55));
+rimOn(ctx, (f) => domePath(ctx, f), 1.4, along(250, 266, 304, 290, 0.9, 0.2, true), null, UP);
+rimOn(ctx, (f) => hairPath(ctx, f), w * 0.8, along(0, 304, 0, 330, 0.8, 0), notDome);
+rimOn(ctx, (f) => earPath(ctx, -1, f), w * 0.7, along(0, 304, 0, 324, 0.6, 0.05), notDome);
+rimOn(ctx, (f) => trunkPath(ctx, p, f), w, along(250, 338, 196, 392, 0.25, 0.9), () => { ctx.beginPath(); ctx.rect(150, 300, 87, 72); ctx.clip(); });
+rimOn(ctx, (f) => trunkPath(ctx, p, f), 1.3, along(300, 345, 350, 362, 0.8, 0.15, true), () => { ctx.beginPath(); ctx.rect(296, 300, 70, 60); ctx.clip(); }, UP);
+rimOn(ctx, (f) => upperL(ctx, p, f), w, along(p.SL[0], p.SL[1], p.EL[0], p.EL[1], 0.9, 0.6), notTrunk);
+rimOn(ctx, (f) => foreL(ctx, p, f), w, along(p.EL[0], p.EL[1], p.WL[0], p.WL[1], 0.6, 1), notTrunk);
+
+/* --- the hand behind the phone: the heel of the palm below it and the ball of the thumb at its right edge;
+a hand is a little wider than the phone --- */
+/* the hand holds the phone's back, where the flash is: it catches the flash */
+const fl = 1 - 0.65 * F;
+const k = o.amb > 0.001 ? o.dark(p.WL[0], p.WL[1]) / o.amb : 0.7;
+ctx.save();
+ctx.translate(o.phone.x, o.phone.y); ctx.rotate(o.phone.angle);
+const ca = Math.cos(-o.phone.angle), sa = Math.sin(-o.phone.angle);
+const wx0 = p.WL[0] - o.phone.x, wy0 = p.WL[1] - o.phone.y;
+const wl = [wx0 * ca - wy0 * sa, wx0 * sa + wy0 * ca];
+ctx.fillStyle = lin(ctx, -13, 0, 15, 0, [o.skin(0.12 * fl), o.skin(0.24 * fl), o.skin(0.46 * fl)]);
+smooth(ctx, [[-12.6, -12], [-13, 2], [-12, 13], [-8.5, 20], [wl[0] - 8, wl[1] - 1], [wl[0] + 6.5, wl[1] - 2], [14.2, 18], [14.6, 9], [12.6, 2], [11, -2]], true);
+ctx.fill();
+/* the crease between the ball of the thumb and the palm */
+ctx.strokeStyle = o.skin(0.55 * fl); ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(10.5, 21); ctx.quadraticCurveTo(6, 24, wl[0] - 2, wl[1] - 3); ctx.stroke();
+ctx.restore();
+const dx = p.WL[0] - p.EL[0], dy = p.WL[1] - p.EL[1], l = Math.hypot(dx, dy) || 1;
+ctx.fillStyle = o.cDark(P.cap, 0.45 * fl, k);
+capsule(ctx, p.WL[0] - dx / l * 7, p.WL[1] - dy / l * 7, p.WL[0] - dx / l * 1, p.WL[1] - dy / l * 1, 9.6, 9.3); ctx.fill();
+}
+
+/* AFTER the phone: four finger tips curled over its far edge, the thumb along its near edge */
+function atticFront(ctx, o) {
+const fl = 1 - 0.65 * o.flash;
+ctx.translate(o.phone.x, o.phone.y); ctx.rotate(o.phone.angle);
+/* finger tips: index at the top, little finger shortest; each from beyond the edge onto the glass */
+const ys = [-9.6, -4, 1.6, 7], rs = [2.45, 2.55, 2.45, 2.05], tip = [-8.4, -8.2, -8.6, -9.4];
+for (let i = 0; i < 4; i++) {
+ctx.fillStyle = lin(ctx, -14, 0, tip[i], 0, [o.skin(0.1 * fl), o.skin(0.3 * fl)]);
+capsule(ctx, -13.4, ys[i] - 0.4, tip[i], ys[i] + 0.5, rs[i], rs[i] * 0.9); ctx.fill();
+/* the nail on the tip, and the crease of the last joint at the phone's edge */
+ctx.fillStyle = o.skin(0.0);
+ctx.beginPath(); ctx.ellipse(tip[i] - 0.9, ys[i] + 0.4, 1.3, rs[i] * 0.55, 0.05, 0, TAU); ctx.fill();
+ctx.strokeStyle = o.skin(0.5 * fl); ctx.lineWidth = 0.6;
+ctx.beginPath(); ctx.moveTo(-11.4, ys[i] - rs[i] * 0.7); ctx.lineTo(-11.2, ys[i] + rs[i] * 0.75); ctx.stroke();
+}
+/* the thumb: from its root at the ball of the hand, along the near edge, its tip on the glass */
+const T0 = [13.6, 14.5], T1 = [8.6, -6.5];
+ctx.fillStyle = across(ctx, T0[0], T0[1], T1[0], T1[1], 3.4, [-1, 0], [o.skin(0.1 * fl), o.skin(0.22 * fl), o.skin(0.46 * fl)]);
+capsule(ctx, T0[0], T0[1], T1[0], T1[1], 3.5, 2.7); ctx.fill();
+const ta = Math.atan2(T1[1] - T0[1], T1[0] - T0[0]);
+ctx.save(); ctx.translate(T1[0] + Math.cos(ta) * -2.4, T1[1] + Math.sin(ta) * -2.4); ctx.rotate(ta);
+ctx.fillStyle = o.skin(0.02); o.rr(ctx, -2.2, -1.7, 4.4, 3.4, 1.5); ctx.fill();
+ctx.restore();
+ctx.strokeStyle = o.skin(0.5 * fl); ctx.lineWidth = 0.7;
+ctx.beginPath(); ctx.moveTo(T0[0] - 3.4 + (T1[0] - T0[0]) * 0.45, T0[1] + (T1[1] - T0[1]) * 0.45); ctx.lineTo(T0[0] + 2.6 + (T1[0] - T0[0]) * 0.45, T0[1] + (T1[1] - T0[1]) * 0.45 + 0.5); ctx.stroke();
+/* the light from ahead catches the knuckles over the far edge */
+const ra = o.rim.a * 0.85;
+if (ra > 0.02) {
+const col = o.rim.col;
+ctx.strokeStyle = rgbaS(col, ra * 0.7); ctx.lineWidth = 0.8; ctx.lineCap = 'round';
+for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i] - 0.4, PI * 0.8, PI * 1.35); ctx.stroke(); }
+}
+}
+
+/* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
+function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
+
+return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey };
+})();
+
+/* ------------------------------------------------------------------
+   The light buffer. The dark of a scene is the light it is in, not a veil laid over it. A canvas a quarter of the
+   picture's size holds how much light falls where:
+   - ambient(a): dark `a` everywhere (0 none, 1 black);
+   - add(bmp, m, clip, c): a bitmap from the light kit (_lightBmp), placed by the matrix m (from the bitmap's own
+     pixels to the picture's), inside the polygon `clip` if one is given, takes away up to c of the dark;
+   - shadow(poly, a): paints dark `a` back inside a polygon, or everywhere without one;
+   - shade(poly, a, clip): paints the polygon back toward the ambient dark (a shadow cast by something in a light's
+     way: the light goes, the room's own dark stays), inside `clip` if one is given;
+   - apply(ctx, dpr): multiplies the picture by it, once.
+   A light bitmap may be coloured: a cold light leaves a cold patch, a warm one a warm patch.
+   Light is soft, so a quarter of the pixels is plenty, and filling it costs a fraction of a millisecond.
+   A dark that is not black (the attic's night blue) is what a multiply alone cannot give: a second canvas of the same
+   size holds that colour wherever there is dark, as much of it as there is dark, and apply adds it on. A black dark
+   needs none.
+   at(x, y) works out the light at one point from the same numbers, without reading a pixel (for the lid's colour).
+   A buffer made with `plan` set draws nothing and only keeps the numbers, for at() alone (the page's ground).
+   A shape is never cut out with clip(): WebKit cuts a clip's edge differently on the processor and on the graphics
+   card, and moves small canvases between the two, so the same frame came out a level apart. So a light kept to a
+   shape is filled instead: one along a line as a gradient filling the shape, a round one from a copy of its bitmap
+   already cut to the shape (made again only when the shape moves); a shadow kept to a shape is the two shapes'
+   common part (both are convex), filled.
+   ------------------------------------------------------------------ */
+class LightBuf {
+
+constructor(plan) { this.plan = !!plan; this.cuts = new Map(); if (!plan) { this.lit = doc.createElement('canvas'); this.tint = doc.createElement('canvas'); } }
+
+begin(W, H, pw, ph, ink) {
+const w = Math.max(1, Math.ceil(pw / 4)), h = Math.max(1, Math.ceil(ph / 4));
+if (!this.plan) {
+if (this.lit.width !== w || this.lit.height !== h) { this.lit.width = this.tint.width = w; this.lit.height = this.tint.height = h; }
+this.lx = this.lx || this.lit.getContext('2d', { alpha: false });
+this.tx = this.tx || this.tint.getContext('2d');
+}
+this.kx = w / W; this.ky = h / H; this.W = W; this.H = H;
+this.ink = ink || [0, 0, 0]; this.inked = this.ink[0] + this.ink[1] + this.ink[2] > 0;
+this.ops = []; this.A = 0;
+return this;
+}
+
+_set(x, op, a) { x.setTransform(this.kx, 0, 0, this.ky, 0, 0); x.globalCompositeOperation = op; x.globalAlpha = Math.max(0, Math.min(1, a)); }
+
+_ink(a) { const k = this.ink; return 'rgba(' + k[0] + ',' + k[1] + ',' + k[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(4) + ')'; }
+
+_path(x, pts) { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); }
+
+/* The part of polygon p inside the convex polygon q (both in the same turn), as a polygon. */
+static common(p, q) {
+let out = p;
+const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+let turn = 0;
+for (let i = 0; i < q.length && !turn; i++) turn = Math.sign(side(q[i], q[(i + 1) % q.length], q[(i + 2) % q.length]));
+for (let i = 0; i < q.length && out.length; i++) {
+const a = q[i], b = q[(i + 1) % q.length], inp = out; out = [];
+for (let j = 0; j < inp.length; j++) {
+const c = inp[j], d = inp[(j + 1) % inp.length], ic = side(a, b, c) * turn >= 0, id = side(a, b, d) * turn >= 0;
+if (ic) out.push(c);
+if (ic !== id) { const t = side(a, b, c) / (side(a, b, c) - side(a, b, d)); out.push([c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t]); }
+}
+}
+return out;
+}
+
+/* A round light bitmap already cut to the polygon `clip` (given in the picture's places, m maps the bitmap there):
+   kept, and made again only when the shape moves in the bitmap. */
+_cutBmp(bmp, m, clip) {
+const det = m[0] * m[3] - m[1] * m[2], pts = clip.map((p) => { const dx = p[0] - m[4], dy = p[1] - m[5]; return [(m[3] * dx - m[2] * dy) / det, (m[0] * dy - m[1] * dx) / det]; });
+const key = pts.map((p) => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+let c = this.cuts.get(bmp);
+if (!c) { c = { cv: doc.createElement('canvas'), key: '' }; c.cv.width = bmp.width; c.cv.height = bmp.height; this.cuts.set(bmp, c); }
+if (c.key !== key) {
+const x = c.x || (c.x = c.cv.getContext('2d'));
+x.globalCompositeOperation = 'copy'; x.drawImage(bmp, 0, 0);
+x.globalCompositeOperation = 'destination-in'; x.fillStyle = '#000'; this._path(x, pts); x.fill();
+c.key = key;
+}
+return c.cv;
+}
+
+ambient(a) {
+this.A = a; this.ops.length = 0;
+if (this.plan) return this;
+const v = Math.round(255 * (1 - a));
+this._set(this.lx, 'source-over', 1); this.lx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; this.lx.fillRect(0, 0, this.W, this.H);
+if (this.inked) { this._set(this.tx, 'source-over', 1); this.tx.clearRect(0, 0, this.W, this.H); this.tx.fillStyle = this._ink(a); this.tx.fillRect(0, 0, this.W, this.H); }
+return this;
+}
+
+add(bmp, m, clip, c) {
+if (!(c > 0)) return this;
+this.ops.push({ add: true, bmp: bmp, m: m, clip: clip, c: c });
+if (this.plan) return this;
+let lay;
+if (clip && bmp.along) {
+/* a light along a line, kept to a shape: its gradient, filling the shape */
+const g = (x, rgb) => {
+const gr = x.createLinearGradient(m[4] + m[2] * 2, m[5] + m[3] * 2, m[4] + m[0] * bmp.width + m[2] * 2, m[5] + m[1] * bmp.width + m[3] * 2);
+for (const st of bmp.stops) gr.addColorStop(st[0], 'rgba(' + rgb.join(',') + ',' + st[1] + ')');
+return gr;
+};
+lay = (x, op, a, rgb) => { this._set(x, op, a); x.fillStyle = g(x, rgb); this._path(x, clip); x.fill(); };
+} else {
+const src = clip ? this._cutBmp(bmp, m, clip) : bmp;
+lay = (x, op, a) => { x.save(); this._set(x, op, a); x.transform(m[0], m[1], m[2], m[3], m[4], m[5]); x.drawImage(src, 0, 0); x.restore(); };
+}
+lay(this.lx, 'lighter', c, (bmp.rgb || [255, 255, 255]).map(Math.round));
+/* the dark's colour goes where the dark goes */
+if (this.inked && this.A > 0) lay(this.tx, 'destination-out', c / this.A, [0, 0, 0]);
+return this;
+}
+
+shadow(poly, a) {
+if (!(a > 0)) return this;
+this.ops.push({ poly: poly, a: a });
+if (this.plan) return this;
+const fill = (x, style) => { this._set(x, 'source-over', 1); x.fillStyle = style; if (poly) { this._path(x, poly); x.fill(); } else x.fillRect(0, 0, this.W, this.H); };
+fill(this.lx, 'rgba(0,0,0,' + Math.min(1, a).toFixed(4) + ')');
+if (this.inked) fill(this.tx, this._ink(a));
+return this;
+}
+
+shade(poly, a, clip) {
+if (!(a > 0)) return this;
+a = Math.min(1, a);
+this.ops.push({ poly: poly, a: a, back: true, clip: clip });
+if (this.plan) return this;
+const v = Math.round(255 * (1 - this.A));
+if (clip) poly = LightBuf.common(poly, clip);
+if (poly.length < 3) return this;
+const fill = (x, op, style) => { this._set(x, op, 1); x.fillStyle = style; this._path(x, poly); x.fill(); };
+fill(this.lx, 'source-over', 'rgba(' + v + ',' + v + ',' + v + ',' + a.toFixed(4) + ')');
+/* the dark's colour: as much of it taken away as the light was, and the ambient's own laid back */
+if (this.inked) { fill(this.tx, 'destination-out', 'rgba(0,0,0,' + a.toFixed(4) + ')'); fill(this.tx, 'lighter', this._ink(this.A * a)); }
+return this;
+}
+
+apply(ctx, dpr) {
+ctx.save();
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(this.lit, 0, 0, this.W, this.H);
+if (this.inked) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(this.tint, 0, 0, this.W, this.H); }
+ctx.restore();
+}
+
+/* The light at (x, y), as [how much of the picture's colour passes, in red, green and blue, how much of the dark's
+   colour lies on it]. */
+at(x, y) {
+const A = this.A, m = [1 - A, 1 - A, 1 - A];
+let d = A;
+for (let i = 0; i < this.ops.length; i++) {
+const o = this.ops[i];
+if (o.add) {
+if (o.clip && !inPoly(o.clip, x, y)) continue;
+const M = o.m, det = M[0] * M[3] - M[1] * M[2], dx = x - M[4], dy = y - M[5];
+const s = LightBuf.shape(o.bmp, (M[3] * dx - M[2] * dy) / det, (M[0] * dy - M[1] * dx) / det), k = o.bmp.rgb || [255, 255, 255];
+for (let j = 0; j < 3; j++) m[j] = Math.min(1, m[j] + o.c * s * Math.round(k[j]) / 255);
+if (A > 0) d *= 1 - Math.min(1, o.c / A) * s;
+} else {
+if (o.poly && !inPoly(o.poly, x, y)) continue;
+if (o.clip && !inPoly(o.clip, x, y)) continue;
+const a = Math.min(1, o.a);
+for (let j = 0; j < 3; j++) m[j] = o.back ? m[j] * (1 - a) + (1 - A) * a : m[j] * (1 - a);
+d = o.back ? d * (1 - a) + A * a : d * (1 - a) + a;
+}
+}
+return [m, d];
+}
+
+/* How strong a light bitmap is at its own pixel (u, v), from its stops: what its gradient was drawn from. */
+static shape(bmp, u, v) {
+const st = bmp.stops, h = bmp.width / 2;
+const r = bmp.along ? u / bmp.width : Math.hypot(u - h, v - h) / h;
+if (r <= st[0][0]) return st[0][1];
+for (let i = 1; i < st.length; i++) if (r <= st[i][0]) { const a = st[i - 1], b = st[i]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
+return st[st.length - 1][1];
+}
+}
+
+/* ------------------------------------------------------------------
+   The film's cards, behind one small interface. A scene hands each card's
+   state for the frame to put(); end() shows what was put and hides the
+   rest; pt() says where a point of a card lies on the screen, so a string
+   meets its card whichever renderer draws it. (See "The film's cards as
+   objects" in the manual.)
+   ------------------------------------------------------------------ */
+
+/* The canvas renderer: each card is drawn into the film's picture at once, flat, as the cards were always drawn. */
+class CanvasCards {
+constructor(film) { this.f = film; this.ctx = null; this.page = false; }
+begin(ctx) { this.ctx = ctx; }
+put(st) {
+const f = this.f, ctx = this.ctx, at = { cx: st.cx, cy: st.cy, k: st.k }, cs = st.cs;
+if (!ctx) return;
+if (st.kind === 'say') { f._sayDraw(ctx, st.box, st.x, st.y, st.op, 1, cs, st.t, { from: at, said: st.said, sign: st.sign, kick: st.kick, beat: st.beat }); return; }
+if (st.kind === 'photo') {
+/* the photo: a white print with a soft shadow, its picture inside the border, on its one matrix */
+const m = st.m, d = f._dpr || 1;
+ctx.save(); ctx.setTransform(d * m[0], d * m[1], d * m[2], d * m[3], d * m[4], d * m[5]); ctx.globalAlpha = Math.min(1, st.op);
+ctx.shadowColor = 'rgba(8,12,24,' + (0.5 * st.sho).toFixed(3) + ')'; ctx.shadowBlur = 8 * d; ctx.shadowOffsetY = st.shy * d;
+ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, st.w, st.h);
+ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+if (f._photo.cv.width) ctx.drawImage(f._photo.cv, 3, 3, st.w - 6, st.h - 6);
+ctx.restore();
+return;
+}
+const h = st.h;
+f._chip(ctx, st.x, st.y, st.w, h, st.op, 1, 20 * cs, false, at);
+/* the photo's place at the left, its picture once it has landed, and the check landing on its corner */
+ctx.fillStyle = '#E4E7EC'; f._rr(ctx, 11 * cs, h / 2 - 18 * cs, 48 * cs, 36 * cs, 4 * cs); ctx.fill();
+if (st.thumb && f._photo.th.width) { ctx.save(); f._rr(ctx, 11 * cs, h / 2 - 18 * cs, 48 * cs, 36 * cs, 4 * cs); ctx.clip(); ctx.drawImage(f._photo.th, 11 * cs, h / 2 - 18 * cs, 48 * cs, 36 * cs); ctx.restore(); }
+const b = Math.max(0, Math.min(1, st.badge == null ? 1 : st.badge)), e = 1 - Math.pow(1 - b, 3);
+if (b > 0) {
+ctx.save(); ctx.globalAlpha *= Math.min(1, 2 * b); ctx.translate(52 * cs, 47 * cs); ctx.scale(1 + 0.8 * (1 - e), 1 + 0.8 * (1 - e));
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 12 * cs, 0, 6.2832); ctx.fill();
+f._icon(ctx, 'check', 0, 0, 10 * cs);
+ctx.restore();
+}
+ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * cs) + 'px ' + f._FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+ctx.fillText(st.title, 69 * cs, h / 2 - 9.5 * cs);
+ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + f._FONT;
+ctx.fillText(st.note, 69 * cs, h / 2 + 10.5 * cs);
+ctx.restore();
+}
+end() {}
+pt(st, u, v) { return [st.cx + u * st.k, st.cy + v * st.k]; }
+}
+
+/* The page renderer: each card is a page element in a layer beside the canvas, inside the film's pinned box, so it
+   moves with the picture in the same frame. Each card is built once, from the page's own words, one span a word;
+   in a frame only transforms and opacities are written (and a class when a word is said or a card shows or goes),
+   never anything read back from the page. The layer holds the one perspective and its vanishing point (the middle
+   of the free part of the screen), written only when the screen's size changes: Safari draws a perspective written
+   inside a card's own transform wrongly, though it reports it right. */
+class PageCards {
+constructor(film, box, say, filed) {
+this.f = film; this.page = true; this.now = {}; this.cards = {}; this.cs = -1;
+const el = this.el = doc.createElement('div');
+el.className = 'film-cards'; el.setAttribute('aria-hidden', 'true');
+el.style.fontFamily = film._FONT;
+box.appendChild(el);
+const mk = (tag, cls, parent) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
+const MIC = '<svg viewBox="0 0 32 32"><rect x="13.28" y="7.68" width="5.44" height="10.56" rx="2.72"/><path d="M22.01 16.59A6.08 6.08 0 0 1 9.99 16.59M16 21.76V24.96" fill="none" stroke-width="2.72" stroke-linecap="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 34 34"><path d="M9.86 17.68L15.3 23.12L24.82 11.56" fill="none" stroke-width="2.89" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const card = (key, glass) => {
+const c = { key: key, el: mk('div', 'fc ' + (glass ? 'fc-glass' : 'fc-paper')), last: {}, on: false };
+mk('i', 'fc-sh', c.el); mk('i', 'fc-edge', c.el);
+c.face = mk('div', 'fc-face', c.el);
+c.sh = c.el.firstChild;
+return c;
+};
+/* the people's words first, then Spex's, then the result: later elements lie over earlier ones, nearest last */
+const order = say.map((l, i) => i).sort((a, b) => (say[a].who === 'spex') - (say[b].who === 'spex') || a - b);
+for (const i of order) {
+const l = say[i], glass = l.who === 'spex', c = card('talk.pop' + i, glass);
+const sign = mk('i', 'fc-sign', c.face);
+if (glass) { c.bars = []; for (let b = 0; b < 4; b++) c.bars.push(mk('i', 'fc-bar', sign)); }
+else { sign.innerHTML = MIC; c.ring = mk('i', 'fc-ring', c.face); }
+const txt = c.txt = mk('span', 'fc-txt', c.face);
+const lab = mk('b', 'fc-label', txt);
+lab.appendChild(doc.createTextNode(l.label));
+const dots = mk('i', 'fc-dots', lab);
+c.dots = [mk('i', '', dots), mk('i', '', dots), mk('i', '', dots)];
+const ws = c.words = mk('span', 'fc-words', txt);
+c.w = [];
+const words = l.text.split(/\s+/).filter(Boolean);
+for (let w = 0; w < words.length; w++) {
+if (w) ws.appendChild(doc.createTextNode(' '));
+const s = mk('span', 'w', ws); s.textContent = words[w]; c.w.push(s);
+}
+c.br = doc.createElement('br');
+this.cards[c.key] = c; el.appendChild(c.el);
+}
+if (filed) {
+const c = card('talk.pop6', false);
+c.el.classList.add('fc-filed');
+/* the photo's place, then the check that lands on its corner as the photo arrives */
+c.thumb = mk('i', 'fc-thumb', c.face); c.thumb.appendChild(film._photo.th);
+c.badge = mk('i', 'fc-sign', c.face); c.badge.innerHTML = CHECK;
+const txt = c.txt = mk('span', 'fc-txt', c.face);
+mk('b', 'fc-title', txt).textContent = filed[0];
+mk('span', 'fc-note', txt).textContent = filed[1];
+this.cards[c.key] = c; el.appendChild(c.el);
+/* the photo: a paper print around its own small canvas, nearest of all as it flies into the card */
+const ph = card('talk.photo', false);
+ph.el.classList.add('fc-photo'); ph.face.appendChild(film._photo.cv);
+this.cards[ph.key] = ph; el.appendChild(ph.el);
+}
+for (const k in this.cards) {
+const c = this.cards[k];
+c.dim = mk('i', 'fc-dim', c.face); c.lit = mk('i', 'fc-lit', c.face); c.sheen = mk('i', 'fc-sheen', c.face);
+}
+}
+begin() { this.now = {}; }
+put(st) { this.now[st.key] = st; }
+pt(st, u, v) {
+const P = st.P, sc = st.k, D = Math.PI / 180;
+let x = u * sc, y = v * sc, z = 0, c = Math.cos(st.rz * D), s = Math.sin(st.rz * D), t;
+t = x * c - y * s; y = x * s + y * c; x = t;
+c = Math.cos(st.rx * D); s = Math.sin(st.rx * D); t = y * c - z * s; z = y * s + z * c; y = t;
+c = Math.cos(st.ry * D); s = Math.sin(st.ry * D); t = x * c + z * s; z = -x * s + z * c; x = t;
+x += st.cx - st.ox; y += st.cy - st.oy;
+const q = P / (P - z);
+return [st.ox + x * q, st.oy + y * q];
+}
+end() {
+for (const k in this.cards) {
+const c = this.cards[k], st = this.now[k], on = !!st && st.op > 0.004;
+if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); }
+if (on) this._write(c, st);
+}
+}
+/* one card's state into its element; each value is written only when it has changed. A card's middle stays in the
+   picture's plane, where the layout put it (its depth is drawn by its shadow, its sway and its order, not by its
+   size), so only its turn is seen in perspective: an engine that draws no perspective still puts it in its place. */
+_write(c, st) {
+const L = c.last, n2 = (v) => Math.round(v * 100) / 100, set = (e, name, v) => { if (L[name] !== v) { L[name] = v; e.style[name.split('.')[1]] = v; } };
+const cs = n2(st.cs);
+if (cs !== this.cs) { this.cs = cs; this.el.style.setProperty('--cs', cs); }
+/* the card's size and its rows: only when the screen's size or the fonts have changed (a kept measure is new) */
+const geo = st.w + 'x' + st.h + (st.box ? '|' + st.box.cuts[0].length + '|' + st.box.rows.length : '');
+if (L.geo !== geo) {
+L.geo = geo;
+c.el.style.width = st.w + 'px'; c.el.style.height = st.h + 'px';
+if (c.w) {
+const two = st.box.rows.length > 1;
+c.el.classList.toggle('two', two);
+if (two) c.words.insertBefore(c.br, c.w[st.box.cuts[0].length]); else if (c.br.parentNode) c.br.parentNode.removeChild(c.br);
+}
+}
+if (st.kind === 'photo') {
+/* the photo: one 2D matrix for its place, size and turn (a 4 decimal scale, whole hundredths of a px) */
+const m = st.m, n4 = (v) => Math.round(v * 10000) / 10000;
+set(c.el, 'el.transform', 'matrix(' + n4(m[0]) + ',' + n4(m[1]) + ',' + n4(m[2]) + ',' + n4(m[3]) + ',' + n2(m[4]) + ',' + n2(m[5]) + ')');
+set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
+set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px)');
+set(c.sh, 'sh.opacity', String(n2(st.sho)));
+set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
+return;
+}
+if (c.thumb) {
+/* the "filed" card: its picture once the photo has landed, and its check landing with it (from 1.8 times its size) */
+const full = !!st.thumb;
+if (L.full !== full) { L.full = full; c.thumb.classList.toggle('full', full); }
+const b = Math.max(0, Math.min(1, st.badge == null ? 1 : st.badge)), e = 1 - Math.pow(1 - b, 3);
+set(c.badge, 'badge.transform', 'scale(' + n2(1 + 0.8 * (1 - e)) + ')');
+set(c.badge, 'badge.opacity', String(n2(Math.min(1, 2 * b))));
+}
+const P = st.P, view = P + '|' + n2(st.ox) + '|' + n2(st.oy);
+if (view !== this.view) { this.view = view; this.el.style.perspective = P + 'px'; this.el.style.perspectiveOrigin = n2(st.ox) + 'px ' + n2(st.oy) + 'px'; }
+set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) rotateZ(' + n2(st.rz) + 'deg) scale(' + Math.round(st.k * 10000) / 10000 + ') translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
+set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
+set(c.sh, 'sh.transform', 'translate(' + n2(st.shx) + 'px,' + n2(st.shy) + 'px) scale(' + n2(st.shk) + ')');
+set(c.sh, 'sh.opacity', String(n2(st.sho)));
+set(c.dim, 'dim.opacity', String(n2(1 - st.level)));
+set(c.lit, 'lit.opacity', String(n2(st.lit)));
+set(c.sheen, 'sheen.opacity', st.sheen >= 0 ? '1' : '0');
+if (st.sheen >= 0) set(c.sheen, 'sheen.transform', 'translateX(' + Math.round(st.sheen * 2000) / 10 + '%)');
+if (!c.w) return;
+/* the words said so far (all of them when nothing is being said) */
+const said = st.said == null ? c.w.length : st.said;
+if (L.said !== said) { L.said = said; for (let i = 0; i < c.w.length; i++) c.w[i].classList.toggle('on', i < said); }
+/* the speaker's sign: Spex's bars kick at each word, his microphone's ring pulses, and three dots after the name
+   flick while the other one speaks (in steps of 1/16, so a still sign writes nothing) */
+const kq = Math.round((st.kick || 0) * 16) / 16, b = st.beat || 0, speak = st.sign === 'speak', listen = st.sign === 'listen';
+const sk = st.sign + '|' + (speak || listen ? kq + '|' + b : '');
+if (L.sign === sk) return;
+L.sign = sk;
+if (c.bars) for (let i = 0; i < 4; i++) c.bars[i].style.transform = 'scaleY(' + n2((speak ? 4 + 12 * kq * (0.45 + 0.55 * Math.abs(Math.sin(b * 2.3 + i * 1.7))) : [5, 8, 6, 4][i]) / 16) + ')';
+if (c.ring) { const on = speak && kq > 0.01; c.ring.style.opacity = on ? String(n2(0.35 * kq)) : '0'; c.ring.style.transform = 'scale(' + n2((17.5 + 3.5 * (1 - kq)) / 21) + ')'; }
+c.dots[0].parentNode.style.opacity = listen ? '1' : '0';
+for (let i = 0; i < 3; i++) c.dots[i].style.opacity = listen ? String(n2(0.4 + 0.5 * (b % 3 === i ? kq : 0))) : '0';
+}
+}
 
 /* ------------------------------------------------------------------
    The film. One day drawn in code, from the first call to the finished
@@ -62,6 +1180,7 @@ this._say = []; this._filed = null;
 const talk = doc.querySelector('[data-talk]');
 if (talk) {
 this._say = lines(talk);
+this._talkWords = this._say.map((l) => this._wordTimes(l.text));
 if (talk.getAttribute('data-filed')) this._filed = [talk.getAttribute('data-filed'), talk.getAttribute('data-filed-note') || ''];
 }
 /* The phone call in Mia's scene ([data-call]): what the caller asks and Mia answers, twice over, and the
@@ -86,40 +1205,373 @@ if (say.length >= 4 && rows.length >= 3) this._desk = { say: say, rows: rows, ti
 this._story = doc.querySelector('[data-story]'); this._groundOn = null; this._underOn = null;
 /* The lid: the strip pinned to the top edge of a phone's screen, from which Safari colours its own top bar
    (see _bars). On an iPhone only: every browser there is Safari underneath, and no other browser reads it. */
-this._lid = doc.querySelector('[data-lid]'); this._lidOn = null; this._topCol = ''; this._topAt = 0;
+this._lid = doc.querySelector('[data-lid]'); this._lidOn = null; this._topCol = '';
 this._lidUse = !!this._lid && /iP(hone|od)/.test(navigator.userAgent || '');
 if (this._lidUse) doc.documentElement.classList.add('lid-on');
 this._groundCol = ''; this._marks = null;
 this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-height: 520px)') : null;
+this._life = 0; this._lastFk = -1;
 this._initFilm();
+/* the attic's photo and its copy in the "filed" card: two small canvases (see _photoPic) */
+this._photo = { cv: doc.createElement('canvas'), th: doc.createElement('canvas'), key: '', tkey: '' };
+/* the attic's cards: page elements, or the canvas (CARDS); the other scenes draw theirs on the canvas */
+this._cards = CARDS === 'page' ? new PageCards(this, this._box, this._say, this._filed) : new CanvasCards(this);
+this._sheens = {};
 }
 
+/* The loop. One frame is asked for at a time, and the next one only while the film is on the screen. Once the story
+   has scrolled away (on a phone: the white sheet covers the film) the loop stops; whatever can change what the page
+   shows wakes it again (wake): scrolling, a new window size, the tab or the page coming back, "reduce motion" being
+   switched, the layout moving. */
 start() {
-if (this._raf) return;
-const tick = (now) => {
-this._raf = requestAnimationFrame(tick);
-try { this._frame(now); } catch (e) { if (!this._warned) { this._warned = true; console.error(e); } }
+if (this._loop) return;
+this._loop = (stamp) => {
+this._raf = 0;
+let more = true;
+try { more = this._tick(stamp); } catch (e) { if (!this._warned) { this._warned = true; console.error(e); } }
+if (more) this.wake();
 };
-this._raf = requestAnimationFrame(tick);
+const wake = () => this.wake();
+window.addEventListener('scroll', wake, { passive: true });
+/* a touch or a pointer move brings the picture's life back (see _lifeT) */
+const stir = () => { this._stir = true; this.wake(); };
+['pointerdown', 'pointermove', 'touchstart'].forEach((n) => window.addEventListener(n, stir, { passive: true }));
+window.addEventListener('resize', wake);
+/* a tab or a page that comes back gets a fresh frame, whatever became of the one that was asked for before it left */
+const back = () => { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } this.wake(); };
+doc.addEventListener('visibilitychange', back);
+window.addEventListener('pageshow', back);
+[this._mq, this._wide].forEach((q) => { if (q && q.addEventListener) q.addEventListener('change', wake); else if (q && q.addListener) q.addListener(wake); });
+/* Where the sections and cards sit is read again only when one of them changes size (a stylesheet or a font that
+   arrives late, a new window size), and in the frame right after: reading it all the time costs every frame, and
+   reading it now and then let the picture catch up with the words a while later, in one hop. */
+if (window.ResizeObserver) {
+this._ro = new ResizeObserver(() => { this._geoDirty = true; this.wake(); });
+this._ro.observe(doc.documentElement);
+/* a section's own blocks too: the hero keeps its height while its words grow, and the promise only moves down */
+doc.querySelectorAll('[data-scene], [data-scene] > *, [data-card], [data-hero-end], [data-svh], [data-story], [data-sheet]').forEach((el) => this._ro.observe(el));
+}
+this.wake();
+}
+
+/* Asks for a frame, if none is on its way. */
+wake() {
+if (!this._raf && this._loop) this._raf = requestAnimationFrame(this._loop);
+}
+
+/* For the tools and the checks.
+   settle(): whatever is on its way is in its finished place now, a one-off moment that is playing is over, and the
+   picture is drawn again before this returns. It is then the very picture of this place reached in one jump.
+   rest(): a promise that is kept once the film has taken up the page as it now stands and nothing is on its way any
+   more (the card has landed, the flash is over). */
+settle() {
+this._settle = true;
+this._frame(this._now == null ? 0 : this._now);
+return this;
+}
+
+rest() {
+return new Promise((kept) => { (this._resting || (this._resting = [])).push(kept); this.wake(); });
+}
+
+/* The end of a frame: whoever waits for the film to be at rest is told, once nothing is on its way. */
+_done(more) {
+if (this._resting && !this._moving) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
+return more;
+}
+
+/* ---- the film's one clock ----
+   Everything in the film that takes time reads ONE clock, and reads it here: the moments below, what moves by itself
+   in the picture (wind, voices, dust), and how often the film draws. Nothing in the film asks the browser for the
+   time in any other way.
+   - A visitor's page: the clock is the time stamp the browser hands to each frame.
+   - A tool can hand the film a clock of its own BEFORE the page's scripts run:
+       window.__inspyxClock = { now: function () { return ms; }, mode: 'step' or 'hold', pose: { flash: 0.08 } }
+     mode 'step' (the recorder): the film moves on by exactly the time between two readings, however long or short;
+       a frame with the same reading as the one before changes nothing.
+     mode 'hold' (the picture tools): time stands still, and everything is in its finished place at every frame, so
+       a place on the page has one picture. A one-off moment shows only if `pose` names it, at that many seconds
+       into it (the flash is at its brightest from 0.035 to 0.12).
+   - The safety net, for a tool that knows nothing of this and only pins the frames' time stamp: with no clock
+     object, a stamp that has never moved, or the same stamp three frames in a row, means "held". A browser never
+     hands out the same stamp twice. */
+_tick(stamp) {
+const c = window.__inspyxClock, own = !!(c && typeof c.now === 'function');
+const now = own ? c.now() : stamp;
+this._mode = own ? (c.mode === 'hold' ? 'hold' : 'step') : 'live';
+this._posed = (own && c.pose) || null;
+this._same = this._now != null && now === this._now ? (this._same || 0) + 1 : 0;
+return this._frame(now);
 }
 
 _still() {
 return !!(this._mq && this._mq.matches);
 }
 
+/* ---- moments that play by themselves ----
+   Scrolling decides WHICH moment of a scene has been reached. The moment itself then plays in its own time, by the
+   film's clock, the same for a slow thumb, a flick or a mouse wheel: a card lands, a light comes on, the flash fires.
+   Three small pieces do it: _on (has the scroll reached this moment?), _to (a value that goes to its target like a
+   weight on a spring) and _shot (something that happens once and takes its own time).
+   Nothing plays, and everything is simply in its finished place, while this._snap is set: with "reduce motion" on,
+   while the clock is held (the picture tools), after a long gap (a tab left in the background), after a jump of
+   most of a screen (a link, a reload part-way down the page) and when a tool asks for it (settle). */
+
+/* Has the scroll reached this moment? On once u passes `at`, and off again only a little lower, so that a finger
+   resting on the line cannot make a card flutter (`give`, in the same units as u, says how much lower; 0.012 if it
+   is not given). While things simply land finished there is no such memory: a place on the page then has one
+   picture, whichever way it was reached. */
+_on(key, u, at, give) {
+const G = this._gates || (this._gates = {});
+const is = G[key] === true && !this._snap ? u >= at - (give == null ? 0.012 : give) : u >= at;
+G[key] = is;
+return is;
+}
+
+/* A value on a spring: it goes to `target` in its own time. w is how quick it is (higher is quicker), z how much it is
+   damped: at 1 it comes to rest without passing the target, below 1 it passes it a little and comes back.
+   The step is worked out exactly for the time that has passed, so it is the same motion at 30, 60 or 120 frames a
+   second. A value nobody asked for in the frame before (its scene was off the screen) is simply at its target. */
+_to(key, target, w, z) {
+const S = this._springs || (this._springs = {}), fc = this._fc;
+let p = S[key];
+if (!p) { S[key] = { x: target, v: 0, at: fc }; return target; }
+if (p.at === fc) return p.x;
+const stale = fc - p.at > 1;
+p.at = fc;
+if (this._snap || stale) { p.x = target; p.v = 0; return target; }
+this._step(p, target, w, z, this._dt);
+return p.x;
+}
+
+/* One exact step of a spring over dt seconds (see _to). */
+_step(p, target, w, z, dt) {
+const x0 = p.x - target, v0 = p.v;
+if (x0 === 0 && v0 === 0) return;
+if (z < 1) {
+const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), co = Math.cos(wd * dt), si = Math.sin(wd * dt);
+p.x = target + e * (x0 * co + (v0 + z * w * x0) / wd * si);
+p.v = e * (v0 * co - (w * w * x0 + z * w * v0) / wd * si);
+} else {
+const e = Math.exp(-w * dt), b = v0 + w * x0;
+p.x = target + e * (x0 + b * dt);
+p.v = e * (v0 - b * w * dt);
+}
+if (Math.abs(p.x - target) < 0.0015 && Math.abs(p.v) < 0.02) { p.x = target; p.v = 0; } else this._moving = true;
+}
+
+/* A card of one of the three conversations. The scene says whether the scroll has reached the card, and whether a
+   later card has replaced it; the card is wanted if it is reached and not replaced, and the scene lays its cards
+   out from what is wanted, never from what happens to be showing, so a card never jumps when the one before it
+   has finished going.
+   - A wanted card comes in its turn: TURN ms after the card before it in the same `group` came or went, so a
+     flick across several moments gives a short cascade into the right end state.
+   - A card no longer wanted goes at once: on its no-bounce spring if it had landed (or the scroll went back up),
+     and simply gone if a later card replaced it before it had landed, so a flick never leaves a pile of
+     half-arrived cards.
+   - A card the scroll keeps on the line does not flutter: _on's small margin decides that.
+   - `at` (optional, ms on the film's clock): when the scene's own clock made the card due or no longer wanted, for
+     a card that comes on a cue between two frames; without it, the frame before.
+   Returns [p, a]: how far it has come (with the small bounce of its landing) and how much of it is left as it
+   goes. Its motion starts at the frame before, where the scroll got to it, as a spring's does: so it is the same
+   motion at any number of frames a second, also for a card that waits for its turn. */
+_come(key, reached, replaced, group, at) {
+const C = this._comes || (this._comes = {}), S = this._springs || (this._springs = {}), fc = this._fc, now = this._now || 0;
+const g = C[group] || (C[group] = { t: -1e9 }), want = !!reached && !replaced, ak = key + '.a';
+let c = C[key];
+if (c && c.at === fc) return c.r;
+const stale = !c || fc - c.at > 1;
+if (!c) c = C[key] = {};
+c.at = fc;
+const t0 = now - this._dt * 1000, set = (k, x) => { S[k] = { x: x, v: 0, at: fc }; return S[k]; };
+/* while things land finished, and for a card nobody asked for in the frame before, it is simply as it should be */
+if (this._snap || stale) {
+if (this._snap) g.t = -1e9;
+c.in = want; c.due = null;
+set(key, want ? 1 : 0); set(ak, want ? 1 : 0);
+return (c.r = [S[key].x, S[ak].x]);
+}
+if (want && !c.in) {
+if (c.due == null) { c.due = Math.max(at == null ? t0 : at, g.t + TURN); g.t = c.due; }
+if (now >= c.due) {
+c.in = true;
+/* a card on its way out comes back from where it is; one that was gone starts its landing at its turn */
+if (!(S[ak] && S[ak].x > 0)) { set(ak, 1); this._step(set(key, 0), 1, 26, 0.72, (now - c.due) / 1000); }
+} else this._moving = true;
+} else if (!want) {
+c.due = null;
+if (c.in) {
+const gone = at == null ? t0 : Math.min(now, at);
+c.in = false; g.t = Math.max(g.t, gone);
+if (replaced && S[key] && S[key].x < 0.97) { set(key, 0); set(ak, 0); }
+/* it starts going at the time it stopped being wanted, also when that fell between two frames */
+else if (S[ak] && S[ak].x > 0) { const q = S[ak]; q.at = fc; this._step(q, 0, 30, 1, (now - gone) / 1000); }
+}
+}
+const a = this._to(ak, c.in ? 1 : 0, 30, 1);
+const p = a > 0 ? this._to(key, 1, 26, 0.72) : set(key, 0).x;
+return (c.r = [p, a]);
+}
+
+/* Where a card sits, px from the top of the screen: it moves to a new place in its own time (when a card above it
+   has gone, or the screen has changed size), and starts where it belongs. y null keeps it where it is (a card on its
+   way out). Kept in hundreds of px on the spring, so that it comes to rest within a fraction of a px. */
+_place(key, y, shows) {
+const S = this._springs || (this._springs = {}), q = S[key];
+if (!shows || !q || !q.shown) { const x = y == null ? (q ? q.x : 0) : y / 100; S[key] = { x: x, v: 0, at: this._fc, shown: !!shows }; return x * 100; }
+return 100 * this._to(key, y == null ? q.x : y / 100, 24, 1);
+}
+
+/* Something that happens once and takes its own time, like the flash. It starts as the scroll passes `at` going down
+   the page, never on the way back up, never while things land finished (this._snap, which also ends one that is
+   playing), never while the page flies past (RUSH), and not again within `rest` seconds; moments that name the same
+   `group` share that rest, so two of them never go off on top of each other.
+   Returns the seconds since it started while it plays (for `life` seconds), and -1 otherwise.
+   For a picture of it, a tool's clock can name it in its `pose`, by its whole name or the part after the dot. */
+_shot(key, u, at, life, rest, group) {
+const O = this._shots || (this._shots = {}), now = (this._now || 0) / 1000;
+let p = O[key];
+if (!p) p = O[key] = { u: u, t0: -1e9 };
+const g = group ? O[group] || (O[group] = { t0: -1e9 }) : p;
+if (this._snap) p.t0 = -1e9;
+else if (p.u < at && u >= at && now - g.t0 > rest && Math.abs(this._speed || 0) < RUSH * this._vh) p.t0 = g.t0 = now;
+p.u = u;
+const pose = this._posed;
+if (pose) { const at0 = pose[key] != null ? pose[key] : pose[key.slice(key.lastIndexOf('.') + 1)]; if (at0 != null) return at0 < life ? at0 : -1; }
+const since = now - p.t0;
+if (since >= 0 && since < life) { this._moving = true; return since; }
+return -1;
+}
+
+/* When each word of a line is said, in seconds from its first word: ONE table per line (`at`), with `last` (its last
+   word) and `ends` (the words that end a phrase, at a comma or a full stop). With no voice playing it is paced by
+   WORD_S, COMMA_S and STOP_S; a recorded voice would fill the same table from its own times. */
+_wordTimes(text) {
+const words = text.split(/\s+/).filter(Boolean), at = [], ends = [];
+let t = 0;
+for (let i = 0; i < words.length; i++) {
+at.push(Math.round(t * 1000) / 1000);
+t += WORD_S;
+if (/[.?!]["\u201D]?$/.test(words[i])) { t += STOP_S; ends.push(i); } else if (/,$/.test(words[i])) { t += COMMA_S; ends.push(i); }
+}
+return { at: at, last: at.length ? at[at.length - 1] : 0, ends: ends };
+}
+
+/* The Spex scene's three moments as cues on the clock, in seconds from the moment's start, worked out once from the
+   lines' word tables: each card (line i comes at `in` and is said from `say`), what each moment does (`fx`) and when
+   it is over (`end`). His card rises at 0 and he speaks a quarter second later; Spex answers no sooner than ANSWER_S
+   after his last word. Open the camera: he raises the phone, then Spex answers. Light it up: each of Spex's phrases
+   does what it says (the flash armed at the first, the light at the second, the zoom at the third). Take it: he holds still, the flash, the
+   photo lifts off the roof and is marked while Spex says "Got it.", the "filed" card drops from under the answer
+   and the photo flies into it. The fourth entry is the put-away as the scene ends. */
+_talkPlan() {
+if (this._plan) return this._plan;
+const W = this._talkWords || [], wl = (i) => (W[i] ? W[i].last : 0), said = (i, k) => (W[i] && W[i].ends.length ? W[i].at[W[i].ends[Math.min(k, W[i].ends.length - 1)]] : 0);
+const tail = WORD_S + STOP_S, land = 0.45, M = [];
+/* open the camera */
+let q = 0.25 + wl(0), raise = q + 0.2, a = Math.max(q + ANSWER_S, raise + 0.7);
+M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx: { raise: raise }, end: a + wl(1) + tail });
+/* light it up */
+q = 0.3 + wl(2); a = q + ANSWER_S;
+M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + wl(3) + tail, a + said(3, 2) + 0.55) });
+/* take it */
+q = 0.25 + wl(4); const flash = Math.max(q + 0.5, 0.9); a = Math.max(flash + 0.8, q + ANSWER_S);
+/* the photo: taken (it lifts off the roof, PHOTO_LIFT s), marked (PHOTO_MARK s), filed (it flies PHOTO_FLY s into the
+   "filed" card, which drops once Spex has said "Got it." and the mark is done); each verb done before the next */
+const lift = flash + 0.1, mark = lift + PHOTO_LIFT + 0.07, filed = Math.max(a + wl(5) + tail, mark + PHOTO_MARK) + 0.05, fly = filed + 0.25;
+M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }, { i: 'filed', in: filed }], fx: { flash: flash, lift: lift, mark: mark, fly: fly, land: fly + PHOTO_FLY }, end: fly + PHOTO_FLY + land });
+/* the put-away */
+M.push({ cards: [], fx: {}, end: 0.6 });
+return (this._plan = M);
+}
+
+/* A chain of moments in a scene (see "2. The one rule" in the manual): `reached` says which moments the scroll has
+   reached. A moment reached starts at the frame before (so it is the same at any number of frames a second) and
+   plays by the clock; its cue at c seconds is due at s + c. If the moment before is still playing it is hurried: its
+   remaining cues are all due at once (its cards land one after another, TURN apart) and the new one starts once
+   they have landed. A moment still waiting for its start when a later one is reached is skipped: it goes straight to
+   its finished picture and its cards never show. Scrolled back above, a moment is simply not reached: nothing of it
+   plays again until it is reached again. While things land finished, and when the scene was not drawn in the frame
+   before, every moment reached is simply finished. With motion off, `still` ([moment, seconds]) holds the chain at
+   one picture: the moments before it finished, that one at that many seconds, none after it.
+   Returns the moments as { s, h, skip } (start, hurried at, skipped; s null if not reached), and `due(k, c)`. */
+_chain(key, reached, plan, still) {
+const C = this._chains || (this._chains = {}), fc = this._fc, now = (this._now || 0) / 1000;
+let c = C[key];
+if (c && c.fc === fc) return c;
+const stale = !c || fc - c.fc > 1;
+if (!c) c = C[key] = { m: plan.map(() => ({ s: null, h: null, skip: false })), due: null };
+c.fc = fc;
+const m = c.m, due = (k, x) => (m[k].s == null ? Infinity : m[k].h != null ? Math.min(m[k].s + x, m[k].h) : m[k].s + x);
+c.due = due;
+if (still) {
+for (let k = 0; k < m.length; k++) { m[k].h = null; m[k].skip = false; m[k].s = k < still[0] ? -Infinity : k === still[0] ? now - still[1] : null; }
+return c;
+}
+const prev = now - (this._dt || 0);
+for (let k = 0; k < m.length; k++) {
+const q = m[k];
+if (!reached[k]) { q.s = null; q.h = null; q.skip = false; continue; }
+if (this._snap || stale) { q.s = -Infinity; q.h = null; q.skip = false; continue; }
+if (q.s != null) continue;
+let start = prev;
+for (let j = 0; j < k; j++) {
+const p = m[j];
+if (p.s == null || p.skip) continue;
+if (p.s > prev) { p.skip = true; start = Math.max(start, p.s); p.s = -Infinity; p.h = null; }
+else if (p.h == null && due(j, plan[j].end) > prev) {
+/* hurried: what it has still to bring lands now, one card after another, and then the new moment starts */
+let left = 0;
+for (const cd of plan[j].cards) if (p.s + cd.in > prev) left++;
+p.h = prev;
+start = Math.max(start, prev + (left ? 0.3 + left * TURN / 1000 : 0.15));
+}
+}
+q.s = start; q.h = null; q.skip = false;
+}
+return c;
+}
+
 _frame(now) {
 const cv = this._cv;
 const y0 = window.pageYOffset || doc.documentElement.scrollTop || 0;
 const st = Math.max(0, y0);
+/* the film's clock: how far it has moved on since the last frame, and whether things play or simply land (see _tick
+   and the moments above). A visitor's frame counts for 50 ms at most, so a stutter slows a moment and does not
+   make it leap; a recorder's step counts in full. */
+const first = this._now == null, gapMs = first ? 0 : now - this._now, vh = window.innerHeight || 800;
+if (gapMs > 0) this._ticked = true;
+const held = this._mode === 'hold' || (this._mode === 'live' && (!this._ticked || this._same >= 2));
+const stale = first || gapMs < 0 || (this._mode !== 'step' && gapMs > 400);
+const jumped = this._lastSt != null && Math.abs(st - this._lastSt) > 0.8 * vh;
+const settle = this._settle === true;
+this._settle = false;
+this._held = held; this._vh = vh;
+this._snap = this._still() || held || stale || jumped || settle;
+this._dt = this._snap ? 0 : (this._mode === 'step' ? gapMs : Math.min(gapMs, 50)) / 1000;
+/* how fast the page is scrolling, in px a second, evened out over about 80 ms */
+if (this._snap) this._speed = 0;
+else if (gapMs > 0) this._speed = (this._speed || 0) + ((st - this._lastSt) / (gapMs / 1000) - (this._speed || 0)) * (1 - Math.exp(-gapMs / 80));
+/* The film's life time (_lifeT, s): what lives by itself in the picture reads it (see "Life at rest" in the
+   manual). It runs with the clock for 8 s after the last scroll, touch or pointer move, slows to a stop over the
+   next 2 s, then stands, so a page left alone ends still and draws nothing; with motion off it never runs. */
+/* (a picture that had come to rest is drawn again at once when it is stirred: it lives again) */
+const stirred = !!this._stir && !(this._lifeA > 0);
+if (first || this._stir || st !== this._lastSt) { this._stir = false; this._stirAt = now; }
+const idle = (now - this._stirAt) / 1000;
+const ebb = Math.min(1, Math.max(0, (idle - 8) / 2));
+this._lifeA = this._still() ? 0 : 1 - ebb * ebb * (3 - 2 * ebb);
+this._lifeT = (this._lifeT || 0) + this._lifeA * this._dt;
+this._now = now; this._lastSt = st;
 this._layout(y0, st, now);
-/* nothing to draw once the story has scrolled away */
+/* nothing to draw once the story has scrolled away: the loop stops here, and wake starts it again */
 const off = st > this._end;
-if (off !== this._isOff) { this._isOff = off; this._box.classList.toggle('off', off); }
+if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
-if (off) return;
+if (off) { this._night(false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
-if (!W || !Hc) return;
+if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away;
    the scene is composed for the shorter screen you see first, and the rest is more ground. */
 const H = this._isWide ? Hc : Math.min(Hc, this._Hs || Hc);
@@ -133,22 +1585,122 @@ const still = this._still();
 const T = this._filmTime(st, still);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
-if (!resized && hk === this._lastHk && Math.abs(T - this._lastT) < 0.0004 && Math.abs(talk - this._lastTalk) < 0.0004 && Math.abs(desk - this._lastDesk) < 0.0004 && Math.abs(call - this._lastCall) < 0.0004 && (still || now - this._lastDraw < 45)) return;
-this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk;
+const fk = this._force && this._force.flash != null ? this._force.flash : -1;
+/* Draw on need.
+   - Every frame while the page is being scrolled, or a moment is playing (this._moving), or the picture's size changed.
+   - What only moves by itself in the picture (this._life, set by whatever draws it) is drawn at its own, slower
+     pace (LIFE): about 30 times a second where a voice or a ringing phone shows, about 11 for clouds and treetops.
+   - Nothing at all while nothing can change: with "reduce motion" on, and with a clock that stands still. */
+const changed = resized || settle || stirred || hk !== this._lastHk || fk !== this._lastFk || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+const alive = !still && this._life > 0 && now - this._lastDraw >= LIFE[this._life];
+/* (a frame for which the clock has not moved on cannot bring a moment forward) */
+if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
+this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
-this._top(now, pw);
+this._cards.end();
+this._top(this._cutNow);
 this._bars(st);
+this._night(!!this._nightWant);
+return this._done(true);
 }
 
-/* The colour of the film's top row, for the lid: read from the picture itself, a few times a second. It is the
-   middle one of five points across the row, so that a star or the edge of a cloud is not taken for the sky. */
-_top(now, pw) {
-if (!this._lidUse || this._isWide || (this._topCol && now - this._topAt < 160)) return;
-this._topAt = now;
-let d; try { d = this._ctx.getImageData(0, 0, pw, 1).data; } catch (e) { return; }
-const mid = (k) => [0.04, 0.27, 0.5, 0.73, 0.96].map((x) => d[Math.min(pw - 1, Math.round(pw * x)) * 4 + k]).sort((a, b) => a - b)[2];
-this._topCol = 'rgb(' + mid(0) + ', ' + mid(1) + ', ' + mid(2) + ')';
+/* The page's night glass (html.film-night, see index.html): on while only the attic is drawn, off everywhere else.
+   The class is touched only when it changes, so the page's styles are worked out again twice per visit, not every
+   frame. */
+_night(on) {
+if (on === !!this._nightOn) return;
+this._nightOn = on;
+doc.documentElement.classList.toggle('film-night', on);
+}
+
+/* The light on the night card's top edge: how much (0 to 1) and where along it (0 to 100). Stepped (twentieths, 2%
+   steps), so the page is restyled only when the light visibly changes, never at every frame of the flash. */
+_cardLight(a, x) {
+const el = this._talkCard || (this._talkCard = doc.querySelector('[data-scene="3"] [data-card]'));
+if (!el) return;
+const ka = (Math.round(Math.max(0, Math.min(1, a)) * 20) / 20).toFixed(2), kx = Math.round(Math.max(0, Math.min(100, x)) / 2) * 2 + '%';
+if (ka !== this._hiA) { this._hiA = ka; el.style.setProperty('--hi', ka); }
+if (kx !== this._hiX) { this._hiX = kx; el.style.setProperty('--hi-x', kx); }
+}
+
+/* The colour of the film's top row, for the lid, worked out from the numbers the frame was drawn with: nothing is
+   read back from the picture (a read waits for the whole frame to be drawn, 7 to 15 ms in WebKit). It is the middle
+   one of five points across the row, so that one point on a rafter is not taken for the attic, and what the film
+   draws only here and there at the top (a star, the edge of a cloud) is left out.
+   - The street: the sky's top colour, the sun's glow over it, the sun's wash added on.
+   - The attic: its own colours at those points (see _roomTop), times the light buffer's light there, plus its night
+     blue, the flash's hard shadows, every round light laid on in the air where it reaches, the flash's ghost,
+     its white veil, and the grain.
+   - Then the colour of a cut as far as it covers the picture, and the darkened corners. */
+_top(cut) {
+if (!this._lidUse || this._isWide || !cut) return;
+const W = this._W, Hc = this._Hc, d = this._dpr, pw = Math.round(W * d), y = 0.5 / d, A = cut.scene === 'attic' ? this._atticLid : null;
+const cl = (v) => Math.max(0, Math.min(255, v)), out = [[], [], []];
+for (let k = 0; k < 5; k++) {
+const x = (Math.min(pw - 1, Math.round(pw * TOP_AT[k])) + 0.5) / d;
+let c = A ? this._atticTopAt(A, k, x, y) : this._streetTopAt(x, y);
+const r = Math.hypot(x - W / 2, y - Hc * 0.56), a = 0.24 * Math.max(0, Math.min(1, (r - Hc * 0.34) / (Hc * 0.48)));
+for (let i = 0; i < 3; i++) out[i].push(cl((c[i] + (cut.col[i] - c[i]) * cut.veil) * (1 - a)));
+}
+const mid = (v) => Math.round(v.sort((p, q) => p - q)[2]);
+this._topCol = 'rgb(' + mid(out[0]) + ', ' + mid(out[1]) + ', ' + mid(out[2]) + ')';
+}
+
+/* The street's top row at (x, y): as _sky and _fx draw it. */
+_streetTopAt(x, y) {
+const L = this._L, W = this._W, H = this._Hh, sx = L.sx * W, sy = H * 0.77 - L.sy * H;
+const hy = Math.max(H * 0.5, Math.min(H, this._pt(1, 0, -60)[1])), t = y / hy;
+const c = t < 0.58 ? [0, 1, 2].map((i) => L.top[i] + (L.mid[i] - L.top[i]) * t / 0.58) : [0, 1, 2].map((i) => L.mid[i] + (L.hor[i] - L.mid[i]) * (t - 0.58) / 0.42);
+const r = Math.hypot(x - sx, y - sy) / (W * 0.95);
+const g = L.glow * Math.max(0, r < 0.22 ? 0.78 + (0.30 - 0.78) * r / 0.22 : 0.30 * (1 - (r - 0.22) / 0.78));
+const w = 0.22 * L.glow * LightBuf.shape(this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), 128 + 128 * Math.hypot(x - sx, y - sy) / (W * 1.3), 128);
+const q = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
+return [0, 1, 2].map((i) => Math.min(255, c[i] + (L.sun[i] - c[i]) * g + q(L.sun[i]) * w));
+}
+
+/* The attic's top row at the k-th point (x, y), from what _shotD noted of its frame (this._atticLid). */
+_atticTopAt(A, k, x, y) {
+const room = A.cols[k], l = A.lb.at(x, y), add = [0, 0, 0], mul = [1, 1, 1];
+for (const h of A.hard) if (inPoly(h.poly, x, y) && (!h.clip || inPoly(h.clip, x, y))) for (let i = 0; i < 3; i++) mul[i] *= 1 - h.a * (1 - h.col[i] / 255);
+for (const g of A.air) {
+if (g.out && inPoly(g.out, x, y)) continue;
+const h = g.bmp.width / 2, v = g.a * LightBuf.shape(g.bmp, h + h * (x - g.at[0]) / g.r, h + h * (y - g.at[1]) / g.r);
+if (v > 0) for (let i = 0; i < 3; i++) add[i] += v * g.bmp.rgb[i];
+}
+const gr = this._grainAt(x, y);
+return [0, 1, 2].map((i) => {
+let v = Math.min(255, (room[i] * l[0][i] + NIGHT[i] * l[1]) * mul[i] + add[i]);
+if (A.ghost) v = 255 - (255 - v) * (1 - A.ghost * A.ghostTop[k][i] / 255);
+return Math.min(255, v + (255 - v) * A.veil + gr);
+});
+}
+
+/* The attic's own colours at the five points of the film's top row: the room drawn alone, five pixels of it, in a
+   small canvas of its own (never the frame), once for each size and each small step of the camera's zoom. */
+_roomTop(W, Hc, X, Y, s, zx, zy, zoom, creep) {
+const d = this._dpr, pw = Math.round(W * d), zq = Math.round(zoom / 0.005) * 0.005, cq = Math.round((creep || 0) / 0.05) * 0.05;
+const key = [pw, Hc, d, s, X(0), Y(0), zq, cq].join(' ');
+if (this._roomKey === key) return this._roomCols;
+const cv = this._roomCv || (this._roomCv = doc.createElement('canvas'));
+cv.width = 5; cv.height = 1;
+const x = this._roomCx || (this._roomCx = cv.getContext('2d', { willReadFrequently: true }));
+for (let k = 0; k < 5; k++) {
+const px = Math.min(pw - 1, Math.round(pw * TOP_AT[k]));
+x.save();
+x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.rect(k, 0, 1, 1); x.clip();
+x.setTransform(d, 0, 0, d, k - px, 0); x.translate(zx, zy); x.scale(zq, zq); x.translate(-zx, -zy);
+/* the camera's step into the room and its creep to the side, in small steps, without its sway at rest (a sway of
+   a pixel or two does not change the colours of the top row enough to read it again 15 times a second) */
+const sq = Math.round(-s * ATTIC_KM * zq * cq * d) / d;
+x.translate(sq / zq, 0);
+this._atticRoom(x, W, Hc, X, Y, s, { dl: (1 / zq - 1) / ATTIC_KM, cx: cq, cy: 0, zoom: zq, zx: zx, zy: zy, shx: sq, shy: 0 });
+x.restore();
+}
+const p = x.getImageData(0, 0, 5, 1).data, cols = [];
+for (let k = 0; k < 5; k++) cols.push([p[k * 4], p[k * 4 + 1], p[k * 4 + 2]]);
+this._roomKey = key; this._roomCols = cols;
+return cols;
 }
 
 /* An iPhone's Safari (iOS 26) floats its own bars over the page and colours what shows behind them itself.
@@ -190,8 +1742,9 @@ if (over !== this._lidOn) { this._lidOn = over; this._lid.style.backgroundColor 
 _layout(y0, st, now) {
 const wide = !!(this._wide && this._wide.matches);
 const key = window.innerWidth + ':' + doc.documentElement.scrollHeight + ':' + (wide ? 'w' : 'n');
-if (!this._geo || this._geoKey !== key || now - this._geoAt > 600) {
-this._geoKey = key; this._geoAt = now; this._isWide = wide;
+/* (where the browser has no observer, it is read every 600 ms) */
+if (!this._geo || this._geoKey !== key || this._geoDirty || (!this._ro && Math.abs(now - this._geoAt) > 600)) {
+this._geoDirty = false; this._geoKey = key; this._geoAt = now; this._isWide = wide;
 const top = (el) => el.getBoundingClientRect().top + y0;
 const secs = doc.querySelectorAll('[data-scene]');
 const scn = [];
@@ -239,13 +1792,16 @@ if (g.el.style.opacity !== op) g.el.style.opacity = op;
 }
 
 /* Film time: 1 at the top of the page, then one unit for each scene's stretch of page.
-   Mia's scene, the Spex Business scene and the Spex scene have longer stretches than the last one. There the
-   film's clock runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through
-   the pause: this._callU (the phone call), this._deskU (the two requests) and this._talkU (the conversation)
-   each go 0 to 1. */
+   Mia's scene, the Spex Business scene and the Spex scene have longer stretches than the last one. In the first two
+   the film's clock runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through
+   the pause; in the Spex scene it runs 1,300 px a unit until the scene is fully on and then flows on, slower, to the
+   end of the stretch, so no drag there moves nothing. this._callU (the phone call), this._deskU (the two requests)
+   and this._talkU (the conversation) each go 0 to 1 over their sequence; with motion off this._talkStill says which
+   of the conversation's stills shows (-1 before it). */
 _filmTime(st, still) {
 const V = this._V, a = this._scn || [];
 let T = 1, talk = 0, desk = 0, call = 0;
+this._talkStill = -1;
 for (let i = 0; i < a.length; i++) {
 const e = st + V - a[i].top;
 if (e <= 0) break;
@@ -263,9 +1819,11 @@ if (still) {
 /* motion off: the scene before holds until the sequence starts; then each piece is a still of its own */
 const stills = SEQ_STILLS[n];
 T = n + (e < sp[0] ? 0 : 0.995);
-u = e < sp[0] ? 0 : stills[Math.min(stills.length - 1, Math.floor(raw * stills.length))];
+if (n === 3) { u = raw; this._talkStill = e < sp[0] ? -1 : Math.min(stills.length - 1, Math.floor(raw * stills.length)); }
+else u = e < sp[0] ? 0 : stills[Math.min(stills.length - 1, Math.floor(raw * stills.length))];
 } else {
-T = n + Math.min(1, pl / 1300);
+const on = hold / 1300;
+T = n + (SEQ_FLOWS[n] ? (e <= hold ? e / 1300 : on + (1 - on) * Math.min(1, (e - hold) / (h - hold))) : Math.min(1, pl / 1300));
 u = raw;
 }
 if (n === 1) call = u; else if (n === 2) desk = u; else talk = u;
@@ -286,6 +1844,37 @@ _seqSpan(n, V, h) {
 const t1 = h - 150;
 const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 900));
 return [t0, Math.max(t0 + 600, t1)];
+}
+
+/* Which scene the frame draws, and how far the cut's colour covers it (see CUTS).
+   `side` is how many cuts the scroll has passed, `shown` how many the picture has: while they differ the picture
+   closes, at full cover it takes one step, and once they agree it opens again. A cut that is turned back half-way
+   simply opens again on the scene it came from. While things land finished (this._snap) there is no cut to play:
+   the picture is the scene of that place, uncovered, and the line is the line, without the band. */
+_cut(T) {
+const c = this._cuts || (this._cuts = { side: -1, shown: 0, v: 0, via: 0 });
+let side = c.side;
+if (this._snap || side < 0) { side = 0; while (side < CUTS.length && T >= CUTS[side].at) side++; }
+else {
+while (side < CUTS.length && T >= CUTS[side].at + CUT_BAND) side++;
+while (side > 0 && T < CUTS[side - 1].at - CUT_BAND) side--;
+}
+c.side = side;
+if (this._snap) { c.shown = side; c.v = 0; }
+else if (c.shown !== side) {
+const up = side > c.shown;
+if (c.v === 0) c.via = up ? c.shown : c.shown - 1;
+c.v += this._dt / (CUTS[c.via].secs / 2);
+if (c.v >= 1) {
+const over = c.v - 1;
+c.shown += up ? 1 : -1;
+if (c.shown === side) c.v = Math.max(0, 1 - over);
+else { c.v = 1; c.via = up ? c.shown : c.shown - 1; }
+}
+} else if (c.v > 0) c.v = Math.max(0, c.v - this._dt / (CUTS[c.via].secs / 2));
+if (c.v > 0 || c.shown !== side) this._moving = true;
+const v = c.v * c.v * (3 - 2 * c.v);
+return { scene: c.shown > 0 ? CUTS[c.shown - 1].to : 'street', veil: v, col: CUTS[c.via].through };
 }
 
 /* For the tools: the scroll position that shows scene n's sequence at u (0 at its start, 1 at its end). */
@@ -358,6 +1947,78 @@ return this._rgba([d[0] * k + (255 - d[0] * k) * w, d[1] * k + (214 - d[1] * k) 
 
 _shadow(al) { return 'rgba(18,24,46,' + Math.max(0, al).toFixed(3) + ')'; }
 
+/* ---- the light kit ----
+   A light (the sun's wash, a lit window, a ringing phone, a torch) is a soft falloff added onto the picture. Filled
+   as a gradient under 'lighter' it costs WebKit milliseconds a fill; drawn once into a small canvas and laid on with
+   drawImage it costs next to nothing, and looks the same.
+   _lightBmp makes those small canvases and keeps them. `stops` are [place 0 to 1, alpha] (or [place, alpha, rgb]
+   where the colour changes along the way), drawn round, from the middle out, or `along`, from the left edge to the
+   right. The strongest stop is 1: how strong a light is comes from globalAlpha where it is laid on. Each is kept
+   under its key and its colour, the colour taken in steps of 4, so a light whose colour drifts with the hour is made
+   again now and then, not at every frame. Only canvases in memory: the page's security rule allows no data: or
+   blob: pictures. */
+_lightBmp(key, size, stops, rgb, along) {
+const q = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
+const col = rgb ? [q(rgb[0]), q(rgb[1]), q(rgb[2])] : null;
+const id = key + (col ? ':' + col.join(',') : '');
+const M = this._bmps || (this._bmps = new Map());
+let c = M.get(id);
+if (c) { M.delete(id); M.set(id, c); return c; }
+c = doc.createElement('canvas');
+c.width = size; c.height = along ? 4 : size;
+const x = c.getContext('2d'), h = size / 2;
+const g = along ? x.createLinearGradient(0, 0, size, 0) : x.createRadialGradient(h, h, 0, h, h, h);
+for (let i = 0; i < stops.length; i++) { const s = stops[i], k = s[2] || col; g.addColorStop(s[0], 'rgba(' + k[0] + ',' + k[1] + ',' + k[2] + ',' + s[1] + ')'); }
+x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+c.stops = stops; c.along = !!along; c.rgb = col || stops[0][2];
+M.set(id, c);
+/* the ones used last are kept; one not seen for a while is simply made again if it comes back */
+if (M.size > 32) M.delete(M.keys().next().value);
+return c;
+}
+
+/* A beam seen in the air, as one bitmap made once: along x from its source (0) to where it lands (the width), across
+   y; it widens from 6% of its full width at the source, is soft across (no edge to see), strongest at the source
+   and thinning to nothing where it lands. Laid on with one drawImage under any matrix, so it needs no clip. */
+_wedgeBmp(rgb) {
+if (this._wedge) return this._wedge;
+const w = 256, h = 64, c = doc.createElement('canvas');
+c.width = w; c.height = h;
+const x = c.getContext('2d'), im = x.createImageData(w, h);
+for (let i = 0; i < w; i++) {
+const u = (i + 0.5) / w, wide = 0.06 + 0.94 * u;
+const along = Math.min(1, u / 0.04) * (0.22 + 0.78 * Math.pow(1 - u, 1.3)) * (u > 0.75 ? (1 - u) / 0.25 : 1);
+for (let j = 0; j < h; j++) {
+const r = Math.abs((j + 0.5) / h * 2 - 1) / wide, a = r < 1 ? along * (1 - r * r) * (1 - r * r) : 0, k = (j * w + i) * 4;
+im.data[k] = rgb[0]; im.data[k + 1] = rgb[1]; im.data[k + 2] = rgb[2]; im.data[k + 3] = Math.round(255 * a);
+}
+}
+x.putImageData(im, 0, 0);
+return (this._wedge = c);
+}
+
+/* A round light bitmap laid on at (x, y), radius r, strength a (in the drawing's own units and blending). */
+_glow(ctx, bmp, x, y, r, a) {
+if (!(a > 0)) return;
+const ga = ctx.globalAlpha;
+ctx.globalAlpha = ga * Math.min(1, a);
+ctx.drawImage(bmp, x - r, y - r, 2 * r, 2 * r);
+ctx.globalAlpha = ga;
+}
+
+/* An `along` light bitmap laid on from (x0, y0) to (x1, y1), `half` wide on each side, strength a, inside `clip`. */
+_beam(ctx, bmp, x0, y0, x1, y1, half, a, clip) {
+if (!(a > 0)) return;
+const ga = ctx.globalAlpha;
+ctx.save();
+this._poly(ctx, clip); ctx.clip();
+ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+ctx.globalAlpha = ga * Math.min(1, a);
+/* the middle rows only, so the soft edge of the little canvas never shows */
+ctx.drawImage(bmp, 0, 1, bmp.width, 2, 0, -half, Math.hypot(x1 - x0, y1 - y0), 2 * half);
+ctx.restore();
+}
+
 _layer(ctx, k) {
 const z = this._cam.z * k, d = this._dpr;
 ctx.setTransform(z * d, 0, 0, z * d, (this._W / 2 - this._cam.x * z) * d, (this._Hh / 2 - this._cam.y * z) * d);
@@ -399,6 +2060,10 @@ return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z * Math.pow(b
 
 _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
+/* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
+   by itself in the picture says so in this._life (see LIFE) */
+this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0;
+this._cards.begin(ctx); this._talkStrings = [];
 const Hc = this._Hc || H;
 const cl = (x) => Math.min(1, Math.max(0, x));
 const ramp = (a, b, x) => cl((x - a) / (b - a));
@@ -418,9 +2083,15 @@ const G = this._G, tops = this._tops;
    a tall tablet) a request and its reply sit one above the other; on a phone, where the page's own card
    covers the top of the film, the reply takes the request's place. */
 const zA = W / 620;
-const ayTree = (this._heroB0 + 12 + 0.84 * 290 * zA) / (0.84 * H) - 0.0952;
 const ayTruck = (0.5 * (1 + G.k) * H - 64 - G.k * G.yG * zA) / (G.k * H);
-const ayA = Math.min(ayTruck, Math.max(0.8, ayTree));
+const ayOf = (hb) => Math.min(ayTruck, Math.max(0.8, (hb + 12 + 0.84 * 290 * zA) / (0.84 * H) - 0.0952));
+/* When the first screen's words end lower than before (a stylesheet or a font that arrives late), the street does
+   not jump to its new place: the difference, in px, is put on a spring that runs out. A change between the narrow
+   and the wide layout is a new picture, not a move, so it does not glide. */
+this._to('hero.glide', 0, 9, 1);
+if (this._heroBd != null && this._heroBw === this._isWide && this._heroBd !== this._heroB0 && !this._snap) { this._springs['hero.glide'].x += (ayOf(this._heroBd) - ayOf(this._heroB0)) * H; this._moving = true; }
+this._heroBd = this._heroB0; this._heroBw = this._isWide;
+const ayA = ayOf(this._heroB0) + this._springs['hero.glide'].x / H;
 const roomC = H - tops[2] - 98;
 const roomy = roomC >= DESK_ROOMY;
 const sC = roomy ? Math.min(1.3, W / 390, roomC / DESK_ROOMY) : Math.max(0.82, Math.min(1.12, W / 390, roomC / DESK_TIGHT));
@@ -458,11 +2129,16 @@ else cam = this._mixPose(E, E2, ramp(4.0, 5.0, T));
 cam = { x: cam.x + Math.sin(t * 0.23) * 1.6 / cam.z, y: cam.y + Math.sin(t * 0.31 + 1) * 0.9 / cam.z, z: cam.z * (1 + 0.007 * Math.sin(t * 0.17)) };
 this._cam = cam;
 
-const aD = ramp(3.36, 3.56, T) * (1 - ramp(4.36, 4.56, T));
+/* one scene a frame (see CUTS and _cut) */
+const cut = this._cut(T), inAttic = cut.scene === 'attic';
+this._cutNow = cut;
+/* the page's glass is smoked while only the dark attic is drawn, on a phone, where the card lies over the film */
+this._nightWant = inAttic && !this._isWide;
 this._screen(ctx);
 ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 ctx.clearRect(0, 0, W, Hc);
-if (aD < 1) {
+if (inAttic) this._shotD(ctx, W, H, t, T);
+else {
 this._sky(ctx, W, H, t);
 this._world(ctx, W, H, t, T);
 this._fx(ctx, W, H, t, T);
@@ -471,34 +2147,24 @@ if (T > 1.5 && T < 2.25) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && T < 3.56) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T);
 }
-if (aD >= 1) {
-this._shotD(ctx, W, H, t, T);
-} else if (aD > 0) {
-if (!this._off) this._off = document.createElement('canvas');
-const off = this._off;
-if (off.width !== ctx.canvas.width || off.height !== ctx.canvas.height) { off.width = ctx.canvas.width; off.height = ctx.canvas.height; }
-const octx = off.getContext('2d');
-octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalAlpha = 1; octx.clearRect(0, 0, off.width, off.height);
-this._shotD(octx, W, H, t, T);
-ctx.setTransform(1, 0, 0, 1, 0, 0);
-ctx.globalAlpha = aD;
-ctx.drawImage(off, 0, 0);
-ctx.globalAlpha = 1;
-}
 this._screen(ctx);
+if (cut.veil > 0) { ctx.fillStyle = this._rgba(cut.col, cut.veil); ctx.fillRect(0, 0, W, Hc); }
 const vg = ctx.createRadialGradient(W / 2, Hc * 0.56, Hc * 0.34, W / 2, Hc * 0.56, Hc * 0.82);
 vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.24)');
 ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Hc);
 /* The colour of the film's last row, for _bars: the street in the light of the hour, or the dark the attic
-   ends in in the Spex scene (a little darker still under the darkened corners).
-   Stepped by fours, so that the page's grounds are repainted now and then and not at every pixel of scroll. */
+   ends in in the Spex scene (a little darker still under the darkened corners), and the colour of a cut as it
+   covers them. Stepped by fours, so that the page's grounds are repainted now and then and not at every pixel of
+   scroll. */
 const step = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
 const street = this._rgb(this._P.street2, 0.3), attic = this._atticGround || [34, 33, 37];
-this._groundCol = 'rgb(' + [0, 1, 2].map((i) => step(street[i] + (attic[i] * 0.92 - street[i]) * aD)).join(', ') + ')';
+this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = inAttic ? attic[i] * 0.92 : street[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
 }
 
 _sky(ctx, W, H, t) {
 const L = this._L, Hc = this._Hc || H;
+/* the street lives slowly by itself: clouds drift, treetops sway, stars twinkle, the camera breathes */
+this._life = Math.max(this._life, 1);
 this._screen(ctx);
 const hy = Math.max(H * 0.5, Math.min(H, this._pt(1, 0, -60)[1]));
 const g = ctx.createLinearGradient(0, 0, 0, hy);
@@ -753,38 +2419,28 @@ ctx.lineWidth = 1.5;
 ctx.beginPath();
 for (let y = -8; y > -160; y -= 12.5) { ctx.moveTo(20, y); ctx.lineTo(33, y); }
 ctx.stroke();
-if (T < 3.6) this._roofGuy(ctx);
+if (T < 3.6) this._roofGuy(ctx, t, T);
 
 this._truck(ctx, t, T);
 }
 
-_roofGuy(ctx) {
-const P = this._P, me = this;
-const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
+_roofGuy(ctx, t, T) {
+const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, ramp = this._ramp, ease = this._ease;
+/* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
+const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z + cam.y + 150];
+/* he looks toward his phone while it rings, until Mia answers (the call's own sums, as _reception has them) */
+const cu = this._call ? this._callU || 0 : 0;
+const popC = (i) => ease(ramp(CALL_BEATS[i], CALL_BEATS[i] + 0.035, cu));
+const callOn = this._call && T > 1.5 && T < 2.25 ? 1 - ramp(2.06, 2.2, T) : 0;
 ctx.save();
 ctx.translate(70, -150);
-ctx.fillStyle = c(P.jeans); this._rr(ctx, -10, -11, 30, 10, 4); ctx.fill();
-ctx.fillStyle = c(P.tire); this._rr(ctx, 17, -9.5, 9, 8.5, 3); ctx.fill();
-ctx.save(); ctx.translate(-2, -10); ctx.rotate(-0.28);
-ctx.fillStyle = c(P.vest); this._rr(ctx, -8, -26, 16, 27, 5); ctx.fill();
-ctx.fillStyle = 'rgba(245,245,235,0.85)'; ctx.fillRect(-8, -15, 16, 2.4);
-ctx.restore();
-/* He is the same man as in the close-up at the panel: a navy shirt under the vest, a navy cap, dark hair.
-   His sleeve is that navy shirt. */
-ctx.strokeStyle = c(P.cap, 0.2); ctx.lineWidth = 4.6; ctx.lineCap = 'round';
-ctx.beginPath(); ctx.moveTo(-9, -30); ctx.lineTo(-20, -14); ctx.stroke();
-ctx.fillStyle = c(P.skin); ctx.beginPath(); ctx.arc(-21, -12, 2.6, 0, 6.2832); ctx.fill();
-/* His head is in profile, looking left. The face is the very same skin colour as his hand; his hair shows
-   only at the back of his head, under the cap. (Until 2026-11-11 the whole head was drawn in the hair colour,
-   which read as a brown face above tan hands.) */
-ctx.fillStyle = c(P.skin); ctx.beginPath(); ctx.arc(-12, -41, 6.2, 0, 6.2832); ctx.fill();
-ctx.save(); ctx.beginPath(); ctx.arc(-12, -41, 6.2, 0, 6.2832); ctx.clip();
-ctx.fillStyle = c(P.hair); ctx.beginPath(); ctx.ellipse(-6.6, -42.6, 4.7, 7.2, 0, 0, 6.2832); ctx.fill();
-ctx.restore();
-ctx.fillStyle = c(P.skin, 0.2); ctx.beginPath(); ctx.arc(-10.9, -40.2, 1.3, 0, 6.2832); ctx.fill();
-ctx.fillStyle = c(P.cap); ctx.beginPath(); ctx.arc(-12, -42.5, 6.6, Math.PI, 0); ctx.closePath(); ctx.fill();
-/* the brim, and the cap's band running on to the back of his head in one clean line */
-ctx.fillRect(-22, -43.6, 16.6, 2.3);
+MAN.roof(ctx, {
+c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
+P: this._P, L: L, t: t, still: this._still(),
+/* his light comes from the sun's place on the screen */
+sun: here([L.sx * W, H * 0.77 - L.sy * H]),
+call: { ring: popC(0) * (1 - popC(1)) * callOn }
+});
 ctx.restore();
 }
 
@@ -851,11 +2507,10 @@ if (ringing > 0) {
 const cu = this._call ? this._callU || 0 : 0;
 const taken = this._ease(this._ramp(CALL_BEATS[1], CALL_BEATS[1] + 0.035, cu)), over = this._ease(this._ramp(CALL_BEATS[6], CALL_BEATS[6] + 0.035, cu));
 const pulse = (0.72 + 0.28 * Math.sin(t * 9)) * (1 - taken) + taken * (1 - 0.6 * over);
+if (taken < 1) this._life = 2;
 ctx.fillStyle = 'rgba(190,228,255,' + (ringing * pulse).toFixed(3) + ')'; this._rr(ctx, 104.2, -73.2, 3.8, 8, 0.8); ctx.fill();
 ctx.globalCompositeOperation = 'lighter';
-const gl = ctx.createRadialGradient(106, -69, 0, 106, -69, 26);
-gl.addColorStop(0, 'rgba(150,205,255,' + (0.55 * ringing * pulse).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(150,205,255,0)');
-ctx.fillStyle = gl; ctx.fillRect(80, -95, 52, 52);
+this._glow(ctx, this._lightBmp('ring', 64, [[0, 1], [1, 0]], [150, 205, 255]), 106, -69, 26, 0.55 * ringing * pulse);
 ctx.globalCompositeOperation = 'source-over';
 }
 /* trim, lights, handles */
@@ -886,18 +2541,13 @@ const L = this._L;
 this._screen(ctx);
 const sx = L.sx * W, sy = H * 0.77 - L.sy * H;
 ctx.globalCompositeOperation = 'lighter';
-const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, W * 1.3);
-g.addColorStop(0, this._rgba(L.sun, 0.22 * L.glow)); g.addColorStop(0.5, this._rgba(L.sun, 0.07 * L.glow)); g.addColorStop(1, this._rgba(L.sun, 0));
-ctx.fillStyle = g; ctx.fillRect(0, 0, W, this._Hc || H);
+/* the sun's wash over everything, from the sun out past the edges of the screen */
+this._glow(ctx, this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), sx, sy, W * 1.3, 0.22 * L.glow);
 if (L.win > 0.02) {
+/* at dusk the windows glow */
 this._layer(ctx, 1);
-const spots = [[115, -73, 105], [232, -79, 74], [-37, -83, 52], [-76, -93, 58], [-382, -95, 66], [-108, -95, 66], [-245, -88, 120]];
-for (let i = 0; i < spots.length; i++) {
-const s = spots[i];
-const gl = ctx.createRadialGradient(s[0], s[1], 0, s[0], s[1], s[2]);
-gl.addColorStop(0, 'rgba(255,190,110,' + (0.46 * L.win).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(255,190,110,0)');
-ctx.fillStyle = gl; ctx.fillRect(s[0] - s[2], s[1] - s[2], s[2] * 2, s[2] * 2);
-}
+const spots = [[115, -73, 105], [232, -79, 74], [-37, -83, 52], [-76, -93, 58], [-382, -95, 66], [-108, -95, 66], [-245, -88, 120]], lamp = this._lightBmp('window', 128, [[0, 1], [1, 0]], [255, 190, 110]);
+for (let i = 0; i < spots.length; i++) this._glow(ctx, lamp, spots[i][0], spots[i][1], spots[i][2], 0.46 * L.win);
 }
 ctx.globalCompositeOperation = 'source-over';
 this._screen(ctx);
@@ -924,18 +2574,28 @@ ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
 
 /* ---- small interface pieces laid over the film ---- */
 
-_chip(ctx, x, y, w, h, alpha, pop, r, dark) {
-const d = this._dpr, k = 0.94 + 0.06 * pop;
+/* A card's frame. Without `from` it rises 10 px into its place as it comes; with `from` ({ x, y, k }) it comes out of
+   that point, k of its size there, and grows into its place along the way (see _cardAt). A `from` that is already a
+   place ({ cx, cy, k }, a card state of the canvas renderer) is drawn there, at `alpha`. */
+_chip(ctx, x, y, w, h, alpha, pop, r, dark, from) {
+const placed = !!from && from.cx != null, d = this._dpr, at = placed ? from : this._cardAt(x, y, w, h, pop, from);
 ctx.save();
-ctx.globalAlpha = Math.max(0, Math.min(1, alpha * pop));
-ctx.translate(x + w / 2, y + h / 2 + (1 - pop) * 10);
-ctx.scale(k, k);
+ctx.globalAlpha = Math.max(0, Math.min(1, placed ? alpha : alpha * (from ? Math.min(1, 2 * pop) : pop)));
+ctx.translate(at.cx, at.cy);
+ctx.scale(at.k, at.k);
 ctx.translate(-w / 2, -h / 2);
 ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 22 * d; ctx.shadowOffsetY = 9 * d;
 ctx.fillStyle = dark ? 'rgba(16,17,20,0.95)' : 'rgba(255,255,255,0.94)';
 this._rr(ctx, 0, 0, w, h, r == null ? h / 2 : r); ctx.fill();
 ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 ctx.lineWidth = 1; ctx.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.95)'; ctx.stroke();
+}
+
+/* Where a card is drawn while it comes (pop 0 to 1, a little over 1 as it lands): its middle and its scale. */
+_cardAt(x, y, w, h, pop, from) {
+if (!from) return { cx: x + w / 2, cy: y + h / 2 + (1 - pop) * 10, k: 0.94 + 0.06 * pop };
+const q = Math.max(0, pop), cx = x + w / 2, cy = y + h / 2;
+return { cx: from.x + (cx - from.x) * q, cy: from.y + (cy - from.y) * q, k: Math.max(0.01, from.k + (1 - from.k) * q) };
 }
 
 /* A round badge with a small sign in it: white on black, or (inv) black on white for the dark cards. */
@@ -997,7 +2657,7 @@ const fade = 1 - ramp(2.06, 2.2, T);
 if (!D || fade <= 0) { this._callLive = []; this._callBoxes = []; return; }
 const s = this._sB || Math.min(1.12, W / 390), roomy = !!this._callRoomy;
 const u = this._callU || 0, B = CALL_BEATS;
-const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
+/* scrolling reaches each moment of the call; the moment then plays by itself (see _on, _come and _shot) */
 this._screen(ctx);
 /* the phone on the dash, and the bottom of the eave he kneels above */
 const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1];
@@ -1016,35 +2676,38 @@ for (let i = 0; i < 4; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone */
 const x0 = Math.max(12, Math.min(W - 12 - widest, pp[0] - 150 * s));
 const yTop = Math.max(this._tops[1] + 14, eave + 8);
-const pRing = pop(0), pAns = pop(1), pq1 = pop(2), pr1 = pop(3), pq2 = pop(4), pr2 = pop(5), pc = pop(6);
+const reach = (i) => this._on('call.pop' + i, u, B[i] + 0.008), R = [0, 1, 2, 3, 4, 5, 6].map(reach);
 
-/* What is on screen at this point of the call, top to bottom. With room, a question sits over its answer,
-   and at the end the caller's last words make way for the job on the calendar; without, one card shows at a time. */
-const items = [];
-const add = (kind, y, a, p, w, h, ref, line) => { if (a * p > 0.004) items.push({ kind: kind, y: y, a: a, p: p, w: w, h: h, ref: ref, line: line }); };
-if (roomy) {
-const pillOut = 1 - ramp(B[2] - 0.03, B[2], u), out1 = 1 - ramp(B[4] - 0.03, B[4], u);
-add('ring', yTop, pillOut * (1 - pAns), pRing, wRing, hP, null, 1);
-add('answered', yTop, pillOut, pAns, wAns, hP, null, 1);
-add('say', yTop, out1, pq1, box[0].w, box[0].h, box[0], 0);
-add('say', yTop + box[0].h + gap, out1, pr1, box[1].w, box[1].h, box[1], 1);
-add('say', yTop, 1 - pc, pq2, box[2].w, box[2].h, box[2], 0);
-const yR = yTop + (box[2].h + gap) * (1 - pc);
-add('say', yR, 1, pr2, box[3].w, box[3].h, box[3], 1 - pc);
-add('booked', yR + box[3].h + gap, 1, pc, wC, hC, null, 1);
-} else {
-add('ring', yTop, (1 - pAns) * (1 - pq1), pRing, wRing, hP, null, 1);
-add('answered', yTop, 1 - pq1, pAns, wAns, hP, null, 1);
-add('say', yTop, 1 - pr1, pq1, box[0].w, box[0].h, box[0], 0);
-add('say', yTop, 1 - pq2, pr1, box[1].w, box[1].h, box[1], 1);
-add('say', yTop, 1 - pr2, pq2, box[2].w, box[2].h, box[2], 0);
-add('say', yTop, 1 - pc, pr2, box[3].w, box[3].h, box[3], 1);
-add('booked', yTop, 1, pc, wC, hC, null, 1);
+/* What is on screen at this point of the call, top to bottom, in the order of the story; each card is wanted once
+   the scroll has reached it, until a later one replaces it. With room, a question sits over its answer, and at the
+   end the caller's last words make way for the job on the calendar; without, one card shows at a time. The cards
+   are laid out from what is wanted (see _come). */
+const pillOut = roomy && this._on('call.pillOut', u, B[2] - 0.015), out1 = roomy && this._on('call.out1', u, B[4] - 0.015);
+const by = (i) => R[i + 1];
+const items = [
+{ kind: 'ring', w: wRing, h: hP, ref: null, line: 1, gone: roomy ? R[1] || pillOut : R[1] },
+{ kind: 'answered', w: wAns, h: hP, ref: null, line: 1, gone: roomy ? pillOut : R[2] },
+{ kind: 'say', w: box[0].w, h: box[0].h, ref: box[0], line: 0, gone: roomy ? out1 : by(2) },
+{ kind: 'say', w: box[1].w, h: box[1].h, ref: box[1], line: 1, gone: roomy ? out1 : by(3) },
+{ kind: 'say', w: box[2].w, h: box[2].h, ref: box[2], line: 0, gone: roomy ? R[6] : by(4) },
+{ kind: 'say', w: box[3].w, h: box[3].h, ref: box[3], line: 1, gone: roomy ? false : by(5) },
+{ kind: 'booked', w: wC, h: hC, ref: null, line: 1, gone: false }];
+let yW = yTop;
+for (let i = 0; i < items.length; i++) {
+const it = items[i];
+it.want = R[i] && !it.gone;
+if (it.want) { it.yW = yW; if (roomy) yW += it.h + gap; }
+const pa = this._come('call.pop' + i, R[i], it.gone, 'call');
+it.p = pa[0]; it.a = pa[1];
+it.y = this._place('call.y' + i, it.want ? it.yW : null, it.p * it.a > 0);
 }
+/* Mia's last words give their line to the phone to the job on the calendar */
+items[5].line = 1 - items[6].p * items[6].a;
 
 /* the phone rings until Mia answers; after that, a ring spreads from it as the caller speaks */
-const ringing = pRing * (1 - pAns) * fade;
+const ringing = items[0].p * items[0].a * fade;
 if (ringing > 0) {
+this._life = 2;
 for (let i = 0; i < 3; i++) {
 const ph = (t * 0.9 + i / 3) % 1;
 ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - ph) * ringing).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
@@ -1052,7 +2715,8 @@ ctx.beginPath(); ctx.arc(pp[0], pp[1], (9 + ph * 36) * s, 0, 6.2832); ctx.stroke
 }
 }
 for (let e = 0; e < 2; e++) {
-const ph = ramp(B[2 + 2 * e] - 0.025, B[2 + 2 * e] + 0.075, u);
+/* sent once as the caller's words are due, then it lives three quarters of a second by the clock */
+const rT = this._shot('call.ring' + e, u, B[2 + 2 * e] - 0.025, 0.75, 0.3, 'call.rings'), ph = rT < 0 ? 0 : rT / 0.75;
 if (ph <= 0 || ph >= 1) continue;
 for (let i = 0; i < 2; i++) {
 const q = (ph + i * 0.5) % 1;
@@ -1069,14 +2733,17 @@ ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * al).toFixed(3) + ')'; ctx.lineWi
 ctx.beginPath(); ctx.moveTo(pp[0], pp[1] - 8 * s); ctx.lineTo(Math.max(x0 + 26 * s, Math.min(x0 + it.w - 26 * s, pp[0])), it.y + it.h + 4 * s); ctx.stroke();
 }
 
-/* what is showing, for the page's self-checks: the words, and where each card sits */
+/* what is showing, for the page's self-checks: what is wanted (what the moment ends on), and where it sits */
 const live = [], boxes = [];
 for (let i = 0; i < items.length; i++) {
 const it = items[i], h = it.h;
-if (it.a * it.p >= 0.5) boxes.push([it.kind === 'say' ? it.ref.who : it.kind, x0, it.y, it.w, h]);
+if (it.want) {
+boxes.push([it.kind === 'say' ? it.ref.who : it.kind, x0, it.yW, it.w, h]);
+live.push(it.kind === 'say' ? it.ref.rows.join(' ') : it.kind === 'booked' ? D.booked[0] : it.kind === 'answered' ? D.answered : D.ring);
+}
+if (it.a * it.p <= 0.004) continue;
 if (it.kind === 'say') {
 this._sayDraw(ctx, it.ref, x0, it.y, fade * it.a, it.p, s, t);
-if (it.a * it.p >= 0.5) live.push(it.ref.rows.join(' '));
 continue;
 }
 /* (_chip saves the drawing state and moves to the card's corner; the restore below gives it back) */
@@ -1095,6 +2762,7 @@ ctx.fillStyle = '#1D1D1F'; ctx.font = '600 ' + (15 * s) + 'px ' + F;
 ctx.fillText(answered ? D.answered : D.ring, h / 2 + 22 * s, h / 2 + 0.5);
 if (answered) {
 /* her voice */
+this._life = 2;
 for (let k = 0; k < 5; k++) {
 const hh = (5 + 9 * Math.abs(Math.sin(t * 5.2 + k * 1.3))) * s;
 ctx.fillStyle = '#1D1D1F'; this._rr(ctx, it.w - (46 - k * 6.4) * s, h / 2 - hh / 2, 3 * s, hh, 1.5 * s); ctx.fill();
@@ -1102,7 +2770,6 @@ ctx.fillStyle = '#1D1D1F'; this._rr(ctx, it.w - (46 - k * 6.4) * s, h / 2 - hh /
 }
 }
 ctx.restore();
-if (it.a * it.p >= 0.5) live.push(it.kind === 'booked' ? D.booked[0] : it.kind === 'answered' ? D.answered : D.ring);
 }
 this._callLive = live; this._callBoxes = boxes;
 }
@@ -1119,7 +2786,9 @@ const fade = 1 - ramp(3.36, 3.52, T);
 if (!D || fade <= 0 || inn <= 0) { this._deskLive = []; return; }
 const s = this._sC || Math.min(1.12, W / 390), roomy = !!this._deskRoomy;
 const u = this._deskU || 0, B = DESK_BEATS;
-const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
+/* scrolling reaches each moment of the two requests; the moment then plays by itself (see _on, _to, _come and _shot) */
+const gate = (k, at) => this._on('desk.' + k, u, at), glide = (k, on, w) => this._to('desk.' + k, on ? 1 : 0, w, 1);
+const gone = (k, at, w) => glide(k, gate(k, at), w || 30);
 const A = fade * inn;
 this._screen(ctx);
 /* the top of the tablet on the tailgate, and its middle */
@@ -1133,20 +2802,29 @@ const calH = (n) => headH + n * rowH + 8 * s;
 /* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
 const exH = roomy ? slot * 2 + gap : slot;
 const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + calH(3)) - 26 * s);
-const p2 = pop(2), p5 = pop(5);
-const hCal = calH(1 + p2 + p5);
 /* On a short screen the cards can't all fit. There, once a job is on the calendar its reply makes way
    and the calendar moves up to show every line, until the next request comes in. */
 const cramped = !roomy && yTop + exH + gap + calH(3) > H - 6;
-const up1 = cramped ? ease(ramp(B[2] + 0.04, B[2] + 0.08, u)) : 0;
-const up2 = cramped ? ease(ramp(B[5] + 0.04, B[5] + 0.08, u)) : 0;
-const lift = Math.max(up1 * (1 - ease(ramp(B[3] - 0.07, B[3] - 0.02, u))), up2);
+const g1 = cramped && gate('up1', B[2] + 0.06), g2 = cramped && gate('up2', B[5] + 0.06);
+const up1 = cramped ? glide('up1', g1, 16) : 0;
+const up2 = cramped ? glide('up2', g2, 16) : 0;
+const lift = Math.max(up1 * (1 - (cramped ? gone('down1', B[3] - 0.045, 16) : 0)), up2);
+/* The pieces, in the order of the story: the email, its reply, the job on the calendar, then the same for the
+   form. Each is wanted once the scroll has reached it, until a later one replaces it: the first pair makes way for
+   the second, and without room a reply takes its request's place (see _come). */
+const R = [0, 1, 2, 3, 4, 5].map((i) => gate('pop' + i, B[i] + 0.008));
+const out0 = cramped ? g1 : gate('out0', B[3] - 0.015);
+const gones = [roomy ? out0 : R[1] || out0, out0, false, roomy ? g2 : R[4] || g2, g2, false];
+const P = R.map((r, i) => this._come('desk.pop' + i, r, gones[i], 'desk')), want = R.map((r, i) => r && !gones[i]);
+const p2 = P[2][0] * P[2][1], p5 = P[5][0] * P[5][1];
+const hCal = calH(1 + p2 + p5);
 const yCal = yTop + (exH + gap) * (1 - lift), xCal = cr - calW;
 const live = [];
 
 /* a ring spreads from the tablet as each request lands */
 for (let e = 0; e < 2; e++) {
-const ph = ramp(B[3 * e] - 0.025, B[3 * e] + 0.075, u);
+/* sent once as the request is due, then it lives three quarters of a second by the clock */
+const rT = this._shot('desk.ring' + e, u, B[3 * e] - 0.025, 0.75, 0.3, 'desk.rings'), ph = rT < 0 ? 0 : rT / 0.75;
 if (ph <= 0 || ph >= 1) continue;
 for (let i = 0; i < 2; i++) {
 const q = (ph + i * 0.5) % 1;
@@ -1163,18 +2841,13 @@ ctx.beginPath(); ctx.moveTo(tp[0], tp[1] - 4 * s); ctx.lineTo(Math.max(xCal + 30
 
 /* the two requests, each with its reply; the first pair makes way for the second */
 for (let e = 0; e < 2; e++) {
-const out = e === 0 ? (cramped ? 1 - up1 : 1 - ramp(B[3] - 0.03, B[3], u)) : 1 - up2;
-const pq = pop(3 * e), pr = pop(3 * e + 1);
-if (out <= 0 || pq <= 0) continue;
-const q = box[2 * e], r = box[2 * e + 1];
+const iq = 3 * e, ir = 3 * e + 1, q = box[2 * e], r = box[2 * e + 1];
 const yR = yTop + exH - r.h;
-if (roomy) this._sayDraw(ctx, q, cr - q.w, yR - gap - q.h, A * out, pq, s, t);
-else if (pr < 1) this._sayDraw(ctx, q, cr - q.w, yTop + exH - q.h, A * out * (1 - pr), pq, s, t);
-if (pr > 0) this._sayDraw(ctx, r, cr - r.w, yR, A * out, pr, s, t);
-if (out > 0.5) {
-if (roomy || pr < 0.5) live.push(q.rows.join(' '));
-if (pr >= 0.5) live.push(r.rows.join(' '));
-}
+if (P[iq][0] * P[iq][1] > 0.004) this._sayDraw(ctx, q, cr - q.w, roomy ? yR - gap - q.h : yTop + exH - q.h, A * P[iq][1], P[iq][0], s, t);
+if (P[ir][0] * P[ir][1] > 0.004) this._sayDraw(ctx, r, cr - r.w, yR, A * P[ir][1], P[ir][0], s, t);
+/* what is showing, for the page's self-checks: what is wanted, which is what the moment ends on */
+if (want[iq]) live.push(q.rows.join(' '));
+if (want[ir]) live.push(r.rows.join(' '));
 }
 
 /* the calendar: one line a job, each with the door it came in through */
@@ -1183,14 +2856,14 @@ this._icon(ctx, 'cal', 23 * s, headH / 2 + 2 * s, 10.5 * s);
 ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
 ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * s) + 'px ' + F;
 ctx.fillText(D.title, 41 * s, headH / 2 + 2.5 * s);
-const n = 1 + (p2 >= 0.5 ? 1 : 0) + (p5 >= 0.5 ? 1 : 0);
+const n = 1 + (want[2] ? 1 : 0) + (want[5] ? 1 : 0);
 ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
 ctx.fillText(n + ' ' + D.count, calW - 16 * s, headH / 2 + 2.5 * s);
 for (let i = 0; i < 3; i++) {
 const p = i === 0 ? 1 : (i === 1 ? p2 : p5);
 if (p <= 0) continue;
 /* the newest line's tag is black until the next request comes in */
-const fresh = i === 0 ? 0 : (i === 1 ? p2 * (1 - ramp(B[3] - 0.03, B[3] + 0.02, u)) : p5);
+const fresh = i === 0 ? 0 : (i === 1 ? p2 * (1 - gone('stale1', B[3] - 0.005, 18)) : p5);
 const y = headH + i * rowH, row = D.rows[i];
 ctx.save();
 ctx.globalAlpha = ctx.globalAlpha * p;
@@ -1203,7 +2876,7 @@ ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fresh).toFixed(3) + ')'; this._rr
 ctx.fillStyle = 'rgb(' + Math.round(66 + 189 * fresh) + ',' + Math.round(66 + 189 * fresh) + ',' + Math.round(69 + 186 * fresh) + ')'; ctx.textAlign = 'center';
 ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
 ctx.restore();
-if (p >= 0.5) live.push(row.when);
+if (i === 0 || want[i === 1 ? 2 : 5]) live.push(row.when);
 }
 ctx.textAlign = 'left';
 ctx.restore();
@@ -1221,10 +2894,36 @@ blob(0, 0, 47, 36, -0.2, 'rgba(104,72,42,0.6)');
 blob(1, 1, 41, 30, -0.2, 'rgba(62,40,24,0.82)');
 blob(-12, -6, 23, 17, 0.4, 'rgba(36,24,16,0.82)');
 blob(15, 7, 18, 13, -0.5, 'rgba(36,24,16,0.72)');
+/* its wet edge: a damp ring a shade darker just outside the stain, and the pale line where the water stands on it */
+ctx.lineWidth = 3.2 * s; ctx.strokeStyle = 'rgba(70,46,26,0.18)';
+ctx.beginPath(); ctx.ellipse(cx + 1 * s, cy + 1 * s, 50 * s, 39 * s, -0.2, 0, 6.2832); ctx.stroke();
+ctx.lineWidth = 1.1 * s; ctx.strokeStyle = 'rgba(236,212,168,0.2)';
+ctx.beginPath(); ctx.ellipse(cx + 1 * s, cy + 1 * s, 47.5 * s, 36.5 * s, -0.2, 3.6, 5.9); ctx.stroke();
 }
 
-/* A caption in the conversation: who is speaking, and the words. Measured first, so its tail can be drawn under it. */
+/* The wet edge catching Spex's light: a glint along the side of the stain that faces the light, and a few bright
+   points where the water beads, laid on with 'lighter' (solid strokes, no gradient), strength a. */
+_glint(ctx, cx, cy, s, a) {
+if (!(a > 0.01)) return;
+ctx.strokeStyle = 'rgba(255,246,226,' + Math.min(1, 0.55 * a).toFixed(3) + ')'; ctx.lineWidth = 1.2 * s; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.ellipse(cx + 1 * s, cy + 1 * s, 47.5 * s, 36.5 * s, -0.2, 0.45, 1.05); ctx.stroke();
+ctx.fillStyle = 'rgba(255,250,236,' + Math.min(1, 0.8 * a).toFixed(3) + ')';
+for (const q of [[38, 24, 1.4], [22, 35, 1.1], [44, 9, 0.9]]) { ctx.beginPath(); ctx.arc(cx + q[0] * s, cy + q[1] * s, q[2] * s, 0, 6.2832); ctx.fill(); }
+}
+
+/* A caption in the conversation: who is speaking, and the words. Measured first, so its tail can be drawn under it.
+   A line is measured once for a size of screen and kept (measuring text is slow, and words that appear one by one
+   must not measure anything again); `cuts` says, for each row, where its text ends after each of its words, so a
+   line said so far is drawn as the start of each row. */
 _sayBox(ctx, line, cs, maxW) {
+const K = this._sayKept || (this._sayKept = new Map()), fonts = doc.fonts ? doc.fonts.status : '';
+const key = line.who + '|' + line.label + '|' + line.text + '|' + cs + '|' + maxW + '|' + fonts;
+let b = K.get(key);
+if (!b) { b = this._sayMeasure(ctx, line, cs, maxW); if (K.size > 64) K.clear(); K.set(key, b); }
+return b;
+}
+
+_sayMeasure(ctx, line, cs, maxW) {
 const F = this._FONT;
 const q = '“' + line.text.replace(/'/g, '’') + '”';
 ctx.font = '600 ' + (15 * cs) + 'px ' + F;
@@ -1246,14 +2945,44 @@ let tw = 0;
 for (let i = 0; i < rows.length; i++) tw = Math.max(tw, ctx.measureText(rows[i]).width);
 ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
 tw = Math.max(tw, ctx.measureText(line.label).width);
-return { who: line.who, label: line.label, rows: rows, w: Math.min(maxW, 54 * cs + tw + 20 * cs), h: (rows.length > 1 ? 75 : 56) * cs };
+const cuts = rows.map((r) => { const out = []; let at = -1; do { at = r.indexOf(' ', at + 1); out.push(at < 0 ? r.length : at); } while (at >= 0); return out; });
+return { who: line.who, label: line.label, rows: rows, cuts: cuts, w: Math.min(maxW, 54 * cs + tw + 20 * cs), h: (rows.length > 1 ? 75 : 56) * cs };
 }
 
-_sayDraw(ctx, box, x, y, alpha, pop, cs, t) {
+/* A caption drawn. `o` (the Spex scene's cards) adds: `from`, where the card comes out of (see _chip); `said`, how many
+   of its words have been said (whole words, never part of one; all of them without it); `sign`, its speaker's sign:
+   'speak' (Spex's bars kick at each word, his microphone's ring pulses), 'listen' (three low dots after the name that
+   flick at the other speaker's words) or 'rest' (still); `kick`, 1 at a word and falling, and `beat`, which word. */
+_sayDraw(ctx, box, x, y, alpha, pop, cs, t, o) {
 const F = this._FONT, voice = box.who === 'spex' || box.who === 'mia', dark = voice || box.who === 'biz', h = box.h;
-this._chip(ctx, x, y, box.w, h, alpha, pop, 19 * cs, dark);
+this._chip(ctx, x, y, box.w, h, alpha, pop, 19 * cs, dark, o && o.from);
+if (o && o.sign) {
+const k = o.sign === 'listen' ? 0 : o.kick || 0, b = o.beat || 0;
 if (voice) {
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(28 * cs, h / 2, 16 * cs, 0, 6.2832); ctx.fill();
+for (let i = 0; i < 4; i++) {
+const hh = (o.sign === 'speak' ? 4 + 12 * k * (0.45 + 0.55 * Math.abs(Math.sin(b * 2.3 + i * 1.7))) : [5, 8, 6, 4][i]) * cs;
+ctx.fillStyle = '#101114'; this._rr(ctx, (20.3 + i * 4.4) * cs, h / 2 - hh / 2, 2.4 * cs, hh, 1.2 * cs); ctx.fill();
+}
+} else {
+this._icon(ctx, 'mic', 28 * cs, h / 2, 16 * cs);
+if (o.sign === 'speak' && k > 0.01) {
+ctx.strokeStyle = 'rgba(0,0,0,' + (0.35 * k).toFixed(3) + ')'; ctx.lineWidth = 1.6 * cs;
+ctx.beginPath(); ctx.arc(28 * cs, h / 2, (17.5 + 3.5 * (1 - k)) * cs, 0, 6.2832); ctx.stroke();
+}
+}
+if (o.sign === 'listen') {
+ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
+const lx = 54 * cs + this._labelW(ctx, box, cs) + 7 * cs, ly = (box.rows.length > 1 ? 16 * cs : h / 2 - 10 * cs) + 2 * cs, ok = o.kick || 0;
+for (let i = 0; i < 3; i++) {
+const on = (o.beat || 0) % 3 === i ? ok : 0;
+ctx.fillStyle = dark ? 'rgba(255,255,255,' + (0.4 + 0.5 * on).toFixed(3) + ')' : 'rgba(66,66,69,' + (0.4 + 0.5 * on).toFixed(3) + ')';
+ctx.beginPath(); ctx.arc(lx + i * 5 * cs, ly, 1.5 * cs, 0, 6.2832); ctx.fill();
+}
+}
+} else if (voice) {
 /* Spex, or Mia on the phone: a white disc with a voice in it */
+this._life = 2;
 ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(28 * cs, h / 2, 16 * cs, 0, 6.2832); ctx.fill();
 for (let i = 0; i < 4; i++) {
 const hh = (5 + 11 * Math.abs(Math.sin(t * 5.2 + i * 1.3 + 0.6))) * cs;
@@ -1271,8 +3000,19 @@ const n = box.rows.length, y0 = n > 1 ? 16 * cs : h / 2 - 10 * cs;
 ctx.fillStyle = dark ? 'rgba(255,255,255,0.72)' : '#424245'; ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
 ctx.fillText(box.label, 54 * cs, y0);
 ctx.fillStyle = dark ? '#FFFFFF' : '#1D1D1F'; ctx.font = '600 ' + (15 * cs) + 'px ' + F;
-for (let i = 0; i < n; i++) ctx.fillText(box.rows[i], 54 * cs, y0 + (19 + i * 19) * cs);
+let left = o && o.said != null ? o.said : Infinity;
+for (let i = 0; i < n && left > 0; i++) {
+const cut = box.cuts[i], m = Math.min(left, cut.length);
+ctx.fillText(m === cut.length ? box.rows[i] : box.rows[i].slice(0, cut[m - 1]), 54 * cs, y0 + (19 + i * 19) * cs);
+left -= m;
+}
 ctx.restore();
+}
+
+/* how wide a caption's name is, measured once with the caption (its font must be set) */
+_labelW(ctx, box, cs) {
+if (box.lw == null) box.lw = ctx.measureText(box.label).width;
+return box.lw;
 }
 
 /* The Spex scene. He is up in a dark attic with his iPhone in his hand, at its real size, and talks with
@@ -1283,34 +3023,24 @@ ctx.restore();
    (Until 2026-11-12 he stood at an electrical panel on an outside wall, in daylight. Moises: "it'd send a
    bolder statement to have them like in an attic ... turn the flashlight on and the flash on to take photos
    and basically light up the dark attic".) */
-_shotD(ctx, W, H, t, T) {
-const P = this._P, me = this;
-const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
-const ramp = this._ramp, ease = this._ease;
-const d = this._dpr, Hc = this._Hc || H;
-const top = this._tops[3];
-/* on a very short screen the scene is drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words */
-const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(W / 390, (H - top) / 440));
-const ox = W / 2 - 195 * s, oy = Math.max(top, H - 492 * s);
-const X = (v) => ox + v * s, Y = (v) => oy + v * s;
-const u = this._talkU || 0, B = TALK_BEATS;
-const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
-const raise = ease(ramp(B[1] - 0.045, B[1] + 0.035, u));
-const light = ease(ramp(B[3] - 0.035, B[3] + 0.035, u));
-const zin = ease(ramp(B[3] - 0.035, B[3] + 0.05, u));
-const flash = ramp(B[5] - 0.05, B[5] - 0.035, u) * (1 - ramp(B[5] - 0.035, B[5] + 0.045, u));
-ctx.setTransform(d, 0, 0, d, 0, 0);
-ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-const zoom = 1 + 0.035 * ease(u), zx = X(170), zy = Y(285);
-const Z = (p) => [zx + (p[0] - zx) * zoom, zy + (p[1] - zy) * zoom];
-ctx.save();
-ctx.translate(zx, zy); ctx.scale(zoom, zoom); ctx.translate(-zx, -zy);
-
+/* The attic, as it looks lit, drawn in the units of the Spex scene (X, Y, s as _shotD has them). Says where its vent
+   and the stain are. Kept apart so that the lid's colour can take the attic's top row from a few pixels of it. */
+_atticRoom(ctx, W, Hc, X, Y, s, cam) {
 /* The attic, drawn as it looks lit, in one-point perspective toward the far gable. Every pair of rafters is
-   the far gable's triangle again, k times nearer: its top at PA(k), its feet at PL(k) and PR(k). The dark is
-   laid over all of it further down. */
-const vx = 150, vy = 236, far = 12;
-const PA = (k) => [X(vx), Y(vy - 64 * k)], PL = (k) => [X(vx - 54 * k), Y(vy + 32 * k)], PR = (k) => [X(vx + 54 * k), Y(vy + 32 * k)];
+   the far gable's triangle again, k times nearer: its top at PA(k), its feet at PL(k) and PR(k). The dark comes
+   later, from the light buffer (_shotD).
+   The camera (cam, see _shotD) moves through the room: a step nearer (dl) and a little sideways (cx, cy) brings
+   each depth k toward us by its own amount, 1 / (1 + k dl), and slides it by k times the sideways step, so near
+   rafters pass the far ones. M gives where the camera sees a point (x, y) at depth k, in the places of his plane
+   (the context is already under his plane's zoom); Wk, the size of something at depth k in those places. */
+const vx = ATTIC_VP[0], vy = ATTIC_VP[1], far = 12;
+const C = cam || { dl: 0, cx: 0, cy: 0, zoom: 1, zx: 0, zy: 0, shx: 0, shy: 0 };
+const M = (x, y, k) => {
+const gk = 1 / (1 + k * C.dl), kk = k * gk, px = X(vx + gk * (x - vx) - kk * C.cx), py = Y(vy + gk * (y - vy) - kk * C.cy);
+return [(px - C.shx - C.zx) / C.zoom + C.zx, (py - C.shy - C.zy) / C.zoom + C.zy];
+};
+const Wk = (k) => 1 / (1 + k * C.dl) / C.zoom;
+const PA = (k) => M(vx, vy - 64 * k, k), PL = (k) => M(vx - 54 * k, vy + 32 * k, k), PR = (k) => M(vx + 54 * k, vy + 32 * k, k);
 const KS = [1, 1.5, 2.3, 3.6, 5.7, 9];
 let g;
 ctx.fillStyle = '#2B2118'; ctx.fillRect(-60, -60, W + 120, Hc + 120);
@@ -1330,302 +3060,1012 @@ ctx.beginPath(); ctx.moveTo(f1[0] + (a[0] - f1[0]) * h, f1[1] + (a[1] - f1[1]) *
    are aimed at it. Across, the stain runs toward the far gable; down, it runs down the rafters. */
 const sl = PL(2.9), sa = PA(2.9);
 const bx = sl[0] + (sa[0] - sl[0]) * 0.42, by = sl[1] + (sa[1] - sl[1]) * 0.42;
+/* the slope's own directions at the stain: U across, toward the far gable, V down the rafters */
+const ax = X(vx) - bx, ay = Y(vy) - by, al = Math.hypot(ax, ay), rx = sl[0] - sa[0], ry = sl[1] - sa[1], rl = Math.hypot(rx, ry);
+const U = [ax / al, ay / al], V = [rx / rl, ry / rl];
 {
-const ax = X(vx) - bx, ay = Y(vy) - by, al = Math.hypot(ax, ay), rx = sl[0] - sa[0], ry = sl[1] - sa[1], rl = Math.hypot(rx, ry), q = 0.86 * s;
-ctx.save(); ctx.transform(ax / al * q, ay / al * q, rx / rl * q, ry / rl * q, bx, by + 8 * s);
+const q = 0.86 * s;
+ctx.save(); ctx.transform(U[0] * q, U[1] * q, V[0] * q, V[1] * q, bx, by + 8 * s);
 this._stain(ctx, 0, 0, 1);
 ctx.restore();
 }
 /* the far gable, with the vent that lets a little daylight in */
 ctx.fillStyle = '#8F7150'; this._poly(ctx, [PA(1), PL(1), PR(1)]); ctx.fill();
-ctx.strokeStyle = '#6F553A'; ctx.lineWidth = 2.2 * s; ctx.lineCap = 'butt';
+const s1 = s * Wk(1), G = (x, y) => M(x, y, 1);
+ctx.strokeStyle = '#6F553A'; ctx.lineWidth = 2.2 * s1; ctx.lineCap = 'butt';
 for (let j = -2; j <= 2; j++) {
 if (j === 0) continue;
-ctx.beginPath(); ctx.moveTo(X(vx + j * 18), Y(vy + 32)); ctx.lineTo(X(vx + j * 18), Y(vy - 64 + Math.abs(j) * 18 / 54 * 96)); ctx.stroke();
+const g0 = G(vx + j * 18, vy + 32), g1 = G(vx + j * 18, vy - 64 + Math.abs(j) * 18 / 54 * 96);
+ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke();
 }
-ctx.fillStyle = '#5E4C39'; ctx.fillRect(X(vx - 11.5), Y(vy - 35.5), 23 * s, 27 * s);
-ctx.fillStyle = '#BFD6F2'; ctx.fillRect(X(vx - 9.5), Y(vy - 33.5), 19 * s, 23 * s);
+let gv = G(vx - 11.5, vy - 35.5);
+ctx.fillStyle = '#5E4C39'; ctx.fillRect(gv[0], gv[1], 23 * s1, 27 * s1);
+gv = G(vx - 9.5, vy - 33.5);
+ctx.fillStyle = '#BFD6F2'; ctx.fillRect(gv[0], gv[1], 19 * s1, 23 * s1);
 ctx.fillStyle = '#5E4C39';
-for (let j = 0; j < 5; j++) ctx.fillRect(X(vx - 9.5), Y(vy - 31 + j * 4.6), 19 * s, 2.3 * s);
+for (let j = 0; j < 5; j++) ctx.fillRect(gv[0], gv[1] + (2.5 + j * 4.6) * s1, 19 * s1, 2.3 * s1);
 /* the floor: joists from eave to eave, and insulation lying between them */
 ctx.save();
 this._poly(ctx, [PL(1), PR(1), PR(far), [PR(far)[0], Hc + 80], [PL(far)[0], Hc + 80], PL(far)]); ctx.clip();
 ctx.fillStyle = '#A88C62'; ctx.fillRect(-60, PL(1)[1], W + 120, Hc + 120);
 for (let i = 0; i < KS.length; i++) {
-const k = KS[i], k2 = i + 1 < KS.length ? KS[i + 1] : far, y0 = PL(k)[1], y1 = PL(k2)[1], xl = PL(k2)[0] - 20, xr = PR(k2)[0] + 20, hump = 9 * k * s;
+const k = KS[i], k2 = i + 1 < KS.length ? KS[i + 1] : far, y0 = PL(k)[1], y1 = PL(k2)[1], xl = PL(k2)[0] - 20, xr = PR(k2)[0] + 20, hump = 9 * k * s * Wk(k);
 g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#DCC49A'); g.addColorStop(1, '#A98D64');
 ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(xl, y1); ctx.lineTo(xl, y0);
 for (let x = xl; x < xr; x += hump) ctx.quadraticCurveTo(x + hump / 2, y0 - 0.36 * hump, x + hump, y0);
 ctx.lineTo(xr, y1); ctx.closePath(); ctx.fill();
-ctx.fillStyle = '#7C5E3D'; ctx.fillRect(xl, y1 - 1.5 * k2 * s, xr - xl, 2.4 * k2 * s);
+ctx.fillStyle = '#7C5E3D'; ctx.fillRect(xl, y1 - 1.5 * k2 * s * Wk(k2), xr - xl, 2.4 * k2 * s * Wk(k2));
 }
 ctx.restore();
 /* the rafters, pair by pair, and the ridge they meet at */
 for (let i = 0; i < KS.length; i++) {
-const k = KS[i], a = PA(k), w = 3.1 * k * s;
+const k = KS[i], a = PA(k), w = 3.1 * k * s * Wk(k);
 for (let j = 0; j < 2; j++) {
 const pf = (j === 0 ? PL : PR)(k);
 ctx.strokeStyle = '#5F452C'; ctx.lineWidth = w + 1.8 * s; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(pf[0], pf[1]); ctx.stroke();
 ctx.strokeStyle = j === 0 ? '#CDAA78' : '#B8966A'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1] + 1.3 * s); ctx.lineTo(pf[0], pf[1] + 1.3 * s); ctx.stroke();
 }
 }
-ctx.fillStyle = '#6E5134'; this._poly(ctx, [[X(vx) - 1.8 * s, PA(1)[1]], [X(vx) + 1.8 * s, PA(1)[1]], [X(vx) + 1.8 * far * s, PA(far)[1]], [X(vx) - 1.8 * far * s, PA(far)[1]]]); ctx.fill();
+ctx.fillStyle = '#6E5134'; this._poly(ctx, [M(vx - 1.8, vy - 64, 1), M(vx + 1.8, vy - 64, 1), M(vx + 1.8 * far, vy - 64 * far, far), M(vx - 1.8 * far, vy - 64 * far, far)]); ctx.fill();
 /* two ties across, from rafter to rafter */
 for (let i = 0; i < 2; i++) {
-const k = i === 0 ? 2.3 : 5.7, l = PL(k), a = PA(k), y = l[1] + (a[1] - l[1]) * 0.55, x0 = l[0] + (a[0] - l[0]) * 0.55, x1 = 2 * X(vx) - x0, w = 2.5 * k * s;
+const k = i === 0 ? 2.3 : 5.7, l = PL(k), a = PA(k), y = l[1] + (a[1] - l[1]) * 0.55, x0 = l[0] + (a[0] - l[0]) * 0.55, x1 = PR(k)[0] + (a[0] - PR(k)[0]) * 0.55, w = 2.5 * k * s * Wk(k);
 ctx.fillStyle = '#5F452C'; ctx.fillRect(x0, y - w / 2 - 0.9 * s, x1 - x0, w + 1.8 * s);
 ctx.fillStyle = '#C4A070'; ctx.fillRect(x0, y - w / 2 + 0.5 * s, x1 - x0, w);
 }
 /* the vent pipe, up from the floor and through the roof where the stain is */
 {
-const kf = (X(vx) - bx) / (54 * s), yf = Y(vy + 32 * kf) + 7 * s;
+const yf = M(vx - 54 * PIPE_K, vy + 32 * PIPE_K, PIPE_K)[1] + 7 * s;
 ctx.fillStyle = '#A9AEB2'; ctx.fillRect(bx - 4.5 * s, by, 9 * s, yf - by);
 ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(bx - 2.6 * s, by, 2.2 * s, yf - by);
 ctx.fillStyle = 'rgba(40,46,58,0.3)'; ctx.fillRect(bx + 2 * s, by, 2.5 * s, yf - by);
 ctx.fillStyle = '#979CA1'; ctx.fillRect(bx - 5.6 * s, by + (yf - by) * 0.52, 11.2 * s, 7 * s);
 ctx.fillStyle = 'rgba(30,20,12,0.75)'; ctx.beginPath(); ctx.ellipse(bx, by, 6.4 * s, 2.8 * s, -0.5, 0, 6.2832); ctx.fill();
 }
+/* What the light needs to know: the left slope's outline, the slope's directions, the near rafters and the near tie
+   (they stand in the light's way), and where the pipe meets the floor. */
+const tie = PL(5.7), tieA = PA(5.7), tieY = tie[1] + (tieA[1] - tie[1]) * 0.55, tieX = tie[0] + (tieA[0] - tie[0]) * 0.55, tieR = PR(5.7)[0] + (tieA[0] - PR(5.7)[0]) * 0.55;
+return {
+vx: vx, vy: vy, bx: bx, by: by, U: U, V: V,
+left: [PA(1), PL(1), PL(far), [PL(far)[0], PA(far)[1]], PA(far)], far: [PA(1.8), PL(1.8), PR(1.8)], gable: [PA(1), PL(1), PR(1)],
+rafters: [5.7, 9].map((k) => [PA(k), PL(k), 3.1 * k * s * Wk(k)]),
+tie: { x0: tieX, x1: tieR, y: tieY, w: 2.5 * 5.7 * s * Wk(5.7) },
+pipe: M(vx - 54 * PIPE_K, vy + 32 * PIPE_K, PIPE_K)[1] + 7 * s,
+map: M, wk: Wk
+};
+}
+
+/* The attic's light buffer, filled (see LightBuf). `g` holds the numbers of the frame (see _shotD): the room's
+   geometry, the eye, the torch, the flash. Called for the frame's own buffer, and for a buffer that only keeps the
+   numbers, for the page's ground. Places are the scene's (before the camera's slow zoom), put through the zoom here.
+   - The room's own dark lets ambT through (as wide open as the eye is), all of it while the flash fires.
+   - The louvre is a window of daylight; its four shafts leave cold patches on the floor.
+   - Spex's light: the pool, an oval that lies on the slope (a round light under the slope's own directions, kept
+     to the left slope), hot in the middle and ten times brighter than the far corner; a weak spill on the gable
+     and the floor; the cone; the warm light the lit roof sends back onto the nearest floor and onto him; the phone's
+     screen on his hand.
+   - Shadows, painted back to the room's own dark: the pipe's up the boards away from his hand, a sliver beyond each
+     of the two near rafters, a bar above the near tie, and his own, toward us, on the near floor. */
+_atticLight(lb, g) {
+const r = g.room, s = g.s, X = g.X, Y = g.Y, zm = g.zoom, zx = g.zx, zy = g.zy, hx = g.shx || 0, hy = g.shy || 0;
+const Zp = (p) => [zx + (p[0] - zx) * zm + hx, zy + (p[1] - zy) * zm + hy], poly = (pts) => pts.map(Zp);
+const mat = (a, b, c, d, e, f) => [a * zm, b * zm, c * zm, d * zm, zx + (e - zx) * zm + hx, zy + (f - zy) * zm + hy];
+const round = (bmp, x, y, rx, ry) => { const h = bmp.width / 2; ry = ry || rx; return mat(rx / h, 0, 0, ry / h, x - rx, y - ry); };
+const T = g.torch, E = g.eye, TE = T * E * g.over, vx = r.vx, vy = r.vy;
+lb.ambient((1 - g.ambT) * (1 - 0.97 * g.flash));
+/* the louvre */
+const vent = this._lightBmp('louvre', 64, [[0, 1], [0.6, 1], [1, 0]], VENT_RGB);
+const vp = r.map ? r.map(vx, vy - 22, 1) : [X(vx), Y(vy - 22)];
+lb.add(vent, round(vent, vp[0], vp[1], 15 * s, 17 * s), null, E);
+/* the shafts' patches on the floor */
+const patch = this._lightBmp('patch', 64, [[0, 1], [0.5, 0.7], [1, 0]], VENT_RGB);
+for (const sh of g.shafts) lb.add(patch, round(patch, sh.patch[0], sh.patch[1], sh.patch[2], sh.patch[3]), null, 0.32 * E * (1 - 0.67 * T));
+if (T > 0) {
+/* the pool, under the slope's own directions: U across toward the gable (foreshortened), V down the rafters */
+const pool = this._lightBmp('pool', 128, [[0, 1], [0.35, 0.85], [0.7, 0.25], [1, 0]], TORCH_RGB), h = 64, Ru = 118 * s, Rv = 86 * s, C = g.poolC, U = r.U, V = r.V;
+lb.add(pool, mat(U[0] * Ru / h, U[1] * Ru / h, V[0] * Rv / h, V[1] * Rv / h, C[0] - U[0] * Ru - V[0] * Rv, C[1] - U[1] * Ru - V[1] * Rv), poly(r.left), Math.min(1, 0.95 * TE));
+/* its spill on the gable and the floor */
+const spill = this._lightBmp('spill', 128, [[0, 1], [0.45, 0.4], [1, 0]], TORCH_RGB);
+lb.add(spill, round(spill, C[0], C[1], 300 * s), null, 0.3 * TE);
+/* the cone, from the lens to the pool */
+const cb = this._lightBmp('cone', 128, [[0, 1], [0.6, 0.55], [1, 0.3]], TORCH_RGB, true), L = g.lens;
+const dx = C[0] - L[0], dy = C[1] - L[1], len = Math.hypot(dx, dy), half = 180 * s;
+lb.add(cb, mat(dx / 128, dy / 128, -dy / len * half / 2, dx / len * half / 2, L[0] + dy / len * half, L[1] - dx / len * half), poly(g.cone), 0.25 * TE);
+/* the warm light the lit boards send back: low over the nearest floor, across the room onto the faces of the far
+   rafters that look toward the pool, and onto the tops of the insulation in front of him */
+const bounce = this._lightBmp('bounce', 128, [[0, 1], [1, 0]], [255, 206, 150]);
+lb.add(bounce, round(bounce, X(190), g.Hc + 110 * s, 340 * s), null, 0.3 * TE);
+lb.add(bounce, round(bounce, X(330), Y(170), 230 * s, 190 * s), null, 0.3 * TE);
+lb.add(bounce, round(bounce, X(140), Y(335), 240 * s, 100 * s), null, 0.36 * TE);
+}
+/* the phone's screen */
+const screen = this._lightBmp('screen', 128, [[0, 1], [1, 0]], [170, 195, 255]);
+lb.add(screen, round(screen, X(g.hx), Y(g.hy), 40 * s), null, 0.2 * E);
+if (T > 0) {
+for (const sh of this._atticShadows(g)) lb.shade(poly(sh.poly), 0.92 * T * sh.k, sh.clip ? poly(sh.clip) : null);
+/* his side toward the pool, lit warm by the slope (after the shadows: he stands in the boards' light, not the
+   torch's); falling off across his back, so the far side of him stays in shade and he has volume */
+const side = this._lightBmp('side', 128, [[0, 1], [0.5, 0.55], [1, 0]], [255, 196, 140]);
+lb.add(side, round(side, X(196), Y(398), 120 * s, 150 * s), null, 0.5 * TE);
+}
+/* the flash's light falls off with distance from the lens: the far part of the attic a step dimmer, the far gable two;
+/* and he stands with his back to it: a figure against the lit room, only his outline catching it */
+if (g.flash > 0) {
+lb.shadow(poly(r.far), 0.45 * g.flash); lb.shadow(poly(r.gable), 0.4 * g.flash);
+lb.shadow(poly([[X(238), Y(348)], [X(306), Y(348)], [X(322), Y(400)], [X(326), g.Hc + 60 * s], [X(218), g.Hc + 60 * s], [X(222), Y(400)]]), 0.5 * g.flash);
+}
+}
+
+/* What stands in the way of a light at the lens, as polygons in the scene's places (before the zoom), each with how
+   dark it is (k) and the surface it falls on (clip): the pipe's shadow from where it meets the roof, away from the
+   lens, down toward the eave; a sliver beyond each of the two near rafters; a bar on the boards above the near tie;
+   his own, toward us, on the near floor (soft only: `hardOnly` leaves it out, as a hard shape it reads as a box). */
+_atticShadows(g) {
+const r = g.room, s = g.s, X = g.X, Y = g.Y, L = g.lens, out = [];
+const bx = r.bx, by = r.by, B = [bx + (bx - L[0]) * 0.35, r.pipe + (r.pipe - L[1]) * 0.35];
+out.push({ poly: [[bx - 4.5 * s, by], [bx + 4.5 * s, by], [B[0] + 6 * s, B[1]], [B[0] - 6 * s, B[1]]], k: 1, clip: r.left });
+for (const rf of r.rafters) {
+const A = rf[0], P2 = rf[1], w = rf[2], l = Math.hypot(P2[0] - A[0], P2[1] - A[1]);
+let nx = -(P2[1] - A[1]) / l, ny = (P2[0] - A[0]) / l;
+if (nx * ((A[0] + P2[0]) / 2 - L[0]) + ny * ((A[1] + P2[1]) / 2 - L[1]) < 0) { nx = -nx; ny = -ny; }
+const o0 = w / 2, o1 = w * 1.4;
+out.push({ poly: [[A[0] + nx * o0, A[1] + ny * o0], [P2[0] + nx * o0, P2[1] + ny * o0], [P2[0] + nx * o1, P2[1] + ny * o1], [A[0] + nx * o1, A[1] + ny * o1]], k: 1, clip: r.left });
+}
+const t = r.tie, sx = (X(r.vx) - L[0]) * 0.12;
+out.push({ poly: [[t.x0, t.y - t.w / 2], [t.x1, t.y - t.w / 2], [t.x1 + sx, t.y - t.w * 1.9], [t.x0 + sx, t.y - t.w * 1.9]], k: 0.85, clip: null });
+if (!g.hardOnly) out.push({ poly: [[X(214), Y(392)], [X(330), Y(392)], [X(372), g.Hc + 60 * s], [X(176), g.Hc + 60 * s]], k: 0.6, clip: null });
+return out;
+}
+
+/* The flash's ghost: a copy of the attic as the flash lit it, taken 120 ms into it (one copy for each flash, `id`),
+   a quarter of the picture's size, and what its top row was (for the lid's colour). Laid back with 'screen'. */
+_ghostCopy(ctx, id) {
+if (this._ghostId === id) return;
+const cv = ctx.canvas, w = Math.max(1, Math.ceil(cv.width / 4)), h = Math.max(1, Math.ceil(cv.height / 4));
+const g = this._ghostC || (this._ghostC = doc.createElement('canvas'));
+if (g.width !== w || g.height !== h) { g.width = w; g.height = h; }
+const x = this._ghostX || (this._ghostX = g.getContext('2d', { alpha: false }));
+x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, w, h);
+this._ghostId = id;
+const A = this._atticLid, d = this._dpr, pw = Math.round(this._W * d);
+this._ghostTop = A && A.cols ? TOP_AT.map((p, k) => this._atticTopAt(A, k, (Math.min(pw - 1, Math.round(pw * p)) + 0.5) / d, 0.5 / d)) : null;
+}
+
+_ghostLay(ctx, W, Hc, a) {
+if (!this._ghostC || this._ghostId !== this._shots['talk.flash'].t0) return null;
+ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a;
+ctx.drawImage(this._ghostC, 0, 0, ctx.canvas.width / this._dpr, ctx.canvas.height / this._dpr);
+ctx.restore();
+return this._ghostTop || [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+}
+
+/* The eye: how open it is. 0.45 when the attic first shows (eyes still set for the street's daylight), opening as
+   E += (1 - E) * (1 - exp(-dt / 0.3)), open in about 1.5 s. While things simply land (this._snap) it is open. */
+_eye() {
+const e = this._eyeS || (this._eyeS = { E: 1, fc: -9 });
+if (this._snap) e.E = 1;
+else if (e.fc < this._fc - 1) e.E = 0.45;
+else if (e.fc !== this._fc) { e.E += (1 - e.E) * (1 - Math.exp(-this._dt / 0.3)); if (1 - e.E < 0.004) e.E = 1; }
+if (e.E < 1) this._moving = true;
+e.fc = this._fc;
+return e.E;
+}
+
+/* The eye taken back to `v` open at once (a light it was set for has gone out); it opens again as above. */
+_eyeDown(v) {
+const e = this._eyeS || (this._eyeS = { E: 1, fc: -9 });
+e.E = Math.min(e.E, v); e.fc = this._fc - 1;
+}
+
+/* Grain over the attic: one tile of 128 px of noise, made once from a fixed seed (so a place keeps one picture), laid
+   on in the canvas's own pixels with 'lighter' (a pattern, not a gradient). _grainAt says what it adds at a point. */
+_grain(ctx) {
+if (!this._grainV) {
+const v = this._grainV = new Uint8Array(128 * 128);
+let q = 0x2545F491;
+for (let i = 0; i < v.length; i++) { q ^= q << 13; q ^= q >>> 17; q ^= q << 5; v[i] = (q >>> 0) % (GRAIN_TOP + 1); }
+const c = doc.createElement('canvas'); c.width = c.height = 128;
+const x = c.getContext('2d'), im = x.createImageData(128, 128);
+for (let i = 0; i < v.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v[i]; im.data[i * 4 + 3] = 255; }
+x.putImageData(im, 0, 0);
+this._grainC = c;
+}
+if (this._grainCtx !== ctx) { this._grainP = ctx.createPattern(this._grainC, 'repeat'); this._grainCtx = ctx; }
+ctx.save();
+ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+ctx.fillStyle = this._grainP; ctx.fillRect(0, 0, ctx.canvas.width, Math.round(this._Hc * this._dpr));
+ctx.restore();
+}
+
+_grainAt(x, y) {
+if (!this._grainV) return GRAIN_MEAN;
+const d = this._dpr, px = Math.floor(x * d) % 128, py = Math.floor(y * d) % 128;
+return this._grainV[py * 128 + px];
+}
+
+/* A part of the attic kept as a picture (his body, his light, his finger tips): drawn into a canvas the size of its
+   box on the screen, again only when `key` (what it shows) changes, and laid on at whole pixels with nothing
+   scaled, so it comes out as if drawn straight on. m maps the part's own units to the canvas's pixels
+   (pixel = m[0] * unit + m[1 or 2]); (x0, y0, x1, y1) is its box in those units; `op` is how it is laid on
+   (source-over unless given). Returns the kept canvas and where it lies, or null when none of it is on the
+   screen. */
+_kept(name, ctx, m, x0, y0, x1, y1, key, draw, op) {
+const K = this._keptC || (this._keptC = {}), cv = ctx.canvas;
+const X0 = Math.max(0, Math.floor(m[1] + m[0] * x0)), Y0 = Math.max(0, Math.floor(m[2] + m[0] * y0));
+const X1 = Math.min(cv.width, Math.ceil(m[1] + m[0] * x1)), Y1 = Math.min(Math.round(this._Hc * this._dpr), Math.ceil(m[2] + m[0] * y1));
+if (X1 <= X0 || Y1 <= Y0) return null;
+let c = K[name];
+if (!c) { c = K[name] = { cv: doc.createElement('canvas'), key: null }; c.x = c.cv.getContext('2d'); }
+/* (what the picture shows depends on where it lies within its first pixel, not on which pixel that is: moved by
+   whole pixels, as his plane is when the camera sways, it is laid again, not drawn again) */
+const full = key + '|' + (X1 - X0) + ',' + (Y1 - Y0) + '|' + [m[0], m[1] - X0, m[2] - Y0].map((v) => v.toFixed(4)).join(',');
+c.fresh = c.key !== full;
+if (c.fresh) {
+const x = c.x;
+if (c.cv.width !== X1 - X0 || c.cv.height !== Y1 - Y0) { c.cv.width = X1 - X0; c.cv.height = Y1 - Y0; }
+x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, c.cv.width, c.cv.height);
+x.setTransform(m[0], 0, 0, m[0], m[1] - X0, m[2] - Y0);
+draw(x);
+c.key = full;
+}
+c.at = [X0, Y0];
+ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = op || 'source-over';
+ctx.drawImage(c.cv, X0, Y0);
+ctx.restore();
+return c;
+}
+
+_shotD(ctx, W, H, t, T) {
+const P = this._P, me = this;
+const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
+const ramp = this._ramp, ease = this._ease;
+const d = this._dpr, Hc = this._Hc || H;
+const top = this._tops[3];
+/* on a very short screen the scene is drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words */
+const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(W / 390, (H - top) / 440));
+const ox = W / 2 - 195 * s, oy = Math.max(top, H - 492 * s);
+const X = (v) => ox + v * s, Y = (v) => oy + v * s;
+const u = this._talkU || 0, TP = this._talkPlan(), now = (this._now || 0) / 1000;
+/* The attic lives quickly by itself: Spex's voice on the phone's screen, the dust in the beam, the hand-held camera,
+   his breath and his hand. All of it reads the life time (_lifeT), so once the page has been left alone for 10 s
+   nothing moves and nothing is drawn (a moment that plays still draws, see _moving). */
+this._life = this._lifeA > 0 ? 2 : 0;
+/* Scrolling reaches each of the conversation's three moments (TALK_MOMENTS, with 24 px of give on the way back up),
+   and the put-away 80 px into the next scene; each moment then plays by the clock, cue after cue (see _talkPlan and
+   _chain). With motion off one of the seven stills shows instead. */
+const sc = (this._scn || []).find((x) => x.n === 3), sp = sc ? this._seqSpan(3, this._V, sc.h) : [0, 675];
+const give = 24 / Math.max(300, sp[1] - sp[0]);
+let stl = this._still() ? (this._talkStill >= 0 ? TALK_STILLS[this._talkStill] : [-1, 0]) : null;
+const reached = TALK_MOMENTS.map((m, k) => this._on('talk.m' + k, u, m, give)).concat(this._on('talk.away', T, 4 + 80 / 1300));
+/* For a tool's picture of a moment part-way: its clock's pose may name `moment`, seconds into the latest moment
+   reached, and the chain is held there as a still is (the flash too, at that time, see below). */
+const pm = !stl && this._posed && this._posed.moment != null ? this._posed.moment : null;
+let kPose = -1;
+if (pm != null) { for (let k = 0; k < 3; k++) if (reached[k]) kPose = k; if (kPose >= 0) stl = [kPose, pm]; }
+const ch = this._chain('talk', reached, TP, stl), M = ch.m;
+const on = (k, x) => now >= ch.due(k, x), since = (k, x) => now - ch.due(k, x);
+/* a moment that plays (not one simply finished, nor one skipped): only such a one sets off the light's strike or the flash */
+const plays = (k) => M[k].s != null && M[k].s > -Infinity && !M[k].skip;
+for (let k = 0; k < M.length; k++) if (!this._snap && M[k].s != null && !M[k].skip && now < ch.due(k, TP[k].end)) this._moving = true;
+/* his arm brings the phone up with a little follow-through, once he has asked for the camera */
+/* The put-away: once the cards are put away he lowers the phone (0.3 s into it), the pool slides down the boards
+   with his aim, and the light goes out (at 0.55 s). Scrolled back up, he raises it again and the light is simply on
+   (no strike, no flash). */
+const lower = on(3, 0.3), dark = on(3, 0.55);
+const up = on(0, TP[0].fx.raise) && !lower;
+const raise = this._to('talk.raise', up ? 1 : 0, 13, 0.62);
+/* Spex's light comes on at "light on," and strikes by the clock (talk.strike) */
+const lit = on(1, TP[1].fx.light) && !dark;
+/* As the light goes out, the eye, set for it, finds the attic darker than it is, and opens again in its own time
+   (see _eye): the light's own way down. Only when it goes out by itself, not when a place is simply reached. */
+if (!lit && this._litWas && !this._snap) this._eyeDown(0.45);
+this._litWas = lit;
+const sT = this._shot('talk.strike', plays(1) ? since(1, TP[1].fx.light) : -1, 0, 0.6, 0.6);
+/* the phone's camera closes in on the stain at "4x", once the light is seen */
+const zin = this._to('talk.zin', on(1, TP[1].fx.zoom) ? 1 : 0, 9, 1);
+/* What the camera sees, on the roof itself (see _camMarks): its four corner marks come in a little large as the
+   camera opens and lock onto the slope with a small overshoot; the bolt lights once the flash is armed. Lowered,
+   both go. */
+const lock = this._to('talk.lock', up ? 1 : 0, 16, 0.55), bolt = this._to('talk.bolt', on(1, TP[1].fx.armed) && !lower ? 1 : 0, 16, 1);
+/* Spex's voice bars move only while someone speaks (his words: Spex listens; its answer: Spex speaks), and lie
+   down between */
+const WS = this._talkWords || [];
+const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd.i === 'number' && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + (WS[cd.i] ? WS[cd.i].last : 0) + WORD_S)));
+const voiceA = this._to('talk.voice', speaking ? 1 : 0, 12, 1);
+/* (for the page's self-checks: the voice bars, and the room's plates as the camera saw them) */
+this._voiceNow = voiceA;
+/* The flash is a photograph: it goes off once, on its cue after "Take it.", from the lens, and takes its own time,
+   1.5 s in all (fT, seconds into it). Going back up the page it does not fire again (see _shot and _chain).
+   - 0 to 33 ms: a flat white veil, the star at the lens; `flash`, the light it gives, is full at once;
+   - the veil is gone by about 100 ms (exp(-(fT - 0.033) / 0.03)), so the photograph is seen in full colour;
+   - to 120 ms: full exposure, falling off with distance from the lens, hard shadows; then `flash` falls by
+     exp(-(fT - 0.12) / 0.09);
+   - 120 to 900 ms: a ghost of the frame at 120 ms (`ghost`, see _ghostCopy) laid back at 0.3 exp(-(fT - 0.12) / 0.25);
+   - after it the eye is knocked to 0.88 of the light, open again by 1.5 s (`knock`);
+   - the phone's screen goes black for a frame and holds the photo until 0.6 s.
+   For the checks, film._force = { flash: 0 to 1 } holds its light at a level, with nothing else of it. */
+const fPose = kPose === 2 ? pm - TP[2].fx.flash : null;
+const fT = fPose != null ? (fPose >= 0 && fPose < 1.5 ? fPose : -1) : this._shot('talk.flash', plays(2) ? since(2, TP[2].fx.flash) : -1, 0, 1.5, 1.2);
+let flash = fT < 0 ? 0 : fT < 0.12 ? 1 : Math.exp(-(fT - 0.12) / 0.09);
+let veil = fT < 0 ? 0 : fT < 0.033 ? 1 : Math.exp(-(fT - 0.033) / 0.03), ghost = fT >= 0.12 && fT < 0.9 ? 0.3 * Math.exp(-(fT - 0.12) / 0.25) : 0;
+let knock = fT < 0.12 ? 1 : fT < 0.4 ? 1 - 0.12 * (fT - 0.12) / 0.28 : 1 - 0.12 * Math.exp(-(fT - 0.4) / 0.35);
+const shutter = fT >= 0 && fT < 0.033 ? 'black' : fT >= 0.033 && fT < 0.6 ? 'photo' : 'live';
+if (this._force && this._force.flash != null) { flash = this._force.flash; veil = 0; ghost = 0; knock = 1; }
+if (flash < 0.004) flash = 0;
+if (veil < 0.004) veil = 0;
+this._flashNow = flash;
+/* The photo (see _photoSt): how far into the third moment it is, in seconds, while that moment is reached and the
+   cards are not put away. It plays when the moment was reached at reading pace (not in a flick: the moment before
+   it skipped, or the page flying past) and its flash goes off on its cue (in a still, it is held at the still's
+   time). Otherwise it is simply filed (Infinity): the card comes with its picture and check, nothing flies. */
+let pho = null;
+if (M[2].s != null && !(M[3].s != null && now >= M[3].s)) {
+const pp = this._phoPass || (this._phoPass = { s: null, calm: false });
+if (pp.s !== M[2].s) { pp.s = M[2].s; pp.calm = !M[1].skip && Math.abs(this._speed || 0) < RUSH * this._vh; }
+const fl = this._shots && this._shots['talk.flash'], fired = fl && fl.t0 >= M[2].s - 1e-6;
+pho = stl || (plays(2) && M[2].h == null && pp.calm && (fired || now < ch.due(2, TP[2].fx.flash))) ? now - M[2].s : Infinity;
+}
+/* The light the attic is in, as numbers (see "The attic's light" below and _atticLight):
+   - the eye (_eye): 0.45 open as the attic first shows, open in about 1.5 s; knocked back by the flash;
+   - the torch: full 60 ms after it strikes, and because the eye was used to the dark, its first frames read 15% over
+     (`over`), settled in 0.3 s;
+   - the room's own dark lets `ambT` of the lit picture through, never under 6%, more as the eye opens;
+   - `flashL`, how much the flash lights. */
+/* (the eye moves on in steps of 1/128, too small to see: between steps the light buffer and his kept light are
+   used again instead of being made anew) */
+const eye = Math.round(this._eye() * knock * 128) / 128, over = sT < 0.06 ? 1 : 1 + 0.15 * Math.exp(-(sT - 0.06) / 0.08);
+const torch = lit ? (sT < 0 ? 1 : Math.min(1, sT / 0.06)) : 0, ambT = Math.max(0.06, 0.04 + 0.06 * eye), flashL = flash;
+/* (for the page's self-checks) */
+this._lightNow = { eye: eye, torch: torch, over: over, veil: veil, ghost: ghost, knock: knock, shutter: shutter };
+ctx.setTransform(d, 0, 0, d, 0, 0);
+ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+/* The camera. It does not zoom a flat picture: it moves through the room (see _atticRoom), so the rafters slide past
+   one another.
+   - It creeps in with the scroll through the conversation (his plane 4.5% nearer at its end) and a little to the
+     side (creep: the nearest rafters slide about 7 px against the far gable), and leans in 2% more as Spex's light
+     strikes (talk.push, on the clock).
+   - At rest it is held by hand: a slow sway on two periods that never line up (11 s and 17 s), at most about
+     2.5 px on his plane and a fifth of that on the far gable. It reads the film's life time (_lifeT, which slows
+     to a stop when the page is left alone, see _frame), in steps of 1/15 s, so the light buffer and his kept
+     pictures are made again at most 15 times a second.
+   - His plane (depth ATTIC_KM) is drawn under one zoom about the vanishing point and one shift, moved in whole
+     device pixels only, so a kept picture of him is laid again, not drawn again, as the camera sways. */
+const push = this._to('talk.push', lit ? 1 : 0, 7, 0.9);
+const grow = 0.045 * ease(u) + 0.02 * push, dl = (1 / (1 + grow) - 1) / ATTIC_KM;
+const tau = Math.floor((this._lifeT || 0) * 15) / 15;
+const creep = 1.0 * ease(u);
+const swx = creep + (this._still() ? 0 : 0.42 * (0.6 * Math.sin(6.2832 * tau / 11) + 0.4 * Math.sin(6.2832 * tau / 17)));
+const swy = this._still() ? 0 : 0.2 * (0.55 * Math.sin(6.2832 * tau / 17) - 0.45 * Math.sin(6.2832 * tau / 11));
+const zoom = 1 + grow, zx = X(ATTIC_VP[0]), zy = Y(ATTIC_VP[1]), kkM = ATTIC_KM * zoom;
+const shx = Math.round(-s * kkM * swx * d) / d, shy = Math.round(-s * kkM * swy * d) / d;
+const cam = { dl: dl, cx: swx, cy: swy, zoom: zoom, zx: zx, zy: zy, shx: shx, shy: shy };
+const Z = (p) => [zx + (p[0] - zx) * zoom + shx, zy + (p[1] - zy) * zoom + shy];
+ctx.save();
+ctx.translate(zx + shx, zy + shy); ctx.scale(zoom, zoom); ctx.translate(-zx, -zy);
+
+/* the attic itself, as it looks lit (see _atticRoom) */
+const room = this._atticRoom(ctx, W, Hc, X, Y, s, cam), vx = room.vx, vy = room.vy, bx = room.bx, by = room.by;
+this._atticRoomNow = room;
+let g;
 
 /* The phone is low at first and comes up to aim once the camera opens. */
-const wx = 181 - 4 * raise, wy = 372 - 36 * raise, hx = wx - 9, hy = wy - 27;
+/* His hand is not a tripod. While he holds the phone up it wanders a little, 1.5 to 2.5 units, slowly, on three
+   periods that never line up; the light goes with it (the pool, the beam and the shadows, see poolC). Lowered, it
+   wanders half as much. It reads the life time in the camera's steps (tau), so it stops when the picture rests. */
+const shake = this._still() ? 0 : 0.5 + 0.5 * raise;
+const tx = shake * (1.1 * Math.sin(6.2832 * tau / 2.3) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 1.1) + 0.25 * Math.sin(6.2832 * tau / 1.3 + 2.3));
+const ty = shake * (0.9 * Math.sin(6.2832 * tau / 2.9 + 0.4) + 0.55 * Math.sin(6.2832 * tau / 1.9 + 2.9) + 0.25 * Math.sin(6.2832 * tau / 1.1 + 0.7));
+const wx = 181 - 4 * raise + tx, wy = 372 - 36 * raise + ty, hx = wx - 9, hy = wy - 27;
 
-/* The inspector, from behind. He is drawn to a man's proportions, counted in heads (his head with its cap
-   is 67 units tall): his shoulders two heads wide with his arms, the hem of his vest three heads below the top
-   of his head, his legs under it, and arms that are thicker above the elbow than below it.
-   Until 2026-11-12 his body was one slab, two and three quarter heads wide, that ran off the bottom of the
-   screen with no waist and no legs, and his arms were two thin bars. On a phone with its bars tucked away the
-   slab was four heads long. Moises saw it on the live page: he did not look like a person. */
-const mx = 272, yFloor = Y(492) + Math.max(0, Hc - Y(492)) + 90;
-/* his jeans: his hips, and two legs with a gap between them */
-ctx.fillStyle = c(P.jeans, 0.12);
-ctx.beginPath();
-ctx.moveTo(X(mx - 52.8), Y(466)); ctx.lineTo(X(mx + 52.8), Y(466));
-ctx.bezierCurveTo(X(mx + 57.2), Y(500), X(mx + 56.1), Y(560), X(mx + 50.6), Y(640));
-ctx.lineTo(X(mx + 50.6), yFloor); ctx.lineTo(X(mx + 7.7), yFloor); ctx.lineTo(X(mx + 5.5), Y(640));
-ctx.quadraticCurveTo(X(mx + 3.3), Y(560), X(mx), Y(534));
-ctx.quadraticCurveTo(X(mx - 3.3), Y(560), X(mx - 5.5), Y(640));
-ctx.lineTo(X(mx - 7.7), yFloor); ctx.lineTo(X(mx - 50.6), yFloor); ctx.lineTo(X(mx - 50.6), Y(640));
-ctx.bezierCurveTo(X(mx - 56.1), Y(560), X(mx - 57.2), Y(500), X(mx - 52.8), Y(466));
-ctx.closePath(); ctx.fill();
-ctx.fillStyle = 'rgba(12,18,34,0.2)';
-this._rr(ctx, X(mx - 40), Y(494), 28 * s, 29 * s, 5 * s); ctx.fill();
-this._rr(ctx, X(mx + 12), Y(494), 28 * s, 29 * s, 5 * s); ctx.fill();
-/* his navy shirt: his shoulders and his sides, where the vest leaves them bare */
-ctx.fillStyle = c(P.cap, 0.2);
-ctx.beginPath();
-ctx.moveTo(X(mx - 18.7), Y(344));
-ctx.quadraticCurveTo(X(mx - 44), Y(348), X(mx - 64.9), Y(357));
-ctx.lineTo(X(mx - 57.2), Y(404)); ctx.lineTo(X(mx - 51.7), Y(472)); ctx.lineTo(X(mx + 51.7), Y(472)); ctx.lineTo(X(mx + 57.2), Y(404));
-ctx.lineTo(X(mx + 64.9), Y(357));
-ctx.quadraticCurveTo(X(mx + 44), Y(348), X(mx + 18.7), Y(344));
-ctx.closePath(); ctx.fill();
-/* his vest: straps over his shoulders, cut in at the arms, and a hem at his hips */
-g = ctx.createLinearGradient(0, Y(350), 0, Y(484));
-g.addColorStop(0, c(P.vest)); g.addColorStop(1, c(P.vest, 0.7));
-ctx.fillStyle = g;
-ctx.beginPath();
-ctx.moveTo(X(mx - 23.1), Y(346));
-ctx.quadraticCurveTo(X(mx - 41.8), Y(349), X(mx - 55), Y(356));
-ctx.quadraticCurveTo(X(mx - 47.3), Y(380), X(mx - 56.1), Y(406));
-ctx.bezierCurveTo(X(mx - 57.2), Y(430), X(mx - 55), Y(456), X(mx - 56.1), Y(478));
-ctx.quadraticCurveTo(X(mx), Y(486), X(mx + 56.1), Y(478));
-ctx.bezierCurveTo(X(mx + 55), Y(456), X(mx + 57.2), Y(430), X(mx + 56.1), Y(406));
-ctx.quadraticCurveTo(X(mx + 47.3), Y(380), X(mx + 55), Y(356));
-ctx.quadraticCurveTo(X(mx + 41.8), Y(349), X(mx + 23.1), Y(346));
-ctx.quadraticCurveTo(X(mx), Y(374), X(mx - 23.1), Y(346));
-ctx.closePath(); ctx.fill();
-/* the vest's pale stripes, kept inside the vest: one around his back, two down from his shoulders */
-ctx.save(); ctx.clip();
-ctx.fillStyle = 'rgba(245,245,235,0.78)';
-ctx.beginPath();
-ctx.moveTo(X(mx - 61.6), Y(436)); ctx.quadraticCurveTo(X(mx), Y(443), X(mx + 61.6), Y(436));
-ctx.lineTo(X(mx + 61.6), Y(450)); ctx.quadraticCurveTo(X(mx), Y(457), X(mx - 61.6), Y(450));
-ctx.closePath(); ctx.fill();
-this._poly(ctx, [[X(mx - 44), Y(344)], [X(mx - 31.9), Y(344)], [X(mx - 30.8), Y(441)], [X(mx - 42.9), Y(440)]]); ctx.fill();
-this._poly(ctx, [[X(mx + 44), Y(344)], [X(mx + 31.9), Y(344)], [X(mx + 30.8), Y(441)], [X(mx + 42.9), Y(440)]]); ctx.fill();
-ctx.restore();
-/* His neck, his ears, his collar, his hair and his cap keep the size and the place they had: the lines from
-   the captions end at his head. */
-ctx.save();
-const f = 0.66;
-ctx.translate(X(272), Y(300)); ctx.scale(f, f); ctx.translate(-X(319), -Y(304));
-/* his neck, and his ears either side of his hair: the same skin as his hand */
-ctx.fillStyle = c(P.skin, 0.28); this._rr(ctx, X(292), Y(338), 54 * s, 50 * s, 14 * s); ctx.fill();
-ctx.fillStyle = c(P.skin, 0.25);
-ctx.beginPath(); ctx.ellipse(X(272.5), Y(322), 7.5 * s, 11 * s, -0.12, 0, 6.2832); ctx.fill();
-ctx.beginPath(); ctx.ellipse(X(365.5), Y(322), 7.5 * s, 11 * s, 0.12, 0, 6.2832); ctx.fill();
-ctx.fillStyle = c(P.cap, 0.3);
-ctx.beginPath(); ctx.moveTo(X(282), Y(380)); ctx.quadraticCurveTo(X(319), Y(400), X(356), Y(380)); ctx.lineTo(X(356), Y(372)); ctx.quadraticCurveTo(X(319), Y(388), X(282), Y(372)); ctx.closePath(); ctx.fill();
-ctx.fillStyle = c(P.hair); ctx.beginPath(); ctx.arc(X(319), Y(304), 47 * s, 0, 6.2832); ctx.fill();
-ctx.fillStyle = c(P.cap);
-ctx.beginPath(); ctx.arc(X(319), Y(298), 49 * s, Math.PI * 0.98, Math.PI * 2.02); ctx.quadraticCurveTo(X(319), Y(322), X(270), Y(301)); ctx.closePath(); ctx.fill();
-ctx.fillStyle = c(P.cap, 0.5); this._rr(ctx, X(303), Y(310), 32 * s, 8 * s, 4 * s); ctx.fill();
-ctx.fillStyle = c(P.cap); this._poly(ctx, [[X(272), Y(296)], [X(248), Y(304)], [X(250), Y(311)], [X(274), Y(306)]]); ctx.fill();
-ctx.restore();
-
-/* His arms, in the sleeves of his navy shirt. One hangs at his side, with his hand below the cuff; the other
-   holds the phone up, his elbow low and his forearm rising to it. */
+/* The inspector, from behind (see MAN): his body here, before the dark is laid on; his lit sides and his rim after
+   it; the finger tips over the phone after the phone. Each part is drawn in the scene's units, inside its slow zoom. */
+/* the phone's tilt follows the arm through: it comes up on a softer spring than the arm, a beat later and with a
+   little more swing, and turns a hair after the hand's wander */
+const tilt = this._to('talk.tilt', up ? 1 : 0, 9, 0.5);
+const mx = 272, yFloor = Y(492) + Math.max(0, Hc - Y(492)) + 90, ang = -0.26 + 0.2 * tilt + 0.012 * shake * (1.1 * Math.sin(6.2832 * tau / 2.3 - 0.6) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 0.5));
+const man = {
+c: c, sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
+P: P, t: tau, still: this._still(), raise: raise, light: torch, flash: flash,
+phone: { x: hx, y: hy, angle: ang }, wrist: [wx, wy], floor: (yFloor - oy) / s,
+/* the smallest move of his worth drawing: a fifth of a pixel */
+q: 0.2 / (d * s * zoom)
+};
+/* Each of his three parts is kept as a picture (see _kept), drawn again only when he has moved by a step worth
+   drawing or the light on him changes: he costs a millisecond to draw, a kept picture a few hundredths. The box
+   of each part is in his own units; m maps them to the canvas's pixels through the camera's zoom. */
+const mk = d * s * zoom, m = [mk, d * (zx + (ox - zx) * zoom + shx), d * (zy + (oy - zy) * zoom + shy)];
+const pose = [MAN.atticPoseKey(man), raise.toFixed(4), wx.toFixed(4), wy.toFixed(4), ang.toFixed(4), man.floor.toFixed(2), this._still() ? 1 : 0].join(',');
+const r4 = (v) => (Math.round(v * 1e4) / 1e4);
+const manDraw = (part, box, key, cap) => this._kept(part, ctx, m, box[0], box[1], box[2], box[3], key, (x) => {
+x.lineCap = cap; x.lineJoin = cap === 'round' ? 'round' : 'miter'; x.lineWidth = 1; x.setLineDash([]);
+MAN[part](x, man);
+});
+const body = manDraw('atticBack', [150, 255, 382, man.floor + 2], pose, 'butt');
+/* the line ends his arms leave set for what follows */
 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-ctx.fillStyle = c(P.skin, 0.25); this._rr(ctx, X(mx + 56), Y(526), 17 * s, 38 * s, 8 * s); ctx.fill();
-ctx.strokeStyle = c(P.cap, 0.2);
-ctx.lineWidth = 22 * s; ctx.beginPath(); ctx.moveTo(X(mx + 68), Y(456)); ctx.lineTo(X(mx + 65), Y(528)); ctx.stroke();
-ctx.lineWidth = 26 * s; ctx.beginPath(); ctx.moveTo(X(mx + 63), Y(368)); ctx.lineTo(X(mx + 68), Y(456)); ctx.stroke();
-const ex = 194 - 2 * raise, ey = 416 - 6 * raise;
-ctx.lineWidth = 22 * s; ctx.beginPath(); ctx.moveTo(X(ex), Y(ey)); ctx.lineTo(X(wx), Y(wy)); ctx.stroke();
-ctx.lineWidth = 26 * s; ctx.beginPath(); ctx.moveTo(X(mx - 63), Y(368)); ctx.lineTo(X(ex), Y(ey)); ctx.stroke();
+/* the head's size, for where the captions' lines end */
+const f = 0.66;
 
-/* The dark, over the attic and over him. `amb` is how dark it is away from the light, `core` how dark it is
-   where the light falls. Before the light there is no difference; the flash takes nearly all of it away. */
-const amb = (0.86 - 0.16 * light) * (1 - 0.95 * flash), core = amb * (1 - 0.96 * light);
-const dk = (a) => 'rgba(9,12,24,' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
-g = ctx.createRadialGradient(bx, by, 0, bx, by, 230 * s);
-g.addColorStop(0, dk(core)); g.addColorStop(0.26, dk(core)); g.addColorStop(0.55, dk(core + (amb - core) * 0.62)); g.addColorStop(1, dk(amb));
-ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, Hc + 120);
-ctx.save(); ctx.globalCompositeOperation = 'lighter';
-/* daylight through the vent in the far gable: all the light there is before Spex's */
-g = ctx.createRadialGradient(X(vx), Y(vy - 22), 0, X(vx), Y(vy - 22), 50 * s);
-g.addColorStop(0, 'rgba(150,185,255,0.46)'); g.addColorStop(0.28, 'rgba(120,160,240,0.17)'); g.addColorStop(1, 'rgba(120,160,240,0)');
-ctx.fillStyle = g; ctx.fillRect(X(vx - 52), Y(vy - 74), 104 * s, 104 * s);
-g = ctx.createLinearGradient(0, Y(vy - 22), 0, Y(vy + 60));
-g.addColorStop(0, 'rgba(140,175,250,0.10)'); g.addColorStop(1, 'rgba(140,175,250,0)');
-ctx.fillStyle = g; this._poly(ctx, [[X(vx - 9), Y(vy - 22)], [X(vx + 9), Y(vy - 22)], [X(vx + 62), Y(vy + 60)], [X(vx - 30), Y(vy + 60)]]); ctx.fill();
-if (light > 0) {
-/* Spex's light: the beam from the back of the phone to the roof, the dust in it, and the glow where it lands */
-const lx = X(hx) - 2 * s, ly = Y(hy) - 19 * s, ang = Math.atan2(by - ly, bx - lx), nx = -Math.sin(ang), ny = Math.cos(ang), half = 58 * s;
-g = ctx.createLinearGradient(lx, ly, bx, by);
-g.addColorStop(0, 'rgba(255,244,214,' + (0.3 * light).toFixed(3) + ')'); g.addColorStop(0.5, 'rgba(255,244,214,' + (0.1 * light).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,244,214,' + (0.03 * light).toFixed(3) + ')');
-ctx.fillStyle = g; this._poly(ctx, [[lx + nx * 2.5 * s, ly + ny * 2.5 * s], [bx + nx * half, by + ny * half], [bx - nx * half, by - ny * half], [lx - nx * 2.5 * s, ly - ny * 2.5 * s]]); ctx.fill();
-g = ctx.createRadialGradient(bx, by, 0, bx, by, 84 * s);
-g.addColorStop(0, 'rgba(255,240,205,' + (0.1 * light).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,240,205,0)');
-ctx.fillStyle = g; ctx.fillRect(bx - 86 * s, by - 86 * s, 172 * s, 172 * s);
-for (let i = 0; i < 16; i++) {
-const along = (i * 0.137 + t * 0.012 * (1 + i % 3)) % 1, side = ((i * 37) % 17 / 8.5 - 1) * along * 0.8;
-ctx.fillStyle = 'rgba(255,246,224,' + (0.5 * light * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + i * 2.1)))).toFixed(3) + ')';
-ctx.beginPath(); ctx.arc(lx + (bx - lx) * along + nx * half * side, ly + (by - ly) * along + ny * half * side + Math.sin(t * 0.9 + i) * 2 * s, (0.7 + (i % 3) * 0.35) * s, 0, 6.2832); ctx.fill();
+/* The attic's light. The room and his body are drawn as they look lit; the light buffer (see LightBuf, filled by
+   _atticLight) says how much of that light each place gets, and is multiplied on once. The dark is made of light
+   shapes: the far louvre, its four shafts and their cold patches on the floor, his outline. Then Spex's light: the
+   pool lying on the sloping boards, its spill, the cone, the warm light the roof sends back, the phone's screen,
+   and the shadows of what stands in its way. The buffer is in the screen's units, so the camera's zoom is put on
+   every place and size. */
+/* the pool is where he aims: the hand's wander walks it about twice as far over the boards */
+const lens = [X(hx) - 2 * s, Y(hy) - 19 * s], aimDown = lower ? 1 - raise : 0;
+const poolC = [bx - room.V[0] * (25 - 110 * aimDown) * s + 2.2 * tx * s, by + 8 * s - room.V[1] * (25 - 110 * aimDown) * s + 2.2 * ty * s];
+const shafts = [0, 1, 2, 3].map((j) => {
+const p0 = room.map(vx - 7 + j * 4.7, vy - 29 + j * 4.6, 1), p1 = room.map(vx - 22 - j * 15, vy + 66 + j * 9, (66 + j * 9) / 32), h0 = 1.4 * s, h1 = (3.5 + j) * s;
+const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+return { p0: p0, p1: p1, half: h1, clip: [[p0[0] + nx * h0, p0[1] + ny * h0], [p1[0] + nx * h1, p1[1] + ny * h1], [p1[0] - nx * h1, p1[1] - ny * h1], [p0[0] - nx * h0, p0[1] - ny * h0]], patch: [p1[0], p1[1], (14 + 5 * j) * s, (4.2 + 1.6 * j) * s] };
+});
+const coneHalf = 118 * s, coneDir = Math.atan2(poolC[1] - lens[1], poolC[0] - lens[0]), cnx = -Math.sin(coneDir), cny = Math.cos(coneDir);
+const cone = [[lens[0] + cnx * 2.5 * s, lens[1] + cny * 2.5 * s], [poolC[0] + cnx * coneHalf, poolC[1] + cny * coneHalf], [poolC[0] - cnx * coneHalf, poolC[1] - cny * coneHalf], [lens[0] - cnx * 2.5 * s, lens[1] - cny * 2.5 * s]];
+const lightAt = { room: room, X: X, Y: Y, s: s, Hc: Hc, zx: zx, zy: zy, zoom: zoom, shx: shx, shy: shy, lens: lens, poolC: poolC, shafts: shafts, cone: cone, hx: hx, hy: hy, eye: eye, ambT: ambT, torch: torch, over: over, flash: flashL };
+/* The buffer is filled again only when what it is made from has changed: at rest under a steady torch the light
+   is the same from frame to frame, and the buffer of the last frame is simply multiplied on again. */
+const lb = this._lb || (this._lb = new LightBuf());
+const lbKey = [W, Hc, ctx.canvas.width, ctx.canvas.height, ox, oy, s, zoom, shx, shy, swx, swy, hx, hy, eye, ambT, torch, over, flashL].join(',');
+if (lb.key !== lbKey) {
+lb.begin(W, Hc, ctx.canvas.width, ctx.canvas.height, NIGHT);
+this._atticLight(lb, lightAt);
+lb.key = lbKey;
 }
-/* the instant it comes on */
-const on = ramp(B[3] - 0.035, B[3], u) * (1 - ramp(B[3], B[3] + 0.07, u));
-if (on > 0) {
-g = ctx.createRadialGradient(bx, by, 0, bx, by, 170 * s);
-g.addColorStop(0, 'rgba(255,246,224,' + (0.4 * on).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,246,224,0)');
-ctx.fillStyle = g; ctx.fillRect(bx - 174 * s, by - 174 * s, 348 * s, 348 * s);
-}
-}
-if (flash > 0) {
-g = ctx.createRadialGradient(bx, by, 0, bx, by, 230 * s);
-g.addColorStop(0, 'rgba(255,255,255,' + (0.95 * flash).toFixed(3) + ')'); g.addColorStop(0.4, 'rgba(255,255,255,' + (0.42 * flash).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
-ctx.fillStyle = g; ctx.fillRect(bx - 234 * s, by - 234 * s, 468 * s, 468 * s);
-}
-/* his phone's screen lights his hand and the side of his head a little */
-g = ctx.createRadialGradient(X(hx), Y(hy), 0, X(hx), Y(hy), 44 * s);
-g.addColorStop(0, 'rgba(170,195,255,0.16)'); g.addColorStop(1, 'rgba(170,195,255,0)');
-ctx.fillStyle = g; ctx.fillRect(X(hx - 46), Y(hy - 46), 92 * s, 92 * s);
+lb.apply(ctx, d);
+const amb = lb.A;
+/* The flash's shadows: the same shapes as the torch's (see _atticShadows), but hard, at full size, flat colour
+   multiplied on (they are noted for the lid's colour). */
+const hard = [];
+if (flashL > 0) {
+ctx.save(); ctx.globalCompositeOperation = 'multiply';
+const col = [52, 58, 84];
+for (const sh of this._atticShadows(Object.assign({ hardOnly: true }, lightAt))) {
+const a = 0.6 * flashL * sh.k;
+ctx.save();
+if (sh.clip) { this._poly(ctx, sh.clip); ctx.clip(); }
+ctx.fillStyle = 'rgba(' + col.join(',') + ',' + a.toFixed(3) + ')'; this._poly(ctx, sh.poly); ctx.fill();
 ctx.restore();
-/* his hand is as dark as the attic around it, less a little for the screen's light */
-const skin = (sh) => { const v = me._rgb(P.skin, sh), q = amb * 0.7; return me._rgba([v[0] + (9 - v[0]) * q, v[1] + (12 - v[1]) * q, v[2] + (24 - v[2]) * q]); };
+hard.push({ poly: sh.poly.map(Z), clip: sh.clip ? sh.clip.map(Z) : null, a: a, col: col });
+}
+ctx.restore();
+}
+/* After the dark, what glows in the air, laid on with 'lighter'. Each round one is also noted for the lid's colour. */
+const air = [], eyeO = eye * over;
+const glow = (bmp, x, y, r, a) => { if (!(a > 0)) return; this._glow(ctx, bmp, x, y, r, a); air.push({ bmp: bmp, at: Z([x, y]), r: r * zoom, a: Math.min(1, a) }); };
+const ventBmp = this._lightBmp('vent', 128, [[0, 1, VENT_RGB], [0.28, 0.17 / 0.46, [120, 160, 240]], [1, 0, [120, 160, 240]]]), starBmp = this._lightBmp('star', 64, [[0, 1], [0.25, 0.5], [1, 0]], [255, 250, 236]);
+const stillGlows = [
+/* the far louvre: cold daylight, all the light there is before Spex's */
+[ventBmp, room.map(vx, vy - 22, 1)[0], room.map(vx, vy - 22, 1)[1], 50 * s, 0.46 * eye],
+/* the star at the lens: the only bright point of the torch itself */
+[starBmp, lens[0], lens[1], 11 * s, 0.95 * torch * eyeO],
+/* the pool's hot middle is brighter than the boards' own colour (more than the buffer can give), so it is laid on
+   again; the eye's first frames, a touch over, more so */
+[this._lightBmp('poolOver', 128, [[0, 1], [0.5, 0.5], [1, 0]], TORCH_RGB), poolC[0], poolC[1], 120 * s, (0.2 + (over - 1) * 2.4) * torch * eye],
+/* his phone's screen lights his hand and the side of his head a little */
+[this._lightBmp('screen', 128, [[0, 1], [1, 0]], [170, 195, 255]), X(hx), Y(hy), 44 * s, 0.16]
+];
+for (const g of stillGlows) if (g[4] > 0) air.push({ bmp: g[0], at: Z([g[1], g[2]]), r: g[3] * zoom, a: Math.min(1, g[4]) });
+const shaftBmp = this._lightBmp('shaft', 128, [[0, 1], [1, 0.2]], VENT_RGB, true);
+const bdx = poolC[0] - lens[0], bdy = poolC[1] - lens[1], bl = Math.hypot(bdx, bdy), bHalf = 80 * s;
+ctx.save(); ctx.globalCompositeOperation = 'lighter';
+for (const g of stillGlows) this._glow(ctx, g[0], g[1], g[2], g[3], g[4]);
+/* the louvre's four dusty shafts; with Spex's light on, the eye has adapted to it: the shafts are a third as
+   strong, so the two beams are never mistaken for each other */
+for (const sh of shafts) this._beam(ctx, shaftBmp, sh.p0[0], sh.p0[1], sh.p1[0], sh.p1[1], sh.half * 1.6, 0.075 * eye * (1 - 0.67 * torch), sh.clip);
+if (torch > 0) {
+/* Spex's beam in the air, seen because of the dust in it: from the lens on the phone's far side to the boards,
+   strongest at the phone, soft at its edges, thinning to nothing before the stain (see _wedgeBmp) */
+ctx.save(); ctx.transform(bdx / 256, bdy / 256, -bdy / bl * bHalf / 32, bdx / bl * bHalf / 32, lens[0] + bdy / bl * bHalf, lens[1] - bdx / bl * bHalf);
+ctx.globalAlpha = Math.min(1, 0.95 * torch * eyeO); ctx.drawImage(this._wedgeBmp(TORCH_RGB), 0, 0);
+ctx.restore();
+/* the star's rays */
+ctx.strokeStyle = 'rgba(255,250,236,' + Math.min(1, 0.6 * torch * eyeO).toFixed(3) + ')'; ctx.lineWidth = 0.7 * s; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(lens[0] - 9 * s, lens[1] + 2 * s); ctx.lineTo(lens[0] + 9 * s, lens[1] - 2 * s); ctx.moveTo(lens[0] - 1.5 * s, lens[1] - 7 * s); ctx.lineTo(lens[0] + 1.5 * s, lens[1] + 7 * s); ctx.stroke();
+/* the stain's wet edge glints */
+ctx.save(); ctx.transform(room.U[0] * 0.86 * s, room.U[1] * 0.86 * s, room.V[0] * 0.86 * s, room.V[1] * 0.86 * s, bx, by + 8 * s);
+this._glint(ctx, 0, 0, 1, torch * eyeO);
+ctx.restore();
+/* the dust: 48 motes in three depths drifting through the beam, each as bright as the beam is where it floats; the
+   near ones are soft and quick, the far ones fine and slow */
+const cdx = bdx, cdy = bdy, moteBmp = this._lightBmp('mote', 32, [[0, 1], [0.5, 0.4], [1, 0]], TORCH_RGB);
+const motes = {}, t = this._still() ? 0 : this._lifeT || 0;
+for (let i = 0; i < 48; i++) {
+const k = i % 3, along = ((i * 0.618034) % 1 + t * [0.008, 0.016, 0.03][k]) % 1, side = (((i * 0.3719 + 0.13) % 1) * 2 - 1) * 0.85 + 0.06 * Math.sin(t * 0.7 + i);
+const half = bHalf * (0.06 + 0.94 * along) * side, lift = Math.sin(t * 0.9 + i) * (1 + k) * 1.5 * s;
+const mxp = lens[0] + cdx * along + cnx * half, myp = lens[1] + cdy * along + cny * half + lift;
+const a = torch * eyeO * (1 - 0.65 * along) * (1 - 0.7 * side * side) * Math.sin(Math.PI * along) * [0.4, 0.6, 0.45][k] * (0.6 + 0.4 * Math.sin(t * 1.3 + i * 2.1));
+if (a <= 0.01) continue;
+if (k === 2) { this._glow(ctx, moteBmp, mxp, myp, 2.8 * s, a); continue; }
+/* the fine ones are gathered by depth and by strength (in eighths), one fill for each */
+const q = Math.min(8, Math.max(1, Math.round(a * 8))), key = k * 10 + q;
+(motes[key] || (motes[key] = [])).push(mxp, myp, (k ? 0.95 : 0.55) * s);
+}
+for (const key in motes) {
+const m = motes[key];
+ctx.fillStyle = 'rgba(255,246,224,' + ((key % 10) / 8).toFixed(3) + ')'; ctx.beginPath();
+for (let i = 0; i < m.length; i += 3) { ctx.moveTo(m[i] + m[i + 2], m[i + 1]); ctx.arc(m[i], m[i + 1], m[i + 2], 0, 6.2832); }
+ctx.fill();
+}
+}
+/* the flash's bloom, from the lens: his hand and the phone go white-hot; its star */
+glow(this._lightBmp('flash', 256, [[0, 1], [0.3, 0.55], [1, 0]], [255, 255, 255]), lens[0], lens[1], 120 * s, 0.8 * flashL);
+/* and its wide fall-off over everything near, past the far part of the attic, which it barely reaches */
+if (flashL > 0) {
+const fb = this._lightBmp('flashWide', 256, [[0, 1], [0.5, 0.45], [1, 0]], [255, 255, 255]), far = room.far;
+ctx.save(); ctx.beginPath(); ctx.rect(-60, -60, W + 120, Hc + 120); far.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip('evenodd');
+this._glow(ctx, fb, lens[0], lens[1], 340 * s, 0.35 * flashL);
+ctx.restore();
+air.push({ bmp: fb, at: Z(lens), r: 340 * s * zoom, a: 0.35 * flashL, out: far.map(Z) });
+}
+glow(starBmp, lens[0], lens[1], 34 * s, veil);
+/* the marks go as the photo is taken: it is what lifts off from inside them */
+const tk = pho == null ? 0 : Math.max(0, Math.min(1, (pho - TP[2].fx.lift) / PHOTO_LIFT));
+this._camMarks(ctx, room, s, lock, zin, bolt, 1 - tk);
+ctx.restore();
+/* His colours as the dark leaves them where he is: lit, then taken toward the night blue as far as the dark lies
+   there (k of it; his hand is a little less dark for the screen's light). */
+const cDark = (b, sh, k, al) => { const v = me._rgb(b, sh), q = amb * (k == null ? 0.7 : k); return me._rgba([0, 1, 2].map((i) => v[i] + (NIGHT[i] - v[i]) * q), al); };
+man.amb = amb; man.cDark = cDark; man.skin = (sh) => cDark(P.skin, sh);
+man.dark = (x, y) => { const p = Z([X(x), Y(y)]); return lb.at(p[0], p[1])[1]; };
+/* His rim is the light that reaches him, each light as strong as it is: the vent's cold daylight (as open as the eye
+   is), Spex's warm white (with the strike's first frames over), white in the flash. */
+const rimV = 0.3 * eye * (1 - 0.6 * torch), rimT = 0.62 * torch * eyeO, rimS = Math.max(1e-6, rimV + rimT);
+man.rim = { col: [0, 1, 2].map((i) => { const v = (VENT_RGB[i] * rimV + TORCH_RGB[i] * rimT) / rimS; return v + (255 - v) * flash; }), a: Math.min(1, rimS) * (1 - flash) + 0.95 * flash, w: 1.4 + 0.9 * torch * (1 - flash) + 0.5 * flash };
+/* the vent's own cold edge, from above: kept while the torch is on (the warm light comes from the side) */
+man.rimC = { col: VENT_RGB, a: 0.55 * eye * (1 - flash) };
+/* The flash is in front of him and points away from him: he gets only what the room bounces back, so he is a dark,
+   slightly warm figure against the lit room (his kept body under a warm dark, a trace of his own colours left so he
+   is not a flat cut-out), with a crisp white edge on the side toward the phone (his rim, below) and his hand and the
+   phone's rim catching it. The veil's fading tail is the room's overexposure, not light on him: after the one white
+   frame it is laid before him, so it does not wash him pale (while the ghost shows, the veil goes last again, the
+   order the top row's sums assume). */
+const veilEarly = veil > 0 && veil < 1 && !(ghost > 0);
+if (veilEarly) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * veil).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); ctx.restore(); }
+if (flash > 0 && body) {
+const sh = this._manSil || (this._manSil = { cv: doc.createElement('canvas'), key: null });
+if (sh.key !== body.key) {
+if (sh.cv.width !== body.cv.width || sh.cv.height !== body.cv.height) { sh.cv.width = body.cv.width; sh.cv.height = body.cv.height; }
+const x = sh.x || (sh.x = sh.cv.getContext('2d'));
+x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(body.cv, 0, 0);
+x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(' + MAN_BOUNCE.join(',') + ',' + SIL_K + ')'; x.fillRect(0, 0, sh.cv.width, sh.cv.height);
+sh.key = body.key;
+}
+ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, SIL_A * flash); ctx.drawImage(sh.cv, body.at[0], body.at[1]); ctx.restore();
+}
+const lightKey = [pose, r4(torch), r4(flash), r4(amb), man.rim.col.map(r4), r4(man.rim.a), r4(man.rim.w), r4(man.rimC.a), r4(man.dark(wx, wy))].join(',');
+manDraw('atticMid', [130, 255, 382, man.floor + 2], lightKey, 'round');
 
 /* his hand and the iPhone, at its real size beside his head */
 ctx.save();
-ctx.translate(X(hx), Y(hy)); ctx.rotate(-0.26 + 0.2 * raise);
+ctx.translate(X(hx), Y(hy)); ctx.rotate(ang);
 const pw = 22 * s, ph = 45 * s;
-ctx.fillStyle = skin(0.25); this._rr(ctx, -pw / 2 - 1.5 * s, ph * 0.03, pw + 9 * s, ph * 0.6, 8 * s); ctx.fill();
 ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 9 * d; ctx.shadowOffsetY = 3 * d;
 ctx.fillStyle = '#0E0F12'; this._rr(ctx, -pw / 2, -ph / 2, pw, ph, 5.2 * s); ctx.fill();
 ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+/* its metal rim catches the flash */
+if (flash > 0) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * flash).toFixed(3) + ')'; ctx.lineWidth = 0.9 * s; this._rr(ctx, -pw / 2 + 0.45 * s, -ph / 2 + 0.45 * s, pw - 0.9 * s, ph - 0.9 * s, 4.8 * s); ctx.stroke(); }
 ctx.save();
 this._rr(ctx, -pw / 2 + 1.5 * s, -ph / 2 + 1.5 * s, pw - 3 * s, ph - 3 * s, 3.9 * s); ctx.clip();
 ctx.fillStyle = '#16181C'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
 if (raise > 0) {
-/* the camera's view: the underside of the roof, dark until the light comes on, then closer in on the stain at 4x */
+/* the camera's view (see _camView): dark until the light comes on, then closer in on the stain at 4x; the photo
+   as the flash lit it */
 ctx.globalAlpha = raise;
-const k = 0.11 * (1 + 3 * zin), cy0 = -ph * 0.07;
-ctx.fillStyle = '#AD8960'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
-ctx.fillStyle = 'rgba(40,26,14,0.3)';
-for (let i = -3; i <= 3; i++) ctx.fillRect(-pw / 2, cy0 + (i * 62 + 31) * k * s, pw, Math.max(0.5 * s, 2.4 * k * s));
-ctx.fillStyle = '#C9A678'; ctx.fillRect(-78 * k * s, -ph / 2, 20 * k * s, ph);
-this._stain(ctx, 0, cy0 + 10 * k * s, k * s);
-ctx.fillStyle = '#C6CACD'; ctx.fillRect(-9 * k * s, cy0, 18 * k * s, ph);
-ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-5.2 * k * s, cy0, 4.4 * k * s, ph);
-ctx.fillStyle = 'rgba(30,20,12,0.75)'; ctx.beginPath(); ctx.ellipse(0, cy0, 12.8 * k * s, 5.6 * k * s, 0, 0, 6.2832); ctx.fill();
-ctx.fillStyle = 'rgba(9,12,24,' + (0.8 * (1 - light) * (1 - flash)).toFixed(3) + ')'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
-if (light > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (0.12 * light).toFixed(3) + ')'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); }
+this._camView(ctx, pw, ph, 0.11 * (1 + 3 * zin) * s, 0, -ph * 0.07, torch, shutter === 'photo', 0.5 * s);
 ctx.globalAlpha = 1;
 }
 /* Spex listening: its voice, low on the screen */
 for (let i = 0; i < 5; i++) {
-const hh = (1.6 + 3.2 * Math.abs(Math.sin(t * 6 + i * 0.9))) * s;
+const hh = (1.6 + 3.2 * voiceA * Math.abs(Math.sin(t * 6 + i * 0.9))) * s;
 ctx.fillStyle = 'rgba(255,255,255,0.92)'; this._rr(ctx, (-5.6 + i * 2.5) * s, ph / 2 - 7.5 * s - hh / 2, 1.3 * s, hh, 0.65 * s); ctx.fill();
 }
-if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * flash).toFixed(3) + ')'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); }
+/* the shutter: black for the first frame of the flash */
+if (shutter === 'black') { ctx.fillStyle = '#000000'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); }
 ctx.restore();
-/* fingertips on the far edge, thumb on the near one */
-ctx.fillStyle = skin(0.2);
-for (let i = 0; i < 3; i++) { this._rr(ctx, -pw / 2 - 2.6 * s, ph * (0.05 + i * 0.135), 5.2 * s, 5 * s, 2.4 * s); ctx.fill(); }
-ctx.fillStyle = skin(0.18);
-ctx.save(); ctx.translate(pw / 2 - 0.5 * s, ph * 0.2); ctx.rotate(-0.42); this._rr(ctx, -4.2 * s, -10 * s, 8.4 * s, 21 * s, 4.2 * s); ctx.fill(); ctx.restore();
 ctx.restore();
+/* his finger tips on the far edge, his thumb on the near one */
+manDraw('atticFront', [hx - 30, hy - 32, hx + 30, hy + 32], [r4(hx), r4(hy), r4(ang), r4(flash), r4(amb), man.rim.col.map(r4), r4(man.rim.a)].join(','), 'round');
 ctx.restore();
 
 ctx.setTransform(d, 0, 0, d, 0, 0);
-/* The film's last rows are the attic's floor, away from the light: as dark as the attic is at that moment, and
-   brighter for the instant of the flash. The page under the film takes that colour on a phone. */
-this._atticGround = ATTIC_FLOOR.map((v, i) => { const q = v + ([9, 12, 24][i] - v) * amb; return q + (255 - q) * 0.22 * flash; });
-/* where the light falls, in the screen's own pixels (for the page's self-checks) */
-this._atticSpot = Z([bx, by]);
-/* the whole scene brightens for an instant as the flash fires */
-if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.22 * flash).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
+/* The film's last rows are the attic's floor, away from the light. The page under the film takes their colour on a
+   phone, worked out from the same light with the torch simply on or off, the eye open and the flash at its peak or
+   not: so the page's ground steps up once and down once for the flash and for the torch, never following them frame
+   by frame (that would repaint the page ten times in a quarter of a second). */
+const flashG = flash > 0.5 ? 1 : 0, plan = this._lbPlan || (this._lbPlan = new LightBuf(true));
+plan.begin(W, Hc, ctx.canvas.width, ctx.canvas.height, NIGHT);
+this._atticLight(plan, Object.assign({}, lightAt, { eye: 1, ambT: 0.1, torch: lit ? 1 : 0, over: 1, flash: flashG }));
+const gl = plan.at(W - 11, Hc - 20);
+this._atticGround = ATTIC_FLOOR.map((v, i) => { const q = v * gl[0][i] + NIGHT[i] * gl[1] + GRAIN_MEAN; return q + (255 - q) * 0.3 * flashG; });
+/* For the page's self-checks: they read the light 48 px above this point, which puts their patch on plain boards in
+   the pool's hot half, up the slope from the stain. */
+this._atticSpot = Z([bx - room.V[0] * 52 * s, by + 8 * s - room.V[1] * 52 * s]); this._atticSpot[1] += 48;
+/* what the lid's colour is worked out from (see _top) */
+/* the ghost of the flash, laid back with 'screen' */
+const ghostTop = ghost > 0 ? this._ghostLay(ctx, W, Hc, ghost) : null;
+this._lightNow.laid = !!ghostTop;
+/* the night card's top edge catches Spex's lamp, where along it the lamp is, and the flash */
+{ const lz = Z(lens); this._cardLight(0.5 * torch * eye + 0.9 * flash + 0.5 * veil, (lz[0] - 22) / Math.max(1, W - 44) * 100); }
+this._atticLid = { lb: lb, cols: this._lidUse ? this._roomTop(W, Hc, X, Y, s, zx, zy, zoom, creep) : null, veil: 0.85 * veil, air: air, hard: hard, ghost: ghostTop ? ghost : 0, ghostTop: ghostTop };
+/* the flash's flat white veil over the attic */
+if (veil > 0 && !veilEarly) { ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * veil).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
+/* grain, last: where it is dark, it keeps the dark's smooth steps from showing */
+this._grain(ctx);
+/* the frame at 120 ms into the flash is kept, a quarter of its size, for its ghost */
+if (fT >= 0.12 && !this._posed) this._ghostCopy(ctx, this._shots['talk.flash'].t0);
 
-/* the conversation: his words in white with a line to him, Spex's in black with a line to the phone */
-const say = this._say || [];
-const cs = Math.max(s, 0.9), cr = W - 12, maxW = Math.min(W - 24, 372 * cs), gap = 8 * cs;
-const head = Z([X(272), Y(300 - 49 * f)]), phone = Z([X(hx), Y(hy) - ph / 2]);
-const shown = [];
+const cf = this._camFrame(room, s, 1, 0), slope = { c: Z(cf.c), a: [cf.a[0] * zoom, cf.a[1] * zoom], b: [cf.b[0] * zoom, cf.b[1] * zoom] };
+/* The conversation's cards, laid out in the free part of the screen from the scene's anchors (see _talkCards) */
+this._talkCards(ctx, this._free(3), {
+s: s, cs: Math.max(s, 0.9), top: Y(18), t: t,
+head: Z([X(272), Y(300 - 49 * f)]), phone: Z([X(hx), Y(hy) - ph / 2]),
+/* the camera's hand-held sway alone (not its creep with the scroll, nor its push as the light strikes): the cards
+   sway with the room at rest, and hold still through the camera's fast moves */
+sway: [-s * kkM * (swx - creep), -s * kkM * swy],
+light: { torch: torch, flash: flash, veil: veil, lens: Z(lens) }
+}, { M: M, TP: TP, ch: ch, now: now, stl: stl, pho: pho, slope: slope });
+}
+
+/* The camera's view of the roof's underside, as the phone shows it and as the photo keeps it: a w by h rectangle
+   about the context's origin, u px to a unit of the roof (the stain is 47 units across, a board 62 deep), the stain
+   at (cx, cy); dark as the attic before the torch, warm under it, or as the flash lit it (photo); the boards' seams
+   never thinner than `hair` px. */
+_camView(ctx, w, h, u, cx, cy, torch, photo, hair) {
+ctx.fillStyle = '#AD8960'; ctx.fillRect(-w / 2, -h / 2, w, h);
+ctx.fillStyle = 'rgba(40,26,14,0.3)';
+for (let i = -3; i <= 3; i++) ctx.fillRect(-w / 2, cy + (i * 62 + 31) * u, w, Math.max(hair, 2.4 * u));
+ctx.fillStyle = '#C9A678'; ctx.fillRect(cx - 78 * u, -h / 2, 20 * u, h);
+this._stain(ctx, cx, cy + 10 * u, u);
+ctx.fillStyle = '#C6CACD'; ctx.fillRect(cx - 9 * u, cy, 18 * u, h);
+ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(cx - 5.2 * u, cy, 4.4 * u, h);
+ctx.fillStyle = 'rgba(30,20,12,0.75)'; ctx.beginPath(); ctx.ellipse(cx, cy, 12.8 * u, 5.6 * u, 0, 0, 6.2832); ctx.fill();
+ctx.fillStyle = 'rgba(9,12,24,' + (photo ? 0 : 0.8 * (1 - torch)).toFixed(3) + ')'; ctx.fillRect(-w / 2, -h / 2, w, h);
+ctx.fillStyle = photo ? 'rgba(255,255,255,0.22)' : 'rgba(255,244,214,' + (0.12 * torch).toFixed(3) + ')'; ctx.fillRect(-w / 2, -h / 2, w, h);
+}
+
+/* Where the camera's frame lies on the roof: a 4 by 3 rectangle in the slope's own plane (the plane the stain is
+   drawn in, see _atticRoom: across U, down V, 0.86 s px a unit, about the stain's middle), so it stays on the boards
+   as the camera dollies and sways. Wide it shows the stain and the boards beside it; at 4x it closes in to a quarter
+   of its size on the stain's middle. `big` is how much larger than locked it is (it comes in large). Returns its
+   middle and its half sides as screen vectors, in the places of his plane. */
+_camFrame(room, s, zin, big) {
+const q = 0.86 * s * (1 + big), U = room.U, V = room.V, o = [room.bx, room.by + 8 * s];
+const cu = 16 * (1 - zin), cv = -4 * (1 - zin), hu = (68 - 51 * zin) * q, hv = (51 - 38.25 * zin) * q;
+return { c: [o[0] + (U[0] * cu + V[0] * cv) * 0.86 * s, o[1] + (U[1] * cu + V[1] * cv) * 0.86 * s], a: [U[0] * hu, U[1] * hu], b: [V[0] * hv, V[1] * hv] };
+}
+
+/* The camera's four corner marks and its bolt, on the roof (see _camFrame), white with a dark hairline under them so
+   they read on the lit boards and in the dark alike: they come in 40% large and lock with the camera (lock), close in
+   with the zoom (zin); the bolt, amber, sits outside the frame's upper left corner once the flash is armed (bolt).
+   `al` fades the lot. */
+_camMarks(ctx, room, s, lock, zin, bolt, al) {
+const a0 = Math.min(1, 1.6 * lock) * al;
+if (!(a0 > 0.01)) return;
+const F = this._camFrame(room, s, zin, 0.4 * (1 - lock)), A = F.a, B = F.b, c = F.c;
+const la = Math.hypot(A[0], A[1]), lb = Math.hypot(B[0], B[1]), arm = Math.max(5 * s, 0.3 * Math.min(la, lb));
+const ua = [A[0] / la * arm, A[1] / la * arm], ub = [B[0] / lb * arm, B[1] / lb * arm];
+ctx.beginPath();
+for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+const x = c[0] + i * A[0] + j * B[0], y = c[1] + i * A[1] + j * B[1];
+ctx.moveTo(x - i * ua[0], y - i * ua[1]); ctx.lineTo(x, y); ctx.lineTo(x - j * ub[0], y - j * ub[1]);
+}
+ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+ctx.strokeStyle = 'rgba(10,12,18,' + (0.35 * a0).toFixed(3) + ')'; ctx.lineWidth = 3.2 * s; ctx.stroke();
+ctx.strokeStyle = 'rgba(255,255,255,' + (0.92 * a0).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+const b0 = bolt * a0;
+if (!(b0 > 0.01)) return;
+/* the bolt: 9 units tall, just outside the upper left corner, upright on the screen */
+const k = 0.95 * s, bx = c[0] - A[0] - B[0] - 9 * s, by = c[1] - A[1] - B[1] - 7 * s;
+ctx.beginPath();
+const P = [[1.5, -5], [-3, 1], [0, 1], [-1.5, 5], [3, -1], [0, -1]];
+for (let i = 0; i < P.length; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, bx + P[i][0] * k, by + P[i][1] * k);
+ctx.closePath();
+ctx.strokeStyle = 'rgba(10,12,18,' + (0.45 * b0).toFixed(3) + ')'; ctx.lineWidth = 1.8 * s; ctx.stroke();
+ctx.fillStyle = 'rgba(255,194,52,' + b0.toFixed(3) + ')'; ctx.fill();
+}
+
+/* The part of the screen a scene's cards may use: on a phone, the film under the page's card. The cards ask for this
+   rectangle and never for the canvas's size, so a wider layout changes this rectangle and not the scenes. */
+_free(n) {
+const y = this._tops[n] || 0;
+return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
+}
+
+/* The conversation: his words on paper on a string from his cap, Spex's on glass on a string from the phone, and the
+   "filed" result. As the next moment starts, the pair before is pushed back and up under the page's card; scrolled
+   back above a moment, its cards go back where they came from; as the scene ends they are put away (the "filed"
+   card into the phone). Words appear one by one inside their card, as they are said.
+   `fr` is the free rectangle (see _free); `an` the scene's anchors: his head, the phone, the top of the scene's
+   picture, its scale (s, and cs for the cards), its sway and its light; `cue` the moments' chain. Each card's state
+   goes to the cards' renderer (this._cards, see CanvasCards and PageCards); the strings are drawn here, into the
+   canvas, before any card, each running 6 px in under its card. */
+_talkCards(ctx, fr, an, cue) {
+const M = cue.M, TP = cue.TP, ch = cue.ch, now = cue.now, stl = cue.stl, s = an.s;
+const say = this._say || [], WT = this._talkWords || [];
+const cs = an.cs, cr = fr.x + fr.w - 12, maxW = Math.min(fr.w - 24, 372 * cs), gap = 8 * cs;
+const head = an.head, phone = an.phone;
+const fromHead = { x: head[0], y: head[1] - 4 * s }, fromPhone = { x: phone[0], y: phone[1] };
+const away = M[3].s != null && now >= M[3].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
+/* The cards, in the order of the story. Each is wanted once its cue is due, until a later moment starts (or this one
+   was skipped); they are laid out from what is wanted (see _come). */
+const cards = [];
+let filedCue = null;
 for (let k = 0; k < 3; k++) {
-const out = k < 2 ? 1 - ramp(B[2 * k + 2] - 0.03, B[2 * k + 2], u) : 1;
-if (out <= 0) continue;
-for (let j = 0; j < 2; j++) {
-const line = say[2 * k + j], p = pop(2 * k + j);
-if (!line || p <= 0) continue;
-shown.push({ box: this._sayBox(ctx, line, cs, maxW), a: out, p: p, spex: j === 1 });
+let rep = M[k].skip ? now : null;
+for (let j = k + 1; j < M.length; j++) if (M[j].s != null && !M[j].skip && M[j].s <= now) rep = rep == null ? M[j].s : Math.min(rep, M[j].s);
+for (const cd of TP[k].cards) {
+if (cd.i === 'filed') { filedCue = { k: k, cd: cd }; continue; }
+const line = say[cd.i];
+if (!line) continue;
+const dIn = ch.due(k, cd.in), reachedC = now >= dIn;
+cards.push({ key: 'talk.pop' + cd.i, k: k, cd: cd, box: this._sayBox(ctx, line, cs, maxW), reached: reachedC, replaced: rep != null, at: rep != null ? ms(rep) : reachedC ? ms(dIn) : null, spex: line.who === 'spex' });
 }
 }
-const pf = pop(6), filed = this._filed;
+const filed = this._filed, fDue = filed && filedCue ? ch.due(filedCue.k, filedCue.cd.in) : Infinity, fReached = now >= fDue;
+let wanted = cards.filter((c) => c.reached && !c.replaced);
 /* three captions fit over his head on most screens; where they don't, his last words make way for the card */
-let all = 60 * cs;
-for (let i = 0; i < shown.length; i++) all += shown[i].box.h + gap;
-const tight = pf > 0 && filed && shown.length > 1 && Y(18) + all > head[1] - 10 * s;
-let y = Y(18);
-const live = [];
-for (let i = 0; i < shown.length; i++) {
-const it = shown[i];
+const tooTall = (list) => { let all = 60 * cs; for (let i = 0; i < list.length; i++) all += list[i].box.h + gap; return list.length > 1 && an.top + all > head[1] - 10 * s; };
+const tight = fReached && !away && tooTall(wanted);
+if (tight) { wanted[0].replaced = true; wanted[0].at = ms(fDue); wanted = wanted.slice(1); }
+let y = an.top;
+for (let i = 0; i < wanted.length; i++) {
+const it = wanted[i];
 /* Spex's answer always sits under his words, also while his are still alone on screen */
-if (it.spex && i === 0) y += 56 * cs + gap;
-if (tight && i === 0) { it.a *= 1 - pf; y -= (it.box.h + gap) * pf; }
-it.x = cr - it.box.w; it.y = y; y += it.box.h + gap;
-if (it.a <= 0.01) continue;
-const to = it.spex ? phone : head;
-const fx = it.spex ? it.x + Math.min(34 * cs, it.box.w * 0.3) : Math.max(it.x + 26 * cs, Math.min(it.x + it.box.w - 26 * cs, to[0]));
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * it.a * it.p).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(to[0], to[1] - 3 * s); ctx.lineTo(fx, it.y + it.box.h + 3 * s); ctx.stroke();
-live.push(it.box.rows.join(' '));
+if (it.spex && i === 0 && !tight) y += 56 * cs + gap;
+it.yW = y; y += it.box.h + gap;
 }
-for (let i = 0; i < shown.length; i++) { const it = shown[i]; if (it.a > 0.01) this._sayDraw(ctx, it.box, it.x, it.y, it.a, it.p, cs, t); }
-if (pf > 0 && filed) {
-const h = 60 * cs;
+/* where a card pushed out goes: up, under the page's card */
+const yUp = (it) => fr.y - it.box.h - 10 * cs;
+/* who is speaking: a card's words are said from its cue on; its sign speaks while they come, and his listens while
+   Spex answers him */
+const voice = (it) => {
+const wt = WT[it.cd.i], t0 = ch.due(it.k, it.cd.say), hu = M[it.k].h;
+/* a hurried moment says what it has left at once */
+if (!wt || !(now - t0 < wt.last + 0.3) || (hu != null && now >= hu)) return { said: null, n: -1 };
+if (now < t0) return { said: 0, n: -1 };
+let n = 0;
+while (n < wt.at.length && wt.at[n] <= now - t0) n++;
+return { said: n, n: n, kick: n ? Math.exp(-(now - t0 - wt.at[n - 1]) / 0.12) : 0 };
+};
+/* One flight at a time: the cards that go are taken up first, so a card that comes (or comes back) waits its turn
+   after them, also when the scroll goes back up or hurries; the "filed" card goes with its moment. */
+const fGo = () => (filed ? this._come('talk.pop6', fReached, away, 'talk', away ? ms(M[3].s) : fReached ? ms(fDue) : null) : [0, 0]);
+let fp = null;
+for (const pass of [0, 1]) {
+if (pass === 1 && !fp) fp = fGo();
+for (let i = 0; i < cards.length; i++) {
+const it = cards[i];
+it.want = it.reached && !it.replaced;
+if (it.want !== (pass === 1)) continue;
+const pa = this._come(it.key, it.reached, it.replaced, 'talk', it.at);
+it.p = pa[0]; it.a = pa[1];
+it.x = cr - it.box.w; it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.p > 0 ? yUp(it) : null, it.p * it.a > 0);
+it.v = voice(it);
+/* a card on its way out takes its words with it: what it showed as it was last wanted, or all of them, never none */
+const kept = this._saidKept || (this._saidKept = {});
+if (it.want) kept[it.key] = it.v.said;
+else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
+}
+if (pass === 0 && (!fReached || away)) fp = fGo();
+}
+const sts = [];
+for (let i = 0; i < cards.length; i++) {
+const it = cards[i];
+if (it.a * it.p <= 0.004) continue;
+/* a card scrolled back goes into where it came from; one pushed out keeps its size and fades as it goes up */
+const back = !it.want && !it.replaced;
+it.pop = back ? it.p * it.a : it.p; it.al = back ? 1 : it.a;
+let sign = 'rest', kick = 0, beat = 0;
+if (it.v.n >= 0) { sign = 'speak'; kick = it.v.kick; beat = it.v.n; }
+else if (!it.spex) {
+const ans = cards.find((c) => c.spex && c.k === it.k && c.v.n >= 0);
+if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; }
+}
+const st = this._cardSt(it.key, it.spex ? 'spex' : 'you', it.x, it.y, it.box.w, it.box.h, it.pop, it.al, it.replaced && !it.want, !it.want, it.spex ? fromPhone : fromHead, fr, an);
+st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = sign; st.kick = kick; st.beat = beat;
+/* its string, from the phone or his cap to a point 6 px in under the card's lower edge (above his head, or near
+   the card's left end for Spex) */
+const to = it.spex ? phone : head;
+const fx0 = it.spex ? it.x + Math.min(34 * cs, it.box.w * 0.3) : Math.max(it.x + 26 * cs, Math.min(it.x + it.box.w - 26 * cs, to[0]));
+const end = this._cards.pt(st, fx0 - it.x - it.box.w / 2, it.box.h / 2 - 6);
+this._string(ctx, to[0], to[1] - 3 * s, end[0], end[1], 0.85 * it.a * Math.min(1, it.p));
+this._talkStrings.push([it.key, end[0], end[1]]);
+sts.push(st);
+}
+/* the "filed" card drops from under the answer that filed it; as the scene ends it goes into the phone */
+const ans = cards.find((c) => c.k === 2 && c.spex);
+const pf = fp[0], af = fp[1];
+if (filed) y = this._place('talk.filed.y', fReached && !away ? y : null, pf * af > 0);
+/* its size: 12 px wider than its words need, for the photo's place at its left (see _photoSt) */
+let fw = 0;
+if (filed) {
 ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
 const nw = ctx.measureText(filed[1]).width;
 ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT;
-const w = 57 * cs + Math.max(nw, ctx.measureText(filed[0]).width) + 22 * cs;
-this._chip(ctx, cr - w, y, w, h, 1, pf, 20 * cs);
-this._icon(ctx, 'check', 30 * cs, h / 2, 17 * cs);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-ctx.fillText(filed[0], 57 * cs, h / 2 - 9.5 * cs);
-ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-ctx.fillText(filed[1], 57 * cs, h / 2 + 10.5 * cs);
-ctx.restore();
-live.push(filed[0]);
+fw = 69 * cs + Math.max(nw, ctx.measureText(filed[0]).width) + 22 * cs;
+}
+let fst = null;
+if (pf * af > 0.004) {
+const h = 60 * cs, w = fw;
+const leaving = !fReached || away, from = away ? fromPhone : { x: ans ? ans.x + Math.min(34 * cs, ans.box.w * 0.3) : cr - w / 2, y: ans ? ans.y + ans.box.h : y };
+const st = this._cardSt('talk.pop6', 'filed', cr - w, y, w, h, leaving ? pf * af : pf, leaving ? 1 : af, false, leaving, from, fr, an);
+st.kind = 'filed'; st.title = filed[0]; st.note = filed[1];
+sts.push(st); fst = st;
+}
+/* the photo, and whether it is in the "filed" card yet (its picture there, the card's check landed) */
+const left = Math.min(cr - fw, ...cards.filter((c) => c.k === 2).map((c) => c.x));
+const ph = this._photoSt(cue.pho, TP[2].fx, cue.slope, fst, fr, an, left);
+if (fst) { fst.thumb = ph.inCard; fst.badge = ph.badge; }
+if (ph.st) sts.push(ph.st);
+for (let i = 0; i < sts.length; i++) this._cards.put(sts[i]);
+/* What shows, for the page's self-checks: what the latest moment reached rests on (with motion off, what its still
+   shows), named from the moment it is reached. */
+let kTop = -1;
+for (let k = 0; k < 3; k++) if (M[k].s != null) kTop = k;
+const live = [];
+if (kTop >= 0 && !away) {
+const lim = stl && stl[0] === kTop ? stl[1] : Infinity, rest = cards.filter((c) => c.k === kTop && c.cd.in <= lim);
+const restFiled = filedCue && filedCue.k === kTop && filedCue.cd.in <= lim;
+const shown = restFiled && tooTall(rest) ? rest.slice(1) : rest;
+for (let i = 0; i < shown.length; i++) live.push(shown[i].box.rows.join(' '));
+if (restFiled) live.push(filed[0]);
 }
 this._talkLive = live;
+this._talkNow = { top: kTop, away: away, said: cards.map((c) => (c.v.said == null ? (c.a * c.p > 0.004 ? 'all' : 0) : c.v.said)), partial: cards.some((c) => c.a * c.p > 0.004 && c.v.said != null && c.v.said < (WT[c.cd.i] ? WT[c.cd.i].at.length : 0)), playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(k, TP[k].end)) };
+}
+
+/* The photo of the third moment, as a card's state (kind 'photo'), from how far into the moment it is (x seconds,
+   Infinity once finished, null when the moment is not reached; see _shotD) and its cues (fx):
+   - taken: from `lift` it is the camera's tight frame on the roof (slope: its middle and half sides on the screen),
+     a paper print that lifts off the boards, grows and turns upright in PHOTO_LIFT s to its place, left of the
+     captions (`left`, the leftmost of them) and clear of his head and the phone: about 80 by 60 px;
+   - marked: from `mark` a red ellipse runs round the stain in PHOTO_MARK s (see _photoPic);
+   - filed: from `fly` it flies in PHOTO_FLY s, on a low arc, into the place at the left of the "filed" card (fst)
+     and is that card's picture from `land` on; the card's check lands with it (badge, 0 to 1 over 0.3 s).
+   Its place, size and turn are one 2D matrix (m, for a print of w by h), so the page writes a single transform.
+   Returns { st, inCard, badge }. For the page's self-checks, this._photoNow names its phase. */
+_photoSt(x, fx, slope, fst, fr, an, left) {
+const cl = (v) => Math.max(0, Math.min(1, v)), io = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+const out = { st: null, inCard: 1, badge: 1 };
+if (x == null) { this._photoNow = { phase: 'none' }; return out; }
+const l = cl((x - fx.lift) / PHOTO_LIFT), mk = cl((x - fx.mark) / PHOTO_MARK), f = cl((x - fx.fly) / PHOTO_FLY);
+out.inCard = x >= fx.land ? 1 : 0; out.badge = cl((x - fx.land) / 0.3);
+const phase = x < fx.lift ? 'none' : x >= fx.land ? 'in' : f > 0 ? 'fly' : mk > 0 && mk < 1 ? 'mark' : l < 1 ? 'lift' : 'rest';
+this._photoNow = { phase: phase, l: l, mk: mk, f: f };
+/* the picture (with the mark as far as it has run) is ready whenever the photo or the card's picture shows */
+const cs = an.cs, pw = Math.round(Math.max(56, Math.min(80 * Math.min(cs, 1.15), left - 26 - fr.x))), ph = Math.round(pw * 0.75);
+if (phase !== 'none') this._photoPic(pw, ph, out.inCard ? 1 : mk, fst ? fst.cs : cs);
+if (phase === 'none' || phase === 'in') return out;
+/* its place at rest: at the left, level with the top caption, turned 4 degrees */
+const rx = fr.x + 14 + pw / 2, ry = an.top + 6 * cs + ph / 2, rz = -4 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz);
+let C = [rx, ry], A = [co * pw / 2, si * pw / 2], B = [-si * ph / 2, co * ph / 2];
+const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+if (l < 1) {
+/* taken: from the frame on the roof, up and toward us (a little larger half way), upright */
+const e = io(l), pop = 1 + 0.12 * Math.sin(Math.PI * e);
+C = lerp(slope.c, C, e); A = lerp(slope.a, A, e).map((v) => v * pop); B = lerp(slope.b, B, e).map((v) => v * pop);
+} else if (f > 0 && fst) {
+/* filed: to the picture's place in the card (48 by 36 at the card's scale, 35 from its left edge), on a low arc */
+const e = io(f), T = this._cards.pt(fst, 35 * fst.cs - fst.w / 2, 0), hw = 24 * fst.cs * fst.k, hh = 18 * fst.cs * fst.k;
+C = lerp(C, T, e); C[1] -= 28 * cs * Math.sin(Math.PI * e);
+A = lerp(A, [hw, 0], e); B = lerp(B, [0, hh], e);
+}
+const L = an.light, wash = Math.max(L.flash, L.veil), lvl = 0.84 + 0.08 * L.torch, up = l < 1 ? io(l) : 1;
+const st = {
+key: 'talk.photo', kind: 'photo', w: pw, h: ph, cs: cs, x: C[0] - pw / 2, y: C[1] - ph / 2, al: 1, pop: 1, out: false,
+m: [2 * A[0] / pw, 2 * A[1] / pw, 2 * B[0] / ph, 2 * B[1] / ph, C[0] - A[0] - B[0], C[1] - A[1] - B[1]],
+cx: C[0], cy: C[1], k: Math.hypot(A[0], A[1]) * 2 / pw, op: 1,
+level: lvl + (1 - lvl) * wash, lit: 0, sheen: -1,
+/* its shadow plate falls further from it as it lifts off the boards */
+shx: 2 * up, shy: 2 + 7 * up, shk: 1, sho: 0.25 + 0.45 * up
+};
+out.st = st;
+return out;
+}
+
+/* The photo's picture (the camera's view of the stain in the flash's light, see _camView), with the red mark run
+   round it as far as `mk` (0 to 1), into this._photo.cv (w - 6 by h - 6 px, inside its white border), and once the
+   mark is whole, the same picture at 48 by 36 times `cs` into this._photo.th (the "filed" card's picture). Drawn
+   only when its size or the mark has moved on (in 60ths of the mark). The mark copies the app's own: red
+   (#E5262B), an ellipse a fifth larger than what it rings, the stain left of the middle. */
+_photoPic(w, h, mk, cs) {
+const P = this._photo, d = Math.min(2, this._dpr || 1), pw = w - 6, ph = h - 6, q = Math.round(mk * 60), key = [pw, ph, d, q].join(',');
+if (P.key !== key) {
+P.key = key;
+const cv = P.cv, W = Math.round(pw * d), H = Math.round(ph * d);
+if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+const x = cv.getContext('2d'), u = pw / 140, sx = -pw * 0.08;
+x.setTransform(d, 0, 0, d, d * pw / 2, d * ph / 2);
+this._camView(x, pw, ph, u, sx, -10 * u, 1, true, 0.5);
+if (q > 0) {
+x.strokeStyle = '#E5262B'; x.lineWidth = Math.max(1.8, 0.04 * ph); x.lineCap = 'round';
+const a0 = -2.5, span = 6.2832 * 1.06 * q / 60;
+x.beginPath(); x.ellipse(sx + u, u, 47 * 1.2 * u + 1.5, 36 * 1.2 * u + 1.5, -0.2, a0, a0 + span); x.stroke();
+}
+}
+const tk = key + '|' + cs;
+if (q === 60 && P.tkey !== tk) {
+P.tkey = tk;
+const th = P.th, W = Math.round(48 * cs * d), H = Math.round(36 * cs * d);
+if (th.width !== W || th.height !== H) { th.width = W; th.height = H; }
+const x = th.getContext('2d');
+x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.cv, 0, 0, W, H);
+}
+}
+
+/* A card's state for the frame, what either renderer draws: laid out at x, y (w by h); `pop` how far it has come (a
+   little over 1 as it lands: its only bounce), `al` how much of it is left as it goes, `push` whether a later moment
+   pushes it out, `out` whether it is on its way out at all, `from` the point it comes from. By role (CARD_POSE):
+   - his words come from his side and from in front of the picture (21% larger, 200 px nearer, a third of the way
+     toward his cap) and settle back into their place;
+   - Spex's answer opens out of the phone along its string, from 35% of its size, turning in from 28 degrees;
+   - the result comes out of the foot of the answer and drops to the front (depth 100 to 140);
+   - pushed out, a card recedes 80 px and dims by 12% as it fades; scrolled back, it goes back the way it came.
+   Its middle is (cx, cy) and k its size on the screen, whatever its depth (the layout is the scene's); its depth
+   (z) sets its shadow and its sway, and its turn (ry, rx, rz, degrees) is drawn by the page renderer about the
+   vanishing point (ox, oy) in the perspective P. It leans back up to 3 degrees with the scroll's speed and sways with the room at rest, a little
+   more the nearer it is. The light: paper at 84% in the dark, 92% under the torch, 100% in the flash (`level`); a
+   tint of at most 6% toward the torch, and the flash's white frame as its own brightening (`lit`); its shadow plate
+   lies away from the lens when the light is on and under it in the dark, at 40% there (shx, shy, sho, shk); a band
+   of sheen crosses it once as it lands (`sheen`, 0 to 1 while it crosses). */
+_cardSt(key, role, x, y, w, h, pop, al, push, out, from, fr, an) {
+/* Its way in is drawn on a slower spring that follows `pop` (about 2.7 a second, a little bounce), so a card is seen
+   to travel and settle with some weight; its way out follows `pop` itself, so it is gone when the card is. */
+const qv = this._to(key + '.fly', pop, 17, 0.72), q = Math.max(0, out ? Math.min(pop, qv) : qv);
+if (Math.abs(qv - pop) > 0.005) this._moving = true;
+const R = CARD_POSE[role], r = push ? 1 - Math.max(0, Math.min(1, al)) : 0, L = an.light;
+let cx = x + w / 2, cy = y + h / 2, k = 1, z = R[3], ry = R[0], op = al;
+if (role === 'you') {
+const b = 0.3 * (1 - q);
+cx += (from.x - cx) * b; cy += (from.y - cy) * b; k = 1 + 0.21 * (1 - q); z += 200 * (1 - q); ry = R[0] * Math.min(1, q);
+op *= Math.min(1, 3 * q);
+} else {
+cx = from.x + (cx - from.x) * q; cy = from.y + (cy - from.y) * q;
+if (role === 'spex') { k = 0.35 + 0.65 * q; ry = R[0] + 22 * (1 - q); } else { k = 0.6 + 0.4 * q; z = 100 + 40 * Math.min(1, q); }
+op *= Math.min(1, 2.5 * q);
+}
+z -= 80 * r; k *= 1 - 0.08 * r;
+/* never out past the free rectangle's right edge, also while it comes larger than it rests */
+cx = Math.min(cx, fr.x + fr.w - 4 - w * k / 2);
+if (this._cards.page && this._cutNow) op *= 1 - this._cutNow.veil;
+const near = 1 + z / 400;
+cx += an.sway[0] * near; cy += an.sway[1] * near;
+const lean = this._still() ? 0 : 3 * Math.tanh((this._speed || 0) / 1500);
+const wash = Math.max(L.flash, L.veil), lt = Math.max(L.torch, L.flash), zf = Math.max(0, z) / 80;
+let level = 0.84 + 0.08 * L.torch;
+level = (level + (1 - level) * wash) * (1 - 0.12 * r);
+const lit = Math.max(0.06 * L.torch * (1 - wash), role === 'spex' ? Math.max(0.05 * L.flash, 0.85 * L.veil) : 0);
+let ux = cx - L.lens[0], uy = cy - L.lens[1];
+const ul = Math.hypot(ux, uy) || 1, reach = 6 + 8 * zf;
+ux /= ul; uy /= ul;
+/* a band of sheen as it lands: from the frame its landing first passes its place, for 0.4 s; never while things
+   land finished */
+const S = this._sheens, was = S[key];
+let sheen = -1;
+if (!was || this._snap) S[key] = { p: q, t0: null };
+else {
+if (!out && was.p < 1 && q >= 1 && al > 0.9) was.t0 = this._now;
+was.p = q;
+if (was.t0 != null) { const e = (this._now - was.t0) / 400; if (e < 1) { sheen = e; this._moving = true; } else was.t0 = null; }
+}
+return {
+key: key, x: x, y: y, w: w, h: h, al: al, pop: pop, out: out, cs: an.cs, t: an.t,
+cx: cx, cy: cy, k: k, z: z, ry: ry, rx: R[1] + lean, rz: R[2], op: op,
+P: this._isWide ? 1700 : 1250, ox: fr.x + fr.w / 2, oy: fr.y + fr.h / 2,
+level: level, lit: lit, sheen: sheen,
+shx: ux * reach * lt / k, shy: (uy * reach * lt + (4 + 6 * zf) * (1 - lt)) / k, shk: 1 + 0.03 * zf, sho: Math.min(1, 0.4 + 0.35 * L.torch + 0.6 * L.flash)
+};
+}
+
+/* A string from a device to its card, tapered: 0.75 px wide at the device, 2 px where it runs in under the card. */
+_string(ctx, x0, y0, x1, y1, a) {
+if (a <= 0.004) return;
+const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, a).toFixed(3) + ')';
+ctx.beginPath();
+ctx.moveTo(x0 + nx * 0.375, y0 + ny * 0.375); ctx.lineTo(x1 + nx, y1 + ny); ctx.lineTo(x1 - nx, y1 - ny); ctx.lineTo(x0 - nx * 0.375, y0 - ny * 0.375);
+ctx.closePath(); ctx.fill();
 }
 
 _pagesE(ctx, W, H, t, T) {

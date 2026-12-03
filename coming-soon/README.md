@@ -291,14 +291,364 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   unit for each scene's stretch of page (`data-scene="1"` to `"4"`). With "reduce motion" on, each
   scene holds still at its start and then at its end.
 - **Three scenes have a sequence in them**, and a longer stretch of page for it: Mia's scene
-  (2,300 px), the Spex Business scene (2,100 px) and the Spex scene (2,400 px). In each, the
-  film's clock runs its usual 1,300 px with a pause in the middle, and the sequence plays through
-  the pause (`SEQ_HOLD` in `home.js` says where each clock stops). With "reduce motion" on, each
+  (2,300 px), the Spex Business scene (2,100 px) and the Spex scene (1,600 px, or the window's
+  height plus 756 px where that is more). In the first two the film's clock runs its usual
+  1,300 px with a pause in the middle, and the sequence plays through the pause (`SEQ_HOLD` in
+  `home.js` says where each scene is fully on and its clock stops). The Spex scene's clock does not
+  stop (`SEQ_FLOWS`): past that point it flows on, slower, to the end of the stretch. With "reduce motion" on, each
   piece of a sequence is a still of its own. A sequence starts once the page's card has settled.
   On a very tall window (a large monitor at full scale, or one turned upright) the card settles
   late, so there the sequence starts sooner and always keeps 900 px of its own inside its
   stretch. Until 2026-11-12 it ran on past the end of the stretch on windows taller than about
   1,540 px, and was cut off as the next scene came in.
+- **How the film keeps time** (since 2026-11-26, on the local branch `claude/home-animations`. Not published:
+  it goes live with the whole new film, on Moises's yes). His answer of that day to what should happen when a
+  visitor stops scrolling in the middle of a scene: "Finish the moment, then wait". Until then every motion in
+  the film was tied to the finger: a card was as far in as the scroll was through its 40 px of page, and whoever
+  stopped there kept a half-faded card (9 of 35 frames of a strip through the three conversations showed one).
+  - **Scrolling picks the moment, the clock plays it.** Where the camera stands, the hour of the day and what
+    holds still follow the scroll position exactly, as before. What *happens* is a moment: a card lands, his arm
+    brings the phone up, Spex's light strikes, the flash fires, a ring spreads from the phone. The scroll only
+    decides that a moment has been reached; it then plays in its own time, the same for a slow thumb, a flick or
+    a mouse wheel, and the next one waits for more scrolling. Three small pieces of `Film` in `home.js` do it:
+    - `_on(key, u, at)`: has the scroll reached this moment? On once the sequence's position `u` passes `at`,
+      and off again only 0.012 lower, so that a finger resting on the line cannot make a card flutter.
+    - `_to(key, target, w, z)`: a value on a spring. It goes to its target in its own time: `w` is how quick,
+      `z` how damped (under 1 it passes the target a little and comes back, which is the small bounce of a card
+      landing). Each step is the spring's exact answer for the time that has passed, not a sum of small slices:
+      so the motion is the same at 30, 60 and 120 frames a second, and nothing is left over from one frame to
+      the next. (Slices of 1/240 s were the other way to do it. They are worth their cost where a target moves
+      all the time; here a target only changes as a moment is reached.)
+    - `_shot(key, u, at, life, rest, group)`: something that happens once and cannot be parked on. It starts as
+      the scroll crosses `at` going down the page and never on the way back up, lasts `life` seconds, and does
+      not start again within `rest` seconds (moments that name the same `group` share that rest: the two rings
+      of a scene never go off on top of each other). The attic's flash is one: full in two frames, gone within a
+      quarter of a second, and the dark sits a little deeper for a while after it. So are the burst as Spex's
+      light comes on and the rings. None goes off while the page flies past at more than six screens a second
+      (`RUSH`): that is a link's glide down the page (measured: up to 35 screens a second), not a visitor.
+  - **When nothing plays** (`this._snap`) everything is simply in its finished place, and a one-off moment that
+    was playing is over: with "reduce motion" on (the stills, as before); while a tool holds the clock; after
+    more than 0.4 s between two frames (a tab that comes back); after a jump of more than 0.8 of a screen in one
+    frame (a link, a reload part-way down the page). While things land finished, `_on` has no memory of the way
+    a line was crossed: a place on the page then has one picture.
+  - **One clock.** Everything in the film that takes time reads one clock, in one place (`_tick`): the moments,
+    what moves by itself in the picture (wind, voices, dust), and how often the film draws. Nothing in the film
+    asks the browser for the time in any other way (no `performance.now`, `Date.now`, `setTimeout` or
+    `setInterval` in the class `Film`).
+    - For a visitor the clock is the time stamp the browser hands to each frame. A frame counts for 50 ms at
+      most: a stutter slows a moment, it does not make it leap.
+    - A tool can hand the film a clock of its own, before the page's scripts run:
+      `window.__inspyxClock = { now: function () { return ms; }, mode: 'step' or 'hold', pose: { flash: 0.08 } }`.
+      With `mode: 'step'` (a recorder) the film moves on by exactly the time between two readings, however long,
+      and a frame with the same reading as the one before changes nothing. With `mode: 'hold'` (the picture
+      tools: `tools/shots.js` hands over such a clock) time stands still and everything is in its finished place
+      at every frame. A one-off moment shows in a held picture only if `pose` names it, at that many seconds
+      into it: the flash is at its brightest from 0.035 to 0.12 (`node tools/shots.js out 390 844 --pose=flash:0.08 -- talk:0.8`).
+    - The safety net, for a tool that knows nothing of this and only pins the frames' time stamp
+      (`tools/compare_mockup.js`, and any older tool): with no clock object, a stamp that has never moved, or
+      the same stamp three frames in a row, counts as held. A browser never hands out the same stamp twice.
+    - For the checks, `film._force = { flash: 1 }` holds the flash at a level while it is set, on any clock.
+    - The film says what it is doing: `film._mode` (`live`, `step` or `hold`), `film._held`, `film._moving`
+      (a moment is playing), `film._speed` (the scroll's speed in px a second, evened out over 80 ms).
+  - **For the tools: `film.settle()`, `film.rest()`, `film.wake()`.** `settle()` puts whatever is on its way in
+    its finished place, ends a one-off moment that is playing, and draws the picture again before it returns: the
+    very picture of that place reached in one jump. `rest()` is a promise, kept at the end of the first frame at
+    which nothing is on its way any more (after a jump: the next frame; after a small step: once the card has
+    landed). `wake()` asks for a frame if none is on its way.
+  - **Draw on need.** The film asks for one frame at a time and draws:
+    - every frame while the page is scrolled, a moment plays (`this._moving`) or the picture's size changes;
+    - what only moves by itself (`this._life`, said by whatever draws it) at its own pace (`LIFE`): about 30
+      frames a second where a voice, a ringing phone or the attic's dust shows, about 11 for clouds and treetops;
+    - nothing at all with "reduce motion" on or with a held clock, while nothing is scrolled.
+  - **The light kit.** A light in the film (the sun's wash, the windows at dusk, the ringing phone in the truck,
+    the attic's vent, Spex's beam and its pool, the strike, the flash, his phone's glow) is a soft falloff added
+    onto the picture. Filled as a gradient under `lighter`, WebKit pays 2 to 5 ms for each fill; laid on from a
+    small ready-made canvas it pays next to nothing, for the same picture (held-clock pictures at 17 places,
+    phone and desktop: on average under 1 level apart, nowhere more than 16, in a handful of pixels).
+    - `_lightBmp(key, size, stops, rgb, along)` makes such a canvas (128 or 256 px, round or along a line) once
+      and keeps it, under its key and its colour taken in steps of 4: a light whose colour drifts with the hour
+      is made again now and then, not at every frame. The 32 used last are kept. Only canvases in memory: the
+      page's security rule (`img-src 'self'`) allows no `data:` or `blob:` pictures.
+    - `_glow(ctx, bmp, x, y, r, a)` lays a round one on, `_beam(ctx, bmp, x0, y0, x1, y1, half, a, clip)` one
+      along a line inside a shape (the beam, the daylight falling from the vent). Strength is `globalAlpha`.
+    - **The attic's dark is light, not a veil** (`LightBuf`). A canvas a quarter of the picture's size holds
+      how much light falls where: `ambient(a)` darkens it everywhere, `add(bmp, matrix, clip, c)` lays a light
+      bitmap on it, `shadow(polygon, a)` paints dark back, and `apply(ctx, dpr)` multiplies the picture by it,
+      once a frame. The attic's dark is night blue, not black, which a multiply cannot give: a second canvas of
+      the same size holds that blue as deep as the dark is, and `apply` adds it on (with a black dark it would
+      not be needed). For now it is filled to give the old veil's picture exactly (the same falloff around the
+      stain, `amb` and `core` as before); the attic's real light, with pools and shadows, is built on it later.
+      `at(x, y)` works out the light at one point from the same numbers, without reading a pixel.
+    - The check: no gradient is filled under a blending mode anywhere in the film, a second walk through the
+      film makes no new canvas, and an attic frame multiplies once (`tools/check_film.js`).
+  - **The cuts: one scene a frame.** The way into the attic and out of it used to be dissolves: for 0.2 of film
+    time each way the street and the attic were both drawn, the attic in a second canvas as big as the film
+    (5 MB on a phone), and laid over each other (the man over the truck, rafters over the dusk house). Those were
+    the film's dearest frames. Now a frame draws one scene, and a cut has a place of its own on the page:
+    - `CUTS` in `home.js` is the table: at film time 3.46 into the attic, through its own dark (night blue); at
+      4.46 out of it, through light (warm white). Each takes half a second, by the clock, once the scroll passes
+      its line: the picture closes into that colour, the scene is changed under it, and it opens again. Back up
+      the page the same cut plays the other way. A later stage can put a camera move through the gable vent in
+      the place of the dip.
+    - The scroll must go 0.01 of film time past a line (`CUT_BAND`), either way, before a cut changes its mind:
+      a finger resting on the line cannot make the scenes flicker. A cut turned back half-way opens again on the
+      scene it came from.
+    - While things land finished (a jump, "reduce motion", a held clock) no cut plays: a place shows its scene,
+      uncovered. So a held picture at 3.45 is the street, at 4.45 the attic.
+    - `_cut(T)` keeps the state; `film._cutNow` says what the last frame drew: `{ scene, veil, col }`. The
+      page's grounds follow the cut's colour as it covers the picture.
+    - The check: at film times 3.45 and 4.45, and in every frame of both cuts scrolled slowly down and back up,
+      no frame draws both scenes and no canvas as big as the film is laid on; each cut closes, swaps and opens;
+      a finger trembling across a line does not cut (`tools/check_film.js`).
+  - **The lid's colour, worked out.** The lid (below) took its colour by reading the film's top row back from
+    the picture, and each read waited for the whole frame to be drawn: 7 to 15 ms in WebKit, up to six times a
+    second while scrolling. Now `_top` works it out, every drawn frame, from the numbers the frame was drawn
+    with, at the same five points (`TOP_AT`), the middle one counting:
+    - the street: the sky's top colour, the sun's glow over it and the sun's wash added on (clouds and stars
+      reach the top row only here and there, and the middle of five points leaves them out);
+    - the attic: its own colours at those points, times the light buffer's light there (`LightBuf.at`), plus
+      its night blue, the flash and the strike where they reach, and the flash's white. Its own colours come
+      from the room drawn alone (`_atticRoom`, kept apart for this) into a canvas of five pixels, once for each
+      size and each 0.005 step of the camera's zoom (`_roomTop`); the frame itself is never read;
+    - then a cut's colour as far as it covers the picture, and the darkened corners.
+    The page's grounds (`_groundCol`) were already worked out the same way, and now follow a cut.
+    The check: at twelve moments (day, the attic dark, lit and in the flash, dusk, night) the lid's colour is
+    within 6 levels of what the film's top row really shows (it was within 1 when built), and the film's
+    picture is never read for it (`tools/check_film.js`).
+  - **The inspector** (`MAN` in `home.js`). One man in both scenes, the one Moises picked from the samples
+    ("shaded, with volume"): every part has a lit side and a shadow side, counted in heads, limbs of fixed length,
+    the arms solved from where the hand is. He is drawn by the film itself (no second script): `MAN.roof` from
+    `_roofGuy` (he looks toward his phone while it rings), and in the attic three parts at three layers of
+    `_shotD`: `atticBack` (his body, before the dark), `atticMid` (after the dark and the light, before the phone:
+    his lit sides, his rim, the palm behind the phone) and `atticFront` (after the phone: finger tips and thumb).
+    Each gets the scene's own numbers in `o`; his rim (`o.rim`) is the light that reaches him: the vent's cold
+    daylight (`VENT_RGB`) before Spex's light, its warm white (`TORCH_RGB`) after, white in the flash. Held-clock
+    pictures at the samples' moments match the samples to 1 level on the roof; in the attic only the rim's
+    colour differs (the samples had an orange of their own). He costs about 0.4 ms a frame on the roof and 1 ms
+    in the attic (Chromium, phone at 2x).
+    In the attic each of his three parts is kept as a picture (`_kept`): a canvas the size of its box on the
+    screen, drawn again only when what it shows changes (his breath and sway move on in steps of a fifth of a
+    pixel, `o.q`; the light on him; the camera's zoom), laid on at whole pixels with nothing scaled. Sixteen
+    fresh WebKit browsers give the same pictures at the check's places. Never give these canvases
+    `willReadFrequently` (drawn on the processor): drawing one again then cost 15 to 20 ms in WebKit, which ate
+    the whole saving; the same held for a kept picture of the still air, so the air is drawn straight on.
+  - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
+    by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
+    - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never
+      under 6%; the far louvre is a window of cold daylight (`VENT_RGB`) with four dusty shafts and their cold
+      patches on the floor; his outline has a cold rim; the phone's screen lights his hand.
+    - The eye (`_eye`): 0.45 open when the attic first shows, open in about 1.5 s
+      (`E += (1 - E) * (1 - exp(-dt / 0.3))`). It is simply open while things land finished.
+    - Spex's light strikes by the clock (`talk.strike`): full in 60 ms, and its first frames read 15% over
+      (`over`), settled by 0.3 s. Then: the pool, an oval that lies on the sloping boards (a round light under the
+      slope's own directions, kept to the left slope), hot in the middle; a weak spill on the gable and the floor;
+      the cone in the buffer; in the air the beam (`_wedgeBmp`: one bitmap made once, widening from the lens, soft
+      across, strongest at the phone and gone before the stain, laid on with one drawImage and no clip) with 48
+      motes in three depths inside it; with the torch on the vent's shafts and patches drop to a third (the eye
+      has adapted), so the two beams are never confused; a star at the lens; the warm
+      light the lit roof sends back into the room (onto the near floor, the faces of the far rafters, the tops of
+      the insulation in front of him, and his side toward the pool, laid after the shadows so he stands in it);
+      the pool's hot middle laid on again in the air (brighter than the boards' own colour, so it stays the
+      brightest thing); the stain's wet edge glints (`_glint`). His rims: warm on the side toward the pool
+      (`o.rim`), the vent's cold daylight along the top of his cap and his far shoulder (`o.rimC`).
+    - Shadows are painted back to the room's own dark (`shade`): the pipe's, away from his hand; a sliver beyond
+      each of the two near rafters; a bar above the near tie; his own, toward us. A light bitmap may be coloured,
+      so a cold light leaves a cold patch and a warm one a warm patch; `at(x, y)` gives the light in red, green
+      and blue. A light or shadow kept to a shape (the pool to the left slope) is never cut with `clip()`: WebKit
+      cut a clip's edge a level differently from one frame to the next, and held pictures of one place came out
+      different. A light along a line fills the shape with its gradient, a round one is laid on from a copy of its
+      bitmap cut to the shape (`_cutBmp`, made again only when the shape moves), and a shadow is filled as its
+      common part with the shape (`LightBuf.common`).
+    - Grain last (`_grain`): one 128 px noise tile from a fixed seed, 0 to 9 levels added with `lighter`, so a
+      place keeps one picture; `_grainAt` says what it adds, for the lid's colour.
+    - What does not change is not drawn again. The buffer is filled again only when what it is made from changes
+      (`lb.key`: the size, the camera's zoom, the phone's place, the eye, the torch, the flash); at rest under a
+      steady torch last frame's buffer is simply multiplied on again. The eye moves on in steps of 1/128 (too
+      small to see), so while it opens or comes back after the flash the buffer is made again only at each step.
+      (Keeping the still air as a picture was tried and taken out: see below.)
+    - The page's ground is worked out from a buffer that only keeps the numbers (`new LightBuf(true)`), with the
+      torch simply on or off and the eye open, so it steps once instead of following the strike and the eye.
+    - The checks: the three brightness checks (dark before the light, a bright patch where it falls, the flash
+      lights everything; `_atticSpot` puts their patch on plain boards in the pool's hot half), and the eye and
+      the strike by the clock (`tools/check_film.js`). `film._lightNow` = `{ eye, torch, over, ... }`.
+  - **The flash as a photograph.** The same one-shot (`talk.flash`: once a pass, 1.2 s apart at least, never on the
+    way up, never with "reduce motion", never in a fast pass), now 1.5 s long, from the lens:
+    - its first frame: a flat white veil (gone by about 100 ms), the star at the lens, the phone's screen black;
+    - to 120 ms the room at full exposure, but the light falls off from the lens: the far part a step dimmer, the
+      far gable two; the flash points away from him, so he gets only what the room bounces back: a dark, slightly
+      warm figure against the lit room (his kept body under a warm dark, `MAN_BOUNCE` at `SIL_K`, a trace of the
+      vest's orange and stripes left, laid on at the flash's strength after the bloom), with a crisp white rim on
+      the side toward the phone; his hand and the phone's metal rim catch it; he does not go pale and comes back
+      with the room; after the one white frame the veil's fading tail is laid before him (it is the room's
+      overexposure, not light on him), and last again while the ghost shows;
+      the bloom sits at the lens (his hand, the phone), no longer on the stain; hard shadows at full size, flat
+      colour multiplied on (`_atticShadows` gives the same shapes as the torch's);
+    - a ghost: the frame at 120 ms kept a quarter of its size (`_ghostCopy`, one copy for each flash, never with a
+      posed clock) and laid back with `screen` at 0.3, fading by 0.9 s (`_ghostLay`); its top row is kept for the lid;
+    - the eye knocked to 0.88 and open again by 1.5 s (`knock`);
+    - the phone's screen holds the photo until 0.6 s, then the live view again;
+    - the page's ground steps once up and once down.
+    `film._force = { flash }` still holds its light at a level for the brightness checks, with no veil, ghost or
+    knock. The check: a stepped clock across the flash (`tools/check_film.js`).
+    Once the story has scrolled away (the white sheet covers it) the loop stops altogether; scrolling, a new
+    window size, the tab or the page coming back and "reduce motion" being switched wake it (`wake`).
+    The iPhone lid's colour is read back from frames that changed the picture, at most every 160 ms; a read that
+    falls inside the 160 ms is put off and made up once it is due, so the last place the scroll stopped at counts.
+  - **The cards of the conversations** (Mia's call, Spex Business, the attic) come and go through one small piece,
+    `_come(key, reached, replaced, group)`. A card is *wanted* once the scroll has reached it, until a later card
+    replaces it, and each scene lays its cards out from what is wanted, never from what happens to be showing: a
+    caption that comes in while the pair before it is still going comes in at its own place and stays there (it used
+    to come in under the pair and jump up two rows once the pair had gone). A wanted card comes in its turn, `TURN`
+    (70 ms) after the card before it in its scene came or went; a card no longer wanted goes at once, on its
+    no-bounce spring, and is simply gone if a later card replaced it before it had landed. So a flick across a whole
+    conversation gives a short cascade into the right end state (measured: never more than two cards part-way at
+    once, against six or seven before). A card's place is on a spring too (`_place`): it starts where it belongs,
+    and moves only when a card above it goes. What the checks read (`_callLive`, `_deskLive`, `_talkLive`,
+    `_callBoxes`) is what is wanted, so it names a card from the frame it is reached. The motion is the same at 30,
+    60 and 120 frames a second, also for a card that waits for its turn (its landing starts at its turn, not at the
+    frame that lets it in).
+  - **The attic's three moments** (open the camera, light it up, take it). The scroll reaching a mark
+    (`TALK_MOMENTS`, shares of the sequence; 24 px of give on the way back) starts a moment, and the moment then
+    plays a chain of cues on the clock to its end and rests: `_talkPlan` works the cues out once from the lines'
+    word tables (his card at 0, his words from 0.25 s; the phone up; Spex's card and answer; the light at "light
+    on,", the zoom at "4x"; the flash 0.9 s into "take it", Spex's "Got it." about a second later, the "filed" card
+    after it), and `_chain` keeps each moment's start. Reaching the next moment while one plays hurries it: its
+    remaining cues are all due at once, its cards land TURN apart, and the new moment starts once they have
+    landed. A moment still waiting for its start when a later one is reached is skipped, so a flick plays only the
+    last moment it reaches in full. Scrolled back above a moment, it is simply not reached: the picture is the
+    rest of the one before, nothing is said again, no flash. 80 px into the next scene the cards are put away.
+    With "reduce motion" on the scene is seven stills (`TALK_STILLS`: a moment held at a time when nothing is on
+    its way), never the flash. What the checks read (`_talkLive`) is what the latest moment reached rests on.
+  - **Speech that reads in silence.** Each line has ONE table of word times (`_wordTimes`: a word every 150 ms,
+    +120 ms after a comma, +240 ms after a full stop); an answer starts no sooner than 0.4 s after the question's
+    last word. Words appear whole, inside their card, which has its full size from the start (no cursor, never
+    letter by letter). A recorded voice would fill the same tables from its own times. A line is measured once
+    for a size of screen and kept (`_sayBox`, with where each row ends after each word), so words arriving one by
+    one measure nothing again. The speaker's sign has three states: speaking (Spex's bars kick at each word, his
+    microphone's ring pulses), listening (three low dots after his name, flicking at Spex's words) and resting.
+  - **Card grammar in the attic.** His card comes from his side and Spex's out of the phone (`_cardSt`, below),
+    each on its thread; the "filed" card drops from under Spex's answer. As the next moment starts the
+    pair before is pushed up and out under the page's card; scrolled back, cards go back where they came from; at
+    the put-away the "filed" card goes into the phone. All of it is laid out from the wanted states of `_come` and
+    `_place`, so a later layer can draw the same states.
+    *One flight at a time.* In each frame the cards that go are taken up first, and only then the cards that come
+    or come back, so a coming card waits its turn (TURN) after the ones going, whichever way the scroll goes and
+    however fast. A card on its way out keeps the words it showed when it was last wanted (all of them if it had
+    shown none): it is empty only between its own arrival and its first word. The check steps every hand-over
+    (down, back up, hurried) 1/60 s at a time: no two cards of different moments above 30% overlap.
+  - **What the camera sees.** The phone's screen stays its real size; what Spex sets is shown at the size of the
+    scene, on the roof. Four white corner marks (`_camMarks`) lie in the slope's own plane, the plane the stain is
+    drawn in (`_camFrame`: across U, down V, about the stain's middle, from the room's plates), so they stay on the
+    boards under the camera's dolly and sway. They come in 40% large as the camera opens and lock with a small
+    overshoot (`talk.lock`); an amber bolt lights outside the upper left corner at "Flash on," (`fx.armed`); at
+    "4x" they close in to a quarter of their size on the stain's middle with the phone's own zoom (`talk.zin`). They
+    are drawn after the dark, so they read in the dark and in the light alike. The phone's picture is its own
+    routine (`_camView`: w by h, u px a unit of the roof, the torch or the flash's look), so the photo can be drawn
+    with it too.
+  - **The photo: taken, marked, filed.** The three verbs of the page's own card, one after another, on the third
+    moment's cues (`_talkPlan`, `fx.lift`, `fx.mark`, `fx.fly`, `fx.land`; `PHOTO_LIFT` 0.55 s, `PHOTO_MARK` 0.35 s,
+    `PHOTO_FLY` 0.42 s). Taken: 0.1 s after the flash the camera's tight frame on the roof becomes a white paper
+    print that lifts off the boards and turns upright to its place at the left, level with the top caption (about
+    80 by 60 px, never under 56 wide, kept left of every caption of the moment), and the corner marks go with it.
+    Marked: a red ellipse runs round the stain in its picture, the app's own mark (#E5262B, a fifth larger than
+    what it rings), while Spex says "Got it.". Filed: the "filed" card drops with an empty place at its left (the
+    card is 12 px wider for it; its words are the same), the print flies into that place on a low arc and is its
+    picture from then on, and the card's check lands on the picture's corner. `_photoSt` gives the print's state
+    as one 2D matrix (the page writes one transform), `_photoPic` draws its picture once per step of the mark into
+    a small canvas, and a 48 by 36 copy for the card once the mark is whole. It plays only in a pass whose flash
+    went off: a flick across the scene (no flash), a hurried moment or a jump simply shows the card with its
+    picture and check; scrolled back above the moment, the card takes the picture away with it, with no flash and
+    no flight; with "reduce motion" the stills show it marked at its place, or in the card. Both card
+    renderers draw it. For the self-checks, `_photoNow.phase` says none, lift, rest, mark, fly or in.
+    The attic's checks read each place once the film is at rest (`settle()`, then `rest()`), never after a fixed
+    wait; the stage's own checks (the cards' flights, the photo, the voice bars lying down, the camera's creep)
+    stand together in `tools/check_film.js` and can be run alone (`require('./tools/check_film.js').attic`). A
+    tool's clock may pose `moment` (seconds into the latest attic moment reached): the chain is held there as a
+    still is, the flash too.
+  - **The film's cards as objects** (the attic's cards; the call's and the office's still draw theirs on the canvas).
+    *One small interface, two renderers.* The attic's solver (`_talkCards`) works out each card's state for the
+    frame (`_cardSt`: its middle and size on the screen, depth, turn, opacity, the light on it, its shadow, its
+    sheen) and hands it to `this._cards.put()`; `end()` shows what was put and hides the rest; `pt()` says where a
+    point of a card lies on the screen, so each string ends 6 px in under its own card in either renderer.
+    `PageCards` (the default) lays the cards as page elements in `.film-cards`, beside the canvas in the film's
+    pinned box, so they move with the picture in the same frame and are as sharp as the page's words at the phone's
+    own scale. `CanvasCards` draws them flat into the picture as before. `CARDS` picks one; the address can ask
+    with `?cards=page` or `?cards=canvas`, and `CARDS=canvas node tools/check_home.js` runs every check with the
+    canvas.
+    The page cards are built once from the page's own words (one span a word; `aria-hidden`, never selected, since
+    the page already carries the words as text). In a frame only transforms and opacities are written (a class when
+    a word is said or a card shows or goes), each only when it changed, and nothing is read back from the page. The
+    layer holds the one perspective and its vanishing point, written only when the screen changes size, and a
+    card's middle stays in the picture's plane, so only its turn is seen in perspective. (Playwright's WebKit draws
+    no perspective at all and draws one written inside a card's own transform wrongly, while it reports the boxes
+    as if it did: so the cards never depend on it for their place, and the ink check reads the page's pixels.)
+    *The rectangle rule.* The solver never reads the canvas's size: it asks `_free(3)` for its free rectangle (on a
+    phone, the film under the page's card) and takes the scene's anchors (his head, the phone, the top of the
+    picture, the scale, the sway, the light). A wider layout changes the rectangle, not the solver.
+    *Materials* (from the report stage): paper (`#FFFFFF` to `#F6F7F9`, hairline, white top line) for his words and
+    the result, the stage phone's glass (its body's gradient, its inset line, a 14% gloss wedge) for Spex; an edge 5
+    px times the scale under each; one ready soft shadow plate behind each, moved by transform, lying away from the
+    lens when the light is on and under the card in the dark (40% there). *Rest pose* (`CARD_POSE`, R5): his words
+    turned 6 degrees toward the answer, the answer 6 toward him, the result 8 toward the middle, all leaning back
+    3 to 4 degrees, in the stage's perspective (1,250 px; 1,700 wide); depth by role, his words 60 px, the answer
+    100, the result 140. The size on the screen is the layout's whatever the depth, so the stacking never changes;
+    depth shows in the shadow, the turn and the sway (a card sways with the room at rest, a little more the nearer
+    it is; it never rides the camera's creep or its push as the light strikes). *Light:* paper at 84% in the dark,
+    92% under the torch, 100% in the flash (`.fc-dim`); a tint of at most 6% toward the torch, and the flash's white
+    frame as the card's own brightening (`.fc-lit`), since the canvas's veil does not reach page elements; a band of
+    sheen crosses a card once as it lands (0.4 s). Cards lean back up to 3 degrees with the scroll's speed.
+    *Arrivals in depth:* his words come from his side and from in front (21% larger, 200 px nearer, a third of the
+    way toward his cap) and settle back; Spex's answer opens out of the phone along its string, from 35% of its
+    size, turning in from 28 degrees; the result drops from the foot of the answer to the front; the pair before is
+    pushed back (80 px, 12% dimmer) and up under the page's card. The only bounce is the landing's (`_come`'s pop
+    spring, about 4%); one card flies at a time (`TURN`); with reduce motion every state is finished and nothing
+    moves. Strings are tapered, 0.75 px at the device to 2 px at the card (`_string`).
+  - **The attic's camera.** It moves through the room instead of zooming a flat picture. The room is drawn as
+    plates by depth (`_atticRoom`'s `M(x, y, k)`: the far gable is depth 1, the nearest rafters 9, he stands at
+    `ATTIC_KM` 8): a step nearer (`dl`) brings each depth closer by `1 / (1 + k dl)`, a step sideways slides it by
+    k times the step, so the near rafters pass the far ones. It creeps in with the scroll through the
+    conversation (his plane 4.5% nearer at its end), leans in 2% more as Spex's light strikes (`talk.push`), and
+    at rest sways as if held by hand on two periods that never line up (11 s and 17 s; about 2.5 px on his plane,
+    a fifth of that on the far gable). The light's places (the louvre, its shafts, the pool, the pipe, the
+    rafters' shadows) come from the same plates, so the light stays on what it lies on. His plane moves in whole
+    device pixels only, and a kept picture moved by whole pixels is laid again, not drawn again (`_kept`'s key
+    holds where the picture lies within its first pixel, not which pixel). The sway reads the life time in steps
+    of 1/15 s, so the light buffer is made again at most 15 times a second at rest.
+  - **Life at rest** (the rest rule). What moves by itself in the attic reads the film's life time (`_lifeT`, set
+    in `_frame`), not the clock: it runs with the clock for 8 s after the last scroll, touch or pointer move,
+    slows to a stop over the next 2 s (`_lifeA` eases from 1 to 0), then stands, and the attic draws nothing at
+    all until the page is stirred again (`_life` 0); a stir draws at once. With reduce motion it never runs. On it:
+    the camera's sway; his breath (4.8 s, his shoulders lift 1.3 units); his hand's wander (1.5 to 2.5 units on
+    three periods, 2.3, 3.7 and about 1.2 s, half as much with the phone lowered), which walks the pool about twice
+    as far and so the beam, the cone and the shadows; the phone's tilt, which follows the hand a hair late and
+    comes up on a softer spring than the arm (`talk.tilt`); the dust in the beam. The arm is two bones of fixed
+    length (`ik3`, 88 and 72 units). Spex's voice bars move only while someone speaks (`talk.voice`) and lie down
+    between. All of it moves in steps of 1/15 s, so at rest his kept pictures and the light buffer are made again
+    at most 15 times a second (measured in WebKit: a frame at rest costs what a steady frame cost before). Check:
+    the picture changes at rest, the light follows, after 10 s it is still and draws nothing, a touch wakes it.
+  - **The attic's put-away.** Once the cards are put away (80 px into the next scene), he lowers the phone 0.3 s
+    into it, the pool slides down the boards with his aim, and at 0.55 s Spex's light goes out; the eye, set for
+    it, finds the attic darker and opens again in its own time (`_eyeDown`, then `_eye`), and the camera eases
+    back the 2% it leaned in. Scrolled back up, he raises the phone again and the light is simply on: no strike,
+    no flash. Check: lowered and dark at the put-away, raised and lit back up, no flash either way.
+  - **The night glass.** The glass's colours are tokens in `index.html` (`--glass`, `--glass-bar`, `--glass-edge`,
+    `--glass-ink`, …), used by the page's card and its header bar. While the film draws the attic alone, on a
+    phone, it sets `html.film-night` (`_night`, touched only when it changes): the tint becomes
+    `rgba(18,20,26,.62)`, the words white, the edge white at 14%, the header's black button white; it fades in
+    0.28 s (no fade with reduce motion). Only colours change. The blur stays on the element itself. The card's top
+    edge catches Spex's lamp where it is along the edge, and the flash (`_cardLight`: `--hi` and `--hi-x` on the
+    attic's card, stepped, so the page is restyled only when the light visibly changes). Two checks: the class is
+    on only in the attic (both ways down the page, never in the wide layout), and every word on it stands out at
+    4.5 to 1 or more in the dark, in torchlight and in the flash's white frame (measured from the screen, the words
+    taken out: 14.4, 14.4 and 4.9 at the least).
+  - **Where things sit.** Where the sections, the cards, the first screen's words and the white sheet sit on the
+    page is read again only when one of them changes size, and in the very next frame: a `ResizeObserver` watches
+    them (each section's own blocks too, since the first screen keeps its height while its words grow). At rest
+    nothing is read. A browser without an observer reads it every 600 ms, as before.
+    When the first screen's words end lower than before (the "Try Spex now" stylesheet or a font arriving late),
+    the street does not hop to its new place: the camera's difference goes on a spring (`hero.glide`) and runs
+    out in about half a second. (Measured with the stylesheet 400 ms late: one frame of 15 px before, at most
+    0.85 px a frame now.) A change between the narrow and the wide layout is a new picture and does not glide.
 - **The phone call in Mia's scene** is written in `index.html` (the block marked `data-call`,
   hidden from sight and read by screen readers): the caller's lines are marked `data-who="call"`
   and Mia's `data-who="mia"`, and the block itself carries the words of the small cards
@@ -351,9 +701,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     it" (18:08:34Z).
   - **How it works.** A strip (`.lid`, `[data-lid]`) is pinned to the top edge of the screen, 12 px
     deep, full width, over everything. `home.js` gives it the colour of what lies under it: the
-    film's top row (read from the film's own picture at most every 160 ms: the middle of five
-    points across the row, so that a star is not taken for the sky), then white, black and white by
-    the same marks that colour the body for the bottom of the screen. Safari colours its top bar
+    film's top row (the middle of five points across the row, so that a star is not taken for the
+    sky), then white, black and white by the same marks that colour the body for the bottom of the
+    screen. On the local branch `claude/home-animations` that colour is worked out from the numbers
+    each frame is drawn with, never read back from the picture (see "The lid's colour, worked out"
+    under the film). Safari colours its top bar
     from that strip and follows it. Because the strip is the film's own top row, it cannot be seen.
   - **What was measured** (iOS simulator, iPhone 17, 2026-11-12, with parts of the page painted in
     loud colours): on iOS 26.4 the body, the html element, the film's box and a theme-color tag all
@@ -402,9 +754,11 @@ From the repo's top folder:
 
 ```
 node tools/serve.js &            # the site at http://localhost:4173/, with clean URLs like Vercel's
-node tools/check_home.js         # 92 self-checks: the promise and its terms, form, calculator, Stripe messages, keyboard, tap targets, motion off, Mia's phone call, the Spex Business requests, the Spex conversation, the ground under the film, very tall windows, tablet and wide layouts
+node tools/check_home.js         # the self-checks: the promise and its terms, form, calculator, Stripe messages, keyboard, tap targets, motion off, Mia's phone call, the Spex Business requests, the Spex conversation, the film's clock and moments, the ground under the film, very tall windows, tablet and wide layouts
+node tools/check_film.js         # only the checks of the film's clock and moments (they are part of check_home.js too): the quick round while working on the film
 node tools/shots.js out 390 844 -- t:1 call:0.5 desk:0.4 talk:0.6 5650   # pictures at film moments, points in Mia's phone call, the Spex Business requests or the Spex conversation, or scroll positions
 node tools/shots.js out 390 844 2 --bars=180 -- desk:1      # the same phone with its browser's bars showing: the screen people really see first
+node tools/shots.js out 393 852 2 -- talk:0.8@950 talk:0.8@1300   # the latest attic moment reached, held that many ms into it (the flash, the photo in the air)
 node tools/make-images.js        # redraws the tab icons and the link-preview picture
 
 # the real page against the mock-up it was built from, frame by frame
