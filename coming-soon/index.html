@@ -556,6 +556,33 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .try-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.85; margin-top:-2px}
 @media (prefers-reduced-motion:reduce){ .try-btn::after{animation:none} }
 
+/* The opening: the first screen's words arrive within 0.9 s of the first paint, each already in place give or take
+   a few px and fully drawn from the first paint (they only move, never fade or grow): the header settles down, the
+   headline's words rise one after another, then the three lines, the two buttons and the promise. Only for a visit
+   that lands at the top with motion (home-early.js says otherwise with data-no-opening); the film's morning plays
+   beside it on the film's own clock. The headline's words are boxes of their own only so that each can move; the
+   heading is still one heading with one text. */
+.hero h1 > span, .sub > span{display:inline-block}
+@keyframes open-down{from{transform:translateY(-12px)}}
+@keyframes open-rise{from{transform:translateY(14px)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-no-opening]) .bar{animation:open-down .6s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .eyebrow, html:not([data-no-opening]) .hero h1 > span{animation:open-rise .46s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .sub > span, html:not([data-no-opening]) .hero-in > .btn, html:not([data-no-opening]) .hero-in > .try-btn, html:not([data-no-opening]) .hero-in > .promise{animation:open-rise .3s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(1){animation-delay:28ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(2){animation-delay:56ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(3){animation-delay:84ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(4){animation-delay:112ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(5){animation-delay:140ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(6){animation-delay:168ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(7){animation-delay:196ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(8){animation-delay:224ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(9){animation-delay:252ms}
+  html:not([data-no-opening]) .sub > span:nth-of-type(1){animation-delay:300ms} html:not([data-no-opening]) .sub > span:nth-of-type(2){animation-delay:360ms}
+  html:not([data-no-opening]) .sub > span:nth-of-type(3){animation-delay:420ms} html:not([data-no-opening]) .hero-in > .btn{animation-delay:480ms}
+  html:not([data-no-opening]) .hero-in > .try-btn{animation-delay:540ms} html:not([data-no-opening]) .hero-in > .promise{animation-delay:600ms}
+}
+
 /* After Stripe's checkout (?billing=done, back or canceled): the message alone */
 .rv{display:none}
 html[data-billing] .site{display:none}
@@ -605,8 +632,8 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <section class="hero" data-scene="0">
 <div class="hero-in">
 <p class="eyebrow">For home inspectors</p>
-<h1>Run a fully staffed inspection business without hiring anyone.</h1>
-<p class="sub">Mia answers your phone.<br>Spex Business runs your office.<br>Spex writes your reports.</p>
+<h1><span>Run</span> <span>a</span> <span>fully</span> <span>staffed</span> <span>inspection</span> <span>business</span> <span>without</span> <span>hiring</span> <span>anyone.</span></h1>
+<p class="sub"><span>Mia answers your phone.</span><br><span>Spex Business runs your office.</span><br><span>Spex writes your reports.</span></p>
 <a class="btn" href="#waitlist">Join the waitlist</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button>
 <p class="promise" data-hero-end>Faster reports, or three months free.</p>
 </div>

@@ -2357,7 +2357,10 @@ const off = (parseFloat(scs.paddingTop) || 0) + (parseFloat(window.getComputedSt
 geo.push({ el: el, n: n, top: top(sec), end: sec.offsetHeight, off: off, ch: h, stick: stick, limit: top(sec) + sec.offsetHeight - pb - h - stick });
 }
 const he = doc.querySelector('[data-hero-end]');
-const hb = wide ? 0 : (he ? top(he) + he.offsetHeight : 430);
+/* (the promise's place in the layout: the words' entrance moves its box for a moment, and the street must not follow
+   that) */
+const lift = (el) => { const m = window.getComputedStyle(el).transform; return m && m !== 'none' ? (new DOMMatrixReadOnly(m)).m42 : 0; };
+const hb = wide ? 0 : (he ? top(he) - lift(he) + he.offsetHeight : 430);
 const probe = doc.querySelector('[data-svh]');
 const story = doc.querySelector('[data-story]');
 const sheet = doc.querySelector('[data-sheet]');
