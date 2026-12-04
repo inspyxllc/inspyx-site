@@ -578,7 +578,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - **At rest** three slow things move by themselves on the film's wind time (`_windT`: 0 under a held clock and
       with motion off): the mist drifts 3 to 6 px a second, a gust crosses the trees and shrubs every 14 s
       (`GUST`), and one cloud's shadow crosses the roof and the lawn through the shadows' own colour (`CLOUD_SH`,
-      first at 12 s, so the street stands in clean light for some ten seconds after the opening).
+      first at 12 s, so the street stands in clean light for some ten seconds after the opening). It glides in over
+      the picture's left edge and out over its right edge, at any width, and the next one sets off only once it has
+      left, so there are never two.
     - Checks: `check_film.js` part `morning` (no laid-out move from the first paint to 6 s at three sizes; every
       word fully drawn and within 24 px at the first paint; over by 5 s; held clock, motion reduced and `#waitlist`
       play none of it; 8 px of scroll moves the truck; a drag begun at 0.4 s never moves the truck 12 px a frame;

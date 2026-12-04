@@ -200,7 +200,8 @@ var DEW = { at: [[1, -0.42, 0.74], [1, 0.08, 0.92], [3, -0.5, 0.66], [3, 0.12, 0
    over GUST.len s, and comes back. */
 var GUST = { at: 3, every: 14, speed: 300, len: 2.6, tree: 6, shrub: 4 };
 /* The cloud's shadow comes in at the first screen's left edge CLOUD_SH.at s in and crosses at CLOUD_SH.v of the
-   house's units a second (about 9 px a second on a phone), once every CLOUD_SH.every s; rx its half width (units), a
+   house's units a second (about 9 px a second on a phone), once every CLOUD_SH.every s, or as soon as the one before
+   has left over the right edge where the picture is too wide for that (see _cloudShade); rx its half width (units), a
    how strong it is against a cast shadow. The first comes some ten seconds after the opening, so the street stands
    in clean first light while most visitors look at the first screen; the shadow is for one who stays. */
 var CLOUD_SH = { at: 12, v: 14, every: 70, rx: 170, a: 0.8 };
@@ -4503,12 +4504,23 @@ return e * e * (0.8 + 0.2 * Math.sin(u * 5));
    lawn's front. It moves on the house's plane, so the scroll and the camera's settle carry it with the house. */
 _cloudShade(ctx, W, w) {
 const S = this._sun, C = CLOUD_SH, A = this._poseA || this._cam, cam = this._cam, G = this._G;
-if (!(w > 0) || !(S.k > 0.004)) return;
-const p = ((w - C.at) % C.every + C.every) % C.every, x = A.x - W / (2 * A.z) - 0.5 * C.rx + p * C.v;
+/* (the middles of the shadows drawn this frame, on the screen, for the page's self-checks) */
+this._cloudNow = [];
+if (!(w >= C.at) || !(S.k > 0.004)) return;
+/* Its blobs reach from 1.12 rx left of its middle to 1.18 rx right of it. It sets off with its right end just
+   outside the first screen's left edge (by as far as the camera's breath can carry that edge, `m`), so its soft
+   edge comes in; it is drawn until its left end is as far past the right edge, so it leaves over that edge; and the
+   next one sets off only some seconds after that, so there are never two. A wider picture makes the crossing
+   longer, not the shadow faster. */
+const m = (4 + 0.00125 * W) / A.z, run = (W / A.z + 2.3 * C.rx + 2 * m) / C.v, per = Math.max(C.every, run + 4);
+const p = (w - C.at) % per;
+if (p > run) return;
+const x = A.x - W / (2 * A.z) - m - 1.18 * C.rx + p * C.v;
 const c = this._pt(1, x, 0)[0], rx = C.rx * cam.z;
 if (c + 1.3 * rx < 0 || c - 1.3 * rx > W) return;
 const top = this._pt(1, 0, -250)[1], bot = this._pt(G.k, 0, G.swT)[1], cy = (top + bot) / 2, ry = (bot - top) / 2;
 const bmp = this._lightBmp('cloudShade', 64, [[0, 1], [0.55, 0.8], [1, 0]], this._L.sh);
+this._cloudNow.push(Math.round(c * 10) / 10);
 this._screen(ctx);
 ctx.globalCompositeOperation = 'multiply';
 for (const q of [[-0.5, 0.08, 0.62, 0.9, 0.7], [0.08, -0.04, 0.8, 1.1, 1], [0.62, 0.1, 0.56, 0.85, 0.75]]) {

@@ -4076,6 +4076,67 @@ async function morningOpening(browser, url, ok) {
     ok('the first screen at rest (' + L + '): the mailbox stands at full strength through the whole of the camera\'s breath (alpha never under 1 over 10.5 s, while it sways with the breath)',
       r.lo >= 0.999 && r.n >= 200 && r.sway > 1 && !r.opening && errs.length === 0, JSON.stringify(Object.assign(r, { errs })));
   }
+
+  // ---- (14) the cloud's shadow glides in and out (CLOUD_SH, _cloudShade), on the stepped clock at rest. No layout
+  //      gives the film a canvas of 1100 px or more (the desktop's film card is 538 at most, a phone's canvas is the
+  //      phone's width), so the two sizes stand for all. The cloud's own part of the picture is the picture minus the
+  //      same page on the same clock with its _cloudShade taken out. (i) Up to 11.9 s the two are the same picture;
+  //      (ii) at 60 frames a second from 11 to 16 s, through the seconds in which it leaves and across the start of the
+  //      next one, its part of no 40 px cell changes by more than CLOUD_STEP levels from one frame to the next (three
+  //      times the largest step measured on the film that glides, 0.487; one that jumps in steps some 29 at once);
+  //      (iii) never two are drawn;
+  //      and it does come: by 16 s it darkens a cell by 3 levels or more.
+  for (const [w, h] of [[393, 852], [1440, 900]]) {
+    const L = w + 'x' + h, CLOUD_STEP = 1.46;
+    const run = async (plan, without) => {
+      const open = opener(browser, url);
+      const { ctx, page, errs } = await open(STEPPED, undefined, sized(w, h));
+      const r = await page.evaluate(async ([plan, without]) => {
+        const f = window.__inspyxFilm, { frame } = window.__t, cv = f._cv, g = cv.getContext('2d'), out = [];
+        if (without) f._cloudShade = function () { this._cloudNow = []; };
+        const at = () => (window.__clk - 5000) / 1000;
+        const cells = () => {
+          const W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data, nx = Math.ceil(W / 40), ny = Math.ceil(H / 40), s = new Float64Array(nx * ny), n = new Float64Array(nx * ny);
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, k = Math.floor(y / 40) * nx + Math.floor(x / 40); s[k] += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n[k]++; }
+          return Array.from(s, (v, k) => Math.round(v / n[k] * 1000) / 1000);
+        };
+        // plan: [from s, to s, step ms, what to keep]: 'seen' the shadows drawn, 'cells' also the cells and the picture
+        for (const [a, b, ms, keep] of plan) {
+          while (at() < a - 1e-6) { window.__clk = Math.min(window.__clk + Math.max(ms, 250), 5000 + a * 1000); await frame(); }
+          while (at() < b - 1e-6) {
+            window.__clk += ms; await frame();
+            const q = { t: Math.round(at() * 1000) / 1000, seen: (f._cloudNow || []).length, fine: ms < 20 };
+            if (keep === 'cells') { q.cells = cells(); q.pic = window.__t.picture(); }
+            out.push(q);
+          }
+        }
+        return { out, opening: !!f._opening };
+      }, [plan, without]);
+      await ctx.close();
+      return Object.assign(r, { errs });
+    };
+    // first where the first one leaves and the next one sets off (1 s apart), then both pictures on one plan
+    const scout = await run([[11, 160, 1000, 'seen']], false);
+    const seen = scout.out.filter((q) => q.seen > 0).map((q) => q.t);
+    let tLast = null, tNext = null;
+    for (let i = 1; i < seen.length; i++) if (seen[i] - seen[i - 1] > 1.5) { tLast = seen[i - 1]; tNext = seen[i]; break; }
+    const plan = [[0, 11, 500, 'cells'], [11, 16, 1000 / 60, 'cells']];
+    if (tLast != null) plan.push([tLast - 5, tLast + 1, 1000 / 60, 'cells'], [tNext - 2, tNext + 3, 1000 / 60, 'cells']);
+    const A = await run(plan, false), B = await run(plan, true);
+    let early = [], worst = 0, worstAt = null, two = 0, dark = 0;
+    for (let i = 0; i < A.out.length; i++) {
+      const a = A.out[i], b = B.out[i];
+      if (a.seen > 1) two++;
+      if (a.t < 11.9 && (a.pic !== b.pic || a.seen > 0)) early.push(a.t);
+      if (Math.abs(a.t - 16) < 0.01) for (let k = 0; k < a.cells.length; k++) dark = Math.max(dark, b.cells[k] - a.cells[k]);
+      if (i === 0 || !a.fine || !A.out[i - 1].fine || Math.abs(a.t - A.out[i - 1].t - 1 / 60) > 0.002) continue;
+      const a0 = A.out[i - 1].cells, b0 = B.out[i - 1].cells;
+      for (let k = 0; k < a.cells.length; k++) { const d = Math.abs((a.cells[k] - b.cells[k]) - (a0[k] - b0[k])); if (d > worst) { worst = d; worstAt = a.t; } }
+    }
+    ok('the first screen at rest (' + L + '): the cloud\'s shadow glides in from the left edge after 12 s and out over the right edge, never two at once: none of it before 11.9 s, no 40 px cell of the picture changes by more than ' + CLOUD_STEP + ' of 255 from one frame to the next for it (as it comes in, as it leaves, as the next sets off), and it does darken the house',
+      early.length === 0 && worst <= CLOUD_STEP && two === 0 && dark >= 3 && tLast != null && tNext > tLast + 2 && !A.opening && A.errs.length + B.errs.length + scout.errs.length === 0,
+      JSON.stringify({ early: early.slice(0, 4), worst: Math.round(worst * 1000) / 1000, worstAt, two, dark: Math.round(dark * 10) / 10, last: tLast, next: tNext, frames: A.out.length, errs: A.errs.concat(B.errs, scout.errs).slice(0, 3) }));
+  }
 }
 
 module.exports = film;
