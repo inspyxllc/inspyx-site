@@ -408,8 +408,8 @@ MUTATIONS = [
      "--glass:rgba(18,20,26,.3); --glass-bar:rgba(18,20,26,.3);"),
     # ---- the light kit ("The light kit" in the manual)
     ("the sun's wash is a gradient under 'lighter' again", JS,
-     "this._glow(ctx, this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), sx, sy, W * 1.3, 0.22 * L.glow);",
-     "const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, W * 1.3); g.addColorStop(0, this._rgba(L.sun, 0.22 * L.glow)); g.addColorStop(1, this._rgba(L.sun, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, this._Hc || H);"),
+     "this._glow(ctx, this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), sx, sy, W * 1.3, 0.22 * L.glow * (this._glowK || 1));",
+     "const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, W * 1.3); g.addColorStop(0, this._rgba(L.sun, 0.22 * L.glow * (this._glowK || 1))); g.addColorStop(1, this._rgba(L.sun, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, this._Hc || H);"),
     ('a light bitmap is made again at every frame', JS,
      "if (c) { M.delete(id); M.set(id, c); return c; }",
      "if (c && !c) { M.delete(id); M.set(id, c); return c; }"),

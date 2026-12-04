@@ -164,9 +164,33 @@ var LIFE = [0, 90, 30];
    visitor who arrives at a place further down (#waitlist), and on a tool's stepped clock unless that clock asks for
    it (opening: true): the checks' stepped clocks put the page at a moment, they do not load it as a visitor does. */
 /* The camera settles once, over its first OPEN.settle s: it starts OPEN.wide wider and OPEN.left of the house's units to
-   the left of the first screen's pose and comes to it (at 393 px the near mailbox slides about 17 px, the truck 11, the
-   house 9, the backyard trees 7, the clouds 1). */
+   the left of the first screen's pose and comes to it (at 393 px the near mailbox slides about 19 px across and 22 up,
+   the truck 12 and 14, the house 10 and 12, the backyard trees 9 and 10, the skyline 6 and 7, the clouds under 1). */
 var OPEN = { develop: 0.3, settle: 1.4, left: 14, wide: 0.05, end: 2.4 };
+/* First light (from OPEN.light[0] to OPEN.light[1] s of the opening): the sun's glow in the sky and its wash over the
+   street swell from OPEN.glow of their strength to all of it; six rays come up through the mist from the sun and thin
+   to RAYS.rest of their height; the cab's glass catches the sun for a moment (its peak at OPEN.glint s); dew on the
+   shrubs' sunny side catches it and stays. */
+OPEN.light = [0.15, 2.2]; OPEN.glow = 0.55 / 0.9; OPEN.glint = 1.35;
+/* The sun at first light stands with its middle on the far trees' line, DAWN.x of the width from the left in the first
+   screen's pose: behind the garage, on the side the street's shadows fall away from. As the hour moves on (to the
+   light key DAWN.d, see _lightAt) it rises to where the hour's light puts it. */
+var DAWN = { x: 0.2, d: 0.08 };
+var RAY_RGB = [255, 238, 210];
+/* the haze over the sky behind the first screen's words at first light: enough to keep the sky there at least 200 of
+   255 bright behind the small words at the top */
+var HAZE = 0.16;
+/* The rays: the angle of each (degrees, up from level, away from the garage), its strength, how far it reaches (of the
+   width), and their strength at the height of first light and at rest. They stop short of the top quarter of the
+   screen, where the page's top bar takes its colour from the sky. */
+var RAYS = { ang: [2, 7, 12, 17, 23, 30], a: [0.55, 1, 0.7, 0.9, 0.6, 0.45], len: 1.25, peak: 0.16, rest: 0.35 };
+/* Morning mist in three banks, each a row of soft puffs on its own plane of depth (k), drifting at its own pace (px a
+   second on the screen), set by how far above the far trees' tops it lies (px at 393 wide), how big its puffs are and
+   how thick it is. Only where the first screen's words come down over the trees, as the mist was before: the front
+   bank carries the even veil that keeps the words clear of the street behind them. */
+var BANKS = [{ k: 0.78, v: 3, y: 18, rx: 74, ry: 15, a: 0.34 }, { k: 0.95, v: 4.5, y: -16, rx: 84, ry: 19, a: 0.4 }, { k: 1.10, v: 6, y: 6, rx: 92, ry: 21, a: 0.46 }];
+/* Dew on the shrubs' crowns, on their sunny side: [shrub, across, up] (of the crown's radius); how strong at rest. */
+var DEW = { at: [[1, -0.42, 0.74], [1, 0.08, 0.92], [3, -0.5, 0.66], [3, 0.12, 0.9], [4, -0.36, 0.8], [4, 0.2, 0.86], [5, -0.48, 0.7], [6, -0.3, 0.84], [6, 0.18, 0.9], [2, -0.2, 0.9]], a: 0.6 };
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
@@ -2247,12 +2271,12 @@ return null;
 
 /* The street's top row at (x, y): as _sky and _fx draw it. */
 _streetTopAt(x, y) {
-const L = this._L, W = this._W, H = this._Hh, sxy = this._sunXY(), sx = sxy[0], sy = sxy[1];
+const L = this._L, W = this._W, H = this._Hh, sxy = this._skySun(), sx = sxy[0], sy = sxy[1], gk = this._glowK || 1, wxy = this._sunXY();
 const hy = Math.max(H * 0.5, Math.min(H, this._pt(1, 0, -60)[1])), t = y / hy;
 const c = t < 0.58 ? [0, 1, 2].map((i) => L.top[i] + (L.mid[i] - L.top[i]) * t / 0.58) : [0, 1, 2].map((i) => L.mid[i] + (L.hor[i] - L.mid[i]) * (t - 0.58) / 0.42);
-const r = Math.hypot(x - sx, y - sy) / (W * 0.95);
-const g = L.glow * Math.max(0, r < 0.22 ? 0.78 + (0.30 - 0.78) * r / 0.22 : 0.30 * (1 - (r - 0.22) / 0.78));
-const w = 0.22 * L.glow * LightBuf.shape(this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), 128 + 128 * Math.hypot(x - sx, y - sy) / (W * 1.3), 128);
+const r = Math.hypot(x - sx, y - sy) / this._glowR(W, sy);
+const g = gk * L.glow * Math.max(0, r < 0.22 ? 0.78 + (0.30 - 0.78) * r / 0.22 : 0.30 * (1 - (r - 0.22) / 0.78));
+const w = gk * 0.22 * L.glow * LightBuf.shape(this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), 128 + 128 * Math.hypot(x - wxy[0], y - wxy[1]) / (W * 1.3), 128);
 const q = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
 return [0, 1, 2].map((i) => Math.min(255, c[i] + (L.sun[i] - c[i]) * g + q(L.sun[i]) * w));
 }
@@ -2671,9 +2695,11 @@ return c;
 
 /* A beam seen in the air, as one bitmap made once: along x from its source (0) to where it lands (the width), across
    y; it widens from 6% of its full width at the source, is soft across (no edge to see), strongest at the source
-   and thinning to nothing where it lands. Laid on with one drawImage under any matrix, so it needs no clip. */
+   and thinning to nothing where it lands. Laid on with one drawImage under any matrix, so it needs no clip. One is
+   kept for each colour asked for (the torch's, the rays of first light). */
 _wedgeBmp(rgb) {
-if (this._wedge) return this._wedge;
+const M = this._wedges || (this._wedges = new Map()), id = rgb.join(',');
+if (M.has(id)) return M.get(id);
 const w = 256, h = 64, c = doc.createElement('canvas');
 c.width = w; c.height = h;
 const x = c.getContext('2d'), im = x.createImageData(w, h);
@@ -2686,7 +2712,8 @@ im.data[k] = rgb[0]; im.data[k + 1] = rgb[1]; im.data[k + 2] = rgb[2]; im.data[k
 }
 }
 x.putImageData(im, 0, 0);
-return (this._wedge = c);
+M.set(id, c);
+return c;
 }
 
 /* A round light bitmap cut to a shape given in its own px (the shape a light may lie on), kept for that bitmap and
@@ -3171,6 +3198,27 @@ const wx = pS.x + (L6.sx * W - W / 2) / zS, top = this._treeTop(wx), ty = H / 2 
 const above = this._isWide ? SUN_ABOVE : Math.min(SUN_ABOVE, Math.max(8, ty - tops[4] - 2 * rS - 8)), wy = top - (above + rS) / zS;
 this._sunAt = [W / 2 + (wx - cam.x) * cam.z * FAR_K + (L.sx - L6.sx) * W, H / 2 + (wy - cam.y) * cam.z * FAR_K - (L.sy - L6.sy) * H];
 }
+/* the sun at first light (DAWN): on the far trees' layer, so the camera's settle and the scroll move it with them; its disc
+   and its glow in the sky are drawn there (_skySun), while its wash over the street and the man on the roof keep the
+   light they have always had */
+this._sunDawn = null;
+const dw = T < 4 ? 1 - ramp(0, DAWN.d, this._dNow) : 0;
+this._dawnW = dw;
+if (dw > 0) {
+const A = this._poseA, wx = A.x + (DAWN.x - 0.5) * W / (A.z * FAR_K), wy = this._treeTop(wx), L = this._L, e = ease(dw);
+const p = [W / 2 + (wx - cam.x) * cam.z * FAR_K, H / 2 + (wy - cam.y) * cam.z * FAR_K], q = [L.sx * W, H * 0.77 - L.sy * H];
+this._sunDawn = [q[0] + (p[0] - q[0]) * e, q[1] + (p[1] - q[1]) * e];
+}
+/* first light (OPEN.light): how strong the sun's glow is, the rays, the glint on the cab's glass and the dew; all of it
+   stands at its end where the opening does not play (this._O is OPEN.end then) */
+{
+const O = this._O == null ? OPEN.end : this._O, u = ease(ramp(OPEN.light[0], OPEN.light[1], O));
+this._glowK = OPEN.glow + (1 - OPEN.glow) * u;
+const up = ease(ramp(0.3, 1.2, O)), down = ease(ramp(1.5, OPEN.light[1], O));
+this._raysA = dw * up * (1 - (1 - RAYS.rest) * down);
+this._glintA = dw * 0.85 * ease(ramp(OPEN.glint - 0.45, OPEN.glint, O)) * (1 - ease(ramp(OPEN.glint, OPEN.light[1], O)));
+this._dewA = dw * DEW.a * ease(ramp(0.6, 1.8, O));
+}
 
 /* one scene a frame (see CUTS and _cut) */
 const cut = this._cut(T), inAttic = cut.scene === 'attic';
@@ -3218,7 +3266,6 @@ this._shotD(ctx, W, H, t, T, mv);
 this._inGap = false;
 ctx.restore();
 }
-if (T < 1.8) this._mist(ctx, W, H);
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
@@ -3292,6 +3339,14 @@ const hy = Math.max(H * 0.5, Math.min(H, this._pt(1, 0, -60)[1]));
 const g = ctx.createLinearGradient(0, 0, 0, hy);
 g.addColorStop(0, this._rgba(L.top)); g.addColorStop(0.58, this._rgba(L.mid)); g.addColorStop(1, this._rgba(L.hor));
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
+/* at first light a faint haze lies over the sky behind the first screen's words, below the top bar's rows: most of it
+   at the top, where the sky is deepest and the words are smallest */
+const hz = HAZE * (this._dawnW || 0), hw = this._heroY;
+if (hz > 0.002 && hw > 160) {
+const h = ctx.createLinearGradient(0, 40, 0, hw + 40);
+h.addColorStop(0, 'rgba(255,255,255,0)'); h.addColorStop(40 / hw, this._rgba([255, 255, 255], hz)); h.addColorStop(1 - 40 / hw, this._rgba([255, 255, 255], hz * 0.35)); h.addColorStop(1, 'rgba(255,255,255,0)');
+ctx.fillStyle = h; ctx.fillRect(0, 40, W, hw);
+}
 if (L.stars > 0.02) {
 for (let i = 0; i < 46; i++) {
 const rx = Math.abs((Math.sin(i * 127.1) * 43758.5453) % 1), ry = Math.abs((Math.sin(i * 311.7) * 43758.5453) % 1);
@@ -3300,10 +3355,10 @@ ctx.fillStyle = 'rgba(255,255,255,' + (L.stars * 0.8 * tw * (1 - ry * 0.6)).toFi
 ctx.fillRect(rx * W, ry * hy * 0.62, 1.5, 1.5);
 }
 }
-const sxy = this._sunXY(), sx = sxy[0], sy = sxy[1];
+const sxy = this._skySun(), sx = sxy[0], sy = sxy[1];
 /* the sun's glow in the sky: from the light kit (a radial gradient filled over the whole screen cost WebKit most of a
    millisecond a frame) */
-this._glow(ctx, this._lightBmp('skyGlow', 256, [[0, 1], [0.22, 0.30 / 0.78], [1, 0]], L.sun), sx, sy, W * 0.95, 0.78 * L.glow);
+this._glow(ctx, this._lightBmp('skyGlow', 256, [[0, 1], [0.22, 0.30 / 0.78], [1, 0]], L.sun), sx, sy, this._glowR(W, sy), 0.78 * L.glow * (this._glowK || 1));
 ctx.fillStyle = 'rgba(255,252,240,0.96)';
 ctx.beginPath(); ctx.arc(sx, sy, W * 0.043, 0, 6.2832); ctx.fill();
 const cls = [[0.05, 0.10, 1.0, 1.0], [0.60, 0.065, 0.8, 0.7], [0.98, 0.21, 1.25, 0.85], [0.36, 0.29, 0.72, 1.2], [1.30, 0.15, 0.9, 0.6]];
@@ -3351,6 +3406,19 @@ return top;
 _sunXY() {
 const L = this._L, W = this._W, H = this._Hh;
 return this._sunAt || [L.sx * W, H * 0.77 - L.sy * H];
+}
+
+/* Where the sun's disc and its glow in the sky are: at first light on the far trees' line (this._sunDawn, see DAWN),
+   otherwise as _sunXY. */
+_skySun() {
+return this._sunDawn || this._sunXY();
+}
+
+/* How far the sun's glow reaches in the sky: most of the width; at first light, on a short screen, it stops short of
+   the top row, so the page's top bar keeps the sky's own colour (as the hour moves on, back to the width's). */
+_glowR(W, sy) {
+const r = W * 0.95;
+return r + (Math.min(r, Math.max(40, sy) / 0.97) - r) * (this._dawnW || 0);
 }
 
 /* The sun for the street's shadows and rims, from the light of the hour (_lightAt), so from film time and nothing
@@ -3654,6 +3722,8 @@ let g;
 
 /* farthest: the skyline (see SKY_K) */
 this._skyline(ctx, W);
+/* the morning mist's back bank, behind the backyard trees (BANKS) */
+this._bank(ctx, W, H, t, T, 0);
 /* far: neighbours and backyard trees */
 this._layer(ctx, 0.9);
 ctx.fillStyle = c(P.siding2, 0.25, 0.62); ctx.fillRect(455, -118, 300, 118); ctx.fillRect(-770, -110, 255, 110);
@@ -3670,6 +3740,10 @@ this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3, tr[1], tr[2], i % 2
 /* the crowns' edges toward the sun (the two top puffs of each, see _canopy) */
 const sa = -Math.PI / 2 - 0.7 * this._sun.side;
 this._rim(ctx, FAR_K, [[0.45, (cx) => { for (let i = 0; i < trees.length; i++) { const tr = trees[i], x = tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3; for (const p of [[-0.32, -0.44, 0.72], [0.36, -0.42, 0.74]]) { const ax = x + p[0] * tr[2], ay = tr[1] + p[1] * tr[2], q = p[2] * tr[2] * 0.62; cx.moveTo(ax + q * Math.cos(sa - 0.8), ay + q * Math.sin(sa - 0.8)); cx.arc(ax, ay, q, sa - 0.8, sa + 0.8); } } }]]);
+
+/* the mist's middle bank in front of the backyard trees, and the rays of first light through it */
+this._bank(ctx, W, H, t, T, 1);
+this._rays(ctx, W, H);
 
 /* the house */
 this._layer(ctx, 1);
@@ -3837,6 +3911,13 @@ this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
 this._rim(ctx, 1, [[0.55, (cx) => { for (const sb of shrubs) { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1]; cx.moveTo(sb[0] + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(sb[0], ay, q, sa - 0.75, sa + 0.75); } }]]);
+/* dew on the shrubs' crowns, on their sunny side, catching first light (DEW) */
+if (this._dewA > 0.004) {
+const dew = this._lightBmp('dew', 32, [[0, 1], [0.3, 0.5], [1, 0]], [255, 250, 236]), r = 2.6 / Math.max(0.5, this._cam.z / 0.63);
+ctx.globalCompositeOperation = 'lighter';
+for (const d of DEW.at) { const sb = shrubs[d[0]], q = 0.78 * sb[1]; this._glow(ctx, dew, sb[0] + d[1] * q, 2 - 0.55 * sb[1] - d[2] * q, r, this._dewA); }
+ctx.globalCompositeOperation = 'source-over';
+}
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 /* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
    wall, meeting it at the eave) */
@@ -3859,6 +3940,8 @@ this._roofGuy(ctx, t, T);
 ctx.restore();
 }
 
+/* the mist's front bank, with its even veil, before the truck */
+this._bank(ctx, W, H, t, T, 2);
 this._truck(ctx, t, T);
 /* nearest: the near plane, over the truck (see NEAR_K) */
 this._near(ctx);
@@ -4195,6 +4278,12 @@ this._poly(ctx, [[80, -59.5], [101, -89], [105, -89], [91, -60.5]]); ctx.fill();
 const sl = this._sun.q * 20 * (1 - this._sun.side) / 2, gc = CAB_GLASS.reduce((a, p, i) => { const q = CAB_GLASS[(i + 1) % CAB_GLASS.length]; return a.length > 2 ? this._cutPoly(a, (r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) : a; }, [[101 + sl, -66], [112 + sl, -86], [121 + sl, -86], [108 + sl, -62]]);
 ctx.fillStyle = 'rgba(255,255,255,0.14)';
 if (gc.length > 2) { this._poly(ctx, gc); ctx.fill(); }
+/* first light catches the glass's top corner for a moment (OPEN.glint) */
+if (this._glintA > 0.004) {
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('glint', 64, [[0, 1], [0.2, 0.5], [1, 0]], [255, 246, 226]), 133, -84, 10, this._glintA);
+ctx.globalCompositeOperation = 'source-over';
+}
 /* The phone on the dash, seen through the side window (see _callCue), an object: a dark body with its side's
    thickness, an edge that catches the sky, its shadow on the dash. Its screen has three states: ringing (a cool white
    that flashes with each burst of the ring, the phone shaking with it, a green dot pulsing at its foot), steady while
@@ -4296,7 +4385,7 @@ this._screen(ctx);
 const sxy = this._sunXY(), sx = sxy[0], sy = sxy[1];
 ctx.globalCompositeOperation = 'lighter';
 /* the sun's wash over everything, from the sun out past the edges of the screen */
-this._glow(ctx, this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), sx, sy, W * 1.3, 0.22 * L.glow);
+this._glow(ctx, this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), sx, sy, W * 1.3, 0.22 * L.glow * (this._glowK || 1));
 if (L.win > 0.02) {
 /* at dusk the windows glow */
 this._layer(ctx, 1);
@@ -4307,7 +4396,57 @@ ctx.globalCompositeOperation = 'source-over';
 this._screen(ctx);
 }
 
-/* Morning mist, only where a short screen would put the first screen's words over the trees. */
+/* One bank of the morning mist (BANKS[j]) on its own plane: a row of soft puffs from the light kit, drifting across,
+   lit on the side toward the sun; the front bank lays the even veil first (_mist). Only where a short screen puts the
+   first screen's words over the trees, and as much as it does (the veil's own rule), so the scroll lifts it as before. */
+_bank(ctx, W, H, t, T, j) {
+const hy = this._heroY;
+if (T >= 1.8 || !(hy > 40)) return;
+const tt = this._pt(FAR_K, 0, -290)[1], over = hy + 14 - tt;
+if (over <= 0) return;
+const B = BANKS[j], m = Math.min(1, over / 36), cam = this._cam, A = this._poseA || cam, s = W / 393, L = this._L;
+if (j === 2) this._mist(ctx, W, H);
+/* its height: by the trees' tops, moved from there as far as its own plane has moved against theirs since the first
+   screen's pose */
+const dk = B.k - FAR_K, y = tt - B.y * s + (-290 - cam.y) * cam.z * dk - (-290 - A.y) * A.z * dk;
+const cool = [0, 1, 2].map((i) => (L.hor[i] + 510) / 3), warm = [0, 1, 2].map((i) => cool[i] + (L.sun[i] - cool[i]) * 0.7);
+const stops = [[0, 1], [0.55, 0.6], [1, 0]], pc = this._lightBmp('mistPuff', 128, stops, cool), pw = this._lightBmp('mistPuff', 128, stops, warm);
+const sun = this._skySun(), rx = B.rx * s, ry = B.ry * s, step = rx * 1.15, n = Math.ceil((W + 4 * rx) / step), span = n * step;
+/* across: on its own plane, drifting at its own pace (each puff keeps its size and height as it comes round again) */
+const x0 = -(cam.x * cam.z - A.x * A.z) * B.k + t * B.v;
+this._screen(ctx);
+const ga = ctx.globalAlpha;
+for (let i = 0; i < n; i++) {
+const x = ((x0 + i * step) % span + span) % span - 2 * rx;
+const h = 0.75 + 0.25 * Math.sin(i * 2.3 + j), yy = y + Math.sin(i * 1.7 + j * 2.1) * ry * 0.45, a = B.a * m * h;
+/* lit on the side toward the sun: the puffs nearer it take its colour */
+const lit = Math.max(0, 1 - Math.abs(x - sun[0]) / (0.9 * W));
+ctx.globalAlpha = ga * a; ctx.drawImage(pc, x - rx * h, yy - ry, 2 * rx * h, 2 * ry);
+if (lit > 0.02) { ctx.globalAlpha = ga * a * lit * 0.8; ctx.drawImage(pw, x - rx * h, yy - ry, 2 * rx * h, 2 * ry); }
+}
+ctx.globalAlpha = ga;
+}
+
+/* The rays of first light (RAYS), through the mist from the sun on the trees' line: each one soft bitmap laid on
+   under 'lighter' along its angle (_wedgeBmp), none reaching the top quarter of the screen. */
+_rays(ctx, W, H) {
+const a = (this._raysA || 0) * RAYS.peak, s = this._sunDawn;
+if (!(a > 0.002) || !s) return;
+const bmp = this._wedgeBmp(RAY_RGB), top = H * 0.25;
+this._screen(ctx);
+ctx.globalCompositeOperation = 'lighter';
+for (let i = 0; i < RAYS.ang.length; i++) {
+const r = RAYS.ang[i] * Math.PI / 180, up = Math.sin(r), len = Math.min(RAYS.len * W, up > 0 ? (s[1] - top) / up : Infinity);
+if (!(len > 20)) continue;
+ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(-r);
+ctx.globalAlpha = Math.min(1, a * RAYS.a[i]);
+ctx.drawImage(bmp, 0, -len * 0.07, len, len * 0.14);
+ctx.restore();
+}
+ctx.globalCompositeOperation = 'source-over';
+}
+
+/* The morning mist's even veil (see _bank): over the trees' tops down to just below the words. */
 _mist(ctx, W, H) {
 const hy = this._heroY;
 if (!(hy > 40)) return;
