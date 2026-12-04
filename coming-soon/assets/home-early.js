@@ -21,3 +21,12 @@
     });
   }
 })();
+// The opening (the first seconds at the top of the page: the words arrive, the morning comes up in the film) is for
+// a visitor who lands at the top. One who arrives at a place further down sees the page as it stands; so does a
+// tool whose clock holds the film still or puts it at a moment (see OPEN in home.js). Said once, here, before the
+// first paint, so the words' entrance (index.html) and the film agree.
+(function () {
+  var c = window.__inspyxClock;
+  var tool = !!(c && typeof c.now === "function") && (c.mode === "hold" || !c.opening);
+  if (location.hash.length > 1 || tool) document.documentElement.setAttribute("data-no-opening", "");
+})();

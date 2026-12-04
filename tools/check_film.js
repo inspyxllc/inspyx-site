@@ -343,8 +343,11 @@ async function film(browser, url, ok) {
     ok('at rest the film does not read where the sections and cards sit (two seconds at the first screen and in the attic)', reads.first === 0 && reads.attic === 0 && a.errs.length === 0, JSON.stringify(reads));
     await a.ctx.close();
 
-    // The "Try Spex now" stylesheet arriving 400 ms late moves the promise line about 60 px down, and the street
-    // with it: it must follow within a few frames and glide there, never hop (one frame of 15 px without this).
+    // The first screen's words growing late (a stylesheet or a font arriving 400 ms late) move the promise line about
+    // 40 px down, and the street with it: it must follow within a few frames and glide there, never hop (one frame of
+    // 15 px without this). The page itself has nothing late any more, so the check makes the growth itself: the
+    // promise starts 40 px higher and comes down to its own place (growing past that place would only push the street
+    // against the scroll hint, where it stops).
     // The clock moves on one 60th of a second at every frame, so the motion does not hang on this machine's speed.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await ctx.addInitScript(() => {
@@ -360,7 +363,8 @@ async function film(browser, url, ok) {
     });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-    await page.route('**/assets/try/try.css', (route) => setTimeout(() => route.continue(), 400));
+    await page.route(url + CARDS_Q, async (r) => { const res = await r.fetch(), body = (await res.text()).replace('</head>', '<style id="late">.hero .promise{margin-top:-40px}</style></head>'); await r.fulfill({ response: res, body }); });
+    await page.addInitScript(() => setTimeout(() => { const st = document.getElementById('late'); if (st) st.remove(); }, 400));
     await page.goto(url + CARDS_Q, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__log.length >= 240, null, { timeout: 15000 }).catch(() => {});
     const h = await page.evaluate(() => {

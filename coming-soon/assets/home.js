@@ -158,6 +158,12 @@ var FLICK = 2;
    for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
    a ringing phone, dust in a beam). */
 var LIFE = [0, 90, 30];
+/* The opening: the first seconds of a visit to the top of the page, timed on the film's clock from its first frame (s).
+   The picture comes up out of the page's own sky colour over OPEN.develop; nothing of the opening is left by OPEN.end.
+   It is skipped altogether (the picture stands as it ends) with motion reduced, on a clock that is held, for a
+   visitor who arrives at a place further down (#waitlist), and on a tool's stepped clock unless that clock asks for
+   it (opening: true): the checks' stepped clocks put the page at a moment, they do not load it as a visitor does. */
+var OPEN = { develop: 0.3, end: 2.4 };
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
@@ -1693,7 +1699,7 @@ return new Promise((kept) => { (this._resting || (this._resting = [])).push(kept
 
 /* The end of a frame: whoever waits for the film to be at rest is told, once nothing is on its way. */
 _done(more) {
-if (this._resting && !this._moving) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
+if (this._resting && !this._moving && !this._opening) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
 return more;
 }
 
@@ -2052,6 +2058,11 @@ const settle = this._settle === true;
 this._settle = false;
 this._held = held; this._vh = vh;
 this._snap = this._still() || held || stale || jumped || settle;
+/* the opening's clock (see OPEN): it starts with the first frame, which is a snap like any first frame, and ends for
+   good on anything that makes the picture land in one go */
+if (first) { this._open0 = now; this._opening = this._mayOpen(st, vh); }
+else if (this._opening && (this._still() || held || stale || jumped || settle || now - this._open0 >= OPEN.end * 1000)) this._opening = false;
+this._O = this._opening ? (now - this._open0) / 1000 : OPEN.end;
 this._dt = this._snap ? 0 : (this._mode === 'step' ? gapMs : Math.min(gapMs, 50)) / 1000;
 /* how fast the page is scrolling, in px a second, evened out over about 80 ms; and the same over this frame alone,
    because a fly-past that begins just before a one-off moment reaches it before the evened-out speed is up */
@@ -2099,13 +2110,14 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
    - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
      slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
-const changed = resized || settle || stirred || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+const changed = resized || settle || stirred || this._opening || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && now - this._lastDraw >= LIFE[this._life];
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
 this._drawnSt = st; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
+if (this._O < OPEN.develop) this._develop(this._ctx, W, Hc, dpr, this._O / OPEN.develop);
 this._cards.end();
 this._top(this._cutNow);
 this._bars(st);
@@ -2114,6 +2126,30 @@ this._wait(4, !!this._eveWait);
 this._wait(2, !!this._deskWait);
 this._wait(3, !!this._spexWait);
 return this._done(true);
+}
+
+/* Whether this visit plays the opening (see OPEN): only at the top of the page, with motion, on a visitor's clock or
+   a tool's that asks for it. The page's head says the same to the words' entrance (data-no-opening, home-early.js). */
+_mayOpen(st, vh) {
+if (this._still() || st > 40 || doc.documentElement.hasAttribute('data-no-opening')) return false;
+const c = window.__inspyxClock;
+return !(c && typeof c.now === 'function') || (c.mode !== 'hold' && !!c.opening);
+}
+
+/* The picture comes up out of the sky colour the page shows before the film's first frame (the film box's own
+   ground in index.html): that ground is laid over the finished picture, thinning from whole to nothing, so no frame
+   shows an empty or half-drawn picture and the first one does not pop in. */
+_develop(ctx, W, Hc, dpr, u) {
+const a = 1 - u * u * (3 - 2 * u);
+if (!(a > 0.002)) return;
+if (!this._devG || this._devH !== Hc) {
+this._devH = Hc;
+const g = this._devG = ctx.createLinearGradient(0, 0, 0, Hc);
+g.addColorStop(0, '#94B2CB'); g.addColorStop(0.55, '#D9E4EA'); g.addColorStop(1, '#F8DDBE');
+}
+ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+ctx.fillStyle = this._devG; ctx.fillRect(0, 0, W, Hc);
+ctx.restore();
 }
 
 /* The page's night glass (html.film-night, see index.html): on while only the attic is drawn, off everywhere else.

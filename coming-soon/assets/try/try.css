@@ -2,14 +2,6 @@
    tokens from the app's inspyx_look.dart (tools/check_try.js checks they still match). This file says no words. */
 :root{--a-page:#F2F3F5; --a-card:#FFFFFF; --a-ink:#0E1420; --a-soft:#4A5362; --a-faint:#5E6876; --a-hair:#D9DEE5; --a-fill:#E7E9ED;
   --a-blue:#1D62D8; --a-blueT:#E8F0FD; --a-done:#157347; --a-doneT:#E3F4EA; --a-needs:#8A5A00; --a-needsT:#FBF0D9; --a-wrong:#B3261E; --a-wrongT:#FCE9E7}
-.try-btn{display:inline-flex; vertical-align:top; align-items:center; gap:12px; margin-top:22px; margin-left:12px; height:60px; padding:0 30px 0 22px; border:0; border-radius:999px;
-  background:linear-gradient(135deg,#1D62D8,#5B8CFF); color:#fff; font:700 19px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; cursor:pointer;
-  box-shadow:0 14px 36px -12px rgba(29,98,216,.75), inset 0 1px 0 rgba(255,255,255,.35); position:relative}
-.try-btn::after{content:""; position:absolute; inset:-6px; border-radius:999px; border:2px solid rgba(91,140,255,.45); animation:try-ring 2.4s ease-out infinite}
-@keyframes try-ring{0%{opacity:.9; transform:scale(.96)} 100%{opacity:0; transform:scale(1.12)}}
-.try-btn i{width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.2); display:grid; place-items:center}
-.try-btn i::before{content:""; width:9px; height:15px; border-radius:6px; background:#fff; box-shadow:0 0 0 0 #fff}
-.try-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.85; margin-top:-2px}
 
 .ty-try-veil{position:fixed; inset:0; z-index:1000; display:grid; place-items:center; background:rgba(8,12,20,.62); backdrop-filter:blur(10px) saturate(1.1); animation:try-fade .35s ease}
 @keyframes try-fade{from{opacity:0}}
@@ -136,7 +128,7 @@
 .ty-done-card b{font-size:22px} .ty-done-card p{margin-top:10px; color:var(--a-soft); font-size:15.5px; line-height:1.45}
 .ty-done-card a, .ty-busy a{display:inline-block; margin-top:18px; padding:12px 22px; border-radius:999px; background:var(--a-ink); color:#fff; font-weight:600; text-decoration:none}
 .ty-busy button, .ty-done-card button{margin-top:12px; background:none; border:0; color:var(--a-blue); font-weight:600; font-size:15px; cursor:pointer}
-@media (prefers-reduced-motion: reduce){ .try-btn::after, .ty-wave i, .ty-iph, .ty-try-veil, .ty-find.ty-new{animation:none !important} .ty-scr{transition:none} }
+@media (prefers-reduced-motion: reduce){ .ty-wave i, .ty-iph, .ty-try-veil, .ty-find.ty-new{animation:none !important} .ty-scr{transition:none} }
 
 .ty-prog{height:6px; overflow:hidden} .ty-prog-fill{display:block; height:100%; border-radius:3px; background:var(--a-blue)}
 
