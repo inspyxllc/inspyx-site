@@ -80,6 +80,12 @@ var CAL_OUT = { thread: 0.25, from: 0.05, open: 0.85, fade: 0.25, line: [0.45, 0
    widths of the screen, so the eye finds it where it is already looking and it never runs off ahead. */
 var RIDE_PATH = [[106, -64.6], [109.5, -60.2], [112, -58.5], [298, -58.5], [308, -60.5], [316, -63.5]];
 var RIDE_AHEAD = 0.06;
+/* How the line and the bead are drawn, in screen px: they must be found at a glance on the white truck, where light
+   added to white stays white. So a soft blue band lies under the line, and the line itself is a full blue; the bead
+   has a blue halo laid on normally (it shows on white), then its warm added glow (it shows on the dark), then a white
+   dot with a blue rim. Each light is [radius, strength]; the dot and the halo breathe with the bead. */
+var BEAD = { band: ['rgba(64,150,255,0.22)', 5], line: ['rgba(40,128,255,1)', 1.8], halo: [12, 0.9], haloStops: [[0, 0.9], [0.45, 0.5], [1, 0]],
+  haloRgb: [64, 150, 255], glow: [8, 0.75], dot: 3.4, rim: ['rgba(40,128,255,1)', 1.6] };
 /* On a phone the office's page card rises over the truck as the camera leaves the cab, so the bead waits in the phone
    until the phone stands clear of every page card for RIDE_FREE of the ride (RIDE_GAP px around it), and so is seen
    leaving (see _rideStart). */
@@ -3853,6 +3859,10 @@ ctx.fillStyle = 'rgba(40,50,70,0.55)';
 ctx.font = '700 4.4px ' + this._FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 ctx.fillText('HOME INSPECTION', 116, -31);
 ctx.textAlign = 'left';
+/* the coffee on the tailgate, before the ride: the line passes it on its way into the tablet, and the bead must be
+   seen there, in front of it */
+ctx.fillStyle = c(P.trim); this._rr(ctx, 301, -65.6, 6, 8.8, 1.3); ctx.fill();
+ctx.fillStyle = c(P.bumper); ctx.fillRect(300.5, -67, 7, 2);
 /* The job's ride (see _ride): the hairline lit from the phone to the bead, nothing ahead of it; a glint runs along the
    lit line about once a second and the bead breathes, on the film's life time. Drawn in screen px, so it stays a
    hairline at every zoom; the tablet, drawn next, covers the line's end, so the bead goes into it. */
@@ -3864,8 +3874,9 @@ for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i][0
 const at = (l) => { let i = 1; while (i < pts.length - 1 && lens[i] < l) i++; const q = (l - lens[i - 1]) / (lens[i] - lens[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q]; };
 ctx.save(); this._screen(ctx);
 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-ctx.strokeStyle = 'rgba(64,150,255,0.95)'; ctx.lineWidth = 1.1;
-ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+ctx.strokeStyle = BEAD.band[0]; ctx.lineWidth = BEAD.band[1]; ctx.stroke();
+ctx.strokeStyle = BEAD.line[0]; ctx.lineWidth = BEAD.line[1]; ctx.stroke();
 const L = lens[lens.length - 1], gl = (lt % 1) * L, ga = Math.sin(Math.PI * (lt % 1));
 if (lt > 0 && L > 8 && ga > 0.02) {
 const g0 = at(Math.max(0, gl - 14)), g1 = at(gl);
@@ -3874,11 +3885,12 @@ ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke(
 }
 if (rd.bead) {
 const b = pts[pts.length - 1], br = 1 + 0.15 * Math.sin(lt * TP * 0.8);
+this._glow(ctx, this._lightBmp('beadHalo', 32, BEAD.haloStops, BEAD.haloRgb), b[0], b[1], BEAD.halo[0] * br, BEAD.halo[1]);
 ctx.globalCompositeOperation = 'lighter';
-this._glow(ctx, this._lightBmp('bead', 32, [[0, 1], [1, 0]], [255, 244, 214]), b[0], b[1], 8 * br, 0.75);
+this._glow(ctx, this._lightBmp('bead', 32, [[0, 1], [1, 0]], [255, 244, 214]), b[0], b[1], BEAD.glow[0] * br, BEAD.glow[1]);
 ctx.globalCompositeOperation = 'source-over';
-ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(b[0], b[1], 2.3 * br, 0, TP); ctx.fill();
-ctx.strokeStyle = 'rgba(64,150,255,0.95)'; ctx.lineWidth = 1; ctx.stroke();
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(b[0], b[1], BEAD.dot * br, 0, TP); ctx.fill();
+ctx.strokeStyle = BEAD.rim[0]; ctx.lineWidth = BEAD.rim[1]; ctx.stroke();
 }
 rd.at = pts[pts.length - 1]; rd.lit = L;
 ctx.restore();
@@ -3891,8 +3903,6 @@ ctx.fillStyle = '#17191D'; this._poly(ctx, [[310, -56.2], [333, -54.5], [336, -7
 const lit = 0.45 + 0.55 * this._ramp(2.4, 2.6, T) * (1 - this._ramp(3.4, 3.6, T));
 ctx.fillStyle = 'rgba(214,234,255,' + lit.toFixed(3) + ')'; this._poly(ctx, [[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]]); ctx.fill();
 this._tabDraw(ctx, T, lit);
-ctx.fillStyle = c(P.trim); this._rr(ctx, 301, -65.6, 6, 8.8, 1.3); ctx.fill();
-ctx.fillStyle = c(P.bumper); ctx.fillRect(300.5, -67, 7, 2);
 ctx.restore();
 }
 

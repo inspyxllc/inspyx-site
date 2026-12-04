@@ -803,8 +803,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       so it waits where the camera waits (in the phone while the put-away plays) and is one picture from above and
       below. The bead's place (`_rideX`, a table per screen size) is the truck point a little ahead of the screen's
       middle (`RIDE_AHEAD`), eased in from the phone and out to the tablet, never going back; behind it the line is
-      lit, ahead of it nothing. On the clock the bead breathes and a glint runs along the lit line about once a second
-      (life 2). On a phone the office's card rises over the truck as the camera leaves the cab: `_rideStart` (from
+      lit, ahead of it nothing. How they are drawn is `BEAD`: they must be found at a glance on the white truck,
+      where light added to white stays white, so a soft blue band lies under a full blue line, and the bead has a
+      blue halo laid on normally (a light-kit bitmap, it shows on white), then its warm added glow (it shows on the
+      dark), then a white dot with a blue rim. On the clock the bead breathes and a glint runs along the lit line
+      about once a second (life 2). On a phone the office's card rises over the truck as the camera leaves the cab: `_rideStart` (from
       `_geo`, no layout read) finds where the phone is first clear of the cards for `RIDE_FREE` of the ride, and the
       bead waits in the phone until then (0.52 of the ride at 320x568, 0.5 at 360x640, 0 from 375x667 up); at
       320x568 the phone is under the card until it reaches the screen's left edge, so the bead leaves there. Nothing
