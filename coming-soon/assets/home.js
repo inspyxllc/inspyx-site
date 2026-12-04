@@ -191,6 +191,18 @@ var RAYS = { ang: [2, 7, 12, 17, 23, 30], a: [0.55, 1, 0.7, 0.9, 0.6, 0.45], len
 var BANKS = [{ k: 0.78, v: 3, y: 18, rx: 74, ry: 15, a: 0.34 }, { k: 0.95, v: 4.5, y: -16, rx: 84, ry: 19, a: 0.4 }, { k: 1.10, v: 6, y: 6, rx: 92, ry: 21, a: 0.46 }];
 /* Dew on the shrubs' crowns, on their sunny side: [shrub, across, up] (of the crown's radius); how strong at rest. */
 var DEW = { at: [[1, -0.42, 0.74], [1, 0.08, 0.92], [3, -0.5, 0.66], [3, 0.12, 0.9], [4, -0.36, 0.8], [4, 0.2, 0.86], [5, -0.48, 0.7], [6, -0.3, 0.84], [6, 0.18, 0.9], [2, -0.2, 0.9]], a: 0.6 };
+/* The first screen at rest has three things that move by themselves, all slow: the mist's banks drift (BANKS), a gust
+   crosses the trees and the shrubs, and one cloud's shadow crosses the roof and the lawn. Their clock is the film's
+   wind time (this._windT, see _draw): it stands at 0 with motion off and under a held clock, where the banks stand,
+   no gust is passing and the cloud's shadow is away.
+   A gust comes from the left every GUST.every s (the first at GUST.at s), crossing the street at GUST.speed of the
+   house's units a second; each backyard tree's crown leans GUST.tree units at most, each shrub's top GUST.shrub,
+   over GUST.len s, and comes back. */
+var GUST = { at: 3, every: 14, speed: 300, len: 2.6, tree: 6, shrub: 4 };
+/* The cloud's shadow comes in at the first screen's left edge CLOUD_SH.at s in and crosses at CLOUD_SH.v of the
+   house's units a second (about 9 px a second on a phone), once every CLOUD_SH.every s; rx its half width (units), a
+   how strong it is against a cast shadow. */
+var CLOUD_SH = { at: 2.5, v: 14, every: 70, rx: 170, a: 0.8 };
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
@@ -3198,6 +3210,9 @@ const wx = pS.x + (L6.sx * W - W / 2) / zS, top = this._treeTop(wx), ty = H / 2 
 const above = this._isWide ? SUN_ABOVE : Math.min(SUN_ABOVE, Math.max(8, ty - tops[4] - 2 * rS - 8)), wy = top - (above + rS) / zS;
 this._sunAt = [W / 2 + (wx - cam.x) * cam.z * FAR_K + (L.sx - L6.sx) * W, H / 2 + (wy - cam.y) * cam.z * FAR_K - (L.sy - L6.sy) * H];
 }
+/* the wind's time for what moves by itself at rest (see GUST): from the film's first frame, so a gust and the cloud's
+   shadow come at the same moments of every visit; it stands at 0 under a held clock as well as with motion off */
+this._windT = this._mode === 'hold' || !(t > 0) ? 0 : Math.max(0, t - this._open0 / 1000);
 /* the sun at first light (DAWN): on the far trees' layer, so the camera's settle and the scroll move it with them; its disc
    and its glow in the sky are drawn there (_skySun), while its wash over the street and the man on the roof keep the
    light they have always had */
@@ -3606,16 +3621,18 @@ ctx.fillStyle = 'rgba(255,255,255,0.10)';
 for (let yy = y + 4; yy < y + h - 2; yy += 6) ctx.fillRect(x + 1.5, yy, w - 3, 1.2);
 }
 
-_shrub(ctx, x, r, hx, alt) {
+/* A shrub at x, r its size; `ln` how far its top leans (a gust, see GUST), its lower puffs leaning less. */
+_shrub(ctx, x, r, hx, alt, ln) {
 const P = this._P;
 const pts = [[0, -0.55, 0.78], [-0.62, -0.3, 0.56], [0.64, -0.32, 0.6]];
+const X = (p) => x + p[0] * r + (ln || 0) * p[1] / -0.55;
 ctx.fillStyle = this._c(alt ? P.shrubB : P.shrubA, 0.5);
 ctx.beginPath();
-for (let i = 0; i < 3; i++) { const p = pts[i]; ctx.moveTo(x + p[0] * r + p[2] * r, p[1] * r); ctx.arc(x + p[0] * r, p[1] * r, p[2] * r, 0, 6.2832); }
+for (let i = 0; i < 3; i++) { const p = pts[i]; ctx.moveTo(X(p) + p[2] * r, p[1] * r); ctx.arc(X(p), p[1] * r, p[2] * r, 0, 6.2832); }
 ctx.fill();
 ctx.fillStyle = this._c(alt ? P.shrubB : P.shrubA, 0, 0, 0.75);
 ctx.beginPath();
-for (let i = 0; i < 3; i++) { const p = pts[i]; ctx.moveTo(x + p[0] * r + hx * r * 0.14 + p[2] * r * 0.66, p[1] * r - r * 0.12); ctx.arc(x + p[0] * r + hx * r * 0.14, p[1] * r - r * 0.12, p[2] * r * 0.66, 0, 6.2832); }
+for (let i = 0; i < 3; i++) { const p = pts[i]; ctx.moveTo(X(p) + hx * r * 0.14 + p[2] * r * 0.66, p[1] * r - r * 0.12); ctx.arc(X(p) + hx * r * 0.14, p[1] * r - r * 0.12, p[2] * r * 0.66, 0, 6.2832); }
 ctx.fill();
 }
 
@@ -3732,7 +3749,8 @@ this._poly(ctx, [[440, -118], [770, -118], [715, -200], [495, -200]]); ctx.fill(
 this._poly(ctx, [[-785, -110], [-500, -110], [-550, -190], [-735, -190]]); ctx.fill();
 this._layer(ctx, FAR_K);
 ctx.fillStyle = c(P.treeA, 0.5, 0.5); ctx.fillRect(-1200, -138, 2500, 200);
-const trees = FAR_TREES;
+/* (each crown where the gust, if one is passing, leans it) */
+const w = this._windT || 0, trees = FAR_TREES.map((tr) => [tr[0] + GUST.tree * this._gust(tr[0], w), tr[1], tr[2]]);
 for (let i = 0; i < trees.length; i++) {
 const tr = trees[i];
 this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3, tr[1], tr[2], i % 2 ? P.treeA : P.treeB, 0.5, hx);
@@ -3908,16 +3926,20 @@ this._phoneTaken = down > 0.5;
 /* everything's shadow on the ground, under what stands on it (the near plane's things first found, see _nearSee) */
 this._nearSee(W, H, T);
 this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
-for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2]); ctx.restore(); }
+/* (how far the gust, if one is passing, leans each shrub's top) */
+const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
+for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2], lean[i]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
-this._rim(ctx, 1, [[0.55, (cx) => { for (const sb of shrubs) { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1]; cx.moveTo(sb[0] + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(sb[0], ay, q, sa - 0.75, sa + 0.75); } }]]);
+this._rim(ctx, 1, [[0.55, (cx) => { shrubs.forEach((sb, i) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1], ax = sb[0] + lean[i]; cx.moveTo(ax + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(ax, ay, q, sa - 0.75, sa + 0.75); }); }]]);
 /* dew on the shrubs' crowns, on their sunny side, catching first light (DEW) */
 if (this._dewA > 0.004) {
 const dew = this._lightBmp('dew', 32, [[0, 1], [0.3, 0.5], [1, 0]], [255, 250, 236]), r = 2.6 / Math.max(0.5, this._cam.z / 0.63);
 ctx.globalCompositeOperation = 'lighter';
-for (const d of DEW.at) { const sb = shrubs[d[0]], q = 0.78 * sb[1]; this._glow(ctx, dew, sb[0] + d[1] * q, 2 - 0.55 * sb[1] - d[2] * q, r, this._dewA); }
+for (const d of DEW.at) { const sb = shrubs[d[0]], q = 0.78 * sb[1]; this._glow(ctx, dew, sb[0] + lean[d[0]] + d[1] * q, 2 - 0.55 * sb[1] - d[2] * q, r, this._dewA); }
 ctx.globalCompositeOperation = 'source-over';
 }
+/* one cloud's shadow crossing the roof and the lawn (CLOUD_SH), under the ladder and the man on the roof */
+this._cloudShade(ctx, W, w);
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 /* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
    wall, meeting it at the eave) */
@@ -4413,7 +4435,7 @@ const cool = [0, 1, 2].map((i) => (L.hor[i] + 510) / 3), warm = [0, 1, 2].map((i
 const stops = [[0, 1], [0.55, 0.6], [1, 0]], pc = this._lightBmp('mistPuff', 128, stops, cool), pw = this._lightBmp('mistPuff', 128, stops, warm);
 const sun = this._skySun(), rx = B.rx * s, ry = B.ry * s, step = rx * 1.15, n = Math.ceil((W + 4 * rx) / step), span = n * step;
 /* across: on its own plane, drifting at its own pace (each puff keeps its size and height as it comes round again) */
-const x0 = -(cam.x * cam.z - A.x * A.z) * B.k + t * B.v;
+const x0 = -(cam.x * cam.z - A.x * A.z) * B.k + (this._windT || 0) * B.v;
 this._screen(ctx);
 const ga = ctx.globalAlpha;
 for (let i = 0; i < n; i++) {
@@ -4425,6 +4447,38 @@ ctx.globalAlpha = ga * a; ctx.drawImage(pc, x - rx * h, yy - ry, 2 * rx * h, 2 *
 if (lit > 0.02) { ctx.globalAlpha = ga * a * lit * 0.8; ctx.drawImage(pw, x - rx * h, yy - ry, 2 * rx * h, 2 * ry); }
 }
 ctx.globalAlpha = ga;
+}
+
+/* How far a gust (GUST) leans what stands at x (the house's units) at the wind time w, as a share of its most: it
+   rises and falls smoothly over GUST.len s, with a small flutter, and is 0 between gusts. */
+_gust(x, w) {
+if (!(w > 0)) return 0;
+const u = ((w - GUST.at) % GUST.every + GUST.every) % GUST.every - (x + 900) / GUST.speed;
+if (!(u > 0 && u < GUST.len)) return 0;
+const e = Math.sin(Math.PI * u / GUST.len);
+return e * e * (0.8 + 0.2 * Math.sin(u * 5));
+}
+
+/* One cloud's shadow on the roof and the lawn (CLOUD_SH): a few soft round bitmaps of the key's shade laid on under
+   multiply, so it darkens as the cast shadows' fill does (_shade), with soft edges, from the roof's ridge down to the
+   lawn's front. It moves on the house's plane, so the scroll and the camera's settle carry it with the house. */
+_cloudShade(ctx, W, w) {
+const S = this._sun, C = CLOUD_SH, A = this._poseA || this._cam, cam = this._cam, G = this._G;
+if (!(w > 0) || !(S.k > 0.004)) return;
+const p = ((w - C.at) % C.every + C.every) % C.every, x = A.x - W / (2 * A.z) - 0.5 * C.rx + p * C.v;
+const c = this._pt(1, x, 0)[0], rx = C.rx * cam.z;
+if (c + 1.3 * rx < 0 || c - 1.3 * rx > W) return;
+const top = this._pt(1, 0, -250)[1], bot = this._pt(G.k, 0, G.swT)[1], cy = (top + bot) / 2, ry = (bot - top) / 2;
+const bmp = this._lightBmp('cloudShade', 64, [[0, 1], [0.55, 0.8], [1, 0]], this._L.sh);
+this._screen(ctx);
+ctx.globalCompositeOperation = 'multiply';
+for (const q of [[-0.5, 0.08, 0.62, 0.9, 0.7], [0.08, -0.04, 0.8, 1.1, 1], [0.62, 0.1, 0.56, 0.85, 0.75]]) {
+const ew = q[2] * rx, eh = q[3] * ry;
+ctx.globalAlpha = Math.min(1, S.k * C.a * q[4]);
+ctx.drawImage(bmp, c + q[0] * rx - ew, cy + q[1] * ry - eh, 2 * ew, 2 * eh);
+}
+ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+this._layer(ctx, 1);
 }
 
 /* The rays of first light (RAYS), through the mist from the sun on the trees' line: each one soft bitmap laid on
