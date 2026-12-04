@@ -2411,6 +2411,10 @@ const he = doc.querySelector('[data-hero-end]');
    that) */
 const lift = (el) => { const m = window.getComputedStyle(el).transform; return m && m !== 'none' ? (new DOMMatrixReadOnly(m)).m42 : 0; };
 const hb = wide ? 0 : (he ? top(he) - lift(he) + he.offsetHeight : 430);
+/* (the hint's left edge on a phone, which the mailbox keeps clear of in the opening: see _nearSee; in the wide layout
+   the film stands beside the words) */
+const hint = wide ? null : doc.querySelector('.hint');
+this._hintL = hint ? hint.getBoundingClientRect().left : Infinity;
 const probe = doc.querySelector('[data-svh]');
 const story = doc.querySelector('[data-story]');
 const sheet = doc.querySelector('[data-sheet]');
@@ -3192,11 +3196,15 @@ cam = this._breathe(cam, lt, hand);
 /* the opening's settle (OPEN), laid on wherever the scroll has put the camera, so a thumb that scrolls while it plays
    moves the picture by both at once and nothing jumps; nothing of it is left once it is over */
 this._settleE = 0;
+/* (the camera as it would stand without the settle: what judges the mailbox's fade, see _nearSee) */
+let rest = null;
 if (this._O < OPEN.settle && !mv) {
 const u = this._O / OPEN.settle, e = 1 - u * u * (3 - 2 * u);
+rest = cam;
 cam = { x: cam.x - OPEN.left * e, y: cam.y, z: cam.z / (1 + OPEN.wide * e) };
 this._settleE = e;
 }
+this._camRest = rest;
 this._cam = cam;
 this._way = way;
 this._outNow = out;
@@ -4026,8 +4034,22 @@ const travel0 = !!ck && T < 3.6 && !this._way && (this._still() ? T >= 2.06 && T
 const held = !this._snap && (this._callUpWas || this._deskUpWas), travel = travel0 && !held;
 this._nearHeld = travel0 && held;
 /* (the mailbox keeps to the left of the picture, MAIL_LEFT of its width: it is gone before its right edge would pass
-   that, as the camera comes back out of the attic, and seen whole only a little short of it) */
-const mx = N && N.mail ? this._pt(NEAR_K, N.mail.x, 0)[0] + MAIL_BOX[2] * z : 0, ma = this._ramp(MAIL_LEFT * W, (MAIL_LEFT - 0.025) * W, mx);
+   that, as the camera comes back out of the attic, and seen whole only a little short of it. During the opening its
+   place is judged as the camera would stand without the settle, which starts with the mailbox further right: so it
+   is in the picture from the first frame and slides with its plane. That only where its box at the settle's start
+   keeps below the first screen's words and left of the hint; on a screen too short for that it waits for the
+   settle as before) */
+let c0 = this._cam;
+if (this._camRest && N && N.mail) {
+if (this._mailOpen0 !== this._open0) {
+const p = this._pt(NEAR_K, N.mail.x, N.mail.y);
+this._mailOpen0 = this._open0;
+this._mailEarly = p[1] + MAIL_BOX[1] * z >= (this._heroY || 0) + 4 && p[0] + MAIL_BOX[2] * z <= (this._hintL == null ? Infinity : this._hintL) - 4;
+}
+if (this._mailEarly) c0 = this._camRest;
+}
+const z0 = c0.z * NEAR_K;
+const mx = N && N.mail ? this._W / 2 + (N.mail.x - c0.x) * z0 + MAIL_BOX[2] * z0 : 0, ma = this._ramp(MAIL_LEFT * W, (MAIL_LEFT - 0.025) * W, mx);
 const see = { mail: N && N.mail && ma > 0 && on(N.mail, MAIL_BOX) ? N.mail : null, mailA: ma, post: N && N.post && travel && on(N.post, [-6, N.post.top - N.post.y - 4, 6, 3]) ? N.post : null };
 return (this._nearSeen = see);
 }

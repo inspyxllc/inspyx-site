@@ -566,14 +566,19 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       to 2.2 s: the sun on the far trees' line at 0.2 of the width (`DAWN`), its glow swelling from 55% to 90%, six
       rays (`RAYS`), three mist banks at depths 0.78, 0.95 and 1.10 lit from the sun's side (`BANKS`), a glint on
       the cab's glass and dew on the shrubs (`DEW`), all from the light kit's bitmaps. By 2.4 s nothing of it is
-      left.
+      left. The near plane's mailbox is in the picture from the first frame and slides with its plane over the
+      settle (about 19 px across and 22 up at 393 x 852): its fade at the left of the picture (`MAIL_LEFT`, made for
+      the way back out of the attic) judges its place as the camera would stand without the settle (`_camRest`).
+      Only where its box at the settle's start stays below the promise and left of the hint; on a screen too short
+      for that (320 x 568) it waits for the settle as before.
     - **At rest** three slow things move by themselves on the film's wind time (`_windT`: 0 under a held clock and
       with motion off): the mist drifts 3 to 6 px a second, a gust crosses the trees and shrubs every 14 s
       (`GUST`), and one cloud's shadow crosses the roof and the lawn through the shadows' own colour (`CLOUD_SH`).
     - Checks: `check_film.js` part `morning` (no laid-out move from the first paint to 6 s at three sizes; every
       word fully drawn and within 24 px at the first paint; over by 5 s; held clock, motion reduced and `#waitlist`
       play none of it; 8 px of scroll moves the truck; a drag begun at 0.4 s never moves the truck 12 px a frame;
-      the picture behind each word at least 200 bright; one heading; the sky's top row), with undo entries named
+      the picture behind each word at least 200 bright; one heading; the sky's top row; the mailbox in the picture
+      from 0.35 s wherever it is without the opening, moving under 12 px a frame), with undo entries named
       "the morning:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on

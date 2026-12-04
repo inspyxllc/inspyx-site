@@ -3838,7 +3838,7 @@ async function depthPlanes(browser, url, ok) {
 //      the street smoothly (no frame moves the truck 12 px or more: the settle and the scroll add up); (9) the picture
 //      behind each word's box is at least 200 of 255 bright at 0.3, 1.2 and 2.2 s and at rest; (10) the headline is
 //      one heading with one text for a screen reader; (11) the sky's top row comes up out of the page's own sky colour
-//      and ends as it was before the opening
+//      and ends as it was before the opening; (12) the mailbox is in the picture from its first frame
 const MORNING_WORDS = '.bar, .eyebrow, .hero h1 > span, .sub > span, .hero-in > .btn, .hero-in > .try-btn, .hero-in > .promise';
 // the top row of the sky at rest before the opening was made, mean RGB (393 x 852 and 375 x 667, held clock)
 const MORNING_TOP = { chromium: { 393: [149.6, 179.6, 205], 375: [150, 179.9, 205.2] }, webkit: { 393: [149.2, 179.3, 204.9], 375: [149.7, 179.7, 205] } };
@@ -4020,6 +4020,36 @@ async function morningOpening(browser, url, ok) {
     const n = await page.evaluate(() => document.querySelectorAll('.hero-in h1, .hero-in [role="heading"]').length);
     await ctx.close();
     ok('the headline is one heading with one text for a screen reader', snap.trim() === '- heading "Run a fully staffed inspection business without hiring anyone." [level=1]' && n === 1 && errs.length === 0, JSON.stringify({ snap, n }));
+  }
+
+  // ---- (12) the mailbox belongs to the picture from its first frame: on a stepped clock, from 0.35 s into the opening
+  //      and at every frame after, its alpha is 1 wherever it is 1 on the same clock without the opening, and its
+  //      place on the screen moves by less than 12 px from one frame to the next
+  {
+    const walk = async (opening) => {
+      const open = opener(browser, url);
+      const { ctx, page, errs } = await open((o) => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: o }; }, opening, { viewport: { width: 393, height: 852 } });
+      const r = await page.evaluate(async () => {
+        const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+        const place = () => { const N = f._nearAt; if (!N || !N.mail) return null; const p = f._pt(1.9, N.mail.x, N.mail.y); return p; };
+        const start = !!f._opening;
+        for (let i = 0; i < 200; i++) { const s = f._nearSeen || {}; out.push({ O: f._O, a: s.mail ? s.mailA : 0, p: place() }); window.__clk += 1000 / 60; await frame(); }
+        return { start, out };
+      });
+      await ctx.close();
+      return Object.assign(r, { errs });
+    };
+    const A = await walk(true), B = await walk(false);
+    let n = 0, worst = 0, faded = [];
+    for (let i = 0; i < A.out.length; i++) {
+      const a = A.out[i], b = B.out[i];
+      if (i > 0 && a.p && A.out[i - 1].p) worst = Math.max(worst, Math.hypot(a.p[0] - A.out[i - 1].p[0], a.p[1] - A.out[i - 1].p[1]));
+      if (a.O < 0.35 - 0.001) continue;
+      n++;
+      if (b.a >= 0.999 && !(a.a >= 0.999)) faded.push(a.O.toFixed(2) + ' ' + a.a.toFixed(2));
+    }
+    ok('the opening (393x852): the mailbox is in the picture from its first frame: from 0.35 s on its alpha is 1 wherever it is 1 without the opening, and no frame moves it 12 px or more',
+      A.start && !B.start && n > 150 && faded.length === 0 && worst < 12 && A.errs.length + B.errs.length === 0, JSON.stringify({ frames: n, faded: faded.slice(0, 6), worst: Math.round(worst * 100) / 100, errs: A.errs.concat(B.errs) }));
   }
 }
 

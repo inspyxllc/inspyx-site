@@ -68,6 +68,9 @@ MUTATIONS = [
     ('the morning: a word of the headline is a heading of its own', HTML,
      '<h1><span>Run</span>',
      '<h1><span role="heading" aria-level="1">Run</span>'),
+    ("the morning: the mailbox fades in late, judged with the opening's settle in its place", JS,
+     'if (this._mailEarly) c0 = this._camRest;',
+     'if (false) c0 = this._camRest;'),
     # ---- planes of depth ("Planes of depth" in the manual)
     ("the near plane moves across the screen no faster than the truck", JS,
      "var NEAR_K = 1.9,",
