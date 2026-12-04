@@ -274,8 +274,16 @@ a.logo{min-height:44px}
 .sub{margin-top:14px; font-size:18px; line-height:1.42; color:var(--ink-soft)}
 .hero .btn{margin-top:22px}
 .promise{margin-top:12px; font-size:15px; color:var(--ink-soft)}
-.hint{margin-top:auto; align-self:center; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border-radius:999px; background:rgba(255,255,255,.78); -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 24px -12px rgba(0,0,0,.35); font-size:14px; font-weight:600}
+.hint{margin-top:auto; align-self:center; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border-radius:999px; background:rgba(255,255,255,.88); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 24px -12px rgba(0,0,0,.35); font-size:14px; font-weight:600}
 .hint svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+/* The hint fades over the first 140 px of scroll (the film sets its opacity in its frame, so it has no blur of what
+   lies behind it: Safari would work that blur out again at every step of the fade). Its chevron dips at 1.7 s, and
+   again at 3.2 s and 6.4 s while nobody has scrolled (the film marks it .moved at the first scroll), then never. */
+@keyframes hint-dip{0%, 100%{transform:none} 40%{transform:translateY(4px)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-no-opening]) .hint svg{animation:hint-dip .6s ease-in-out 1.7s, hint-dip .6s ease-in-out 3.2s, hint-dip .6s ease-in-out 6.4s}
+  html:not([data-no-opening]) .hint.moved svg{animation:none}
+}
 
 /* One scene of the job: a tall stretch of page with a card that stays in view */
 .scene{min-height:1300px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}

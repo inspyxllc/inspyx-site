@@ -163,7 +163,10 @@ var LIFE = [0, 90, 30];
    It is skipped altogether (the picture stands as it ends) with motion reduced, on a clock that is held, for a
    visitor who arrives at a place further down (#waitlist), and on a tool's stepped clock unless that clock asks for
    it (opening: true): the checks' stepped clocks put the page at a moment, they do not load it as a visitor does. */
-var OPEN = { develop: 0.3, end: 2.4 };
+/* The camera settles once, over its first OPEN.settle s: it starts OPEN.wide wider and OPEN.left of the house's units to
+   the left of the first screen's pose and comes to it (at 393 px the near mailbox slides about 17 px, the truck 11, the
+   house 9, the backyard trees 7, the clouds 1). */
+var OPEN = { develop: 0.3, settle: 1.4, left: 14, wide: 0.05, end: 2.4 };
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
@@ -2085,6 +2088,7 @@ this._layout(y0, st, now);
 const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
+this._hintAt(st);
 if (off) { this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
@@ -2126,6 +2130,16 @@ this._wait(4, !!this._eveWait);
 this._wait(2, !!this._deskWait);
 this._wait(3, !!this._spexWait);
 return this._done(true);
+}
+
+/* The scroll hint (.hint, index.html): it fades over the first 140 px of scroll, and the first scroll marks it moved,
+   which ends its chevron's dips for good. Touched only when its opacity's hundredth or the mark changes. */
+_hintAt(st) {
+const h = this._hintEl === undefined ? (this._hintEl = doc.querySelector('.hint')) : this._hintEl;
+if (!h) return;
+const o = Math.round(100 * Math.max(0, Math.min(1, 1 - st / 140))) / 100;
+if (o !== this._hintO) { this._hintO = o; h.style.opacity = o === 1 ? '' : String(o); }
+if (st > 0 && !this._hintMoved) { this._hintMoved = true; h.classList.add('moved'); }
 }
 
 /* Whether this visit plays the opening (see OPEN): only at the top of the page, with motion, on a visitor's clock or
@@ -3136,6 +3150,14 @@ if (mv) cam = mv.cam;
    rest of what lives, and stands with motion off and under a held clock) */
 const lt = still ? 0 : this._lifeT || 0;
 cam = this._breathe(cam, lt, hand);
+/* the opening's settle (OPEN), laid on wherever the scroll has put the camera, so a thumb that scrolls while it plays
+   moves the picture by both at once and nothing jumps; nothing of it is left once it is over */
+this._settleE = 0;
+if (this._O < OPEN.settle && !mv) {
+const u = this._O / OPEN.settle, e = 1 - u * u * (3 - 2 * u);
+cam = { x: cam.x - OPEN.left * e, y: cam.y, z: cam.z / (1 + OPEN.wide * e) };
+this._settleE = e;
+}
 this._cam = cam;
 this._way = way;
 this._outNow = out;
