@@ -570,7 +570,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       settle (about 19 px across and 22 up at 393 x 852): its fade at the left of the picture (`MAIL_LEFT`, made for
       the way back out of the attic) judges its place as the camera would stand without the settle (`_camRest`).
       Only where its box at the settle's start stays below the promise and left of the hint; on a screen too short
-      for that (320 x 568) it waits for the settle as before.
+      for that (320 x 568) it waits for the settle as before. Where the mailbox at the first screen's rest stands
+      clear of the words and the hint, its fade there is judged without the camera's breath too (`_camBare`), so at
+      rest it stays at full strength instead of fading and coming back as the camera breathes; that gives way to the
+      camera as drawn over the first 140 px of scroll, and while it holds the ramp ends short of `MAIL_LEFT` by as far
+      as the breath can carry it, so its drawn right edge still keeps inside 16%.
     - **At rest** three slow things move by themselves on the film's wind time (`_windT`: 0 under a held clock and
       with motion off): the mist drifts 3 to 6 px a second, a gust crosses the trees and shrubs every 14 s
       (`GUST`), and one cloud's shadow crosses the roof and the lawn through the shadows' own colour (`CLOUD_SH`,
@@ -579,7 +583,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       word fully drawn and within 24 px at the first paint; over by 5 s; held clock, motion reduced and `#waitlist`
       play none of it; 8 px of scroll moves the truck; a drag begun at 0.4 s never moves the truck 12 px a frame;
       the picture behind each word at least 200 bright; one heading; the sky's top row; the mailbox in the picture
-      from 0.35 s wherever it is without the opening, moving under 12 px a frame), with undo entries named
+      from 0.35 s wherever it is without the opening, moving under 12 px a frame; the mailbox at full strength
+      through a whole breath at rest at 393 x 852 and 1440 x 900), with undo entries named
       "the morning:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on

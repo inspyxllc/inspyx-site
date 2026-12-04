@@ -3193,6 +3193,9 @@ if (mv) cam = mv.cam;
 /* the camera breathes: about 3 px at the house's plane, slow, on the film's life time (so it comes to rest with the
    rest of what lives, and stands with motion off and under a held clock) */
 const lt = still ? 0 : this._lifeT || 0;
+/* (the camera before its breath, and how much of the breath plays: what judges the mailbox's fade, see _nearSee) */
+this._camBare = cam;
+this._hand = hand;
 cam = this._breathe(cam, lt, hand);
 /* the opening's settle (OPEN), laid on wherever the scroll has put the camera, so a thumb that scrolls while it plays
    moves the picture by both at once and nothing jumps; nothing of it is left once it is over */
@@ -4039,18 +4042,31 @@ this._nearHeld = travel0 && held;
    place is judged as the camera would stand without the settle, which starts with the mailbox further right: so it
    is in the picture from the first frame and slides with its plane. That only where its box at the settle's start
    keeps below the first screen's words and left of the hint; on a screen too short for that it waits for the
-   settle as before) */
-let c0 = this._cam;
-if (this._camRest && N && N.mail) {
+   settle as before.
+   Where the mailbox at the first screen's rest stands clear of the words and the hint (calm), its place there is
+   judged without the camera's breath too, so a thing that stands still does not fade and come back as the camera
+   breathes. That gives way to the camera as drawn over the first 140 px of scroll (as the hint fades), so further
+   down the page the fade is as it was; while it holds, the ramp ends short of MAIL_LEFT by as far as the breath can
+   carry the mailbox, so its right edge as drawn still never passes MAIL_LEFT) */
+let calm = false, early = false;
+if (N && N.mail) {
+const A0 = this._breathe(this._poseA || this._cam, 0, 1), zA = A0.z * NEAR_K, hl = this._hintL == null ? Infinity : this._hintL;
+calm = (this._Hh / 2 + (N.mail.y - A0.y) * zA) + MAIL_BOX[1] * zA >= (this._heroB0 || 0) + 4 && (W / 2 + (N.mail.x - A0.x) * zA) + MAIL_BOX[2] * zA <= hl - 4;
+if (this._camRest) {
 if (this._mailOpen0 !== this._open0) {
 const p = this._pt(NEAR_K, N.mail.x, N.mail.y);
 this._mailOpen0 = this._open0;
-this._mailEarly = p[1] + MAIL_BOX[1] * z >= (this._heroY || 0) + 4 && p[0] + MAIL_BOX[2] * z <= (this._hintL == null ? Infinity : this._hintL) - 4;
+this._mailEarly = p[1] + MAIL_BOX[1] * z >= (this._heroY || 0) + 4 && p[0] + MAIL_BOX[2] * z <= hl - 4;
 }
-if (this._mailEarly) c0 = this._camRest;
+early = this._mailEarly;
 }
-const z0 = c0.z * NEAR_K;
-const mx = N && N.mail ? this._W / 2 + (N.mail.x - c0.x) * z0 + MAIL_BOX[2] * z0 : 0, ma = this._ramp(MAIL_LEFT * W, (MAIL_LEFT - 0.025) * W, mx);
+}
+const w = calm ? 1 - this._ramp(0, 140, (this._heroB0 || 0) - (this._heroY || 0)) : 0;
+let c0 = this._camRest || this._cam;
+if (w > 0 && this._camBare) { const b = this._camBare; c0 = { x: c0.x + (b.x - c0.x) * w, y: c0.y + (b.y - c0.y) * w, z: c0.z + (b.z - c0.z) * w }; }
+if (this._camRest && !early) { const e = this._settleE; c0 = { x: c0.x - OPEN.left * e, y: c0.y, z: c0.z / (1 + OPEN.wide * e) }; }
+const z0 = c0.z * NEAR_K, B = w * Math.min(0.02 * W, (this._hand || 0) * (3 * NEAR_K + 0.003 * W));
+const mx = N && N.mail ? this._W / 2 + (N.mail.x - c0.x) * z0 + MAIL_BOX[2] * z0 : 0, ma = this._ramp(MAIL_LEFT * W - B, (MAIL_LEFT - 0.025) * W, mx);
 const see = { mail: N && N.mail && ma > 0 && on(N.mail, MAIL_BOX) ? N.mail : null, mailA: ma, post: N && N.post && travel && on(N.post, [-6, N.post.top - N.post.y - 4, 6, 3]) ? N.post : null };
 return (this._nearSeen = see);
 }

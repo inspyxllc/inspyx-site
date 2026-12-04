@@ -3838,7 +3838,8 @@ async function depthPlanes(browser, url, ok) {
 //      the street smoothly (no frame moves the truck 12 px or more: the settle and the scroll add up); (9) the picture
 //      behind each word's box is at least 200 of 255 bright at 0.3, 1.2 and 2.2 s and at rest; (10) the headline is
 //      one heading with one text for a screen reader; (11) the sky's top row comes up out of the page's own sky colour
-//      and ends as it was before the opening; (12) the mailbox is in the picture from its first frame
+//      and ends as it was before the opening; (12) the mailbox is in the picture from its first frame; (13) at the
+//      first screen's rest the mailbox stands at full strength through the whole of the camera's breath
 const MORNING_WORDS = '.bar, .eyebrow, .hero h1 > span, .sub > span, .hero-in > .btn, .hero-in > .try-btn, .hero-in > .promise';
 // the top row of the sky at rest before the opening was made, mean RGB (393 x 852 and 375 x 667, held clock)
 const MORNING_TOP = { chromium: { 393: [149.6, 179.6, 205], 375: [150, 179.9, 205.2] }, webkit: { 393: [149.2, 179.3, 204.9], 375: [149.7, 179.7, 205] } };
@@ -4050,6 +4051,30 @@ async function morningOpening(browser, url, ok) {
     }
     ok('the opening (393x852): the mailbox is in the picture from its first frame: from 0.35 s on its alpha is 1 wherever it is 1 without the opening, and no frame moves it 12 px or more',
       A.start && !B.start && n > 150 && faded.length === 0 && worst < 12 && A.errs.length + B.errs.length === 0, JSON.stringify({ frames: n, faded: faded.slice(0, 6), worst: Math.round(worst * 100) / 100, errs: A.errs.concat(B.errs) }));
+  }
+
+  // ---- (13) at the first screen's rest the mailbox stands at full strength through the whole of the camera's breath:
+  //      10.5 s of a stepped clock (longer than the breath's slowest part), sampled every third frame, its alpha never
+  //      under 1, while the camera does breathe (its place on the screen moves)
+  for (const [w, h] of [[393, 852], [1440, 900]]) {
+    const L = w + 'x' + h;
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step' }; }, null, sized(w, h));
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t;
+      let lo = 9, n = 0, x0 = Infinity, x1 = -Infinity;
+      for (let i = 0; i < 630; i++) {
+        window.__clk += 1000 / 60; await frame();
+        if (i % 3) continue;
+        const s = f._nearSeen || {}, N = f._nearAt;
+        lo = Math.min(lo, s.mail ? s.mailA : 0); n++;
+        if (N && N.mail) { const p = f._pt(1.9, N.mail.x, N.mail.y); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+      }
+      return { lo: Math.round(lo * 1000) / 1000, n, sway: Math.round((x1 - x0) * 10) / 10, opening: !!f._opening };
+    });
+    await ctx.close();
+    ok('the first screen at rest (' + L + '): the mailbox stands at full strength through the whole of the camera\'s breath (alpha never under 1 over 10.5 s, while it sways with the breath)',
+      r.lo >= 0.999 && r.n >= 200 && r.sway > 1 && !r.opening && errs.length === 0, JSON.stringify(Object.assign(r, { errs })));
   }
 }
 
