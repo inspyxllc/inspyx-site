@@ -429,7 +429,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       eave's shade deepens as the sun climbs (`EAVE_OV`, `EAVE_MAX`) and in the morning the garage shades the wall
       beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
     - The page's ground under the film (`_groundCol`) is darkened the same way when a shadow lies over the film's
-      last rows at the right-hand end, by as much of those 40 rows as it covers (five points down them).
+      last rows at the right-hand end, point by point at five points down those 40 rows (see "The road runs on").
     - Rims (`_rim`): thin strokes of the sun's colour added on (`lighter`, a flat colour) along the edges that face
       the sun: the ridge, the roof's end and the chimney's side on the sun's side, the chimney's top, the gable's
       rakes (the one toward the sun the stronger), the truck's roof line and its end toward the sun, and the crowns of
@@ -453,6 +453,17 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       end, the page's ground darkens by as much as those rows do (the place drawn once more without shadows, to
       compare); after sunset the oval is whole, the fronts take no shade and nothing casts, and from half strength
       up no oval is drawn. Each has an undo entry it catches.
+  - **The road runs on.** Past the truck, toward the visitor, the road goes on (`_road`): a dashed centre line at
+    depth `LINE_K` 1.44 and the near kerb at `ROAD_K` 1.75 with a verge of grass beyond it (a layer at depth k slides
+    k times as far as the house for the same move of the camera, so they pass faster than the truck). The kerb and
+    the verge never rise into the composed picture: they are only seen below it, where the canvas is taller
+    (`_roadRows`).
+    - The page's ground under the film (`_groundCol`) reads what lies at five points down the last 40 rows at the
+      right-hand end (`_groundAt`): a wheel or the body of the truck, the verge, the kerb, a dash of the centre line,
+      the road, the kerb's face, the sidewalk or the lawn, each darkened by a cast shadow lying over it, and the
+      picture's darkened corners over all of it. `tools/check_home.js` reads it at five real places (the first
+      screen, the call, the office, the way in at the vent's boards, Mia's last card), each reached by an instant
+      jump and rested, at 390x844 and 375x667.
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed

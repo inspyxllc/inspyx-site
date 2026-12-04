@@ -131,8 +131,8 @@ MUTATIONS = [
      "const q = Math.max(0, Math.min(1, k / 0.5));",
      "const q = Math.max(0, Math.min(1, k / 0.5)) * 0.9;"),
     ("the page's ground under the film does not darken with a shadow over its last rows", JS,
-     "if (cov > 0) low = low.map((v, i) => v * (1 - cov + cov * this._sun.mul[i] / 255));",
-     "if (cov > 0) low = low.slice();"),
+     "m = got[1] && this._shadowsNow.some((q) => this._inPoly(q.poly, pt)) ? this._sun.mul : null;",
+     "m = null;"),
     # ---- the way out of the attic ("The way out" in the manual)
     ("the evening waits for the scroll before it comes into the attic", JS,
      "!this._still() && !stl ? eveX * (2 - eveX) : 0;",

@@ -750,24 +750,37 @@ async function open(browser, opts) {
 
   // ---- under the film: what an iPhone shows behind Safari's own bar
   {
-    const { ctx, page, errs } = await open(browser, {});
-    const seen = [];
-    for (const stop of ['top', 'call', 'desk', 'talk', 'last']) {
-      seen.push(await page.evaluate(async (stop) => {
-        const f = window.__inspyxFilm;
-        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
-        window.scrollTo(0, y); f.settle(); await f.rest();
-        // the film's last rows at its right-hand end, away from the truck and the man (forty rows, so that the
-        // insulation's humps on the attic floor in the Spex scene average out)
-        const c = f._cv, d = c.getContext('2d').getImageData(c.width - 14, c.height - 40, 6, 40).data, film = [0, 0, 0];
-        for (let i = 0; i < d.length; i += 4) { film[0] += d[i]; film[1] += d[i + 1]; film[2] += d[i + 2]; }
-        const g = (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number);
-        return { stop, ground: g, film: film.map((v) => Math.round(v / (d.length / 4))) };
-      }, stop));
+    // five places of the film (the first screen, the middle of the call, of the office, of the attic and the evening)
+    // and the way into the attic where the camera is at the vent's boards (700 px past where the street's camera path
+    // hands over to the way in), on a phone and on a small one (where a wheel of the truck lies in those rows during
+    // the call, and the sidewalk in the office): each reached by an instant jump and read once the page is there, so
+    // each is its own place
+    const seen = [], errAll = [];
+    for (const [w, h] of [[390, 844], [375, 667]]) {
+      const { ctx, page, errs } = await open(browser, { w, h });
+      for (const stop of ['top', 'call', 'desk', 'way', 'talk', 'last']) {
+        seen.push(await page.evaluate(async ([stop, w, h]) => {
+          const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'way' ? Math.round(f._ckAt.spex + 700) : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
+          window.scrollTo({ top: y, behavior: 'instant' });
+          for (let i = 0; i < 120 && Math.abs(window.pageYOffset - y) > 1; i++) await fr();
+          f.settle(); await f.rest(); f.settle();
+          // the film's last rows at its right-hand end, away from the man (forty rows, so that the insulation's humps on
+          // the attic floor in the Spex scene average out)
+          const c = f._cv, d = c.getContext('2d').getImageData(c.width - 14, c.height - 40, 6, 40).data, film = [0, 0, 0];
+          for (let i = 0; i < d.length; i += 4) { film[0] += d[i]; film[1] += d[i + 1]; film[2] += d[i + 2]; }
+          const g = (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+          return { stop: w + 'x' + h + ' ' + stop, at: Math.round(window.pageYOffset), want: y, ground: g, film: film.map((v) => Math.round(v / (d.length / 4))) };
+        }, [stop, w, h]));
+      }
+      errAll.push(...errs);
+      await ctx.close();
     }
     const far = seen.filter((r) => r.ground.length !== 3 || Math.max(...r.ground.map((v, i) => Math.abs(v - r.film[i]))) > 20);
-    ok('a phone: the page\'s ground under the film takes the colour of the film\'s last rows, scene by scene', far.length === 0 && errs.length === 0, seen.map((r) => r.stop + ' ' + r.ground.join(',') + ' / ' + r.film.join(',')).join(' ; '));
-    await ctx.close();
+    // (each place read where it was asked for, and no two the same)
+    const places = seen.every((r) => Math.abs(r.at - r.want) <= 1) && new Set(seen.map((r) => r.stop.split(' ')[0] + r.at)).size === seen.length;
+    ok('a phone: the page\'s ground under the film takes the colour of the film\'s last rows, scene by scene and on the way into the attic, on 390x844 and 375x667',
+      far.length === 0 && places && errAll.length === 0, seen.map((r) => r.stop + ' @' + r.at + ' ' + r.ground.join(',') + ' / ' + r.film.join(',')).join(' ; '));
   }
   {
     // with Safari's bar tucked away, an iPhone shows the body's background under the page: it follows whatever

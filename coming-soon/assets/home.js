@@ -244,6 +244,12 @@ var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
 /* The light on the edges that face the sun: RIM_W px wide on the screen, at most RIM_A strong (wider or stronger, it
    reads as an outline, not as light). */
 var RIM_W = 1.2, RIM_A = 0.6;
+/* The road runs on toward the visitor, past the truck, on the flat ground its near wheels stand on (row G.yG on every
+   layer in front of the street's): its dashed centre line at depth LINE_K (DASH: a dash's length and the step from one
+   to the next, in that layer's units), the near kerb at ROAD_K (KERB deep), and beyond it a verge of grass. Nearer
+   layers slide further for the same move of the camera, so the line and the kerb pass faster than the truck. The verge
+   is only ever seen below the composed picture, where the canvas is taller (a phone with its bars tucked away). */
+var ROAD_K = 1.75, LINE_K = 1.44, KERB = 0.03, DASH = [30, 52];
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
    bottom of the screen, `end` where its bottom does. A fraction is of the screen's height (from 0 for `in`, from
@@ -3156,18 +3162,28 @@ ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Hc);
    covers them. Stepped by fours, so that the page's grounds are repainted now and then and not at every pixel of
    scroll. */
 const step = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
-const street = this._rgb(this._P.street2, 0.3), attic = this._atticGround || [34, 33, 37];
-/* (on the way in, what the way in shows there: a board, the wall, or the attic in the gap) */
-const wg = vn ? this._ventAt(W - 11, Hc - 20) : null;
-let low = wg === 'attic' ? attic.map((v) => v * 0.92) : wg || (inAttic ? attic.map((v) => v * 0.92) : street);
-/* (a cast shadow lying over those rows darkens the street there as it does in the picture, as much of them as it
-   covers: five points down the 40 rows, see _castDraw) */
-if (low === street && this._shadowsNow.length) {
-let cov = 0;
-for (let j = 0; j < 5; j++) { const pt = [W - 11 / dpr, Hc - (4 + 8 * j) / dpr]; if (this._shadowsNow.some((q) => this._inPoly(q.poly, pt))) cov += 0.2; }
-if (cov > 0) low = low.map((v, i) => v * (1 - cov + cov * this._sun.mul[i] / 255));
+const attic = this._atticGround || [34, 33, 37];
+/* (what those rows show: five points down the 40 rows, each what lies there: in the attic its dark; on the way in
+   what the way in shows there (a board, the gap between two, the wall, or the attic in the gap), so that the boards'
+   stripes are taken as the rows mix them; on the street what lies there (see _groundAt), and on the ground darkened by
+   a cast shadow lying over it as it is in the picture, see _castDraw) */
+let low = inAttic ? attic.map((v) => v * 0.92) : null;
+if (!low) {
+low = [0, 0, 0];
+for (let j = 0; j < 5; j++) {
+const pt = [W - 11 / dpr, Hc - (4 + 8 * j) / dpr], wg = vn ? this._ventAt(pt[0], pt[1]) : null;
+let col = wg === 'attic' ? attic.map((v) => v * 0.92) : wg, m = null;
+if (!col) {
+const got = this._groundAt(pt[0], pt[1]);
+col = got[0];
+m = got[1] && this._shadowsNow.some((q) => this._inPoly(q.poly, pt)) ? this._sun.mul : null;
 }
-this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step(b + (cut.col[i] - b) * cut.veil); }).join(', ') + ')';
+for (let i = 0; i < 3; i++) low[i] += col[i] * (m ? m[i] / 255 : 1) / 5;
+}
+}
+/* (and the picture's darkened corners over all of it, as vg lays them, at the middle of those rows) */
+const vr = Math.hypot(W - 11 / dpr - W / 2, Hc - 20 / dpr - Hc * 0.56), vk = 1 - 0.24 * Math.max(0, Math.min(1, (vr - Hc * 0.34) / (Hc * 0.48)));
+this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step((b + (cut.col[i] - b) * cut.veil) * vk); }).join(', ') + ')';
 }
 
 _sky(ctx, W, H, t) {
@@ -3696,6 +3712,7 @@ ctx.fillStyle = c(P.curbFace, 0.3); ctx.fillRect(0, y3 + (y4 - y3) * 0.5, W, (y4
 g = ctx.createLinearGradient(0, y4, 0, Math.max(y4 + 1, H));
 g.addColorStop(0, c(P.street)); g.addColorStop(1, c(P.street2, 0.3));
 ctx.fillStyle = g; ctx.fillRect(0, y4, W, Math.max(0, (this._Hc || H) - y4) + 2);
+this._road(ctx, W, H);
 
 /* things standing on the ground in front of the house */
 this._layer(ctx, 1);
@@ -3753,6 +3770,78 @@ sun: here(this._sunXY()), cast: this._sun.q > 0 ? this._sun.q * Math.max(-5, Mat
 call: { ring: cc ? cc.look : 0 }
 });
 ctx.restore();
+}
+
+/* The road's rows on the screen in this frame's pose (see ROAD_K): the centre line's [l0, l1], the near kerb's
+   [k0, k1], and where the verge begins (vt). The kerb and the verge never rise into the composed picture (H): where
+   the kerb would come above its bottom, it lies just under it. */
+_roadRows(H) {
+const row = (k) => this._pt(k, 0, this._G.yG)[1];
+let k0 = row(ROAD_K), k1 = row(ROAD_K + KERB);
+if (k0 < H) { k1 = H + k1 - k0; k0 = H; }
+return { l0: row(LINE_K - 0.006), l1: row(LINE_K + 0.006), k0: k0, k1: k1, vt: k1 };
+}
+_dashCol() { return [227, 217, 176]; }
+
+/* The road in front of the truck: the centre line's dashes, the near kerb and the verge (see ROAD_K), in the light of
+   the hour. Drawn over the street's fill and under everything standing on it. */
+_road(ctx, W, H) {
+const P = this._P, cam = this._cam, Hc = this._Hc || H, R = this._roadRows(H), me = this;
+const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
+this._screen(ctx);
+if (R.l0 < Hc) {
+const s = cam.z * LINE_K, x0 = cam.x - W / 2 / s, x1 = cam.x + W / 2 / s;
+ctx.fillStyle = c(this._dashCol(), 0.12);
+for (let x = Math.floor(x0 / DASH[1]) * DASH[1]; x < x1; x += DASH[1]) ctx.fillRect(this._pt(LINE_K, x, 0)[0], R.l0, DASH[0] * s, R.l1 - R.l0);
+}
+if (R.k0 < Hc) {
+ctx.fillStyle = c(P.curbTop, 0.15); ctx.fillRect(0, R.k0, W, R.k1 - R.k0 + 0.5);
+ctx.fillStyle = c(P.lawnB, 0.35); ctx.fillRect(0, R.vt, W, Hc - R.vt + 2);
+/* (its edge along the kerb catches the light) */
+ctx.fillStyle = c(P.lawnA, 0.1); ctx.fillRect(0, R.vt, W, 1.5);
+}
+}
+
+/* What the street shows at the screen point (x, y) in its bottom rows, as [r, g, b] and whether it is the ground
+   (which a cast shadow darkens): a wheel of the truck, its body, the verge, the kerb, a dash of the centre line, the
+   road, or above it the kerb, the sidewalk and the lawn. For the page's ground under the film (see _groundCol). */
+_groundAt(x, y) {
+const P = this._P, G = this._G, cam = this._cam, W = this._W, H = this._Hh, R = this._roadRows(H);
+const z = cam.z * G.k, lx = cam.x + (x - W / 2) / z - G.xF, ly = cam.y + (y - H / 2) / z - G.yG;
+for (const wx of [52, 232]) {
+const d = Math.hypot(lx - wx, ly + 19);
+if (d < 11.5) return [this._rgb(P.rim), false];
+if (d < 19) return [this._rgb(P.tire), false];
+if (d < 24.5) return [this._rgb(P.box, 0.3), false];
+}
+/* (the truck's body, its colour down its side as _truck lays it, and its tailgate) */
+const top = lx < 13 ? -38 : lx < 74 ? -52 : lx < 182 ? -93 : -58;
+if (lx >= 1 && lx < 300 && ly >= top && ly < (lx < 258 ? -16 : -18)) {
+const fr = this._sun.front, u = (ly + 93) / 77, sh = u < 0.55 ? fr + 0.08 * u / 0.55 : 0.08 + fr + (0.52 - 0.6 * fr) * (u - 0.55) / 0.45;
+return [this._rgb(P.truck, sh), false];
+}
+if (lx >= 298 && lx < 340 && ly >= -57 && ly < -45.4) return [this._rgb(P.truck, ly < -50 ? 0.12 : 0.75), false];
+if (y >= R.vt) return [this._rgb(y < R.vt + 1.5 ? P.lawnA : P.lawnB, y < R.vt + 1.5 ? 0.1 : 0.35), true];
+if (y >= R.k0) return [this._rgb(P.curbTop, 0.15), true];
+/* (the centre line is a few rows high: a point stands for the eight rows around it, so a dash counts for as much of
+   them as it covers) */
+const hb = 4 / (this._dpr || 1), cov = Math.max(0, Math.min(y + hb, R.l1) - Math.max(y - hb, R.l0)) / (2 * hb);
+let dash = 0;
+if (cov > 0) {
+const s = cam.z * LINE_K, wx = cam.x + (x - W / 2) / s, q = wx - Math.floor(wx / DASH[1]) * DASH[1];
+if (q < DASH[0]) dash = cov;
+}
+if (dash > 0) { const r = this._groundAt(x, y < R.l0 ? R.l0 - hb - 1 : R.l1 + hb + 1); return [r[0].map((v, i) => v + (this._rgb(this._dashCol(), 0.12)[i] - v) * dash), true]; }
+/* (above the street, where a short screen shows it: the kerb's face and top, the sidewalk, the lawn, as the street's
+   fills lay them) */
+const y1 = this._pt(1, 0, 0)[1], y2 = this._pt(G.k, 0, G.swT)[1], y3 = this._pt(G.k, 0, G.swB)[1], y4 = this._pt(G.k, 0, G.curb)[1];
+const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+if (y >= y4) return [mix(this._rgb(P.street), this._rgb(P.street2, 0.3), Math.max(0, Math.min(1, (y - y4) / Math.max(1, H - y4)))), true];
+if (y >= (y3 + y4) / 2) return [this._rgb(P.curbFace, 0.3), true];
+if (y >= y3) return [this._rgb(P.curbTop), true];
+if (y >= y2) return [this._rgb(P.sidewalk), true];
+const L = this._L, lawnA = mix(this._rgb(P.lawnA, 0.1), L.haze, L.hazeAmt * 0.22);
+return [mix(lawnA, this._rgb(P.lawnB), Math.max(0, Math.min(1, (y - y1) / Math.max(1, y2 - y1)))), true];
 }
 
 _truck(ctx, t, T) {
