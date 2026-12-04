@@ -67,6 +67,16 @@ var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
    time (by CALL_CAP[0]), slides down its string into the phone (in by [1]), and the phone's screen flashes (to [2]).
    Only what the eye needs to follow it; at a flick or a fly-past (FLICK) it has simply happened. */
 var CALL_CAP = [0.3, 0.85, 1.1];
+/* The job's ride from the phone on the dash to the tablet on the tailgate (see _ride): the hairline's path in the
+   truck's units, from the phone's foot down onto the beltline, along the bed's rail and up into the tablet's edge (its
+   end lies under the tablet, so the bead goes into it); and how far ahead of the screen's middle the bead rides, in
+   widths of the screen, so the eye finds it where it is already looking and it never runs off ahead. */
+var RIDE_PATH = [[106, -64.6], [109.5, -60.2], [112, -58.5], [298, -58.5], [308, -60.5], [316, -63.5]];
+var RIDE_AHEAD = 0.06;
+/* On a phone the office's page card rises over the truck as the camera leaves the cab, so the bead waits in the phone
+   until the phone stands clear of every page card for RIDE_FREE of the ride (RIDE_GAP px around it), and so is seen
+   leaving (see _rideStart). */
+var RIDE_FREE = 0.06, RIDE_GAP = 6;
 /* the cab's side window, in the truck's units: the phone on the dash is seen through it, and its light stays on it */
 var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
 /* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
@@ -2957,6 +2967,7 @@ this._L = this._lightAt(dOf(T));
 this._sun = this._sunGeo(T, this._L);
 this._shadowsNow = [];
 this._ovalNow = null;
+this._rideNow = null; this._rideFc = -1;
 
 const G = this._G, tops = this._tops;
 /* first screen: the trees sit below the words where there is room, and the truck stays clear of the scroll hint;
@@ -3826,6 +3837,37 @@ ctx.fillStyle = 'rgba(40,50,70,0.55)';
 ctx.font = '700 4.4px ' + this._FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 ctx.fillText('HOME INSPECTION', 116, -31);
 ctx.textAlign = 'left';
+/* The job's ride (see _ride): the hairline lit from the phone to the bead, nothing ahead of it; a glint runs along the
+   lit line about once a second and the bead breathes, on the film's life time. Drawn in screen px, so it stays a
+   hairline at every zoom; the tablet, drawn next, covers the line's end, so the bead goes into it. */
+const rd = this._ride(T);
+if (rd) {
+const lt = this._still() ? 0 : this._lifeT || 0, pts = this._ridePts(rd.x).map((q) => this._pt(G.k, G.xF + q[0], G.yG + q[1])), TP = 6.2832;
+const lens = [0];
+for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+const at = (l) => { let i = 1; while (i < pts.length - 1 && lens[i] < l) i++; const q = (l - lens[i - 1]) / (lens[i] - lens[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q]; };
+ctx.save(); this._screen(ctx);
+ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+ctx.strokeStyle = 'rgba(64,150,255,0.95)'; ctx.lineWidth = 1.1;
+ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+const L = lens[lens.length - 1], gl = (lt % 1) * L, ga = Math.sin(Math.PI * (lt % 1));
+if (lt > 0 && L > 8 && ga > 0.02) {
+const g0 = at(Math.max(0, gl - 14)), g1 = at(gl);
+ctx.strokeStyle = 'rgba(235,246,255,' + (0.9 * ga).toFixed(3) + ')'; ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke();
+}
+if (rd.bead) {
+const b = pts[pts.length - 1], br = 1 + 0.15 * Math.sin(lt * TP * 0.8);
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('bead', 32, [[0, 1], [1, 0]], [255, 244, 214]), b[0], b[1], 8 * br, 0.75);
+ctx.globalCompositeOperation = 'source-over';
+ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(b[0], b[1], 2.3 * br, 0, TP); ctx.fill();
+ctx.strokeStyle = 'rgba(64,150,255,0.95)'; ctx.lineWidth = 1; ctx.stroke();
+}
+rd.at = pts[pts.length - 1]; rd.lit = L;
+ctx.restore();
+if (lt > 0) this._life = Math.max(this._life, 2);
+}
 /* the office on the tailgate: a tablet and a coffee */
 ctx.strokeStyle = '#17191D'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
 ctx.beginPath(); ctx.moveTo(333.5, -70); ctx.lineTo(338.6, -54.6); ctx.stroke();
@@ -4002,6 +4044,86 @@ _rideU(away) {
 const S = this._camS, K = this._ckAt;
 if (this._still() || !S || !K) return away ? 1 : 0;
 return Math.max(0, Math.min(1, (S.lead - K.go) / (K.office - K.go)));
+}
+
+/* The job's ride for the frame, worked out once (the truck draws it, the checks read it): how far it has ridden (`u`,
+   see _rideU) and the bead's place along the hairline (`x`, in the truck's units, see _rideX). Nothing above the
+   put-away, nothing before the camera leaves the cab, nothing once he has taken the phone. With motion off there is
+   no bead, only the line lit to the tablet. */
+_ride(T) {
+if (this._rideFc === this._fc) return this._rideNow;
+this._rideFc = this._fc;
+const cc = T < 3.6 && !this._phoneTaken ? this._callCue(T) : null, u = cc && cc.x[CALL_MOMENTS.length] != null ? this._rideU(true) : 0;
+if (!(u > 0)) return (this._rideNow = null);
+const still = this._still(), end = RIDE_PATH[RIDE_PATH.length - 1][0];
+return (this._rideNow = { u: u, x: still || u >= 1 ? end : this._rideX(u), bead: !still && u < 1 });
+}
+
+/* Where the bead is along the hairline (its x in the truck's units) at u: the point of the truck under a place a
+   little ahead of the screen's middle (RIDE_AHEAD), read off the camera's own path at that place of the ride (so it is
+   the same picture from above and from below), held in the phone until the phone is seen clear (_rideStart), eased
+   in from the phone from there and out to the tablet at the end, and never going back. Worked out once for a size of
+   screen. */
+_rideX(u) {
+const K = this._ckAt, G = this._G, W = this._W, P0 = RIDE_PATH[0][0], P1 = RIDE_PATH[RIDE_PATH.length - 1][0];
+const id = W + 'x' + this._Hh + ':' + K.go + ':' + K.office;
+let R = this._rideTab;
+if (!R || R.id !== id) {
+const n = 64, xs = [], sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, q0 = this._rideStart(n);
+let hi = P0;
+for (let i = 0; i <= n; i++) {
+const q = i / n, r = Math.max(0, (q - q0) / (1 - q0)), P = this._camPath(K.go + q * (K.office - K.go)), lin = P0 + (P1 - P0) * r;
+const ahead = P ? P.x - G.xF + RIDE_AHEAD * W / (P.z * G.k) : lin, w = sm(r / 0.2) * sm((1 - q) / 0.2);
+hi = Math.max(hi, Math.min(P1, Math.max(P0, lin + (ahead - lin) * w)));
+xs.push(hi);
+}
+R = this._rideTab = { id: id, xs: xs, q0: q0 };
+}
+const f = Math.max(0, Math.min(1, u)) * (R.xs.length - 1), i = Math.min(R.xs.length - 2, Math.floor(f));
+return R.xs[i] + (R.xs[i + 1] - R.xs[i]) * (f - i);
+}
+
+/* Where along the ride (0 to 1) the bead may leave the phone on this screen: the first place from which the phone, at
+   rest, stays clear of the page's cards for RIDE_FREE of the ride and on the screen; where there is none (the
+   smallest phones: the phone is under the office's card until it leaves the screen at the left) the first place the
+   phone is out from under the cards, at the screen's edge. The cards' places come from the layout pass (_geo: sticky
+   top, the fade's ranges, the way in's drop of up to 28 px), never read from the page here. 0 in the wide layout. */
+_rideStart(n) {
+const K = this._ckAt, G = this._G, geo = this._geo || [], W = this._W, H = this._Hh, cl = (v) => Math.max(0, Math.min(1, v));
+if (this._isWide || !geo.length || !G) return 0;
+const at = (q) => {
+const y = K.go + q * (K.office - K.go), P = this._camPath(y);
+if (!P) return null;
+const z = P.z * G.k, px = W / 2 + (G.xF + RIDE_PATH[0][0] - P.x) * z, py = H / 2 + (G.yG + RIDE_PATH[0][1] - P.y) * z;
+let hid = false;
+for (let i = 0; i < geo.length; i++) {
+const g = geo[i], a = g.at;
+if (!a) continue;
+const e = y + g.hs - g.top, pi = cl((e - a[0]) / (a[1] - a[0])), po = cl((e - a[2]) / (a[3] - a[2]));
+if (Math.min(1, pi / 0.6) * (1 - po) <= 0.05) continue;
+const top = y < g.limit ? Math.max(g.stick, g.top + g.off - y) : g.stick - (y - g.limit), bot = top + g.ch + 28 * (1 - pi) + 10 * po;
+if (py > top - RIDE_GAP && py < bot + RIDE_GAP) hid = true;
+}
+return { x: px, hid: hid };
+};
+const ok = [], L = Math.ceil(RIDE_FREE * n);
+for (let i = 0; i <= n; i++) { const s = at(i / n); ok.push(!!s && !s.hid && s.x > 12 && s.x < W - 12); }
+for (let i = 0; i + L <= n; i++) { let all = true; for (let j = i; j <= i + L; j++) all = all && ok[j]; if (all) return i / n; }
+for (let i = 0; i <= n; i++) { const s = at(i / n); if (s && !s.hid && s.x > -4) return i / n; }
+return 0;
+}
+
+/* The hairline's points from the phone up to x (the path cut there), in the truck's units. */
+_ridePts(x) {
+const out = [RIDE_PATH[0]];
+for (let i = 1; i < RIDE_PATH.length; i++) {
+const a = RIDE_PATH[i - 1], b = RIDE_PATH[i];
+if (x >= b[0]) { out.push(b); continue; }
+const q = (x - a[0]) / (b[0] - a[0] || 1);
+out.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]);
+break;
+}
+return out;
 }
 
 /* The call's state for the frame, worked out once a frame, since the truck, the man on the roof and the cards all

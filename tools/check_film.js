@@ -756,6 +756,7 @@ async function film(browser, url, ok) {
   await cameraWait(browser, url, ok);
   await phoneObject(browser, url, ok);
   await capsuleLeaves(browser, url, ok);
+  await jobRide(browser, url, ok);
   await sunShadow(browser, url, ok);
   await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
@@ -2569,6 +2570,146 @@ async function callWait(browser, url, ok) {
     waits.every((x) => x.both === 0 && x.lastCall > 0 && x.first > x.lastCall && x.end > 0.9 && x.step < 0.2 && x.errs === 0), JSON.stringify(waits));
 }
 
+// ---- the job's ride along the truck (a part of its own: `ride`), 393 x 852:
+// (1) above the put-away there is no line and no bead: at every frame of an even pass from the booking down to the
+//     put-away's mark, and resting just above it, until the put-away is reached nothing of the ride is drawn;
+// (2) the bead never goes back while the scroll goes forward: on a thumb's pass (250 px in half a second, 1.5 s
+//     still) and an even 250 px a second from the booking into the office, its place along the line only grows, it
+//     leaves the phone and arrives at the tablet;
+// (3) with the clock held a place of the ride is one picture and one bead's place, reached from above or from below
+//     (four places between the camera leaving the cab and arriving at the tailgate; each drawn once first);
+// (4) never in the attic or on the report: from the Spex scene's start to the end of the report scene, at rest every
+//     80 px, wherever the picture is the attic's (the attic drawn alone, or the vent's boards close up) or the report's,
+//     or he has taken the phone, nothing of the ride is drawn (and it is drawn in the office, so the look is not empty);
+// (5) the bead waits in the phone while the camera has not left the cab (the put-away still playing), even with the
+//     scroll past the camera's start;
+// (6) with motion off there are only stills: none of it above the put-away, and below it the line lit to the tablet
+//     with no bead;
+// (7) on every phone size the checks run at, the bead's leaving (three rests just after it leaves the phone: it is
+//     off the phone by the last) and its arriving (two rests before the tablet) are on the screen and clear of every
+//     page card that can be seen (each card's box and opacity read from the page, as probe-mark.js measures it).
+async function jobRide(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  // (and an even pass on a short phone, where the camera's path would take the bead back near the tablet)
+  for (const [kind, w, h] of [['thumb', 393, 852], ['sweep', 393, 852], ['sweep', 360, 640]]) {
+    const b = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+    const r = await b.page.evaluate(async (kind) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, AW = 3, q = { kind, above: 0, aboveSeen: 0, back: 0, beads: 0, maxU: 0, first: null, last: null, seen: 0, early: 0, waited: 0 };
+      let lx = -1, ly = -1;
+      const look = () => {
+        const cc = f._cCue, rd = f._rideNow, y = window.scrollY;
+        if (!cc || cc.x[AW] == null) { q.aboveSeen++; if (rd) q.above++; }
+        if (cc && cc.x[AW] != null && f._camS.lead <= f._ckAt.go) { q.waited++; if (rd && rd.x > 106 + 1e-6) q.early++; }
+        if (rd) {
+          q.seen++; q.maxU = Math.max(q.maxU, rd.u);
+          if (y >= ly && rd.x < lx - 1e-6) q.back++;
+          if (rd.bead) { q.beads++; if (q.first == null) q.first = +rd.x.toFixed(1); q.last = +rd.x.toFixed(1); }
+          lx = rd.x;
+        } else if (y >= ly && lx > 0) q.back++;
+        ly = y;
+      };
+      const tick = async (y) => { window.__clk += 1000 / 60; if (y != null) window.scrollTo(0, Math.round(y)); await frame(); look(); };
+      const y0 = f.callMoment(2) - 60 + 12, m3 = f.callMoment(3) - 60, y1 = f._ckAt.office + 120;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      for (let i = 0; i < 260; i++) await tick();
+      // rest just above the put-away's mark
+      for (let i = 1; i <= 30; i++) await tick(y0 + (m3 - 20 - y0) * i / 30);
+      for (let i = 0; i < 120; i++) await tick();
+      if (kind === 'sweep') { const a = m3 - 20, n = Math.round((y1 - a) / 250 * 60); for (let k = 1; k <= n; k++) await tick(a + (y1 - a) * k / n); }
+      else { let y = m3 - 20; while (y < y1) { const to = Math.min(y1, y + 250); for (let k = 1; k <= 30; k++) { const t = k / 30; await tick(y + (to - y) * t * t * (3 - 2 * t)); } for (let k = 0; k < 90; k++) await tick(to); y = to; } }
+      for (let k = 0; k < 240; k++) await tick(y1);
+      return q;
+    }, kind);
+    await b.ctx.close();
+    out.push(Object.assign(r, { errs: b.errs.length }));
+  }
+  ok('the job\'s ride: above the put-away there is no line and no bead (an even pass down to the mark and a rest just above it; 393x852, 360x640)',
+    out.every((q) => q.aboveSeen > 300 && q.above === 0 && q.errs === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, aboveSeen: q.aboveSeen, above: q.above }))));
+  ok('the job\'s ride: the bead never goes back while the scroll goes forward, leaves from the phone and arrives at the tablet (a thumb\'s pass and an even 250 px a second, 393x852; an even 250 px a second, 360x640)',
+    out.every((q) => q.back === 0 && q.beads > 20 && q.first != null && q.first < 112 && q.last > 300 && q.maxU >= 1 && q.errs === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, back: q.back, beads: q.beads, first: q.first, last: q.last, maxU: q.maxU }))));
+  ok('the job\'s ride: the bead waits in the phone while the camera has not left the cab, the scroll past it or not (393x852, 360x640)',
+    out.every((q) => q.waited > 0 && q.early === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, waited: q.waited, early: q.early }))));
+  const a = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const both = await a.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame, picture } = window.__t, A = f._ckAt, res = [];
+    for (const u of [0.15, 0.4, 0.65, 0.9]) {
+      const y = Math.round(A.go + u * (A.office - A.go));
+      window.scrollTo(0, y); await frame(); await frame();
+      window.scrollTo(0, y - 400); await frame(); window.scrollTo(0, y); await frame(); await frame();
+      const down = picture(), dx = f._rideNow ? +f._rideNow.x.toFixed(3) : null;
+      window.scrollTo(0, y + 400); await frame(); window.scrollTo(0, y); await frame(); await frame();
+      const ux = f._rideNow ? +f._rideNow.x.toFixed(3) : null;
+      res.push({ y, x: dx, same: picture() === down && dx != null && dx === ux });
+    }
+    return res;
+  });
+  await a.ctx.close();
+  ok('the job\'s ride with the clock held: four places along the truck are each one picture and one place of the bead, reached from above or from below (393x852)',
+    both.every((q) => q.same) && a.errs.length === 0, JSON.stringify(both));
+  const c = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+  const late = await c.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, q = { office: 0, places: 0, drawn: [] };
+    const step = async () => { window.__clk += 1000 / 60; await frame(); };
+    const sc = (n) => f._scn.find((x) => x.n === n), s3 = sc(3), s4 = sc(4), end = Math.round(s4.top - f._V + s4.h);
+    window.scrollTo(0, f.deskMoment(0)); for (let i = 0; i < 120; i++) await step();
+    if (f._rideNow && f._rideNow.u >= 1) q.office = 1;
+    for (let y = Math.round(s3.top - f._V); y <= end; y += 80) {
+      window.scrollTo(0, y); for (let i = 0; i < 40; i++) await step();
+      const vn = f._ventNow, attic = (f._cutNow && f._cutNow.scene === 'attic') || (vn && (vn.whole || vn.close));
+      if (!attic && !f._phoneTaken && y < s4.top - f._V) continue;
+      q.places++;
+      if (f._rideNow && f._rideNow.at) q.drawn.push(y);
+    }
+    return q;
+  });
+  await c.ctx.close();
+  ok('the job\'s ride is never drawn in the attic or on the report: from the Spex scene to the report\'s end, at rest every 80 px, wherever the attic or the report is the picture or he has the phone, no line and no bead (and the line lit to the tablet in the office; 393x852)',
+    late.office === 1 && late.places > 20 && late.drawn.length === 0 && c.errs.length === 0, JSON.stringify(late));
+  const d = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
+  const still = await d.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, r = {};
+    const at = async (y) => { window.scrollTo(0, Math.round(y)); for (let i = 0; i < 20; i++) { window.__clk += 1000 / 60; await frame(); } const q = f._rideNow; return q ? { u: q.u, x: q.x, bead: q.bead } : null; };
+    // (motion off, the call's last still holds until the office's first moment, where the put-away's still is shown)
+    r.call2 = await at(f.callMoment(2)); r.mark = await at(f.callMoment(3) - 60 - 20); r.held = await at(f.callMoment(3));
+    r.away = await at(f.deskMoment(0)); r.office = await at(f.deskMoment(2));
+    return r;
+  });
+  await d.ctx.close();
+  ok('the job\'s ride with motion off: none of it above the put-away; below it the line lit to the tablet, no bead (393x852)',
+    still.call2 === null && still.mark === null && still.held === null && [still.away, still.office].every((q) => q && q.u >= 1 && q.x >= 316 && !q.bead) && d.errs.length === 0, JSON.stringify(still));
+  const free = [];
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [393, 852], [430, 932]]) {
+    const e = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+    const r = await e.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, A = f._ckAt, q0 = f._rideStart(64), res = [];
+      const step = async () => { window.__clk += 1000 / 60; await frame(); };
+      window.scrollTo(0, f.callMoment(2)); for (let i = 0; i < 300; i++) await step();
+      const wait = q0 > 0.25 ? [['wait', q0 - 0.2], ['wait', q0 - 0.08]] : [];
+      for (const [k, u] of wait.concat([['leave', q0 + 0.01], ['leave', q0 + 0.03], ['left', q0 + 0.06], ['arrive', 0.95], ['arrive', 0.98]])) {
+        const y = Math.round(A.go + Math.min(1, u) * (A.office - A.go));
+        for (let i = 1; i <= 20; i++) { window.scrollTo(0, Math.round(window.scrollY + (y - window.scrollY) * i / 20)); await step(); }
+        let n = 0; for (let i = 0; i < 600 && n < 20; i++) { await step(); n = f._moving ? 0 : n + 1; }
+        const rd = f._rideNow;
+        if (!rd || !rd.at || !rd.bead) { res.push({ k, u: +u.toFixed(3), none: 1 }); continue; }
+        const p = rd.at, over = [];
+        for (const c of document.querySelectorAll('[data-scene] [data-card], .fc')) {
+          if (+getComputedStyle(c).opacity <= 0.05) continue;
+          const rc = c.getBoundingClientRect(); if (rc.width < 2) continue;
+          if (p[0] > rc.left - 6 && p[0] < rc.right + 6 && p[1] > rc.top - 6 && p[1] < rc.bottom + 6) over.push(Math.round(rc.top) + '..' + Math.round(rc.bottom));
+        }
+        const on = p[0] > 8 && p[0] < innerWidth - 8 && p[1] > 8 && p[1] < innerHeight - 8;
+        res.push({ k, u: +u.toFixed(3), at: p.map(Math.round), x: +rd.x.toFixed(1), on, over: over.join('/') });
+      }
+      return { q0, res };
+    });
+    await e.ctx.close();
+    free.push({ size: w + 'x' + h, q0: r.q0, errs: e.errs.length, res: r.res });
+  }
+  ok('the job\'s ride on every phone size: the bead is seen leaving the phone (off it by the last of three rests) and arriving at the tablet on the screen, clear of every page card that can be seen, and while a card still covers the way it waits in the phone (320x568 to 430x932)',
+    free.every((s) => s.errs === 0 && s.res.every((q) => (q.k === 'wait' ? q.none || q.x <= 106.5 || (q.on && !q.over) : !q.none && q.on && !q.over)) && s.res.find((q) => q.k === 'left').x > 112), JSON.stringify(free.map((s) => ({ size: s.size, q0: s.q0, res: s.res.map((q) => q.none ? q.k + ':none' : q.k + ':' + q.at.join(',') + (q.k === 'left' ? '/x' + q.x : '') + (q.on ? '' : ' OFF') + (q.over ? ' OVER ' + q.over : '')).join(' ') }))));
+}
+
 // ---- Spex Business's office (a part of its own: `desk`, and its pieces): three moments on the film's clock, each
 // playing by itself once reached (the calendar; the email and its reply, booked; the form and its reply, booked, and
 // the three doors), then the put-away as the next scene begins
@@ -3050,6 +3191,7 @@ module.exports.cameraboth = cameraBoth;
 module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
 module.exports.capsule = capsuleLeaves;
+module.exports.ride = jobRide;
 module.exports.sun = sunShadow;
 module.exports.desk = deskScene;
 module.exports.deskstage = deskStage;

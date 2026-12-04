@@ -797,6 +797,20 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       flown past) has `fast` on its chain entry: the capsule has simply happened. Once the camera has left the cab
       (`_rideU`: S.lead from `_ckAt.go` to `_ckAt.office`, 0 to 1) the phone is dark. Check: part `capsule` (the
       capsule draws only `data-booked`, at its own size, the string ends at the phone, not seen once in).
+    - *The job's ride* (`_ride`, once a frame in `_rideNow`; drawn by `_truck`): a blue hairline from the phone's foot
+      along the beltline and the bed's rail into the tablet's edge (`RIDE_PATH`, truck units) carries one bead. How
+      far it has ridden is `_rideU`, the camera's own S.lead between `_ckAt.go` and `_ckAt.office`, never the scroll,
+      so it waits where the camera waits (in the phone while the put-away plays) and is one picture from above and
+      below. The bead's place (`_rideX`, a table per screen size) is the truck point a little ahead of the screen's
+      middle (`RIDE_AHEAD`), eased in from the phone and out to the tablet, never going back; behind it the line is
+      lit, ahead of it nothing. On the clock the bead breathes and a glint runs along the lit line about once a second
+      (life 2). On a phone the office's card rises over the truck as the camera leaves the cab: `_rideStart` (from
+      `_geo`, no layout read) finds where the phone is first clear of the cards for `RIDE_FREE` of the ride, and the
+      bead waits in the phone until then (0.52 of the ride at 320x568, 0.5 at 360x640, 0 from 375x667 up); at
+      320x568 the phone is under the card until it reaches the screen's left edge, so the bead leaves there. Nothing
+      above the put-away, nothing once he has taken the phone (`_phoneTaken`), nothing in the attic or on the report
+      (the street is not drawn there). Motion off: none before the put-away's still (the office's first moment), the
+      line lit to the tablet after it, no bead. Check: part `ride`.
     Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
     (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
     way for the next). The same table names what each moment rests on for the checks. All three moments have a
