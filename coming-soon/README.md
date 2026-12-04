@@ -808,9 +808,31 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       blue halo laid on normally (a light-kit bitmap, it shows on white), then its warm added glow (it shows on the
       dark), then a white dot with a blue rim. On the clock the bead breathes and a glint runs along the lit line
       about once a second (life 2). On a phone the office's card rises over the truck as the camera leaves the cab: `_rideStart` (from
-      `_geo`, no layout read) finds where the phone is first clear of the cards for `RIDE_FREE` of the ride, and the
-      bead waits in the phone until then (0.52 of the ride at 320x568, 0.5 at 360x640, 0 from 375x667 up); at
-      320x568 the phone is under the card until it reaches the screen's left edge, so the bead leaves there. Nothing
+      `_geo`, no layout read) finds where the bead itself, at every place it would be drawn over the next `RIDE_FREE`
+      of the ride (`_rideTable` from there, four places a step), is first clear of the cards by `RIDE_GAP` and on the
+      screen, and from there to the tablet clear of them or off the screen (one place a step): the office's card
+      rises with the page and on most phones sweeps over the truck's beltline while the bead would be riding, so
+      on those phones (360x780, 375x667, 393x852, 412x915, 430x932) the bead waits until it has passed, past half the
+      ride, and leaves at the screen's left edge. The bead waits in the phone until then. The cards' places
+      (`_cardBand`) follow index.html's card-in and card-out exactly (drop and shrink about the middle). The bead is judged, not the phone: it goes down from the
+      phone's foot onto the beltline at once, and a card's edge can lie between the two (it does in other fonts
+      than Apple's, such as Android's). The table is keyed by the cards' heights (`_geoSig`). Check: part `ride` also runs with the cards'
+      text made larger and smaller, across the band where the office's card's edge meets the beltline. At
+      320x568, and with taller text at 360x640, no place on the screen is clear, so `_rideStart` takes the first place
+      from which every judged place of the bead is clear or off the screen (never the phone's foot alone): the bead
+      leaves at the screen's left edge. Check (part `ride`): rests at the leaving and the arriving, and jumps that
+      land along the ride, the bead never on a card.
+      That is where a rest would let it leave, and it holds at any pace: the camera may be behind the scroll (it
+      waits while the put-away plays, the page's cards do not), never ahead of it, so in any frame the page is at
+      least as far on as a rest would have it, and the office's card, which has passed over the truck where the bead
+      may leave, is further past it; the bead's way is judged all the way to the tablet, so no card still below the
+      truck rises over it later. A bead that leaves on the way eases in from the place of the ride where it left (a
+      frame of a quick scroll can step well past the place, and it would be found already along the truck): `_rideGo`
+      holds that place; a jump, a held clock, a fly-past or the ride come back to from below have it where a rest
+      does. While it waits in the phone no bead is drawn. So at every pace the bead leaves at or
+      past the screen's left edge on all of the checked phones but 320x568 and 360x640 at 140 px a second, where it
+      leaves a few px in from it. Check: part `ridepace` (three steady paces,
+      seven sizes: never drawn on a card, first drawn near the phone, seen arriving). Nothing
       above the put-away, nothing once he has taken the phone (`_phoneTaken`), nothing in the attic or on the report
       (the street is not drawn there). Motion off: none before the put-away's still (the office's first moment), the
       line lit to the tablet after it, no bead. Check: part `ride`.

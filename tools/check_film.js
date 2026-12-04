@@ -757,6 +757,7 @@ async function film(browser, url, ok) {
   await phoneObject(browser, url, ok);
   await capsuleLeaves(browser, url, ok);
   await jobRide(browser, url, ok);
+  await ridePace(browser, url, ok);
   await tablet(browser, url, ok);
   await calOut(browser, url, ok);
   await sunShadow(browser, url, ok);
@@ -2589,8 +2590,20 @@ async function callWait(browser, url, ok) {
 // (6) with motion off there are only stills: none of it above the put-away, and below it the line lit to the tablet
 //     with no bead;
 // (7) on every phone size the checks run at, the bead's leaving (three rests just after it leaves the phone: it is
-//     off the phone by the last) and its arriving (two rests before the tablet) are on the screen and clear of every
-//     page card that can be seen (each card's box and opacity read from the page, as probe-mark.js measures it).
+//     off the phone by the last, on the screen) and its arriving (two rests before the tablet) are clear of every
+//     page card that can be seen (each card's box and opacity read from the page, as probe-mark.js measures it), and
+//     so is the bead wherever a jump lands along the ride (where the picture is a rest's: the office's card rises with
+//     the page and sweeps over the truck on most phones, so a bead that left before it would be under it there). The
+//     first two leaving rests may find the bead at the screen's left edge, not on it: where the card passes over the
+//     truck only after the phone has left the screen, the bead leaves there (the film's _rideStart);
+// (8) the same at every height of the page's text cards: Android sets the page in another font than this Mac, so
+//     its cards have other heights and the office's card's top edge stands elsewhere against the truck. A style put
+//     into the page makes the cards' text larger and smaller in half-pixel steps, until the office's card's top
+//     edge, at rest a little way into the ride (0.06 of it), has crossed the band from 20 px above the truck's
+//     beltline to 20 px below it; at every step in that band, wherever the bead is seen leaving the phone (the three
+//     rests of (7)), it stands clear of every page card that can be seen.
+// (the cards' text sizes of (8) for each screen, in px, half a pixel apart: the page's own is 16)
+const RIDE_SAY = { '360x640': [10.5, 17.5], '375x667': [13.5, 20] };
 async function jobRide(browser, url, ok) {
   const open = opener(browser, url);
   const out = [];
@@ -2683,7 +2696,7 @@ async function jobRide(browser, url, ok) {
   ok('the job\'s ride with motion off: none of it above the put-away; below it the line lit to the tablet, no bead (393x852)',
     still.call2 === null && still.mark === null && still.held === null && [still.away, still.office].every((q) => q && q.u >= 1 && q.x >= 316 && !q.bead) && d.errs.length === 0, JSON.stringify(still));
   const free = [];
-  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [393, 852], [430, 932]]) {
+  for (const [w, h] of [[320, 568], [360, 640], [360, 780], [375, 667], [393, 852], [412, 915], [430, 932]]) {
     const e = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
     const r = await e.page.evaluate(async () => {
       const f = window.__inspyxFilm, { frame } = window.__t, A = f._ckAt, q0 = f._rideStart(64), res = [];
@@ -2705,13 +2718,125 @@ async function jobRide(browser, url, ok) {
         const on = p[0] > 8 && p[0] < innerWidth - 8 && p[1] > 8 && p[1] < innerHeight - 8;
         res.push({ k, u: +u.toFixed(3), at: p.map(Math.round), x: +rd.x.toFixed(1), on, over: over.join('/') });
       }
+      // (the jumps: from a screen above, so the film takes the place as a rest's, then still)
+      for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+        const y = Math.round(A.go + u * (A.office - A.go));
+        window.scrollTo(0, y - innerHeight); for (let i = 0; i < 30; i++) await step();
+        window.scrollTo(0, y); for (let i = 0; i < 40; i++) await step();
+        const rd = f._rideNow;
+        if (!rd || !rd.at || !rd.bead) { res.push({ k: 'jump', u, none: 1 }); continue; }
+        const p = rd.at, over = [];
+        for (const c of document.querySelectorAll('[data-scene] [data-card], .fc')) {
+          if (+getComputedStyle(c).opacity <= 0.05) continue;
+          const rc = c.getBoundingClientRect(); if (rc.width < 2) continue;
+          if (p[0] > rc.left - 6 && p[0] < rc.right + 6 && p[1] > rc.top - 6 && p[1] < rc.bottom + 6) over.push(Math.round(rc.top) + '..' + Math.round(rc.bottom));
+        }
+        res.push({ k: 'jump', u, at: p.map(Math.round), x: +rd.x.toFixed(1), on: p[0] > 8 && p[0] < innerWidth - 8 && p[1] > 8 && p[1] < innerHeight - 8, over: over.join('/') });
+      }
       return { q0, res };
     });
     await e.ctx.close();
     free.push({ size: w + 'x' + h, q0: r.q0, errs: e.errs.length, res: r.res });
   }
-  ok('the job\'s ride on every phone size: the bead is seen leaving the phone (off it by the last of three rests) and arriving at the tablet on the screen, clear of every page card that can be seen, and while a card still covers the way it waits in the phone (320x568 to 430x932)',
-    free.every((s) => s.errs === 0 && s.res.every((q) => (q.k === 'wait' ? q.none || q.x <= 106.5 || (q.on && !q.over) : !q.none && q.on && !q.over)) && s.res.find((q) => q.k === 'left').x > 112), JSON.stringify(free.map((s) => ({ size: s.size, q0: s.q0, res: s.res.map((q) => q.none ? q.k + ':none' : q.k + ':' + q.at.join(',') + (q.k === 'left' ? '/x' + q.x : '') + (q.on ? '' : ' OFF') + (q.over ? ' OVER ' + q.over : '')).join(' ') }))));
+  ok('the job\'s ride on every phone size: at rest the bead never stands on a page card that can be seen: it leaves the phone (off it, on the screen, by the last of three rests; at the screen\'s left edge where the office\'s card passes over the truck only after the phone has left the screen), stands clear wherever a jump lands along the ride, and is seen arriving at the tablet on the screen; while a card still covers the way it waits in the phone (320x568 to 430x932, and Android\'s 360x780 and 412x915)',
+    free.every((s) => s.errs === 0 && s.res.every((q) => (q.k === 'wait' ? q.none || q.x <= 106.5 || (q.on && !q.over) : q.k === 'jump' ? q.none || q.x <= 106.5 || !q.over : q.k === 'leave' ? !q.none && !q.over && (q.on || q.at[0] <= 8) : !q.none && q.on && !q.over)) && s.res.find((q) => q.k === 'left').x > 112), JSON.stringify(free.map((s) => ({ size: s.size, q0: s.q0, res: s.res.map((q) => q.none ? q.k + ':none' : q.k + ':' + q.at.join(',') + (q.k === 'left' ? '/x' + q.x : '') + (q.on ? '' : ' OFF') + (q.over ? ' OVER ' + q.over : '')).join(' ') }))));
+  const tall = [];
+  for (const [w, h] of [[360, 640], [375, 667]]) {
+    const e = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+    const r = await e.page.evaluate(async (sizes) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, rows = [], card = document.querySelector('.scene[data-scene="2"] > .card');
+      const step = async () => { window.__clk += 1000 / 60; await frame(); };
+      const rest = async (y) => {
+        for (let i = 1; i <= 20; i++) { window.scrollTo(0, Math.round(window.scrollY + (y - window.scrollY) * i / 20)); await step(); }
+        let n = 0; for (let i = 0; i < 240 && n < 20; i++) { await step(); n = f._moving ? 0 : n + 1; }
+      };
+      const css = document.createElement('style'); document.head.appendChild(css);
+      for (let a = sizes[0]; a <= sizes[1]; a += 0.5) {
+        css.textContent = '.card .say{font-size:' + a + 'px !important}';
+        window.scrollTo(0, f.callMoment(2)); for (let i = 0; i < 60; i++) await step();
+        const A = f._ckAt, G = f._G, at = (u) => Math.round(A.go + Math.min(1, u) * (A.office - A.go));
+        await rest(at(0.06));
+        const row = { a, d: Math.round(card.getBoundingClientRect().top - f._pt(G.k, G.xF + 150, G.yG - 58.5)[1]), q0: f._rideStart(64), seen: 0, bad: [] };
+        rows.push(row);
+        if (Math.abs(row.d) > 24) continue;
+        window.scrollTo(0, f.callMoment(2)); for (let i = 0; i < 60; i++) await step();
+        for (const u of [row.q0 + 0.01, row.q0 + 0.03, row.q0 + 0.06]) {
+          await rest(at(u));
+          const rd = f._rideNow, p = rd && rd.bead && rd.x > 106.5 ? rd.at : null;
+          if (!p || !(p[0] > 8 && p[0] < innerWidth - 8 && p[1] > 8 && p[1] < innerHeight - 8)) continue;
+          row.seen++;
+          const over = [];
+          for (const c of document.querySelectorAll('[data-scene] [data-card], .fc')) {
+            if (+getComputedStyle(c).opacity <= 0.05) continue;
+            const rc = c.getBoundingClientRect(); if (rc.width < 2) continue;
+            if (p[0] > rc.left - 6 && p[0] < rc.right + 6 && p[1] > rc.top - 6 && p[1] < rc.bottom + 6) over.push(Math.round(rc.top) + '..' + Math.round(rc.bottom));
+          }
+          if (over.length) row.bad.push(u.toFixed(3) + ':' + p.map(Math.round).join(',') + ' OVER ' + over.join('/'));
+        }
+      }
+      return rows;
+    }, RIDE_SAY[w + 'x' + h]);
+    await e.ctx.close();
+    tall.push({ size: w + 'x' + h, errs: e.errs.length, rows: r });
+  }
+  ok('the job\'s ride at every height of the page\'s text cards (their text made larger and smaller by a style put into the page, as another font sets them): wherever the bead is seen leaving the phone it stands clear of every page card that can be seen, at every height that puts the office\'s card\'s top edge within 20 px of the truck\'s beltline, a band the steps cross (360x640, 375x667)',
+    tall.every((s) => { const inb = s.rows.filter((q) => Math.abs(q.d) <= 24); return s.errs === 0 && s.rows.some((q) => q.d <= -20) && s.rows.some((q) => q.d >= 20) && inb.length >= 4 && inb.every((q) => q.bad.length === 0) && inb.some((q) => q.seen > 0); }),
+    JSON.stringify(tall.map((s) => ({ size: s.size, errs: s.errs, rows: s.rows.map((q) => q.a + 'px d' + q.d + ' q0 ' + q.q0.toFixed(3) + (Math.abs(q.d) <= 24 ? ' seen' + q.seen + (q.bad.length ? ' BAD ' + q.bad.join(' ; ') : '') : '')).join(' | ') }))));
+}
+
+// ---- the job's ride on a steady scroll (a part of its own: `ridepace`): from the call's third moment to the
+//      office's first at three steady paces a scroll takes and a flick does not (140, 280 and 560 px a second; the
+//      fly-past starts at six screens a second), on every phone size of the ride's checks and Android's 360x780 and
+//      412x915, stepped clock at 60 frames a second, then a rest in the office. The camera waits while the put-away
+//      plays and the page's cards do not, so the page is not where a rest would have it. In every frame in which the
+//      bead is drawn it stands on no page card that can be seen (its computed opacity above 0.05, its box grown by
+//      6 px, read from the page); its first frame drawn is near the phone, its place along the hairline at most 112
+//      (where the drop from the phone's foot meets the beltline: drawn there, it comes out of the phone, and is not
+//      found already on its way along the truck); and it is seen arriving (a frame drawn at 300 or more, on the screen
+//      and clear). Where that first frame is on the screen is shown, not asked: on most phones the office's card
+//      sweeps over the truck's beltline during the ride, and by the time it has passed the phone stands at the
+//      screen's left edge or past it, so the bead leaves there (the film's _rideStart).
+async function ridePace(browser, url, ok) {
+  const open = opener(browser, url);
+  const rows = [];
+  for (const [w, h] of [[320, 568], [360, 640], [360, 780], [375, 667], [393, 852], [412, 915], [430, 932]]) {
+    for (const pace of [140, 280, 560]) {
+      const e = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+      const r = await e.page.evaluate(async (pace) => {
+        const f = window.__inspyxFilm, { frame } = window.__t, q = { drawn: 0, bad: [], first: null, arrive: 0, maxU: 0 };
+        const on = (p) => p[0] > 8 && p[0] < innerWidth - 8 && p[1] > 8 && p[1] < innerHeight - 8;
+        const look = () => {
+          const rd = f._rideNow;
+          if (!rd) return;
+          q.maxU = Math.max(q.maxU, rd.u);
+          if (!rd.bead || !rd.at) return;
+          q.drawn++;
+          const p = rd.at, over = [];
+          for (const c of document.querySelectorAll('[data-scene] [data-card], .fc')) {
+            const op = +getComputedStyle(c).opacity; if (op <= 0.05) continue;
+            const rc = c.getBoundingClientRect(); if (rc.width < 2) continue;
+            if (p[0] > rc.left - 6 && p[0] < rc.right + 6 && p[1] > rc.top - 6 && p[1] < rc.bottom + 6) over.push(Math.round(rc.top) + '..' + Math.round(rc.bottom) + '@' + op.toFixed(2));
+          }
+          if (q.first == null) q.first = { x: +rd.x.toFixed(1), u: +rd.u.toFixed(3), y: Math.round(scrollY), at: p.map(Math.round), on: on(p) };
+          if (over.length) q.bad.push('x' + rd.x.toFixed(0) + ' u' + rd.u.toFixed(2) + ' ' + p.map(Math.round).join(',') + ' OVER ' + over.join('/'));
+          else if (rd.x >= 300 && on(p)) q.arrive++;
+        };
+        const tick = async (y) => { window.__clk += 1000 / 60; if (y != null) window.scrollTo(0, Math.round(y)); await frame(); look(); };
+        const y0 = f.callMoment(2), y1 = f.deskMoment(0);
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+        for (let i = 0; i < 300; i++) await tick();
+        const n = Math.round((y1 - y0) / pace * 60);
+        for (let k = 1; k <= n; k++) await tick(y0 + (y1 - y0) * k / n);
+        for (let k = 0; k < 240; k++) await tick(y1);
+        return q;
+      }, pace);
+      await e.ctx.close();
+      rows.push(Object.assign({ size: w + 'x' + h, pace, errs: e.errs.length }, r));
+    }
+  }
+  ok('the job\'s ride on a steady scroll (140, 280 and 560 px a second, 320x568 to 430x932 and Android\'s 360x780 and 412x915): in every frame the bead is drawn it stands on no page card that can be seen, it is first drawn near the phone (at most 112 along the hairline), and it is seen arriving at the tablet',
+    rows.every((q) => q.errs === 0 && q.drawn > 10 && q.bad.length === 0 && q.first && q.first.x <= 112 && q.arrive > 0 && q.maxU >= 1),
+    JSON.stringify(rows.map((q) => q.size + '@' + q.pace + ': drawn ' + q.drawn + ' first ' + (q.first ? 'x' + q.first.x + ' u' + q.first.u + ' ' + q.first.at.join(',') + (q.first.on ? '' : ' OFF') : 'none') + ' arrive ' + q.arrive + (q.bad.length ? ' BAD ' + q.bad.length + ': ' + q.bad.slice(0, 3).join(' ; ') : ''))));
 }
 
 // ---- the tablet on the tailgate (a part of its own: `tablet`):
@@ -3352,6 +3477,7 @@ module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
 module.exports.capsule = capsuleLeaves;
 module.exports.ride = jobRide;
+module.exports.ridepace = ridePace;
 module.exports.tablet = tablet;
 module.exports.calout = calOut;
 module.exports.sun = sunShadow;

@@ -87,8 +87,8 @@ var RIDE_AHEAD = 0.06;
 var BEAD = { band: ['rgba(64,150,255,0.22)', 5], line: ['rgba(40,128,255,1)', 1.8], halo: [12, 0.9], haloStops: [[0, 0.9], [0.45, 0.5], [1, 0]],
   haloRgb: [64, 150, 255], glow: [8, 0.75], dot: 3.4, rim: ['rgba(40,128,255,1)', 1.6] };
 /* On a phone the office's page card rises over the truck as the camera leaves the cab, so the bead waits in the phone
-   until the phone stands clear of every page card for RIDE_FREE of the ride (RIDE_GAP px around it), and so is seen
-   leaving (see _rideStart). */
+   until the bead itself, at every place it is drawn over the first RIDE_FREE of its way, stands clear of every page
+   card (RIDE_GAP px around it), and so is seen leaving (see _rideStart). */
 var RIDE_FREE = 0.06, RIDE_GAP = 6;
 /* the cab's side window, in the truck's units: the phone on the dash is seen through it, and its light stays on it */
 var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
@@ -4079,65 +4079,128 @@ return Math.max(0, Math.min(1, (S.lead - K.go) / (K.office - K.go)));
    no bead, only the line lit to the tablet. */
 _ride(T) {
 if (this._rideFc === this._fc) return this._rideNow;
+/* (how far it had ridden in the frame before, if it was worked out then: _rideX tells a bead leaving on the way from
+   one found already on it) */
+const was = this._rideWasFc === this._fc - 1 ? this._rideWas : null;
 this._rideFc = this._fc;
 const cc = T < 3.6 && !this._phoneTaken ? this._callCue(T) : null, u = cc && cc.x[CALL_MOMENTS.length] != null ? this._rideU(true) : 0;
+this._rideWas = u; this._rideWasFc = this._fc;
 if (!(u > 0)) return (this._rideNow = null);
-const still = this._still(), end = RIDE_PATH[RIDE_PATH.length - 1][0];
-return (this._rideNow = { u: u, x: still || u >= 1 ? end : this._rideX(u), bead: !still && u < 1 });
+const still = this._still(), end = RIDE_PATH[RIDE_PATH.length - 1][0], x = still || u >= 1 ? end : this._rideX(u, was);
+/* (while it waits in the phone there is no bead to draw: it is in the phone) */
+return (this._rideNow = { u: u, x: x, bead: !still && u < 1 && x > RIDE_PATH[0][0] });
 }
 
 /* Where the bead is along the hairline (its x in the truck's units) at u: the point of the truck under a place a
    little ahead of the screen's middle (RIDE_AHEAD), read off the camera's own path at that place of the ride (so it is
-   the same picture from above and from below), held in the phone until the phone is seen clear (_rideStart), eased
-   in from the phone from there and out to the tablet at the end, and never going back. Worked out once for a size of
-   screen. */
-_rideX(u) {
-const K = this._ckAt, G = this._G, W = this._W, P0 = RIDE_PATH[0][0], P1 = RIDE_PATH[RIDE_PATH.length - 1][0];
-const id = W + 'x' + this._Hh + ':' + K.go + ':' + K.office;
+   the same picture from above and from below), held in the phone until the bead's way is seen clear (_rideStart),
+   eased in from the phone from there and out to the tablet at the end, and never going back. Worked out once for a
+   size of screen and the cards' heights. The rest's judgement holds at any pace: the camera may be behind the scroll
+   (it waits while the put-away plays, and the page's cards do not), never ahead of it, so the page in any frame is at
+   least as far on as a rest would have it, and the office's card, which has passed over the truck where the bead
+   may leave, is further past it. A bead that leaves on the way (the frame before had it short of that place) eases in
+   from the place of the ride where it left, for a frame of a quick scroll can step well past that place and the bead
+   would be found already along the truck; where the picture is a rest's (a jump, a held clock, a fly-past, or the
+   ride come back to from below) it is where the rest has it. Scrolled back, it goes back into the phone no later
+   than where it left. */
+_rideX(u, was) {
+const K = this._ckAt, P0 = RIDE_PATH[0][0];
+/* (the cards' heights are in the key: where the bead may leave depends on them) */
+const id = this._W + 'x' + this._Hh + ':' + K.go + ':' + K.office + ':' + this._geoSig;
 let R = this._rideTab;
-if (!R || R.id !== id) {
-const n = 64, xs = [], sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, q0 = this._rideStart(n);
-let hi = P0;
-for (let i = 0; i <= n; i++) {
-const q = i / n, r = Math.max(0, (q - q0) / (1 - q0)), P = this._camPath(K.go + q * (K.office - K.go)), lin = P0 + (P1 - P0) * r;
-const ahead = P ? P.x - G.xF + RIDE_AHEAD * W / (P.z * G.k) : lin, w = sm(r / 0.2) * sm((1 - q) / 0.2);
-hi = Math.max(hi, Math.min(P1, Math.max(P0, lin + (ahead - lin) * w)));
-xs.push(hi);
-}
-R = this._rideTab = { id: id, xs: xs, q0: q0 };
-}
-const f = Math.max(0, Math.min(1, u)) * (R.xs.length - 1), i = Math.min(R.xs.length - 2, Math.floor(f));
-return R.xs[i] + (R.xs[i + 1] - R.xs[i]) * (f - i);
+if (!R || R.id !== id) { const n = 64, q0 = this._rideStart(n); R = this._rideTab = { id: id, xs: this._rideTable(q0, n), q0: q0 }; }
+const rush = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
+let go = this._rideGo;
+if (go && (go.id !== id || u < R.q0)) go = this._rideGo = null;
+if (u < R.q0) return P0;
+if (this._snap || rush || (!go && (was == null || was >= R.q0))) { if (!go || go.u !== R.q0) go = this._rideGo = { id: id, u: R.q0, xs: R.xs }; }
+else if (!go) go = this._rideGo = { id: id, u: u, xs: this._rideTable(u, 64) };
+return this._rideAt(go.xs, u);
 }
 
-/* Where along the ride (0 to 1) the bead may leave the phone on this screen: the first place from which the phone, at
-   rest, stays clear of the page's cards for RIDE_FREE of the ride and on the screen; where there is none (the
-   smallest phones: the phone is under the office's card until it leaves the screen at the left) the first place the
-   phone is out from under the cards, at the screen's edge. The cards' places come from the layout pass (_geo: sticky
-   top, the fade's ranges, the way in's drop of up to 28 px), never read from the page here. 0 in the wide layout. */
-_rideStart(n) {
-const K = this._ckAt, G = this._G, geo = this._geo || [], W = this._W, H = this._Hh, cl = (v) => Math.max(0, Math.min(1, v));
-if (this._isWide || !geo.length || !G) return 0;
-const at = (q) => {
-const y = K.go + q * (K.office - K.go), P = this._camPath(y);
-if (!P) return null;
-const z = P.z * G.k, px = W / 2 + (G.xF + RIDE_PATH[0][0] - P.x) * z, py = H / 2 + (G.yG + RIDE_PATH[0][1] - P.y) * z;
-let hid = false;
-for (let i = 0; i < geo.length; i++) {
-const g = geo[i], a = g.at;
-if (!a) continue;
-const e = y + g.hs - g.top, pi = cl((e - a[0]) / (a[1] - a[0])), po = cl((e - a[2]) / (a[3] - a[2]));
-if (Math.min(1, pi / 0.6) * (1 - po) <= 0.05) continue;
-const top = y < g.limit ? Math.max(g.stick, g.top + g.off - y) : g.stick - (y - g.limit), bot = top + g.ch + 28 * (1 - pi) + 10 * po;
-if (py > top - RIDE_GAP && py < bot + RIDE_GAP) hid = true;
+/* The bead's places along the hairline (x in the truck's units) at n + 1 even steps of the ride, for a bead that
+   leaves the phone at q0 (see _rideX), its place at any u between them, and its place at q before the table's
+   never-going-back (_rideRaw). */
+_rideTable(q0, n) {
+const xs = [];
+let hi = RIDE_PATH[0][0];
+for (let i = 0; i <= n; i++) { hi = Math.max(hi, this._rideRaw(q0, i / n)); xs.push(hi); }
+return xs;
 }
-return { x: px, hid: hid };
-};
-const ok = [], L = Math.ceil(RIDE_FREE * n);
-for (let i = 0; i <= n; i++) { const s = at(i / n); ok.push(!!s && !s.hid && s.x > 12 && s.x < W - 12); }
-for (let i = 0; i + L <= n; i++) { let all = true; for (let j = i; j <= i + L; j++) all = all && ok[j]; if (all) return i / n; }
-for (let i = 0; i <= n; i++) { const s = at(i / n); if (s && !s.hid && s.x > -4) return i / n; }
-return 0;
+_rideRaw(q0, q) {
+const K = this._ckAt, G = this._G, W = this._W, P0 = RIDE_PATH[0][0], P1 = RIDE_PATH[RIDE_PATH.length - 1][0];
+const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+const r = Math.max(0, (q - q0) / (1 - q0)), P = this._camPath(K.go + q * (K.office - K.go)), lin = P0 + (P1 - P0) * r;
+const ahead = P ? P.x - G.xF + RIDE_AHEAD * W / (P.z * G.k) : lin, w = sm(r / 0.2) * sm((1 - q) / 0.2);
+return Math.min(P1, Math.max(P0, lin + (ahead - lin) * w));
+}
+_rideAt(xs, u) {
+const f = Math.max(0, Math.min(1, u)) * (xs.length - 1), i = Math.min(xs.length - 2, Math.floor(f));
+return xs[i] + (xs[i + 1] - xs[i]) * (f - i);
+}
+
+/* Where along the ride (0 to 1) the bead may leave the phone on this screen: the first place from which the bead
+   itself, at rest, at every place it is drawn over the next RIDE_FREE of the ride (the way it would go from there,
+   _rideTable, judged at four places between each step), stands clear of the page's cards by RIDE_GAP and on the
+   screen, and at every step from there to the tablet stands clear of them or off the screen: the office's card rises
+   with the page, and on most phones it sweeps over the truck's beltline while the bead would be riding, so a bead
+   that left before it would be drawn under it further on. The bead is judged, not the phone: the bead goes down from
+   the phone's foot onto the beltline at once, and a card's edge can lie between the two, so a phone in the clear
+   says nothing of the bead. Where there is no such place (the card has passed only once the phone has left the
+   screen at the left) the first place from which every one of those places is clear or off the screen, where no
+   card can be seen over it: the bead leaves at the screen's edge. Never the phone's foot alone, for the bead's way
+   may run under a card the foot is clear of. The cards' places come from the layout pass (_cardBand), never read
+   from the page here. 0 in the wide layout. */
+_rideStart(n) {
+const K = this._ckAt, G = this._G, geo = this._geo || [], W = this._W, H = this._Hh;
+if (this._isWide || !geo.length || !G) return 0;
+/* (a point of the hairline, b in the truck's units, with the scroll at rest at q of the ride) */
+const at = (q, b) => this._rideSee(K.go + q * (K.office - K.go), b);
+const foot = RIDE_PATH[0], L = Math.ceil(RIDE_FREE * n), S = 4;
+const on = (s) => s.x > 12 && s.x < W - 12 && s.y > 12 && s.y < H - 12, off = (s) => s.x < -4 || s.x > W + 4 || s.y < -4 || s.y > H + 4;
+const tests = [(s) => !!s && !s.hid && on(s), (s) => !!s && (!s.hid || off(s))];
+for (let t = 0; t < tests.length; t++) {
+const ok = tests[t];
+for (let i = 0; i + L <= n; i++) {
+if (!ok(at(i / n, foot))) continue;
+const xs = this._rideTable(i / n, n);
+let all = true;
+for (let m = 1; m <= L * S && all; m++) { const q = i / n + m / (n * S), b = this._ridePts(this._rideAt(xs, q)); all = ok(at(q, b[b.length - 1])); }
+for (let k = i + L + 1; k <= n && all; k++) { const b = this._ridePts(xs[k]); all = tests[1](at(k / n, b[b.length - 1])); }
+if (all) return i / n;
+}
+}
+return (n - L) / n;
+}
+
+/* Where a point of the hairline (b, in the truck's units) is on a phone's screen with the camera at rest at the
+   page's place y, and whether a page card that can be seen there lies over it (by RIDE_GAP): { x, y, hid }. The
+   cards' places from the layout pass (_cardBand). */
+_rideSee(y, b) {
+const G = this._G, geo = this._geo || [], P = this._camPath(y);
+if (!P || !G) return null;
+const z = P.z * G.k, px = this._W / 2 + (G.xF + b[0] - P.x) * z, py = this._Hh / 2 + (G.yG + b[1] - P.y) * z;
+let hid = false;
+for (let i = 0; i < geo.length && !hid; i++) {
+const c = this._cardBand(geo[i], y);
+if (c && py > c.top - RIDE_GAP && py < c.bot + RIDE_GAP) hid = true;
+}
+return { x: px, y: py, hid: hid };
+}
+
+/* Where one of the page's cards (g, from the layout pass) stands on a phone's screen with the page scrolled to y, in
+   screen px, as its fade's ranges, its sticky top and its way in and out have it (index.html's card-in and card-out,
+   about the card's middle: on the way in it is dropped by up to 28 px and made smaller by up to 6 percent, on the way
+   out dropped by up to 10 and made smaller by up to 4; while the way out plays, it alone moves the card): { top, bot },
+   or null where it is faded out (opacity 0.05 or less). Never read from the page. */
+_cardBand(g, y) {
+const a = g.at, cl = (v) => Math.max(0, Math.min(1, v));
+if (!a) return null;
+const e = y + g.hs - g.top, pi = cl((e - a[0]) / (a[1] - a[0])), po = cl((e - a[2]) / (a[3] - a[2]));
+if (Math.min(1, pi / 0.6) * (1 - po) <= 0.05) return null;
+const top = y < g.limit ? Math.max(g.stick, g.top + g.off - y) : g.stick - (y - g.limit);
+const sc = po > 0 ? 1 - 0.04 * po : 0.94 + 0.06 * pi, dy = po > 0 ? 10 * po : 28 * (1 - pi), mid = top + g.ch / 2 + dy;
+return { top: mid - sc * g.ch / 2, bot: mid + sc * g.ch / 2 };
 }
 
 /* The tablet on the tailgate, once a frame (its drawing and the checks read it): its finished screen holds the office's
