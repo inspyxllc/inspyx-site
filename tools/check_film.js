@@ -758,6 +758,7 @@ async function film(browser, url, ok) {
   await capsuleLeaves(browser, url, ok);
   await jobRide(browser, url, ok);
   await tablet(browser, url, ok);
+  await calOut(browser, url, ok);
   await sunShadow(browser, url, ok);
   await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
@@ -2727,6 +2728,71 @@ const TAB_INIT = () => {
   const ft = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function () { const f = window.__inspyxFilm; if (f && f._inTab) window.__tabTexts++; return ft.apply(this, arguments); };
 };
+// ---- the calendar comes out of the tablet (CAL_OUT): its first frame is the tablet's own miniature, faint; it grows
+//      with no jump, and no part of it below the screen's top edge ever stands outside the screen, so its edge never
+//      lies across the tablet; the page's card stands where the film says; its first line slides up into it. At a
+//      jump onto the moment it is simply there. (An even 250 px a second down to the first moment, stepped clock.)
+async function calOut(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const [w, h, how] of [[393, 852, 'sweep'], [360, 640, 'sweep'], [1440, 900, 'sweep'], [393, 852, 'jump']]) {
+    const mob = w < 900;
+    const b = await open(STEPPED, undefined, { viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob });
+    const r = await b.page.evaluate(async (how) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, fr = [];
+      const y0 = f.callMoment(3) + 40, y1 = f.deskMoment(0);
+      window.scrollTo(0, y0); await frame(); f.settle();
+      for (let i = 0; i < 200; i++) { window.__clk += 1000 / 60; await frame(); }
+      for (let i = 0; i < 900 && fr.length < 150; i++) {
+        window.__clk += 1000 / 60;
+        window.scrollTo(0, Math.round(how === 'jump' ? y1 : Math.min(y1, window.scrollY + 250 / 60))); await frame();
+        const o = f._deskNow && f._deskNow.out, c = f._cards.cards['desk.cal'];
+        if (!o || !(o.op > 0.004)) continue;
+        const L = c.el.parentNode.getBoundingClientRect(), B = c.el.getBoundingClientRect();
+        fr.push({ grow: o.grow, e: o.e, op: o.op, up: o.up, tip: o.tip, q: o.q, scr: o.scr, bb: [B.left - L.left, B.top - L.top, B.right - L.left, B.bottom - L.top] });
+      }
+      return fr;
+    }, how);
+    await b.ctx.close();
+    const d = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]);
+    const inside = (p, s) => s.every((a, i) => { const c = s[(i + 1) % 4]; return (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]) >= -1.5 * d(a, c); });
+    // how far the card's outline lies over the tablet: points along its four edges above the tablet's own width (its
+    // screen and 4 px of frame each side), outside the screen, below the line of the screen's top edge
+    const over = (x) => { const s = x.scr, xs = s.map((p) => p[0]), lo = Math.min(...xs) - 4, hi = Math.max(...xs) + 4, [a, c] = s; let m = -99;
+      for (let i = 0; i < 4; i++) for (let k = 0; k <= 40; k++) { const p0 = x.q[i], p1 = x.q[(i + 1) % 4], p = [p0[0] + (p1[0] - p0[0]) * k / 40, p0[1] + (p1[1] - p0[1]) * k / 40];
+        if (p[0] < lo || p[0] > hi || inside(p, s)) continue; m = Math.max(m, p[1] - (a[1] + (c[1] - a[1]) * (p[0] - a[0]) / (c[0] - a[0]))); }
+      return m; };
+    const q = { size: w + 'x' + h, how, n: r.length, errs: b.errs.length };
+    if (r.length) {
+      const f0 = r[0], way = r.filter((x) => x.e < 1), cw = d(r[r.length - 1].q[0], r[r.length - 1].q[1]);
+      q.first = { grow: f0.grow, op: +f0.op.toFixed(3), onScreen: +Math.max(...f0.q.map((p, i) => d(p, f0.scr[i]))).toFixed(2), tip: +f0.tip.toFixed(2) };
+      q.way = way.length;
+      q.step = +Math.max(0, ...r.slice(1).map((x, i) => Math.max(...x.q.map((p, k) => d(p, r[i].q[k]))))).toFixed(1); q.cw = Math.round(cw);
+      q.opStep = +Math.max(0, ...r.slice(1).map((x, i) => x.op - r[i].op)).toFixed(3);
+      q.opBack = r.slice(1).filter((x, i) => x.op < r[i].op - 1e-6).length;
+      q.cut = +Math.max(-99, ...way.map(over)).toFixed(2); q.rest = +over(r[r.length - 1]).toFixed(2);
+      q.dom = +Math.max(0, ...r.map((x) => { const xs = x.q.map((p) => p[0]), ys = x.q.map((p) => p[1]); return Math.max(Math.abs(Math.min(...xs) - x.bb[0]), Math.abs(Math.min(...ys) - x.bb[1]), Math.abs(Math.max(...xs) - x.bb[2]), Math.abs(Math.max(...ys) - x.bb[3])); })).toFixed(1);
+      q.up = [+r[0].up.toFixed(2), +r[r.length - 1].up.toFixed(2)]; q.upBack = r.slice(1).filter((x, i) => x.up < r[i].up - 1e-6).length;
+    }
+    out.push(q);
+  }
+  const sw = out.filter((q) => q.how === 'sweep'), jp = out.filter((q) => q.how === 'jump');
+  ok('the calendar comes out of the tablet: its first frame lies on the tablet\'s screen, faint, as the thread starts up (393x852, 360x640, 1440x900, an even 250 px a second)',
+    sw.every((q) => q.n > 60 && q.errs === 0 && q.first.grow && q.first.onScreen <= 1 && q.first.op <= 0.2 && q.first.tip < 1 && q.way > 20), JSON.stringify(sw.map((q) => ({ size: q.size, n: q.n, first: q.first, way: q.way }))));
+  ok('the calendar comes out of the tablet with no pop: no corner moves more than 6% of its width in a frame, and it only grows stronger (each frame at most 0.1)',
+    sw.every((q) => q.n > 60 && q.step <= 0.06 * q.cw && q.opStep <= 0.1 && q.opBack === 0), JSON.stringify(sw.map((q) => ({ size: q.size, step: q.step, cw: q.cw, opStep: q.opStep, opBack: q.opBack }))));
+  // (its place at rest is the office's, not this way's: where that lies over the tablet's top already, 360x640, the
+  // way may not lie over it further)
+  ok('the calendar on its way out of the tablet never lies across it: above the tablet, no part of its outline outside the screen lies below the screen\'s top edge (1.5 px, or no further than at its rest)',
+    sw.every((q) => q.n > 60 && q.cut <= Math.max(1.5, q.rest + 0.5)), JSON.stringify(sw.map((q) => ({ size: q.size, way: q.cut, rest: q.rest }))));
+  ok('the calendar\'s page card stands where the film draws it on its way out of the tablet (its box within 3 px)',
+    sw.every((q) => q.n > 60 && q.dom <= 3), JSON.stringify(sw.map((q) => ({ size: q.size, dom: q.dom }))));
+  ok('the calendar\'s first line slides up into it as it comes out of the tablet (from its foot to its place, never back)',
+    sw.every((q) => q.n > 60 && q.up[0] === 0 && q.up[1] === 1 && q.upBack === 0), JSON.stringify(sw.map((q) => ({ size: q.size, up: q.up, upBack: q.upBack }))));
+  ok('at a jump onto the office\'s first moment the calendar is simply there (393x852)',
+    jp.every((q) => q.n > 10 && q.errs === 0 && !q.first.grow && q.first.op >= 0.9 && q.up[0] === 1), JSON.stringify(jp.map((q) => ({ n: q.n, first: q.first, up: q.up }))));
+}
+
 async function tablet(browser, url, ok) {
   const open = opener(browser, url);
   const all = [];
@@ -3287,6 +3353,7 @@ module.exports.phone = phoneObject;
 module.exports.capsule = capsuleLeaves;
 module.exports.ride = jobRide;
 module.exports.tablet = tablet;
+module.exports.calout = calOut;
 module.exports.sun = sunShadow;
 module.exports.desk = deskScene;
 module.exports.deskstage = deskStage;

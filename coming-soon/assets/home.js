@@ -67,6 +67,13 @@ var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
    time (by CALL_CAP[0]), slides down its string into the phone (in by [1]), and the phone's screen flashes (to [2]).
    Only what the eye needs to follow it; at a flick or a fly-past (FLICK) it has simply happened. */
 var CALL_CAP = [0.3, 0.85, 1.1];
+/* The calendar comes out of the tablet (the office's first moment, in its seconds): a thread shoots up from the tablet
+   (by `thread`); the card, lying first exactly where its miniature is on the tablet's screen, unfolds to its place
+   (from `from` to `open`): its lower edge first rises inside the screen to the screen's top, so no edge of it ever lies
+   across the tablet, and for the first part of its way (`rise`: that share of it, and how many of the screen's own heights) it rises upright
+   in the screen's plane, then spreads, rising before it spreads; it comes to full strength by `fade`, so nothing pops;
+   its first line slides up into it (`line`), its tag black for a second from then (the moment's `fresh`, `stale`). */
+var CAL_OUT = { thread: 0.25, from: 0.05, open: 0.85, fade: 0.25, line: [0.45, 0.9], rise: [0.3, 1.5] };
 /* The job's ride from the phone on the dash to the tablet on the tailgate (see _ride): the hairline's path in the
    truck's units, from the phone's foot down onto the beltline, along the bed's rail and up into the tablet's edge (its
    end lies under the tablet, so the bead goes into it); and how far ahead of the screen's middle the bead rides, in
@@ -1131,7 +1138,11 @@ put(st) {
 const f = this.f, ctx = this.ctx, at = { cx: st.cx, cy: st.cy, k: st.k }, cs = st.cs;
 if (!ctx) return;
 if (st.kind === 'say') { f._sayDraw(ctx, st.box, st.x, st.y, st.op, 1, cs, st.t, { from: at, said: st.said, sign: st.sign, kick: st.kick, beat: st.beat }); return; }
-if (st.kind === 'cal') { f._calDraw(ctx, st); return; }
+if (st.kind === 'cal') {
+/* (on its way out of the tablet: flat, by the plane of its first three corners) */
+if (st.q4) { const q = st.q4; ctx.save(); ctx.transform((q[1][0] - q[0][0]) / st.w, (q[1][1] - q[0][1]) / st.w, (q[3][0] - q[0][0]) / st.h, (q[3][1] - q[0][1]) / st.h, q[0][0], q[0][1]); f._calDraw(ctx, Object.assign({}, st, { mini: true })); ctx.restore(); return; }
+f._calDraw(ctx, st); return;
+}
 if (st.kind === 'cap') { ctx.save(); ctx.globalAlpha = Math.min(1, st.op); f._icon(ctx, 'cal', st.cx, st.cy, 11 * cs * st.k); ctx.restore(); return; }
 if (st.kind === 'photo') {
 /* the photo: a white print with a soft shadow, its picture inside the border, on its one matrix */
@@ -1186,7 +1197,7 @@ ctx.fillText(st.note, 69 * cs, h / 2 + 10.5 * cs);
 ctx.restore();
 }
 end() {}
-pt(st, u, v) { return [st.cx + u * st.k, st.cy + v * st.k]; }
+pt(st, u, v) { return st.L ? [st.cx + st.L[0] * u + st.L[2] * v, st.cy + st.L[1] * u + st.L[3] * v] : [st.cx + u * st.k, st.cy + v * st.k]; }
 }
 
 /* The page renderer: each card is a page element in a layer beside the canvas, inside the film's pinned box, so it
@@ -1350,7 +1361,7 @@ put(st) { this.now[st.key] = st; }
 pt(st, u, v) {
 const P = st.P, sc = st.k, D = Math.PI / 180;
 let x = u * sc, y = v * sc, z = 0, c = Math.cos(st.rz * D), s = Math.sin(st.rz * D), t;
-t = x * c - y * s; y = x * s + y * c; x = t;
+if (st.L) { x = st.L[0] * u + st.L[2] * v; y = st.L[1] * u + st.L[3] * v; } else { t = x * c - y * s; y = x * s + y * c; x = t; }
 c = Math.cos(st.rx * D); s = Math.sin(st.rx * D); t = y * c - z * s; z = y * s + z * c; y = t;
 c = Math.cos(st.ry * D); s = Math.sin(st.ry * D); t = x * c + z * s; z = -x * s + z * c; x = t;
 x += st.cx - st.ox; y += st.cy - st.oy;
@@ -1411,7 +1422,10 @@ set(c.badge, 'badge.opacity', String(n2(Math.min(1, 2 * b))));
 }
 const P = st.P, view = P + '|' + n2(st.ox) + '|' + n2(st.oy);
 if (view !== this.view) { this.view = view; this.el.style.perspective = P + 'px'; this.el.style.perspectiveOrigin = n2(st.ox) + 'px ' + n2(st.oy) + 'px'; }
-set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) rotateZ(' + n2(st.rz) + 'deg) scale(' + Math.round(st.k * 10000) / 10000 + ') translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
+/* (a card on a way of its own, as the calendar out of the tablet: its flat shape a matrix of its own in place of
+   its turn and size, its lean coming with it) */
+if (st.L) set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) matrix(' + st.L.map((v) => +v.toPrecision(6)).join(',') + ',0,0) translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
+else set(c.el, 'el.transform', 'translate3d(' + n2(st.cx) + 'px,' + n2(st.cy) + 'px,0) rotateY(' + n2(st.ry) + 'deg) rotateX(' + n2(st.rx) + 'deg) rotateZ(' + n2(st.rz) + 'deg) scale(' + Math.round(st.k * 10000) / 10000 + ') translate(' + n2(-st.w / 2) + 'px,' + n2(-st.h / 2) + 'px)');
 set(c.el, 'el.opacity', String(n2(Math.min(1, st.op))));
 /* (the pill's body is as wide as the pill is now: its width by a scale from its left end, sx) */
 /* (and the result's, narrowing to the capsule as the job leaves: its height too, sy) */
@@ -1460,16 +1474,18 @@ if (c.rows) {
 const dh = (st.rowH || 34 * cs) - 34 * cs;
 for (let i = 0; i < 3; i++) {
 const r = c.rows[i], p = Math.max(0, Math.min(1, st.rows[i]));
+/* (the first line slides up into its window from the window's foot as the calendar comes out of the tablet) */
+const lift = i === 0 && st.up0 != null ? (1 - st.up0) * (st.nShow || 3) * (st.rowH || 34 * cs) : 0;
 set(c.slots[i], 'sl' + i + '.transform', 'translateY(' + n2(i * dh) + 'px)');
 if (st.slot) {
 /* (the smallest phones: the line's place in the card's window, the older ones fading as they go up and out) */
 const sl = st.slot[i];
 set(c.slots[i], 'sl' + i + '.opacity', i < st.nShow ? '1' : '0');
-set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(sl * st.rowH - i * 34 * cs + dh / 2) + 'px)');
+set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(sl * st.rowH - i * 34 * cs + dh / 2 + lift) + 'px)');
 set(r.el, 'r' + i + '.opacity', String(n2(p * Math.max(0, Math.min(1, 1 + sl)))));
 } else {
 if (L['sl' + i + '.opacity'] != null) set(c.slots[i], 'sl' + i + '.opacity', '1');
-set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(i * dh + dh / 2) + 'px)');
+set(r.el, 'r' + i + '.transform', 'translate(' + n2((1 - p) * st.w * 0.6) + 'px,' + n2(i * dh + dh / 2 + lift) + 'px)');
 set(r.el, 'r' + i + '.opacity', String(n2(p)));
 }
 if (L['fr' + i] !== !!st.fresh[i]) { L['fr' + i] = !!st.fresh[i]; r.tag.classList.toggle('fresh', !!st.fresh[i]); }
@@ -4142,6 +4158,18 @@ return (this._tabNow = { rows: rows, n: rows.filter((v) => v > 0.5).length, fres
 dg: dr ? dr.dg : arrived ? 1 : 0, flash: flash, drawn: false, light: 0, texts: 0 });
 }
 
+/* Where the calendar's miniature lies on the tablet's tilted screen, in the truck's units: the screen (its top left
+   corner TL, its edges U across and V down), and the one transform that puts the calendar's own drawing (w x h, its
+   own units) on it, fitted to the screen's width and centred down it (origin o, a unit across a, a unit down b). The
+   tablet draws by it, and the big calendar starts its way out of the tablet from it (see CAL_OUT). */
+_tabMini() {
+if (this._tabM) return this._tabM;
+const TL = [314.4, -76.4], U = [19.4, 1.4], V = [-2.4, 18.4], lu = Math.hypot(U[0], U[1]), lv = Math.hypot(V[0], V[1]);
+const w = 300, h = 32 + 3 * 34 + 8, m = 1.2, sc = (lu - 2 * m) / w, v0 = (lv - h * sc) / 2;
+return (this._tabM = { TL: TL, U: U, V: V, w: w, h: h, a: [sc * U[0] / lu, sc * U[1] / lu], b: [sc * V[0] / lv, sc * V[1] / lv],
+o: [TL[0] + m * U[0] / lu + v0 * V[0] / lv, TL[1] + m * U[1] / lu + v0 * V[1] / lv] });
+}
+
 /* The tablet's screen, in the truck's units: the calendar's own drawing (_calDraw) put on the tilted screen by one
    transform, fitted to its width; on a phone, where it is a few px across, a texture with no letters; the flash; a
    gloss wedge that slides with the camera; and, in the dim hours, its soft light on the tailgate (a light-kit bitmap;
@@ -4149,13 +4177,12 @@ dg: dr ? dr.dg : arrived ? 1 : 0, flash: flash, drawn: false, light: 0, texts: 0
 _tabDraw(ctx, T, lit) {
 const tb = this._tab(T), D = this._desk;
 if (!D) return;
-const TL = [314.4, -76.4], U = [19.4, 1.4], V = [-2.4, 18.4], lu = Math.hypot(U[0], U[1]), lv = Math.hypot(V[0], V[1]);
-const st = { mini: true, tex: !this._isWide, x: 0, y: 0, w: 300, h: 32 + 3 * 34 + 8, cs: 1, op: 1, rowH: 34, nShow: 3, rows: tb.rows, fresh: tb.fresh, dg: tb.dg,
+const S = this._tabMini(), TL = S.TL, U = S.U, V = S.V;
+const st = { mini: true, tex: !this._isWide, x: 0, y: 0, w: S.w, h: S.h, cs: 1, op: 1, rowH: 34, nShow: 3, rows: tb.rows, fresh: tb.fresh, dg: tb.dg,
 title: D.title, count: D.count, lines: D.rows };
-const m = 1.2, sc = (lu - 2 * m) / st.w, v0 = (lv - st.h * sc) / 2;
 ctx.save();
 ctx.globalAlpha = lit;
-ctx.transform(sc * U[0] / lu, sc * U[1] / lu, sc * V[0] / lv, sc * V[1] / lv, TL[0] + m * U[0] / lu + v0 * V[0] / lv, TL[1] + m * U[1] / lu + v0 * V[1] / lv);
+ctx.transform(S.a[0], S.a[1], S.b[0], S.b[1], S.o[0], S.o[1]);
 /* (for the page's self-checks: what is drawn while the tablet's screen is) */
 this._inTab = true; this._calDraw(ctx, st); this._inTab = false;
 ctx.restore();
@@ -4441,7 +4468,9 @@ playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(
 
 /* The Spex Business scene's moments, each with its cards (`in`, `outs` as in _callPlan), what it does (`fx`), when it
    is over (`end`) and its short form (`short`, see _chain).
-   - The calendar: it rises out of the tablet with Mia's job on it, that line's tag black a second (`fresh`, `stale`).
+   - The calendar: it comes out of the tablet (`CAL_OUT`): a thread shoots up from the tablet, the card unfolds from
+     the tablet's own screen to its place, and Mia's job slides up into its first line with its tag black a second
+     (`fresh`, `stale`). At a flick or a jump it is simply there.
    - Dana's email: it comes in from the right edge, a reading light passes over it at the pace of its words (`read`,
      `readS`); the reply turns out of it like a hinge, or on a small phone (`tight`) is its other face (`open`,
      `flip`), and says its words (`a`); a capsule carries the job from the reply into the calendar (`cap`, `land`),
@@ -4454,7 +4483,7 @@ _deskPlan(tight) {
 const C = this._dPlans || (this._dPlans = {});
 if (C[tight]) return C[tight];
 const W = this._deskWords || [], wl = (i) => (W[i] ? W[i].last : 0), M = [];
-M.push({ cards: [{ key: 'desk.cal', kind: 'cal', in: 0, outs: [] }], fx: { fresh: 0.25, stale: 1.3 }, end: 1.5 });
+M.push({ cards: [{ key: 'desk.cal', kind: 'cal', in: 0, outs: [] }], fx: { fresh: CAL_OUT.line[0], stale: CAL_OUT.line[0] + 1 }, end: 1.5 });
 M[0].short = [[0, 0], [M[0].end, 0.5]];
 /* (the second request comes a little later, once the first moment's two cards have gone, is read a little slower,
    and its sign acts otherwise) */
@@ -4586,7 +4615,7 @@ it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
 else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
 }
-let up = false, calSt = null, capSt = null, flip = -1, hinge = -1;
+let up = false, calSt = null, capSt = null, flip = -1, hinge = -1, calOut = null;
 const sts = [];
 for (const it of cards) {
 if (!(it.a * it.p > 0.004)) continue;
@@ -4594,8 +4623,45 @@ const fx = P[it.k].fx, xk = xs(it.k), back = !it.want && !it.replaced;
 let st;
 if (it.kind === 'cal') {
 const leaving = !it.want;
-st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an);
+/* Its way in is its way out of the tablet (CAL_OUT), on the first moment's clock: from the miniature on the tablet's
+   screen to its place. Its flat shape is carried by three corners on their own paths (a matrix of its own, `L`, in
+   place of its turn and size), and its lean comes in with it, so that it starts as exactly the miniature and ends as
+   exactly its own pose; a projective matrix would do the same, but one engine draws those wrongly. It is simply there, rising as before, where it is not watched coming: a flick,
+   the page flying past, things landing finished, or the card still up as the moment began again. */
+const x0 = xs(0), M0 = M[0];
+if (kept.calS !== M0.s) { kept.calS = M0.s; kept.calBack = kept.calFc === this._fc - 1; }
+const grow = it.want && !(this._snap || x0 == null || !isFinite(x0) || M0.fast || (M0.h != null && !M0.w) || kept.calBack);
+st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, grow ? 1 : leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an);
 st.kind = 'cal'; calSt = st;
+const Sm = this._tabMini(), mp = (u, v) => this._pt(G.k, G.xF + Sm.o[0] + u * Sm.a[0] + v * Sm.b[0], G.yG + Sm.o[1] + u * Sm.a[1] + v * Sm.b[1]);
+const s4 = [mp(0, 0), mp(Sm.w, 0), mp(Sm.w, Sm.h), mp(0, Sm.h)], r4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((c) => this._cards.pt(st, c[0] * st.w / 2, c[1] * st.h / 2));
+const e = grow ? cl((x0 - CAL_OUT.from) / (CAL_OUT.open - CAL_OUT.from)) : 1;
+let q4 = r4;
+if (e < 1) {
+/* (first the miniature rises out of its own screen, upright in the screen's plane, its lower edge sliding up inside
+   the screen to the screen's top edge; only then does it spread to its place, rising faster than it spreads, its
+   sides turning from the screen's to its own on the same pace as it rises: so no part of it below the screen's top
+   ever stands outside the screen, and it never shears) */
+const D = Math.PI / 180, kc = Math.cos(st.rz * D) * st.k, ks = Math.sin(st.rz * D) * st.k, hw = st.w / 2, hh = st.h / 2;
+const fl = (u, v) => [st.cx + u * kc - v * ks, st.cy + u * ks + v * kc], f0 = fl(-hw, -hh), f1 = fl(hw, -hh), f3 = fl(-hw, hh);
+const k1 = sm(e / CAL_OUT.rise[0]), k2 = cl((e - CAL_OUT.rise[0]) / (1 - CAL_OUT.rise[0])), y2 = sm(k2), x2 = y2 * y2;
+const sv = [s4[0][0] - s4[3][0], s4[0][1] - s4[3][1]], b0 = [s4[0][0] + sv[0] * CAL_OUT.rise[1], s4[0][1] + sv[1] * CAL_OUT.rise[1]];
+const lift = (p, k) => [p[0] + (b0[0] - s4[0][0]) * k, p[1] + (b0[1] - s4[0][1]) * k];
+const top0 = lift(s4[0], k1), top1 = lift(s4[1], k1), bt = [s4[3][0] + sv[0] * k1, s4[3][1] + sv[1] * k1];
+const go = (a, b) => [a[0] + (b[0] - a[0]) * x2, a[1] + (b[1] - a[1]) * y2];
+const a0 = go(top0, f0), a1 = go(top1, f1), side = [(bt[0] - top0[0]) * (1 - y2) + (f3[0] - f0[0]) * y2, (bt[1] - top0[1]) * (1 - y2) + (f3[1] - f0[1]) * y2];
+const a3 = [a0[0] + side[0], a0[1] + side[1]];
+st.cx = (a1[0] + a3[0]) / 2; st.cy = (a1[1] + a3[1]) / 2;
+st.L = [(a1[0] - a0[0]) / st.w, (a1[1] - a0[1]) / st.w, (a3[0] - a0[0]) / st.h, (a3[1] - a0[1]) / st.h];
+st.ry *= sm(e); st.rx *= sm(e);
+q4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((c) => this._cards.pt(st, c[0] * hw, c[1] * hh));
+st.q4 = q4;
+st.sho *= e;
+}
+if (grow) st.op *= cl(x0 / CAL_OUT.fade);
+st.up0 = grow ? sm((x0 - CAL_OUT.line[0]) / (CAL_OUT.line[1] - CAL_OUT.line[0])) : 1;
+calOut = { grow: grow, e: e, op: st.op, q: q4, scr: s4, up: st.up0, tip: grow ? sm(x0 / CAL_OUT.thread) : 1 };
+if (grow && x0 < CAL_OUT.line[1]) this._moving = true;
 } else {
 const pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
 st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: W + it.w / 2 + 12 * cs, y: it.y + it.h / 2 }, fr, an);
@@ -4660,7 +4726,10 @@ ctx.beginPath(); ctx.arc(tc[0], tc[1], (8 + q * 32) * s, 0, TP); ctx.stroke();
 }
 }
 const end = this._cards.pt(calSt, Math.max(30 * cs, Math.min(calSt.w - 30 * cs, tab.x - (cr - calW))) - calSt.w / 2, calSt.h / 2 - 6);
-this._string(ctx, tab.x, tab.y, end[0], end[1], 0.85 * calSt.op);
+/* (as the calendar comes out of the tablet, the thread shoots up first to where the card will hang) */
+const tip = calOut ? calOut.tip : 1;
+if (tip < 1) this._moving = true;
+this._string(ctx, tab.x, tab.y, tab.x + (end[0] - tab.x) * tip, tab.y + (end[1] - tab.y) * tip, 0.85 * (calOut && calOut.grow ? Math.min(1, 4 * tip) : calSt.op));
 const bq = [[x1, f1], [x2, f2]].map((q) => (q[0] == null || !isFinite(q[0]) ? -1 : (q[0] - q[1].bead) / 0.5)).find((v) => v > 0 && v < 1);
 if (bq != null) {
 const e = bq * bq * (3 - 2 * bq), bx = end[0] + (tab.x - end[0]) * e, by = end[1] + (tab.y - end[1]) * e;
@@ -4708,9 +4777,10 @@ for (let i = 0; i < n; i++) this._deskLive.push(D.rows[i].when);
 }
 }
 const shown = cards.filter((c) => c.a * c.p > 0.004);
+if (calSt) kept.calFc = this._fc;
 this._deskNow = {
 top: kTop, away: away, tight: cc.tight, tab: [tab.x, tab.y], cards: shown.length + (capSt ? 1 : 0), rows: calSt ? calSt.rows.slice() : [0, 0, 0], count: calSt ? calSt.dg : 0,
-fresh: calSt ? calSt.fresh.slice() : [], cap: !!capSt, flip: flip, hinge: hinge, band: calSt && calSt.sheen >= 0 && pay > 0 ? calSt.sheen : -1,
+fresh: calSt ? calSt.fresh.slice() : [], out: calOut, cap: !!capSt, flip: flip, hinge: hinge, band: calSt && calSt.sheen >= 0 && pay > 0 ? calSt.sheen : -1,
 said: cards.map((c) => (c.v && c.v.said != null ? c.v.said : c.a * c.p > 0.004 ? 'all' : 0)),
 playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(k, P[k].end))
 };
@@ -4747,7 +4817,9 @@ if (tex) bar(41 * cs, headH / 2 + 2.5 * cs, 92 * cs, 8 * cs); else ctx.fillText(
 ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
 if (st.dg >= 1) { if (tex) bar(calW - 66 * cs, headH / 2 + 2.5 * cs, 50 * cs, 8 * cs); else ctx.fillText(Math.round(st.dg) + ' ' + st.count, calW - 16 * cs, headH / 2 + 2.5 * cs); }
 for (let i = 0; i < 3; i++) {
-const sl = st.slot ? st.slot[i] : i, p = st.slot ? st.rows[i] * Math.max(0, Math.min(1, 1 + sl)) : st.rows[i], y = headH + sl * rowH, row = st.lines[i];
+/* (the first line slides up from the card's foot as the calendar comes out of the tablet; no window to hide it here, so it fades in as it comes) */
+const up = i === 0 && st.up0 != null ? st.up0 : 1;
+const sl = st.slot ? st.slot[i] : i, p = (st.slot ? st.rows[i] * Math.max(0, Math.min(1, 1 + sl)) : st.rows[i]) * up, y = headH + sl * rowH + (1 - up) * (st.nShow || 3) * rowH, row = st.lines[i];
 if (i < (st.nShow || 3)) { ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * cs, headH + i * rowH, calW - 32 * cs, 1); }
 if (p <= 0.004) continue;
 ctx.save();

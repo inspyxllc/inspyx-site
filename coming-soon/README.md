@@ -850,7 +850,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     arrived at the tailgate (`_ckAt.office`) and no card of the call is up; by then the page's card has landed
     clear of the calendar's place at every size the checks run at (check `deskearly`). `_deskPlan` works the cues
     out once from the lines' word tables:
-    - *The calendar* (1.5 s): it rises out of the tablet on its thread with Mia's job, that line's tag black a while.
+    - *The calendar* (1.5 s, `CAL_OUT`): a thread shoots up from the tablet; the card starts as the tablet's own
+      screen (`_tabMini`) and unfolds out of that tilted plane to its place, its upper edge first and its lower edge
+      rising inside the screen before it leaves, so its edge never cuts across the tablet. Its flat shape rides on three
+      corners (a matrix of its own, `L` on its state, in place of its turn and size) and its lean comes in with it,
+      so it starts as exactly the miniature and ends as exactly its own pose, with no jump (a projective matrix
+      would do the same, but WebKit draws those wrongly). The canvas renderer lays it on the same corners (`q4`). Mia's job slides up into the first line (`up0`), its tag black
+      a while. At a flick, a jump or when the card was still showing, it is simply there (`_deskNow.out`).
     - *The email* (about 6 s): it comes in from the right edge as the tablet rings, a reading light passes over it at
       the pace of its words and its envelope tips; the reply turns out of it on a hinge at its lower edge (on a small
       phone it is the request's other face, a flip) and says its words; a capsule carries the job from the reply
