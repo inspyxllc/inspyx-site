@@ -2967,7 +2967,7 @@ this._L = this._lightAt(dOf(T));
 this._sun = this._sunGeo(T, this._L);
 this._shadowsNow = [];
 this._ovalNow = null;
-this._rideNow = null; this._rideFc = -1;
+this._rideNow = null; this._rideFc = -1; this._tabNow = null; this._tabFc = -1;
 
 const G = this._G, tops = this._tops;
 /* first screen: the trees sit below the words where there is room, and the truck stays clear of the scroll hint;
@@ -3874,6 +3874,7 @@ ctx.beginPath(); ctx.moveTo(333.5, -70); ctx.lineTo(338.6, -54.6); ctx.stroke();
 ctx.fillStyle = '#17191D'; this._poly(ctx, [[310, -56.2], [333, -54.5], [336, -77], [313, -78.7]]); ctx.fill();
 const lit = 0.45 + 0.55 * this._ramp(2.4, 2.6, T) * (1 - this._ramp(3.4, 3.6, T));
 ctx.fillStyle = 'rgba(214,234,255,' + lit.toFixed(3) + ')'; this._poly(ctx, [[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]]); ctx.fill();
+this._tabDraw(ctx, T, lit);
 ctx.fillStyle = c(P.trim); this._rr(ctx, 301, -65.6, 6, 8.8, 1.3); ctx.fill();
 ctx.fillStyle = c(P.bumper); ctx.fillRect(300.5, -67, 7, 2);
 ctx.restore();
@@ -4111,6 +4112,78 @@ for (let i = 0; i <= n; i++) { const s = at(i / n); ok.push(!!s && !s.hid && s.x
 for (let i = 0; i + L <= n; i++) { let all = true; for (let j = i; j <= i + L; j++) all = all && ok[j]; if (all) return i / n; }
 for (let i = 0; i <= n; i++) { const s = at(i / n); if (s && !s.hid && s.x > -4) return i / n; }
 return 0;
+}
+
+/* The tablet on the tailgate, once a frame (its drawing and the checks read it): its finished screen holds the office's
+   lines as the office's own state has them (_deskRows: it keeps no count of its own), Mia's from the moment the bead
+   arrives; it flashes as the bead arrives and on each request's cue (the rings from the tablet). The office's state is
+   read only where the office is drawn this frame (so the office's moments are never stepped from here); past the
+   office, the last lines it showed (all three if the page flew past it). */
+_tab(T) {
+if (this._tabFc === this._fc) return this._tabNow;
+this._tabFc = this._fc;
+const rd = this._ride(T), now = (this._now || 0) / 1000, still = this._still();
+const arrived = rd ? rd.u >= 1 : T >= 3, office = T > 2.5 && (T < 3.56 || this._deskUpWas);
+const cc = office ? this._deskCue(T) : null, dr = cc ? this._deskRows(cc) : null;
+if (dr) this._tabLast = dr.rows.slice(1);
+const later = this._tabLast || [1, 1];
+const rows = [arrived ? 1 : 0, dr ? dr.rows[1] : T >= 3 ? later[0] : 0, dr ? dr.rows[2] : T >= 3 ? later[1] : 0];
+/* the flash: as the bead arrives (once, on the way down; never where things simply land: motion off, a held clock,
+   a jump or a fly-past), and on each request's cue */
+if (arrived && !this._tabWas && !this._snap) this._tabArr = now;
+if (!arrived) this._tabArr = null;
+this._tabWas = arrived;
+const fa = arrived && this._tabArr != null ? Math.max(0, 1 - (now - this._tabArr) / 0.6) : 0;
+let fq = 0;
+if (dr && !still) for (const ph of dr.ring) if (ph > 0 && ph < 1) fq = Math.max(fq, 1 - ph);
+const flash = Math.max(fa, fq);
+if (flash > 0) this._moving = true;
+return (this._tabNow = { rows: rows, n: rows.filter((v) => v > 0.5).length, fresh: dr ? dr.fresh.slice() : [arrived && !dr, false, false],
+dg: dr ? dr.dg : arrived ? 1 : 0, flash: flash, drawn: false, light: 0, texts: 0 });
+}
+
+/* The tablet's screen, in the truck's units: the calendar's own drawing (_calDraw) put on the tilted screen by one
+   transform, fitted to its width; on a phone, where it is a few px across, a texture with no letters; the flash; a
+   gloss wedge that slides with the camera; and, in the dim hours, its soft light on the tailgate (a light-kit bitmap;
+   all but nothing at noon). */
+_tabDraw(ctx, T, lit) {
+const tb = this._tab(T), D = this._desk;
+if (!D) return;
+const TL = [314.4, -76.4], U = [19.4, 1.4], V = [-2.4, 18.4], lu = Math.hypot(U[0], U[1]), lv = Math.hypot(V[0], V[1]);
+const st = { mini: true, tex: !this._isWide, x: 0, y: 0, w: 300, h: 32 + 3 * 34 + 8, cs: 1, op: 1, rowH: 34, nShow: 3, rows: tb.rows, fresh: tb.fresh, dg: tb.dg,
+title: D.title, count: D.count, lines: D.rows };
+const m = 1.2, sc = (lu - 2 * m) / st.w, v0 = (lv - st.h * sc) / 2;
+ctx.save();
+ctx.globalAlpha = lit;
+ctx.transform(sc * U[0] / lu, sc * U[1] / lu, sc * V[0] / lv, sc * V[1] / lv, TL[0] + m * U[0] / lu + v0 * V[0] / lv, TL[1] + m * U[1] / lu + v0 * V[1] / lv);
+/* (for the page's self-checks: what is drawn while the tablet's screen is) */
+this._inTab = true; this._calDraw(ctx, st); this._inTab = false;
+ctx.restore();
+/* the screen's points at (s, t), 0 to 1 across and down */
+const at = (q) => [TL[0] + q[0] * U[0] + q[1] * V[0], TL[1] + q[0] * U[1] + q[1] * V[1]];
+if (tb.flash > 0.01) { ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * tb.flash).toFixed(3) + ')'; this._poly(ctx, [[0, 0], [1, 0], [1, 1], [0, 1]].map(at)); ctx.fill(); }
+/* the gloss: a slanted band across the glass, its place from the camera's, cut to the screen's edges */
+const c = 0.5 - (this._cam.x - this._G.xF - 323) / 46, band = [[c - 0.2, 0], [c - 0.06, 0], [c + 0.16, 1], [c + 0.02, 1]];
+let poly = band;
+for (const [k, e] of [[1, 0], [-1, -1]]) {
+const inside = (q) => k * q[0] >= e, out = [];
+for (let i = 0; i < poly.length; i++) {
+const a = poly[i], b = poly[(i + 1) % poly.length];
+if (inside(a)) out.push(a);
+if (inside(a) !== inside(b)) { const r = (e * k - a[0]) / (b[0] - a[0]); out.push([e * k, a[1] + (b[1] - a[1]) * r]); }
+}
+poly = out;
+}
+if (poly.length > 2) { ctx.fillStyle = 'rgba(255,255,255,' + (0.13 * lit).toFixed(3) + ')'; this._poly(ctx, poly.map(at)); ctx.fill(); }
+/* its light on the tailgate in the dim hours (while the street is the job's: none on the report, where the truck is
+   only the place he left) */
+const la = T < 3.6 ? lit * (0.03 + 0.5 * (this._L ? this._L.win : 0)) + 0.25 * tb.flash : 0;
+if (la > 0.01) {
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('tab', 64, [[0, 1], [1, 0]], [190, 220, 255]), 322, -55, 24, Math.min(1, la));
+ctx.globalCompositeOperation = 'source-over';
+}
+tb.drawn = true; tb.light = la; tb.tex = st.tex;
 }
 
 /* The hairline's points from the phone up to x (the path cut there), in the truck's units. */
@@ -4559,14 +4632,12 @@ it.st = st;
 }
 /* the calendar's lines: Mia's at once, each new one as its capsule lands; the newest line's tag black, the count
    rolling on as a line lands, and after the second the three doors */
-const f1 = P[1].fx, f2 = P[2].fx, x0 = xs(0), x1 = xs(1), x2 = xs(2);
-const lands = (xk, f) => (xk == null ? 0 : sm((xk - f.land) / 0.3)), rolls = (xk, f) => (xk == null ? 0 : sm((xk - f.land - 0.05) / 0.35));
-const r1 = lands(x1, f1), r2 = lands(x2, f2), pay = x2 == null || !isFinite(x2) ? -1 : x2 - f2.pay;
+const f1 = P[1].fx, f2 = P[2].fx, x1 = xs(1), x2 = xs(2), dr = this._deskRows(cc), r1 = dr.rows[1], r2 = dr.rows[2], pay = dr.pay;
 if (calSt) {
-calSt.rows = [1, r1, r2];
-calSt.fresh = [x0 != null && x0 >= P[0].fx.fresh && x0 < P[0].fx.stale, r1 > 0.5 && (x2 == null || x2 < 0.5), r2 > 0.5];
+calSt.rows = dr.rows.slice();
+calSt.fresh = dr.fresh.slice();
 calSt.tags = [0, 1, 2].map((i) => 1 + 0.14 * Math.sin(Math.PI * cl((pay - 0.12 * i) / 0.3)));
-calSt.dg = 1 + rolls(x1, f1) + rolls(x2, f2);
+calSt.dg = dr.dg;
 calSt.pop = 1 + 0.35 * Math.sin(Math.PI * cl((pay - 0.42) / 0.3));
 calSt.title = D.title; calSt.count = D.count; calSt.lines = D.rows; calSt.rowH = rowH;
 /* (where each line stands in the card's window, in lines from its top: on the smallest phones the older ones slide up
@@ -4578,8 +4649,7 @@ if (band > 0 && band < 1) { calSt.sheen = band; this._moving = true; }
 /* the thread from the tablet to the calendar's lower edge, and the rings from the tablet as a request lands */
 /* (a step of the request's moment, so a page flying past never sets them off; the film notes that one has gone off,
    for the page's self-checks) */
-for (const [xk, f] of [[x1, f1], [x2, f2]]) {
-const ph = xk == null || !isFinite(xk) ? -1 : (xk - f.lead + 0.025) / 0.75;
+for (const ph of dr.ring) {
 if (!(ph > 0 && ph < 1)) continue;
 if (!this._snap) this._deskRang = true;
 this._moving = true;
@@ -4646,17 +4716,36 @@ playing: M.some((m, k) => !this._snap && m.s != null && !m.skip && now < ch.due(
 };
 }
 
+/* The office's lines as its state has them, once a frame: the big calendar and the tablet on the tailgate both read
+   them, so there is one count. How far each line has landed (Mia's is there with the calendar), which tag is the
+   newest, the count's roll, the time from the pay, and each request's cue (the rings from the tablet as it lands, 0
+   to 1, else -1: a step of the request's moment, so a page flying past never sets them off). */
+_deskRows(cc) {
+if (cc.lines) return cc.lines;
+const P = cc.P, M = cc.M, X = cc.x, xs = (k) => (M[k].s == null ? null : X[k]);
+const sm = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
+const f1 = P[1].fx, f2 = P[2].fx, x0 = xs(0), x1 = xs(1), x2 = xs(2);
+const lands = (xk, f) => (xk == null ? 0 : sm((xk - f.land) / 0.3)), rolls = (xk, f) => (xk == null ? 0 : sm((xk - f.land - 0.05) / 0.35));
+const r1 = lands(x1, f1), r2 = lands(x2, f2), pay = x2 == null || !isFinite(x2) ? -1 : x2 - f2.pay;
+const ring = [[x1, f1], [x2, f2]].map((q) => (q[0] == null || !isFinite(q[0]) ? -1 : (q[0] - q[1].lead + 0.025) / 0.75));
+return (cc.lines = { rows: [1, r1, r2], fresh: [x0 != null && x0 >= P[0].fx.fresh && x0 < P[0].fx.stale, r1 > 0.5 && (x2 == null || x2 < 0.5), r2 > 0.5],
+dg: 1 + rolls(x1, f1) + rolls(x2, f2), pay: pay, ring: ring });
+}
+
 /* The calendar drawn flat into the picture (the canvas renderer's, see CanvasCards): its title and count, and its lines
    as far as they have come. */
 _calDraw(ctx, st) {
-const F = this._FONT, cs = st.cs, headH = 32 * cs, rowH = st.rowH || 34 * cs, calW = st.w;
-this._chip(ctx, st.x, st.y, st.w, st.h, st.op, 1, 18 * cs, false, { cx: st.cx, cy: st.cy, k: st.k });
+const F = this._FONT, cs = st.cs, headH = 32 * cs, rowH = st.rowH || 34 * cs, calW = st.w, tex = !!st.tex;
+/* (as a texture, each word is a bar of its own length and colour, so the drawing reads as the card with no letters) */
+const bar = (x, y, w, h) => { this._rr(ctx, x, y - h / 2, w, h, h / 2); ctx.fill(); };
+if (st.mini) { ctx.save(); ctx.globalAlpha = ctx.globalAlpha * st.op; ctx.fillStyle = 'rgba(255,255,255,0.94)'; this._rr(ctx, 0, 0, st.w, st.h, 18 * cs); ctx.fill(); }
+else this._chip(ctx, st.x, st.y, st.w, st.h, st.op, 1, 18 * cs, false, { cx: st.cx, cy: st.cy, k: st.k });
 this._icon(ctx, 'cal', 23 * cs, headH / 2 + 2 * cs, 10.5 * cs);
 ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
 ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
-ctx.fillText(st.title, 41 * cs, headH / 2 + 2.5 * cs);
+if (tex) bar(41 * cs, headH / 2 + 2.5 * cs, 92 * cs, 8 * cs); else ctx.fillText(st.title, 41 * cs, headH / 2 + 2.5 * cs);
 ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
-ctx.fillText(Math.round(st.dg) + ' ' + st.count, calW - 16 * cs, headH / 2 + 2.5 * cs);
+if (st.dg >= 1) { if (tex) bar(calW - 66 * cs, headH / 2 + 2.5 * cs, 50 * cs, 8 * cs); else ctx.fillText(Math.round(st.dg) + ' ' + st.count, calW - 16 * cs, headH / 2 + 2.5 * cs); }
 for (let i = 0; i < 3; i++) {
 const sl = st.slot ? st.slot[i] : i, p = st.slot ? st.rows[i] * Math.max(0, Math.min(1, 1 + sl)) : st.rows[i], y = headH + sl * rowH, row = st.lines[i];
 if (i < (st.nShow || 3)) { ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * cs, headH + i * rowH, calW - 32 * cs, 1); }
@@ -4664,12 +4753,12 @@ if (p <= 0.004) continue;
 ctx.save();
 ctx.globalAlpha = ctx.globalAlpha * p;
 ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (14.5 * cs) + 'px ' + F;
-ctx.fillText(row.when, 16 * cs, y + rowH / 2 + 0.5);
+if (tex) bar(16 * cs, y + rowH / 2 + 0.5, 104 * cs, 10 * cs); else ctx.fillText(row.when, 16 * cs, y + rowH / 2 + 0.5);
 ctx.font = '600 ' + (11.5 * cs) + 'px ' + F;
-const fr = st.fresh[i] ? 1 : 0, pw = ctx.measureText(row.from).width + 18 * cs, ph = 21 * cs, px = calW - 14 * cs - pw, py = y + rowH / 2 - ph / 2 + 0.5;
+const fr = st.fresh[i] ? 1 : 0, pw = (tex ? 52 * cs : ctx.measureText(row.from).width) + 18 * cs, ph = 21 * cs, px = calW - 14 * cs - pw, py = y + rowH / 2 - ph / 2 + 0.5;
 ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fr) + ')'; this._rr(ctx, px, py, pw, ph, ph / 2); ctx.fill();
 ctx.fillStyle = fr ? '#FFFFFF' : '#424245'; ctx.textAlign = 'center';
-ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
+if (tex) bar(px + 9 * cs, y + rowH / 2 + 0.5, pw - 18 * cs, 5 * cs); else ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
 ctx.restore();
 }
 ctx.textAlign = 'left';

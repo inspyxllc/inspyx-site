@@ -757,6 +757,7 @@ async function film(browser, url, ok) {
   await phoneObject(browser, url, ok);
   await capsuleLeaves(browser, url, ok);
   await jobRide(browser, url, ok);
+  await tablet(browser, url, ok);
   await sunShadow(browser, url, ok);
   await photoPace(browser, url, ok);
   await wayIn(browser, url, ok);
@@ -2580,7 +2581,8 @@ async function callWait(browser, url, ok) {
 //     (four places between the camera leaving the cab and arriving at the tailgate; each drawn once first);
 // (4) never in the attic or on the report: from the Spex scene's start to the end of the report scene, at rest every
 //     80 px, wherever the picture is the attic's (the attic drawn alone, or the vent's boards close up) or the report's,
-//     or he has taken the phone, nothing of the ride is drawn (and it is drawn in the office, so the look is not empty);
+//     or he has taken the phone, nothing of the ride is drawn, and where the attic or the report is the picture, none
+//     of the tablet's light (and the ride is drawn in the office, so the look is not empty);
 // (5) the bead waits in the phone while the camera has not left the cab (the put-away still playing), even with the
 //     scroll past the camera's start;
 // (6) with motion off there are only stills: none of it above the put-away, and below it the line lit to the tablet
@@ -2649,7 +2651,7 @@ async function jobRide(browser, url, ok) {
     both.every((q) => q.same) && a.errs.length === 0, JSON.stringify(both));
   const c = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
   const late = await c.page.evaluate(async () => {
-    const f = window.__inspyxFilm, { frame } = window.__t, q = { office: 0, places: 0, drawn: [] };
+    const f = window.__inspyxFilm, { frame } = window.__t, q = { office: 0, places: 0, drawn: [], tab: [] };
     const step = async () => { window.__clk += 1000 / 60; await frame(); };
     const sc = (n) => f._scn.find((x) => x.n === n), s3 = sc(3), s4 = sc(4), end = Math.round(s4.top - f._V + s4.h);
     window.scrollTo(0, f.deskMoment(0)); for (let i = 0; i < 120; i++) await step();
@@ -2660,12 +2662,13 @@ async function jobRide(browser, url, ok) {
       if (!attic && !f._phoneTaken && y < s4.top - f._V) continue;
       q.places++;
       if (f._rideNow && f._rideNow.at) q.drawn.push(y);
+      if ((attic || y >= s4.top - f._V) && f._tabNow && f._tabNow.light > 0) q.tab.push(y);
     }
     return q;
   });
   await c.ctx.close();
-  ok('the job\'s ride is never drawn in the attic or on the report: from the Spex scene to the report\'s end, at rest every 80 px, wherever the attic or the report is the picture or he has the phone, no line and no bead (and the line lit to the tablet in the office; 393x852)',
-    late.office === 1 && late.places > 20 && late.drawn.length === 0 && c.errs.length === 0, JSON.stringify(late));
+  ok('the job\'s ride is never drawn in the attic or on the report: from the Spex scene to the report\'s end, at rest every 80 px, wherever the attic or the report is the picture or he has the phone, no line and no bead, and where the attic or the report is the picture none of the tablet\'s light (and the line lit to the tablet in the office; 393x852)',
+    late.office === 1 && late.places > 20 && late.drawn.length === 0 && late.tab.length === 0 && c.errs.length === 0, JSON.stringify(late));
   const d = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
   const still = await d.page.evaluate(async () => {
     const f = window.__inspyxFilm, { frame } = window.__t, r = {};
@@ -2708,6 +2711,97 @@ async function jobRide(browser, url, ok) {
   }
   ok('the job\'s ride on every phone size: the bead is seen leaving the phone (off it by the last of three rests) and arriving at the tablet on the screen, clear of every page card that can be seen, and while a card still covers the way it waits in the phone (320x568 to 430x932)',
     free.every((s) => s.errs === 0 && s.res.every((q) => (q.k === 'wait' ? q.none || q.x <= 106.5 || (q.on && !q.over) : !q.none && q.on && !q.over)) && s.res.find((q) => q.k === 'left').x > 112), JSON.stringify(free.map((s) => ({ size: s.size, q0: s.q0, res: s.res.map((q) => q.none ? q.k + ':none' : q.k + ':' + q.at.join(',') + (q.k === 'left' ? '/x' + q.x : '') + (q.on ? '' : ' OFF') + (q.over ? ' OVER ' + q.over : '')).join(' ') }))));
+}
+
+// ---- the tablet on the tailgate (a part of its own: `tablet`):
+// (1) at every rest it holds as many lines as the big calendar, the same lines (none until the bead arrives, Mia's
+//     from then): at rests along the ride and at each of the office's moments, reached from above and from below,
+//     at the office's three layouts (wide, a phone, a short phone) and on the smallest phone; on a phone it is a
+//     texture with no letters, on a wide screen the calendar's own words;
+// (2) it flashes as the bead arrives, never shows Mia's line before, and flashes again on each request's cue (an
+//     even 250 px a second from the ride's middle into the office, then each request at reading pace; 393x852);
+// (3) with motion turned off: no line on it before the put-away, Mia's line once it is put away, nothing flashing
+const TAB_INIT = () => {
+  window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step' };
+  window.__tabTexts = 0;
+  const ft = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function () { const f = window.__inspyxFilm; if (f && f._inTab) window.__tabTexts++; return ft.apply(this, arguments); };
+};
+async function tablet(browser, url, ok) {
+  const open = opener(browser, url);
+  const all = [];
+  for (const [w, h] of [[1440, 900], [393, 852], [375, 667], [320, 568]]) {
+    const mob = w < 900;
+    const b = await open(TAB_INIT, undefined, { viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob });
+    const r = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, A = f._ckAt, out = [];
+      const step = async () => { window.__clk += 1000 / 60; await frame(); };
+      const rest = async () => { let n = 0; for (let i = 0; i < 900 && n < 20; i++) { await step(); n = f._moving ? 0 : n + 1; } };
+      const go = async (y) => { const y0 = window.scrollY; for (let i = 1; i <= 20; i++) { window.scrollTo(0, Math.round(y0 + (y - y0) * i / 20)); await step(); } await rest(); };
+      const places = [['ride', Math.round(A.go + 0.5 * (A.office - A.go))], ['m0', f.deskMoment(0)], ['m1', f.deskMoment(1)], ['m2', f.deskMoment(2)], ['m1 up', f.deskMoment(1)], ['m0 up', f.deskMoment(0)], ['ride up', Math.round(A.go + 0.5 * (A.office - A.go))]];
+      window.scrollTo(0, f.callMoment(3)); await rest();
+      for (const [name, y] of places) {
+        // (the letters the tablet's drawing writes on the way to the rest and at it: a frame at rest is not drawn again)
+        window.__tabTexts = 0; await go(y); await step();
+        const t = f._tabNow, d = f._deskNow, office = name[0] === 'm';
+        out.push({ name, drawn: !!(t && t.drawn), rows: t ? t.rows.map((v) => +v.toFixed(3)) : null, n: t ? t.n : -1,
+          desk: office && d ? d.rows.map((v) => +v.toFixed(3)) : null, dn: office && d ? d.rows.filter((v) => v > 0.5).length : 0, tex: !!(t && t.tex), texts: window.__tabTexts });
+      }
+      return { wide: f._isWide, out };
+    });
+    await b.ctx.close();
+    all.push({ size: w + 'x' + h, wide: r.wide, out: r.out, errs: b.errs.length });
+  }
+  ok('the tablet holds the big calendar\'s lines at every rest: none before the bead arrives, then the same lines as the calendar at each of the office\'s moments, from above and from below; on a phone a texture with no letters, on a wide screen the calendar\'s words (1440x900, 393x852, 375x667, 320x568)',
+    all.every((x) => x.errs === 0 && x.out.every((q) => q.drawn && (q.name.startsWith('ride') ? q.n === 0 : q.desk && q.rows.every((v, i) => v === q.desk[i]) && q.n === q.dn && q.n >= 1)
+      && (x.wide ? !q.tex && q.texts > 0 : q.tex && q.texts === 0))), JSON.stringify(all));
+  const b = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+  const fl = await b.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, A = f._ckAt, q = { early: 0, arrFlash: -1, frames: 0, cue: [] };
+    const tick = async (y) => { window.__clk += 1000 / 60; if (y != null) window.scrollTo(0, Math.round(y)); await frame(); };
+    const a = Math.round(A.go + 0.5 * (A.office - A.go)), e = f.deskMoment(0);
+    window.scrollTo(0, 0); await frame(); window.scrollTo(0, a); await frame(); f.settle();
+    for (let i = 0; i < 120; i++) await tick();
+    let was = false;
+    const n = Math.round((e - a) / 250 * 60);
+    for (let k = 1; k <= n + 120; k++) {
+      await tick(a + (e - a) * Math.min(1, k / n));
+      const t = f._tabNow, rd = f._rideNow; q.frames++;
+      if (!t) continue;
+      const arr = !!(rd && rd.u >= 1);
+      if (t.rows[0] > 0 && !arr) q.early++;
+      if (arr && !was && q.arrFlash < 0) q.arrFlash = +t.flash.toFixed(2);
+      was = arr;
+    }
+    for (const k of [1, 2]) {
+      const m = f.deskMoment(k) - 60;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, m - 30); await frame(); f.settle();
+      // (the bead's arrival, after the jump, has flashed and gone before the request's moment is reached)
+      for (let i = 0; i < 60; i++) await tick();
+      window.scrollTo(0, m + 12);
+      let mx = 0; for (let i = 0; i < 900; i++) { await tick(); if (f._tabNow) mx = Math.max(mx, f._tabNow.flash); }
+      q.cue.push(+mx.toFixed(2));
+    }
+    return q;
+  });
+  await b.ctx.close();
+  ok('the tablet flashes as the bead arrives and never shows Mia\'s line before it, and flashes again on each request\'s cue (an even 250 px a second into the office, each request at reading pace; 393x852)',
+    fl.early === 0 && fl.arrFlash >= 0.9 && fl.cue.every((v) => v >= 0.3) && b.errs.length === 0, JSON.stringify(fl));
+  const c = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
+  const st = await c.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+    for (const [name, y] of [['held', f.callMoment(3)], ['m0', f.deskMoment(0)], ['m2', f.deskMoment(2)]]) {
+      window.scrollTo(0, y - 100); await frame();
+      for (let v = y - 90; v <= y; v += 10) { window.scrollTo(0, v); window.__clk += 1000 / 60; await frame(); }
+      for (let i = 0; i < 30; i++) { window.__clk += 1000 / 60; await frame(); }
+      const t = f._tabNow, d = f._deskNow;
+      out.push({ name, rows: t ? t.rows : null, flash: t ? t.flash : -1, desk: name !== 'held' && d ? d.rows : null });
+    }
+    return out;
+  });
+  await c.ctx.close();
+  ok('the tablet with motion turned off: no line before the put-away, the calendar\'s lines once it is put away, never a flash (393x852)',
+    st[0].rows && st[0].rows.every((v) => v === 0) && st.slice(1).every((q) => q.rows && q.desk && q.rows[0] === 1 && q.rows.every((v, i) => v === q.desk[i])) && st.every((q) => q.flash === 0) && c.errs.length === 0, JSON.stringify(st));
 }
 
 // ---- Spex Business's office (a part of its own: `desk`, and its pieces): three moments on the film's clock, each
@@ -3192,6 +3286,7 @@ module.exports.camerawait = cameraWait;
 module.exports.phone = phoneObject;
 module.exports.capsule = capsuleLeaves;
 module.exports.ride = jobRide;
+module.exports.tablet = tablet;
 module.exports.sun = sunShadow;
 module.exports.desk = deskScene;
 module.exports.deskstage = deskStage;

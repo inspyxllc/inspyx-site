@@ -811,6 +811,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       above the put-away, nothing once he has taken the phone (`_phoneTaken`), nothing in the attic or on the report
       (the street is not drawn there). Motion off: none before the put-away's still (the office's first moment), the
       line lit to the tablet after it, no bead. Check: part `ride`.
+    - *The tablet's screen* (`_tab`, once a frame in `_tabNow`; drawn by `_tabDraw` inside `_truck`): the calendar's
+      own drawing (`_calDraw` with `st.mini`: no shadow) put on the tilted screen by one transform. Its lines are the
+      office's state (`_deskRows`, cached on the office's cue, read by the big calendar too), so it keeps no count of
+      its own; the office's cue is read only in frames where the office is drawn (it steps the office's moments).
+      None before the bead arrives, Mia's from then; past the office, the last lines it showed. On a phone
+      (`st.tex`) every word is a bar: no letters. It flashes 0.6 s as the bead arrives (not where things simply land: `_snap`) and on each request's cue (the
+      rings); a gloss band slides across it with the camera; in the dim hours its light lies on the tailgate (light-kit
+      bitmap under lighter, `L.win`; all but nothing at noon; none on the report). Motion off: no flash. Check: part
+      `tablet` (its light on the report: part `ride`).
     Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
     (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
     way for the next). The same table names what each moment rests on for the checks. All three moments have a
