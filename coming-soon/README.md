@@ -546,6 +546,35 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       while the phone is out of the picture or the camera has set off; it never passes the thumb; the beats 2.4 to 3%;
       his head at least 10 px under a resting page card);
       `street` runs the three.
+  - **The opening: the morning arrives.** The first seconds of a visit to the top of the page. Nothing of it plays
+    with motion reduced, under a held clock, for a visitor who arrives further down (`#waitlist`), or on a tool's
+    stepped clock that does not ask for it (`opening: true`); the page then stands as the opening ends.
+    `home-early.js` says so once, before the first paint (`data-no-opening` on the page), so the words and the film
+    agree.
+    - **Whole at the first paint.** The Try Spex button and its own rules are written in `index.html`; `try.js`
+      only wires the click (and takes the button away when its switch is off); the overlay's look and code load on
+      the first click. No first-screen element changes its laid-out place or size after the first paint (the button
+      used to arrive late and push the promise line, and the street with it, about 15 px).
+    - **The words** (`index.html`, "The opening"): CSS, transform only, fully drawn throughout. The header settles
+      12 px down; the headline's nine words (each a `span` inside the one `h1`, so a screen reader hears one heading
+      with one text) rise 14 px, 28 ms apart; the three lines, the two buttons and the promise follow 60 ms apart.
+      All stand by 0.9 s. The hint's chevron dips at 1.7, 3.2 and 6.4 s and fades over the first 140 px of scroll.
+    - **The film** (`OPEN` in `home.js`, on the film's own clock from its first frame): the picture comes up out of
+      the page's sky colour over 0.3 s (the film box's ground laid over the finished picture, thinning); the camera
+      settles over 1.4 s from 5% wider and 14 units left, laid on wherever the scroll puts it (a thumb that scrolls
+      while it plays moves the picture by both; the first pixel of scroll moves the picture); first light from 0.15
+      to 2.2 s: the sun on the far trees' line at 0.2 of the width (`DAWN`), its glow swelling from 55% to 90%, six
+      rays (`RAYS`), three mist banks at depths 0.78, 0.95 and 1.10 lit from the sun's side (`BANKS`), a glint on
+      the cab's glass and dew on the shrubs (`DEW`), all from the light kit's bitmaps. By 2.4 s nothing of it is
+      left.
+    - **At rest** three slow things move by themselves on the film's wind time (`_windT`: 0 under a held clock and
+      with motion off): the mist drifts 3 to 6 px a second, a gust crosses the trees and shrubs every 14 s
+      (`GUST`), and one cloud's shadow crosses the roof and the lawn through the shadows' own colour (`CLOUD_SH`).
+    - Checks: `check_film.js` part `morning` (no laid-out move from the first paint to 6 s at three sizes; every
+      word fully drawn and within 24 px at the first paint; over by 5 s; held clock, motion reduced and `#waitlist`
+      play none of it; 8 px of scroll moves the truck; a drag begun at 0.4 s never moves the truck 12 px a frame;
+      the picture behind each word at least 200 bright; one heading; the sky's top row), with undo entries named
+      "the morning:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
       the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the

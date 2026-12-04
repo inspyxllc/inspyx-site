@@ -771,6 +771,7 @@ async function film(browser, url, ok) {
   await wayOut(browser, url, ok);
   await pageCards(browser, url, ok);
   await depthPlanes(browser, url, ok);
+  await morningOpening(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -3826,6 +3827,202 @@ async function depthPlanes(browser, url, ok) {
       want != null && mk.h === want && g.errs.length === 0, JSON.stringify({ engine: eng, got: mk.h, want, marks: mk.str.slice(0, 600) }));
   }
 }
+// ---- the opening (see OPEN in home.js and "The opening" in index.html): the first screen is whole at its first paint
+//      and only its words' entrance and the film's morning move in its first seconds. (1) No first-screen element's
+//      laid-out place or size changes from the first paint to 6 s (393 x 852, 375 x 667, 1440 x 900, a visitor's own
+//      clock); (2) at the first paint every word is fully drawn and within 24 px of where it ends; (3) 5 s after the
+//      load the opening is over: nothing of the camera's settle is left and the words stand; (4) under a held clock
+//      nothing of it plays: the page 0.7 s after the load is the page 5 s after it; (5) with motion reduced the words
+//      do not move in and the film stands as it ends from its first frame; (6) arriving at #waitlist nothing of it
+//      plays; (7) 8 px of scroll from the top moves the truck; (8) a thumb's drag begun 0.4 s into the opening moves
+//      the street smoothly (no frame moves the truck 12 px or more: the settle and the scroll add up); (9) the picture
+//      behind each word's box is at least 200 of 255 bright at 0.3, 1.2 and 2.2 s and at rest; (10) the headline is
+//      one heading with one text for a screen reader; (11) the sky's top row comes up out of the page's own sky colour
+//      and ends as it was before the opening
+const MORNING_WORDS = '.bar, .eyebrow, .hero h1 > span, .sub > span, .hero-in > .btn, .hero-in > .try-btn, .hero-in > .promise';
+// the top row of the sky at rest before the opening was made, mean RGB (393 x 852 and 375 x 667, held clock)
+const MORNING_TOP = { chromium: { 393: [149.6, 179.6, 205], 375: [150, 179.9, 205.2] }, webkit: { 393: [149.2, 179.3, 204.9], 375: [149.7, 179.7, 205] } };
+async function morningOpening(browser, url, ok) {
+  const eng = browser.browserType().name();
+  const sized = (w, h, more) => Object.assign(w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } }, more || {});
+  const words = (S) => Array.from(document.querySelectorAll(S));
+  // the entrance's own animations on the first screen's words (the Try button's ring and the hint's dips are not it)
+  const ENTRANCE = (S) => document.getAnimations().filter((a) => /^open-/.test(a.animationName || '') && a.effect && a.effect.target && a.effect.target.matches(S));
+  // ---- (1), (2), (3): a visitor's own clock
+  for (const [w, h] of [[393, 852], [375, 667], [1440, 900]]) {
+    const L = w + 'x' + h;
+    const ctx = await browser.newContext(Object.assign({ deviceScaleFactor: 1, hasTouch: true, isMobile: true }, sized(w, h)));
+    await ctx.addInitScript((S) => {
+      const all = S + ', .hint, canvas[data-film], .hero';
+      const grab = () => Array.from(document.querySelectorAll(all)).map((e) => {
+        let x = 0, y = 0, op = 1;
+        for (let p = e; p; p = p.offsetParent) { x += p.offsetLeft; y += p.offsetTop; }
+        for (let p = e; p && p.nodeType === 1; p = p.parentElement) op *= +getComputedStyle(p).opacity;
+        const r = e.getBoundingClientRect();
+        return { k: e.tagName + '.' + (e.className && e.className.baseVal == null ? e.className : '') + ':' + (e.textContent || '').trim().slice(0, 12), lay: [x, y, e.offsetWidth, e.offsetHeight], at: [r.left, r.top], op, word: e.matches(S) };
+      });
+      window.__mGrab = grab;
+      const look = () => { if (document.querySelector('.hero-in > .promise')) window.__mFirst = grab(); else requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    }, MORNING_WORDS);
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    const t0 = Date.now();
+    await page.goto(url + CARDS_Q, { waitUntil: 'load' });
+    const tl = Date.now();
+    await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - tl)));
+    const at5 = await page.evaluate((S) => {
+      const f = window.__inspyxFilm;
+      const run = document.getAnimations().filter((a) => /^open-/.test(a.animationName || '') && a.playState === 'running');
+      return { opening: !!f._opening, settle: f._settleE, O: f._O, running: run.length, words: document.querySelectorAll(S).length };
+    }, MORNING_WORDS);
+    await page.waitForTimeout(Math.max(0, 6000 - (Date.now() - t0)));
+    const r = await page.evaluate(() => ({ first: window.__mFirst || null, end: window.__mGrab(), opened: document.documentElement.hasAttribute('data-no-opening') ? 'no' : 'yes' }));
+    await ctx.close();
+    const moved = [], far = [], faint = [];
+    if (r.first) r.first.forEach((a, i) => {
+      const b = r.end[i];
+      if (!b || b.k !== a.k || a.lay.some((v, j) => v !== b.lay[j])) moved.push(a.k + ' ' + a.lay.join(',') + ' > ' + (b ? b.lay.join(',') : '-'));
+      if (a.word && b && Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1])) > 24) far.push(a.k + ' ' + Math.round(a.at[1] - b.at[1]));
+      if (a.word && a.op < 0.999) faint.push(a.k + ' ' + a.op.toFixed(2));
+    });
+    ok('the opening (' + L + '): no first-screen element changes its laid-out place or size from the first paint to 6 s', r.first && moved.length === 0 && errs.length === 0, JSON.stringify({ n: r.first && r.first.length, opened: r.opened, moved: moved.slice(0, 6), errs }));
+    ok('the opening (' + L + '): at the first paint every word is fully drawn and within 24 px of where it ends', r.first && far.length === 0 && faint.length === 0, JSON.stringify({ far: far.slice(0, 6), faint: faint.slice(0, 6) }));
+    ok('the opening (' + L + '): 5 s after the load it is over (the camera\'s settle gone, the words standing)', !at5.opening && at5.settle === 0 && at5.running === 0 && at5.words > 15, JSON.stringify(at5));
+  }
+
+  // ---- (4) a held clock: nothing of the opening plays (the Try button's ring, which turns for ever, put at its start)
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    await ctx.addInitScript(HELD);
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    const t0 = Date.now();
+    await page.goto(url + CARDS_Q, { waitUntil: 'load' });
+    const ring = () => { for (const a of document.getAnimations()) if (a.animationName === 'try-ring') { a.pause(); a.currentTime = 0; } };
+    await page.evaluate(ring);
+    await page.waitForTimeout(Math.max(0, 700 - (Date.now() - t0)));
+    const a = await page.screenshot();
+    const s = await page.evaluate((S) => ({ off: document.documentElement.hasAttribute('data-no-opening'), entrance: document.getAnimations().filter((x) => /^open-/.test(x.animationName || '')).length, opening: !!window.__inspyxFilm._opening }), MORNING_WORDS);
+    await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - t0)));
+    await page.evaluate(ring);
+    const b = await page.screenshot();
+    await ctx.close();
+    ok('the opening under a held clock: none of it plays, and the page 0.7 s after the load is the page 5 s after it, pixel for pixel', a.equals(b) && s.off && s.entrance === 0 && !s.opening && errs.length === 0, JSON.stringify(Object.assign(s, { same: a.equals(b), errs })));
+  }
+
+  // ---- (5) motion reduced, (6) #waitlist: a visitor's own clock
+  for (const [name, more, hash] of [['with motion reduced', { reducedMotion: 'reduce' }, ''], ['arriving at #waitlist', {}, '#waitlist']]) {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }, more));
+    await ctx.addInitScript(HELPERS);
+    await ctx.addInitScript(() => {
+      window.__mSeen = { opening: false, glow: 1, settle: 0, pics: [] };
+      const look = () => {
+        const f = window.__inspyxFilm;
+        if (f && f._cam) { const s = window.__mSeen; s.opening = s.opening || !!f._opening; s.glow = Math.min(s.glow, f._glowK == null ? 1 : f._glowK); s.settle = Math.max(s.settle, f._settleE || 0); if (s.pics.length === 0) s.pics.push(window.__t.picture()); }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(url + CARDS_Q + hash, { waitUntil: 'load' });
+    const ent = await page.evaluate((S) => document.getAnimations().filter((a) => /^open-/.test(a.animationName || '')).length, MORNING_WORDS);
+    await page.waitForTimeout(3000);
+    const r = await page.evaluate(() => { window.scrollTo(0, window.pageYOffset); return Object.assign({}, window.__mSeen, { off: document.documentElement.hasAttribute('data-no-opening'), O: window.__inspyxFilm._O, last: window.__t.picture() }); });
+    await ctx.close();
+    const same = !hash ? r.pics[0] === r.last : true;
+    ok('the opening ' + name + ': the words do not move in and nothing of the film\'s opening plays' + (hash ? '' : ' (the film stands as it ends from its first frame)'),
+      ent === 0 && !r.opening && r.glow === 1 && r.settle === 0 && same && (!hash || r.off) && errs.length === 0, JSON.stringify({ entrance: ent, opening: r.opening, glow: r.glow, settle: r.settle, same, off: r.off, errs }));
+  }
+
+  // ---- (7) 8 px of scroll from the top moves the truck (held clock; each place rested). The push in from the first
+  //      screen is about the cab, which keeps its place on the screen, so the truck's front moves only about 0.3 px
+  //      there: it must move at all, and the picture must change.
+  {
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, G = f._G, { picture } = window.__t;
+      const at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); const c = f._cv.getBoundingClientRect(), p = f._pt(G.k, G.xF, 0); return { y: c.top + p[1], x: c.left + p[0], pic: picture() }; };
+      const a = await at(0), b = await at(8);
+      return { dy: Math.round((b.y - a.y) * 100) / 100, dx: Math.round((b.x - a.x) * 100) / 100, pic: a.pic !== b.pic, sy: window.pageYOffset };
+    });
+    await ctx.close();
+    ok('the first 8 px of scroll from the top move the picture: the truck moves on the screen', r.sy === 8 && r.pic && Math.abs(r.dy) + Math.abs(r.dx) >= 0.2 && errs.length === 0, JSON.stringify(r));
+  }
+
+  // ---- (8) a thumb's drag of 250 px begun 0.4 s into the opening (a stepped clock that asks for the opening)
+  {
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, { viewport: { width: 393, height: 852 } });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, G = f._G, { frame } = window.__t;
+      const truck = () => { const c = f._cv.getBoundingClientRect(), p = f._pt(G.k, G.xF, 0); return [c.left + p[0], c.top + p[1]]; };
+      const start = f._opening;
+      while (f._opening && f._O < 0.4) { window.__clk += 1000 / 60; await frame(); }
+      const O = f._O;
+      let y = 0, was = truck(), worst = 0, n = 0, opened = 0;
+      for (let i = 0; i < 90; i++) {
+        if (y < 250) { y = Math.min(250, y + 250 / 48); window.scrollTo(0, Math.round(y)); }
+        window.__clk += 1000 / 60; await frame();
+        const now = truck(); worst = Math.max(worst, Math.hypot(now[0] - was[0], now[1] - was[1])); was = now; n++; if (f._opening) opened++;
+      }
+      return { start, O: Math.round(O * 100) / 100, worst: Math.round(worst * 100) / 100, frames: n, opened, sy: window.pageYOffset };
+    });
+    await ctx.close();
+    ok('a thumb\'s drag begun 0.4 s into the opening moves the street smoothly: the settle and the scroll add up, no frame moves the truck 12 px or more', r.start && r.O >= 0.39 && r.O < 0.45 && r.sy === 250 && r.worst < 12 && r.opened > 10 && errs.length === 0, JSON.stringify(r));
+  }
+
+  // ---- (9) the picture behind each word's box, (11) the sky's top row: a stepped clock that asks for the opening,
+  //      the words' entrance finished (they stand in their boxes); at rest the same page once the opening is over
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const L = w + 'x' + h;
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, { viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, cv = f._cv, g = cv.getContext('2d');
+      for (const a of document.getAnimations()) if (/^open-/.test(a.animationName || '')) a.finish();
+      const look = () => {
+        const k = cv.width / cv.clientWidth, cr = cv.getBoundingClientRect(), dim = [];
+        for (const e of document.querySelectorAll('.eyebrow, .hero h1 > span, .sub > span, .hero-in > .promise')) {
+          const b = e.getBoundingClientRect(), x = Math.max(0, Math.round((b.left - cr.left) * k)), y = Math.max(0, Math.round((b.top - cr.top) * k));
+          const d = g.getImageData(x, y, Math.max(1, Math.round(b.width * k)), Math.max(1, Math.round(b.height * k))).data;
+          let s = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4 * 3) { s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+          dim.push([(e.textContent || '').trim().slice(0, 14), Math.round(s / n)]);
+        }
+        const t = g.getImageData(0, 0, cv.width, 1).data, top = [0, 0, 0];
+        for (let i = 0; i < t.length; i += 4) for (let j = 0; j < 3; j++) top[j] += t[i + j];
+        return { O: Math.round(f._O * 100) / 100, low: dim.reduce((m, x) => (x[1] < m[1] ? x : m), ['', 999]), top: top.map((v) => Math.round(v / (t.length / 4) * 10) / 10) };
+      };
+      const out = {};
+      for (const T of [0.3, 0.6, 1.2, 2.2]) { while (f._opening && f._O < T - 0.001) { window.__clk += 1000 / 60; await frame(); } out[T] = look(); }
+      for (let i = 0; i < 300 && (f._opening || i < 60); i++) { window.__clk += 1000 / 60; await frame(); }
+      out.rest = look(); out.rest.opening = f._opening;
+      return out;
+    });
+    await ctx.close();
+    const dim = ['0.3', '1.2', '2.2', 'rest'].filter((k) => !(r[k].low[1] >= 200));
+    ok('the opening (' + L + '): the picture behind each word\'s box is at least 200 of 255 bright at 0.3, 1.2 and 2.2 s and at rest',
+      dim.length === 0 && Math.abs(r['0.3'].O - 0.3) < 0.02 && Math.abs(r['2.2'].O - 2.2) < 0.02 && !r.rest.opening && errs.length === 0, JSON.stringify({ dim, at: ['0.3', '1.2', '2.2', 'rest'].map((k) => k + ' ' + r[k].low.join(' ')), errs }));
+    const near = (a, b) => a.every((v, j) => Math.abs(v - b[j]) <= 3);
+    const was = (MORNING_TOP[eng] || {})[w];
+    ok('the opening (' + L + '): the sky\'s top row is the page\'s own sky colour at 0.6 s, at 2.2 s within 3 of its rest, and at rest within 3 of before the opening was made',
+      near(r['0.6'].top, [148, 178, 203]) && near(r['2.2'].top, r.rest.top) && was != null && near(r.rest.top, was), JSON.stringify({ at06: r['0.6'].top, at22: r['2.2'].top, rest: r.rest.top, was }));
+  }
+
+  // ---- (10) the headline: one heading, one text, for a screen reader
+  {
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
+    const snap = await page.locator('.hero h1').ariaSnapshot();
+    const n = await page.evaluate(() => document.querySelectorAll('.hero-in h1, .hero-in [role="heading"]').length);
+    await ctx.close();
+    ok('the headline is one heading with one text for a screen reader', snap.trim() === '- heading "Run a fully staffed inspection business without hiring anyone." [level=1]' && n === 1 && errs.length === 0, JSON.stringify({ snap, n }));
+  }
+}
+
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.pace = photoPace;
@@ -3865,6 +4062,7 @@ module.exports.desktight = deskTight;
 module.exports.flick = flickPast;
 module.exports.desksmall = deskSmall;
 module.exports.depth = depthPlanes;
+module.exports.morning = morningOpening;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
