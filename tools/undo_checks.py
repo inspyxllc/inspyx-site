@@ -89,6 +89,8 @@ MUTATIONS = [
     ("the job's bead is found already along the truck where a quick scroll's frame steps past the place it leaves", JS,
      "else if (!go) go = this._rideGo = { id: id, u: u, xs: this._rideTable(u, 64) };",
      "else if (!go) go = this._rideGo = { id: id, u: R.q0, xs: R.xs };"),
+    ("the office's calendar opens as the bead reaches the tablet, its flash all but unseen", JS,
+     "&& !this._callUpWas && this._tabHeld(now));", "&& !this._callUpWas);"),
     ("the job's bead goes back with the camera's creep", JS,
      "hi = Math.max(hi, this._rideRaw(q0, i / n)); xs.push(hi);",
      "hi = this._rideRaw(q0, i / n); xs.push(hi);"),

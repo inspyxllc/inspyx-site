@@ -758,6 +758,7 @@ async function film(browser, url, ok) {
   await capsuleLeaves(browser, url, ok);
   await jobRide(browser, url, ok);
   await ridePace(browser, url, ok);
+  await jobOrder(browser, url, ok);
   await tablet(browser, url, ok);
   await calOut(browser, url, ok);
   await sunShadow(browser, url, ok);
@@ -2839,6 +2840,69 @@ async function ridePace(browser, url, ok) {
     JSON.stringify(rows.map((q) => q.size + '@' + q.pace + ': drawn ' + q.drawn + ' first ' + (q.first ? 'x' + q.first.x + ' u' + q.first.u + ' ' + q.first.at.join(',') + (q.first.on ? '' : ' OFF') : 'none') + ' arrive ' + q.arrive + (q.bad.length ? ' BAD ' + q.bad.length + ': ' + q.bad.slice(0, 3).join(' ; ') : ''))));
 }
 
+// ---- the job's way from the call to the office, in order (a part of its own: `order`): from the call's third moment
+//      to the office's first, stepped clock at 60 frames a second, then a rest in the office, at 393x852 and 360x640.
+//      Four steps, each its own: the capsule goes into the phone (the put-away's first 0.85 s, CALL_CAP), the bead
+//      leaves the cab (drawn on its way, on the screen), the bead reaches the tablet and it flashes (from its arrival
+//      until the big calendar opens, the tablet on the screen), the calendar opens with its line (the office's card
+//      for it seen, on the screen).
+// (1) at every pace below the fly-past (an even 250 px a second, a thumb's pass of 250 px drags in 0.5 s with rests
+//     of 1.5 s, and steady 140, 560 and 1200 px a second): Mia's line is never on the tablet before the bead has
+//     arrived, the big calendar never opens before the tablet has flashed, and the bead never leaves the phone before
+//     the capsule is in it;
+// (2) on the even sweep and the thumb's pass, each of the four steps is on the screen for 0.3 s or more.
+async function jobOrder(browser, url, ok) {
+  const open = opener(browser, url);
+  const rows = [];
+  for (const [w, h] of [[393, 852], [360, 640]]) {
+    for (const kind of ['sweep', 'thumb', 140, 560, 1200]) {
+      const e = await open(STEPPED, undefined, { viewport: { width: w, height: h } });
+      const r = await e.page.evaluate(async (kind) => {
+        const f = window.__inspyxFilm, { frame } = window.__t, ev = [], on = { cap: 0, ride: 0, tab: 0, cal: 0 };
+        let capIn = false, left = false, arrived = false, flashed = false, opened = false;
+        const scr = (r) => r && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+        const pin = (p) => p && p[0] > 0 && p[0] < innerWidth && p[1] > 0 && p[1] < innerHeight;
+        const look = () => {
+          const cc = f._cCue, rd = f._rideNow, tb = f._tabNow, G = f._G;
+          const bk = f._cards.now['call.booked'], bc = f._cards.cards['call.booked'];
+          if (cc && cc.cap >= 0.85) capIn = true;
+          if (cc && cc.cap >= 0 && cc.cap < 0.85 && bk && bk.op > 0.05 && scr(bc.el.getBoundingClientRect())) on.cap++;
+          const goes = !!(rd && rd.bead && rd.x > 106 + 1e-6);
+          if (goes && !left) { left = true; if (!capIn) ev.push('the bead left before the capsule was in'); }
+          if (goes && rd.u < 1 && pin(rd.at)) on.ride++;
+          if (rd && rd.u >= 1) arrived = true;
+          if (tb && tb.rows[0] > 0 && !arrived) ev.push('Mia\'s line on the tablet before the bead arrived');
+          if (tb && tb.flash > 0) flashed = true;
+          const cs = f._cards.now['desk.cal'], cel = f._cards.cards['desk.cal'], calOn = !!(cs && cs.op > 0.05);
+          if (calOn && !opened) { opened = true; if (!flashed) ev.push('the calendar opened before the tablet flashed'); }
+          const tp = G ? f._pt(G.k, G.xF + 322, G.yG - 66) : null;
+          if (arrived && !opened && pin(tp)) on.tab++;
+          if (calOn && cel && scr(cel.el.getBoundingClientRect())) on.cal++;
+        };
+        const tick = async (y) => { window.__clk += 1000 / 60; if (y != null) window.scrollTo(0, Math.round(y)); await frame(); look(); };
+        const y0 = f.callMoment(2), y1 = f.deskMoment(0);
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+        for (let i = 0; i < 300; i++) await tick();
+        on.cap = 0;
+        if (kind === 'thumb') { let y = y0; while (y < y1) { const to = Math.min(y1, y + 250); for (let k = 1; k <= 30; k++) { const t = k / 30; await tick(y + (to - y) * t * t * (3 - 2 * t)); } for (let k = 0; k < 90; k++) await tick(to); y = to; } }
+        else { const n = Math.round((y1 - y0) / (kind === 'sweep' ? 250 : kind) * 60); for (let k = 1; k <= n; k++) await tick(y0 + (y1 - y0) * k / n); }
+        for (let k = 0; k < 300; k++) await tick(y1);
+        const s = (v) => +(v / 60).toFixed(2);
+        return { capIn, left, arrived, flashed, opened, on: { cap: s(on.cap), ride: s(on.ride), tab: s(on.tab), cal: s(on.cal) }, ev: [...new Set(ev)] };
+      }, kind);
+      await e.ctx.close();
+      rows.push(Object.assign({ size: w + 'x' + h, kind, errs: e.errs.length }, r));
+    }
+  }
+  ok('the job\'s way in order at every pace below the fly-past (an even 250 px a second, a thumb\'s pass, steady 140, 560 and 1200 px a second; 393x852, 360x640): the bead never leaves the phone before the capsule is in it, Mia\'s line is never on the tablet before the bead arrives, the big calendar never opens before the tablet flashes',
+    rows.every((q) => q.errs === 0 && q.ev.length === 0 && q.capIn && q.left && q.arrived && q.flashed && q.opened),
+    JSON.stringify(rows.map((q) => q.size + ' ' + q.kind + ': ' + (q.ev.length ? q.ev.join('; ') : 'in order') + (q.capIn && q.left && q.arrived && q.flashed && q.opened ? '' : ' MISSING'))));
+  const eye = rows.filter((q) => q.kind === 'sweep' || q.kind === 'thumb');
+  ok('the job\'s way in four steps each seen for 0.3 s or more on an even 250 px a second and on a thumb\'s pass (the capsule into the phone, the bead leaving the cab, the bead at the tablet as it flashes, the calendar opening with its line; 393x852, 360x640)',
+    eye.every((q) => q.on.cap >= 0.3 && q.on.ride >= 0.3 && q.on.tab >= 0.3 && q.on.cal >= 0.3),
+    JSON.stringify(eye.map((q) => q.size + ' ' + q.kind + ': capsule ' + q.on.cap + ' s, ride ' + q.on.ride + ' s, tablet ' + q.on.tab + ' s, calendar ' + q.on.cal + ' s')));
+}
+
 // ---- the tablet on the tailgate (a part of its own: `tablet`):
 // (1) at every rest it holds as many lines as the big calendar, the same lines (none until the bead arrives, Mia's
 //     from then): at rests along the ride and at each of the office's moments, reached from above and from below,
@@ -3478,6 +3542,7 @@ module.exports.phone = phoneObject;
 module.exports.capsule = capsuleLeaves;
 module.exports.ride = jobRide;
 module.exports.ridepace = ridePace;
+module.exports.order = jobOrder;
 module.exports.tablet = tablet;
 module.exports.calout = calOut;
 module.exports.sun = sunShadow;

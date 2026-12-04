@@ -849,7 +849,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       line. So the office's first moment waits for the tablet to have shown the arrival for `TAB_HOLD` (`_tabHeld`,
       read in `_deskCue` from the frame before, for the tablet is worked out after the office's cue); where the job
       simply landed (a jump, a held clock) or came in a flick there is no
-      flash to wait for.
+      flash to wait for. Check: part `order`.
     Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
     (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
     way for the next). The same table names what each moment rests on for the checks. All three moments have a
