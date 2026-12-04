@@ -250,6 +250,32 @@ var RIM_W = 1.2, RIM_A = 0.6;
    layers slide further for the same move of the camera, so the line and the kerb pass faster than the truck. The verge
    is only ever seen below the composed picture, where the canvas is taller (a phone with its bars tucked away). */
 var ROAD_K = 1.75, LINE_K = 1.44, KERB = 0.03, DASH = [30, 52];
+/* The near plane, at depth NEAR_K, between the visitor and the truck: a mailbox on its post in the bottom left corner
+   of the first screen (MAILBOX: its middle at that much of the width, its foot that many px above the composed
+   picture's bottom, in the first screen's pose), and one post on the visitor's side of the street that crosses the
+   screen while the camera travels along the truck (POST: its top that much of the way down from the truck's beltline
+   to the picture's bottom, and its foot that many px below the truck's wheels, both in the middle of the travel, where
+   it stands in the middle of the screen; so it stays under the beltline, where the bead rides and the tablet hangs).
+   Each is drawn once per light key at a third of its size on the screen into a small kept bitmap and scaled up, so it
+   reads soft, as something close does while the eye is on the truck. Their shadows lie on a ground of their own (see
+   _gp): beyond NEAR_V of the ground's depth, the near layer, NEAR_ROW of its rows to a unit. */
+var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
+/* The far plane, at depth SKY_K, behind the backyard trees: a hazed skyline of far roofs and trees (SKYLINE: roofs as
+   [left, right, eave, ridge], trees as [x, top of the crown, radius], in its own units, standing on a band whose top
+   is SKY_BAND). Kept low where the evening's sun stands above the trees (its units 250 to 480), so the sun is seen
+   whole. Close to the truck (the camera SKY_SOFT times as close as the first screen's, or more) it is laid on from a
+   small kept bitmap per light key, scaled up, so it reads soft behind the sharp truck. */
+var SKY_K = 0.62, SKY_BAND = -150, SKY_SOFT = [1.35, 1.75], SKY_X = [-780, 840];
+var SKYLINE = {
+  roofs: [[-700, -610, -168, -212], [-560, -470, -172, -228], [-335, -255, -165, -205], [-135, -45, -175, -232], [55, 150, -168, -214], [300, 380, -152, -180], [520, 610, -170, -220], [665, 750, -162, -204]],
+  trees: [[-640, -196, 30], [-515, -206, 34], [-410, -200, 38], [-300, -210, 30], [-200, -204, 36], [-95, -214, 30], [10, -204, 34], [110, -210, 30], [205, -200, 34], [290, -172, 24], [425, -174, 26], [560, -210, 32], [705, -200, 34]]
+};
+/* The clouds' own depths (one each, in the sky's order): they drift a little against the skyline as the camera moves,
+   in x and in y, measured from the first screen's pose, so the first screen's sky is as it was. */
+var CLOUD_K = [0.03, 0.05, 0.022, 0.062, 0.04];
+/* the mailbox's bounds in its units, from its foot: its tuft of grass, its box and its flag; and the share of the
+   picture's width, from its left edge, it keeps to wherever it is seen */
+var MAIL_BOX = [-17, -52, 17, 6], MAIL_LEFT = 0.16;
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
    bottom of the screen, `end` where its bottom does. A fraction is of the screen's height (from 0 for `in`, from
@@ -2690,11 +2716,12 @@ return [this._W / 2 + (x - this._cam.x) * z, this._Hh / 2 + (y - this._cam.y) * 
    the ground, as a point of the screen in the camera's pose of this frame. Every cast shadow is worked out on this
    one ground, so all of a frame's shadows come from the same sun. Over the lawn the layer and its row go together
    from the house's (y 0) to the back of the sidewalk (G.k, swT), as the lawn's own fill does; beyond, the street's
-   layer. */
+   layer. From NEAR_V on, the near plane's own ground: its layer, y (v - NEAR_V) * NEAR_ROW of its units. */
 _gp(x, v, h) {
 const G = this._G;
 let k, y;
-if (v <= LAWN) { const u = v / LAWN; k = 1 + (G.k - 1) * u; y = G.swT * u; }
+if (v >= NEAR_V) { k = NEAR_K; y = (v - NEAR_V) * NEAR_ROW; }
+else if (v <= LAWN) { const u = v / LAWN; k = 1 + (G.k - 1) * u; y = G.swT * u; }
 else { k = G.k; y = G.swT + (v - LAWN) * ROW; }
 return this._pt(k, x, y - (h || 0));
 }
@@ -2981,7 +3008,7 @@ _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
    by itself in the picture says so in this._life (see LIFE) */
-this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false;
+this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false; this._nearHeld = false;
 /* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
 this._callUpWas = !!this._callUp; this._callUp = false;
 this._deskUpWas = !!this._deskUp; this._deskUp = false; this._spexWait = false;
@@ -2994,11 +3021,14 @@ this._ramp = ramp; this._ease = ease;
 
 const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.62, 0.86], [5, 1]];
 const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); return 1; };
-this._L = this._lightAt(dOf(T));
+/* (the hour as a place among the light keys, for the planes' bitmaps, one per key, see _planeLay) */
+this._dNow = dOf(T);
+this._L = this._lightAt(this._dNow);
 /* (film time runs straight through every outdoor scene, so the sun simply goes with it) */
 this._sun = this._sunGeo(T, this._L);
 this._shadowsNow = [];
 this._ovalNow = null;
+this._nearNow = null; this._nearSeen = null; this._skyNow = null;
 this._rideNow = null; this._rideFc = -1; this._tabNow = null; this._tabFc = -1;
 
 const G = this._G, tops = this._tops;
@@ -3045,6 +3075,9 @@ const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
 const E = this._pose(1, -40, 0, 0.5, 0.82, 585);
 const E2 = this._pose(1, -40, 0, 0.5, 0.82, 640);
 this._camKeys(W, H, A, B, B2, C, C2);
+/* (the first screen's pose, which the clouds' drift is measured from, and where the near plane's things stand) */
+this._poseA = A;
+this._nearAt = this._nearPlace(W, H, A);
 let cam;
 /* the street: the camera's path at its place on the page (see _camKeys and _streetCam); with motion off the stills
    keep their poses */
@@ -3063,7 +3096,7 @@ if (mv) cam = mv.cam;
 /* the camera breathes: about 3 px at the house's plane, slow, on the film's life time (so it comes to rest with the
    rest of what lives, and stands with motion off and under a held clock) */
 const lt = still ? 0 : this._lifeT || 0;
-cam = { x: cam.x + hand * 3 * Math.sin(lt * 1.03) / cam.z, y: cam.y + hand * 1.8 * Math.sin(lt * 0.76 + 1) / cam.z, z: cam.z * (1 + hand * 0.0025 * Math.sin(lt * 0.64)) };
+cam = this._breathe(cam, lt, hand);
 this._cam = cam;
 this._way = way;
 this._outNow = out;
@@ -3133,6 +3166,8 @@ if (T > 4.5) this._pagesE(ctx, W, H, t, T);
 /* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
 if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
 if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
+/* (the post kept out for a card of the frame before, and no card up in this one: the next frame brings it back) */
+if (this._nearHeld && !this._callUp && !this._deskUp) this._moving = true;
 this._screen(ctx);
 /* The eye coming out: on the way out, the frame the house is first seen beyond the boards (going down the page, at
    a pace below the fly-past) the picture is OUT_EYE over, as an eye used to the dark attic finds the low sun, and it
@@ -3166,7 +3201,8 @@ const attic = this._atticGround || [34, 33, 37];
 /* (what those rows show: five points down the 40 rows, each what lies there: in the attic its dark; on the way in
    what the way in shows there (a board, the gap between two, the wall, or the attic in the gap), so that the boards'
    stripes are taken as the rows mix them; on the street what lies there (see _groundAt), and on the ground darkened by
-   a cast shadow lying over it as it is in the picture, see _castDraw) */
+   a cast shadow lying over it as it is in the picture, see _castDraw; a shadow of the near plane lies over whatever is
+   drawn before it, see _near) */
 let low = inAttic ? attic.map((v) => v * 0.92) : null;
 if (!low) {
 low = [0, 0, 0];
@@ -3176,7 +3212,7 @@ let col = wg === 'attic' ? attic.map((v) => v * 0.92) : wg, m = null;
 if (!col) {
 const got = this._groundAt(pt[0], pt[1]);
 col = got[0];
-m = got[1] && this._shadowsNow.some((q) => this._inPoly(q.poly, pt)) ? this._sun.mul : null;
+m = !got[2] && this._shadowsNow.some((q) => (got[1] || q.near) && this._inPoly(q.poly, pt)) ? this._sun.mul : null;
 }
 for (let i = 0; i < 3; i++) low[i] += col[i] * (m ? m[i] / 255 : 1) / 5;
 }
@@ -3210,11 +3246,13 @@ this._glow(ctx, this._lightBmp('skyGlow', 256, [[0, 1], [0.22, 0.30 / 0.78], [1,
 ctx.fillStyle = 'rgba(255,252,240,0.96)';
 ctx.beginPath(); ctx.arc(sx, sy, W * 0.043, 0, 6.2832); ctx.fill();
 const cls = [[0.05, 0.10, 1.0, 1.0], [0.60, 0.065, 0.8, 0.7], [0.98, 0.21, 1.25, 0.85], [0.36, 0.29, 0.72, 1.2], [1.30, 0.15, 0.9, 0.6]];
-const span = W * 1.9;
+const span = W * 1.9, cam = this._cam, A = this._poseA || cam;
+/* each at its own depth (CLOUD_K), from where it stands in the first screen's pose */
+const mx = cam.x * cam.z - A.x * A.z, my = cam.y * cam.z - A.y * A.z;
 for (let i = 0; i < cls.length; i++) {
-const q = cls[i];
-const x = (((q[0] * W + t * q[3] * W * 0.006 - this._cam.x * 0.03 * this._cam.z) % span) + span) % span - W * 0.45;
-ctx.save(); ctx.translate(x, q[1] * H); ctx.scale(1, 0.6);
+const q = cls[i], kc = CLOUD_K[i];
+const x = (((q[0] * W + t * q[3] * W * 0.006 - A.x * 0.03 * A.z - mx * kc) % span) + span) % span - W * 0.45;
+ctx.save(); ctx.translate(x, q[1] * H - my * kc); ctx.scale(1, 0.6);
 this._cloud(ctx, 0, 0, q[2] * W * 0.118);
 ctx.restore();
 }
@@ -3360,6 +3398,12 @@ const prism = (prof) => { const t = []; for (const p of prof) t.push([X + p[0], 
 cast('truck', box(X + 1, X + 74, vF, vT), prism([[3, 40], [13, 52], [74, 57]]));
 cast('truck', box(X + 74, X + 182, vF, vT), prism([[74, 57], [100, 90], [109, 93], [174, 93], [182, 86], [182, 58]]));
 cast('truck', box(X + 182, X + 300, vF, vT), prism([[182, 58], [298, 58], [300, 52]]));
+/* the near plane's things while they are in the picture (see _nearSee), on their own ground, `near` (_castDraw
+   leaves them to _near, which lays them over the truck) */
+const NS = this._nearSeen || {};
+const nv = (y) => NEAR_V + y / NEAR_ROW;
+if (NS.mail) { const m = NS.mail, v = nv(m.y); cast('mailbox', box(m.x - 2.4, m.x + 2.4, v - 3, v + 3), [[m.x - 2.4, v, 34], [m.x + 2.4, v, 34], [m.x - 12, v, 34], [m.x + 12, v, 34], [m.x - 12, v, 46], [m.x + 12, v, 46]]); out[out.length - 1].near = true; }
+if (NS.post) { const p = NS.post, v = nv(p.y), h = p.y - p.top; cast('post', box(p.x - 4.5, p.x + 4.5, v - 4, v + 4), [[p.x - 4.5, v - 4, h], [p.x + 4.5, v - 4, h], [p.x - 4.5, v + 4, h], [p.x + 4.5, v + 4, h]]); out[out.length - 1].near = true; }
 /* stripes from the backyard trees: a long ball's shadow on its trunk's, on the lawn only while the sun is low */
 const st = Math.min(1.6, 1 / Math.sin(S.el)), ux = S.dir[0], uv = S.dir[1];
 for (const tr of FAR_TREES) {
@@ -3381,8 +3425,8 @@ for (const c of list) {
 const g = this._cutPoly(c.shade, (p) => p[1]);
 if (g.length < 3) continue;
 const poly = g.map((p) => this._gp(p[0], p[1], 0));
-now.push({ who: c.who, foot: c.foot, shade: c.shade, poly: poly });
-polys.push(poly);
+now.push({ who: c.who, foot: c.foot, shade: c.shade, poly: poly, near: !!c.near });
+if (!c.near) polys.push(poly);
 }
 this._screen(ctx);
 this._shade(ctx, polys, 1);
@@ -3547,6 +3591,8 @@ const sd = (al) => me._shadow(al);
 const hx = (L.sx - 0.5) * 2;
 let g;
 
+/* farthest: the skyline (see SKY_K) */
+this._skyline(ctx, W);
 /* far: neighbours and backyard trees */
 this._layer(ctx, 0.9);
 ctx.fillStyle = c(P.siding2, 0.25, 0.62); ctx.fillRect(455, -118, 300, 118); ctx.fillRect(-770, -110, 255, 110);
@@ -3724,7 +3770,8 @@ const shrubs = [[-386, 26, 0], [-112, 22, 1], [-8, 15, 0], [44, 20, 1], [112, 27
    is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
 const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
 this._phoneTaken = down > 0.5;
-/* everything's shadow on the ground, under what stands on it */
+/* everything's shadow on the ground, under what stands on it (the near plane's things first found, see _nearSee) */
+this._nearSee(W, H, T);
 this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
@@ -3752,6 +3799,8 @@ ctx.restore();
 }
 
 this._truck(ctx, t, T);
+/* nearest: the near plane, over the truck (see NEAR_K) */
+this._near(ctx);
 }
 
 _roofGuy(ctx, t, T) {
@@ -3770,6 +3819,175 @@ sun: here(this._sunXY()), cast: this._sun.q > 0 ? this._sun.q * Math.max(-5, Mat
 call: { ring: cc ? cc.look : 0 }
 });
 ctx.restore();
+}
+
+/* The camera's breath on the pose c at the life time lt (see _world), hand as much of it as plays. */
+_breathe(c, lt, hand) {
+return { x: c.x + hand * 3 * Math.sin(lt * 1.03) / c.z, y: c.y + hand * 1.8 * Math.sin(lt * 0.76 + 1) / c.z, z: c.z * (1 + hand * 0.0025 * Math.sin(lt * 0.64)) };
+}
+
+/* Where the near plane's things stand, in its units (see NEAR_K): the mailbox from the first screen's pose A as the
+   camera stands there at rest (its breath at the life time 0, which is not nothing, and is the stills' too), the
+   post from the camera's path in the middle of the travel along the truck (its height in half units, so that its
+   bitmaps are the same ones while the page's layout is). */
+_nearPlace(W, H, A) {
+const G = this._G, ck = this._ckAt, k = NEAR_K;
+const A0 = this._breathe(A, 0, 1);
+const mail = { x: A0.x + (MAILBOX[0] * W - W / 2) / (A0.z * k), y: A0.y + (H / 2 - MAILBOX[1]) / (A0.z * k) };
+const Pm = ck ? this._camPath((ck.go + ck.office) / 2) : null;
+let post = null;
+if (Pm) {
+const row = (y) => H / 2 + (y - Pm.y) * Pm.z * G.k, belt = row(G.yG - 58.5), un = (s) => Pm.y + (s - H / 2) / (Pm.z * k);
+const y = un(row(G.yG) + POST[1]), h = Math.round((y - un(belt + POST[0] * (H - belt))) * 2) / 2;
+post = { x: Pm.x, y: y, top: y - h };
+}
+return { mail: mail, post: post };
+}
+
+/* Which of the near plane's things are in the picture this frame: the mailbox wherever its box is on the screen; the
+   post only while the camera travels along the truck, from the cab to the tailgate (after the call's put-away, before
+   the office's first moment: no card of the film is up then), and never in the attic. In the stills, the travel's
+   stretch of the film's time. */
+_nearSee(W, H, T) {
+const N = this._nearAt, Hc = this._Hc || H, z = this._cam.z * NEAR_K, ck = this._ckAt, S = this._camS;
+const on = (q, b) => { const p = this._pt(NEAR_K, q.x, q.y); return p[0] + b[2] * z > 0 && p[0] + b[0] * z < W && p[1] + b[3] * z > 0 && p[1] + b[1] * z < Hc; };
+/* (and, while things play, never while a card of the call or of the office is up, as the street's camera waits for
+   them: on a quick scroll back the call's cards come up while the camera is still out along the truck. That is known
+   from the frame before, so when the cards have just gone, one more frame is drawn to bring the post back: see
+   _draw. Where everything is in its finished place, the frame before may be another place's: there the camera
+   stands at the place itself, and that keeps the post out of the picture while a card is up) */
+const travel0 = !!ck && T < 3.6 && !this._way && (this._still() ? T >= 2.06 && T <= 2.55 : !!S && S.lead >= ck.go && S.lead <= ck.office);
+const held = !this._snap && (this._callUpWas || this._deskUpWas), travel = travel0 && !held;
+this._nearHeld = travel0 && held;
+/* (the mailbox keeps to the left of the picture, MAIL_LEFT of its width: it is gone before its right edge would pass
+   that, as the camera comes back out of the attic, and seen whole only a little short of it) */
+const mx = N && N.mail ? this._pt(NEAR_K, N.mail.x, 0)[0] + MAIL_BOX[2] * z : 0, ma = this._ramp(MAIL_LEFT * W, (MAIL_LEFT - 0.025) * W, mx);
+const see = { mail: N && N.mail && ma > 0 && on(N.mail, MAIL_BOX) ? N.mail : null, mailA: ma, post: N && N.post && travel && on(N.post, [-6, N.post.top - N.post.y - 4, 6, 3]) ? N.post : null };
+return (this._nearSeen = see);
+}
+
+/* The post's colour, as _nearArt fills its body, in the light of the hour (for the page's ground, see _groundAt). */
+_postCol() { return this._rgb(this._P.fence, 0.3); }
+
+/* The near plane's things, drawn in their own units from their foot (x the post's height): the mailbox in its tuft
+   of grass, on its post, with its rounded top, its door's seam and its flag; the post, plain, with its cap and a
+   reflector. Into their bitmaps only (see _planeBmps), in the light of one key. */
+_nearArt(x, who, h) {
+const P = this._P, c = (b, sh, dp, a) => this._c(b, sh, dp, a);
+if (who === 'mail') {
+x.fillStyle = c(P.lawnB, 0.4); x.beginPath(); x.ellipse(0, 1, 16, 4.5, 0, 0, 6.2832); x.fill();
+x.fillStyle = c(P.lawnA, 0.2); x.beginPath();
+for (const q of [[-13, 7], [-9, 10], [-5, 8], [3, 9], [7, 11], [12, 7]]) { x.moveTo(q[0] - 1.6, 1); x.lineTo(q[0], 1 - q[1]); x.lineTo(q[0] + 1.6, 1); }
+x.fill();
+x.fillStyle = c(P.fence, 0.35); x.fillRect(-2.4, -35, 4.8, 36);
+x.fillStyle = c(P.shutter, 0.1); x.beginPath(); x.moveTo(-12, -34); x.lineTo(-12, -41); x.quadraticCurveTo(-12, -46, -7, -46); x.lineTo(7, -46); x.quadraticCurveTo(12, -46, 12, -41); x.lineTo(12, -34); x.closePath(); x.fill();
+x.fillStyle = c(P.shutter, 0.5); x.fillRect(-12, -36, 24, 2);
+x.fillStyle = c(P.metalD, 0.2); x.fillRect(-11, -45, 1.2, 10);
+x.fillStyle = c([196, 66, 52], 0.15); x.fillRect(8.5, -51, 1.6, 12); x.fillRect(8.5, -51, 5.5, 4);
+} else {
+x.fillStyle = c(P.fence, 0.3); x.fillRect(-4.5, -h, 9, h + 3);
+x.fillStyle = c(P.fence, 0.05); x.beginPath(); x.moveTo(-4.5, -h); x.lineTo(-3, -h - 3); x.lineTo(3, -h - 3); x.lineTo(4.5, -h); x.closePath(); x.fill();
+x.fillStyle = c([214, 140, 60], 0.1); x.fillRect(-2, -h + 4, 4, 7);
+}
+}
+
+/* The far plane's skyline, in its units (see SKYLINE): the band of far houses with their roofs, their windows lit as
+   the house's are, and the far trees over them; paler and bluer than anything in front, as far things are: the
+   hour's haze laid thick on them and a little of the sky's top. */
+_skyArt(x) {
+const L = this._L, P = this._P, mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+const far = (b, sh) => this._rgba(mix(mix(this._rgb(b, sh), L.haze, Math.min(0.8, 0.25 + 1.3 * L.hazeAmt)), L.top, 0.22));
+x.fillStyle = far(P.siding, 0.3); x.fillRect(SKY_X[0], SKY_BAND, SKY_X[1] - SKY_X[0], 14 - SKY_BAND);
+x.fillStyle = far(P.roof, 0.2); x.beginPath();
+for (const r of SKYLINE.roofs) { x.moveTo(r[0], SKY_BAND + 1); x.lineTo(r[0], r[2]); x.lineTo((r[0] + r[1]) / 2, r[3]); x.lineTo(r[1], r[2]); x.lineTo(r[1], SKY_BAND + 1); x.closePath(); }
+x.fill();
+if (L.win > 0.02) { x.fillStyle = 'rgba(255,200,120,' + (0.55 * L.win).toFixed(3) + ')'; for (const r of SKYLINE.roofs) x.fillRect((r[0] + r[1]) / 2 - 7, r[2] + 6, 5, 4); }
+x.fillStyle = far(P.treeA, 0.3); x.beginPath();
+for (const t of SKYLINE.trees) { const r = t[2]; x.moveTo(t[0] + r, t[1] + r); x.arc(t[0], t[1] + r, r, 0, 6.2832); x.rect(t[0] - 0.7 * r, t[1] + r, 1.4 * r, SKY_BAND - t[1] - r + 2); }
+x.fill();
+}
+
+/* The small kept bitmaps of the planes: for each thing (the mailbox, the post of height h, the skyline) one per light
+   key, at a third of the size it has on the screen where it is seen close (the skyline's at most 1600 px wide), all
+   made at once the first time the thing is drawn, and again only for another width or pixel density. */
+_planeBmps(who, h) {
+const W = this._W, d = this._dpr, id = W + '|' + d, M = this._planes || (this._planes = { id: null, m: new Map() });
+if (M.id !== id || M.m.size > 6) { M.id = id; M.m.clear(); }
+const key = who + '|' + h;
+let list = M.m.get(key);
+if (list) return list;
+let s, b;
+if (who === 'sky') { s = Math.min(W / 268 * SKY_K / 3 * d, 1600 / (SKY_X[1] - SKY_X[0])); b = [SKY_X[0], -250, SKY_X[1], 12]; }
+else { s = (who === 'mail' ? W / 620 : W / 268) * NEAR_K / 3 * d; b = who === 'mail' ? MAIL_BOX : [-6, -h - 4, 6, 3]; }
+const was = this._L;
+list = [];
+for (const k of this._keys) {
+const c = doc.createElement('canvas');
+c.width = Math.ceil((b[2] - b[0]) * s) + 2; c.height = Math.ceil((b[3] - b[1]) * s) + 2;
+const x = c.getContext('2d');
+x.setTransform(s, 0, 0, s, 1 - b[0] * s, 1 - b[1] * s);
+this._L = this._lightAt(k.d);
+if (who === 'sky') this._skyArt(x); else this._nearArt(x, who, h);
+c.b = b; c.s = s; list.push(c);
+}
+this._L = was;
+this._planeMade = (this._planeMade || 0) + list.length;
+M.m.set(key, list);
+return list;
+}
+
+/* A plane's bitmaps laid on with their art's origin at the screen point (X, Y), zk px of the screen to its unit:
+   the light key before the hour at strength a, and the one after it over it as far as the hour has gone toward it. */
+_planeLay(ctx, list, X, Y, zk, a) {
+const ks = this._keys, dl = this._dNow || 0;
+let i = 0;
+while (i < ks.length - 2 && dl > ks[i + 1].d) i++;
+const u = Math.max(0, Math.min(1, (dl - ks[i].d) / (ks[i + 1].d - ks[i].d)));
+this._screen(ctx);
+for (const q of [[i, a], [i + 1, a * u]]) {
+if (!(q[1] > 0.004)) continue;
+const c = list[q[0]];
+ctx.globalAlpha = q[1];
+ctx.drawImage(c, X + (c.b[0] - 1 / c.s) * zk, Y + (c.b[1] - 1 / c.s) * zk, c.width * zk / c.s, c.height * zk / c.s);
+}
+ctx.globalAlpha = 1;
+}
+
+/* The far plane (see SKY_K), first of the street: drawn as paths, and as the camera comes close to the truck laid
+   over with its bitmaps until only they are seen. */
+_skyline(ctx, W) {
+const soft = this._ramp(SKY_SOFT[0], SKY_SOFT[1], this._cam.z / (W / 620));
+if (soft < 1) { this._layer(ctx, SKY_K); this._skyArt(ctx); }
+const o = this._pt(SKY_K, 0, 0);
+if (soft > 0) this._planeLay(ctx, this._planeBmps('sky', 0), o[0], o[1], this._cam.z * SKY_K, soft);
+/* (for the checks: how far it is laid from its bitmaps, and where its origin stands on the screen) */
+this._skyNow = { soft: soft, x: o[0], y: o[1] };
+}
+
+/* The near plane (see NEAR_K), last of the street, over the truck: the shadows of its things on their ground (see
+   _casters), the things from their bitmaps, and their edges toward the sun (wider than the street's, as soft as they
+   are). Where they are, for the checks and the page's ground: this._nearNow (px of the screen). */
+_near(ctx) {
+const see = this._nearSeen, now = this._nearNow = { mail: null, post: null };
+if (!see || !(see.mail || see.post)) return;
+const z = this._cam.z * NEAR_K, S = this._sun, sL = Math.max(0, S.side), sR = Math.max(0, -S.side), edges = [];
+this._screen(ctx);
+for (const w of ['mailbox', 'post']) this._shade(ctx, this._shadowsNow.filter((q) => q.near && q.who === w).map((q) => q.poly), w === 'mailbox' ? see.mailA : 1);
+if (see.mail) {
+const m = see.mail, p = this._pt(NEAR_K, m.x, m.y);
+this._planeLay(ctx, this._planeBmps('mail', 0), p[0], p[1], z, see.mailA);
+now.mail = [p[0] + MAIL_BOX[0] * z, p[1] + MAIL_BOX[1] * z, p[0] + MAIL_BOX[2] * z, p[1] + MAIL_BOX[3] * z]; now.mailFoot = p[1];
+const a = see.mailA;
+edges.push([a, [m.x - 12, m.y - 41], [m.x - 10.5, m.y - 44.6], [m.x - 7, m.y - 46], [m.x + 7, m.y - 46], [m.x + 10.5, m.y - 44.6], [m.x + 12, m.y - 41]], [a * sL, [m.x - 12, m.y - 34], [m.x - 12, m.y - 41]], [a * sR, [m.x + 12, m.y - 34], [m.x + 12, m.y - 41]]);
+}
+if (see.post) {
+const q = see.post, h = q.y - q.top, list = this._planeBmps('post', h), p = this._pt(NEAR_K, q.x, q.y), t = this._pt(NEAR_K, q.x, q.top - 3);
+this._planeLay(ctx, list, p[0], p[1], z, 1);
+now.post = { cx: p[0], hw: 4.5 * z, foot: p[1], soft: 2 * z / list[0].s, box: [p[0] - 4.5 * z, t[1], p[0] + 4.5 * z, p[1]] };
+edges.push([1, [q.x - 3, q.top - 3], [q.x + 3, q.top - 3]], [sL, [q.x - 4.5, q.top], [q.x - 4.5, q.y]], [sR, [q.x + 4.5, q.top], [q.x + 4.5, q.y]]);
+}
+this._layer(ctx, NEAR_K);
+this._rim(ctx, NEAR_K / 2, edges);
 }
 
 /* The road's rows on the screen in this frame's pose (see ROAD_K): the centre line's [l0, l1], the near kerb's
@@ -3803,9 +4021,21 @@ ctx.fillStyle = c(P.lawnA, 0.1); ctx.fillRect(0, R.vt, W, 1.5);
 }
 
 /* What the street shows at the screen point (x, y) in its bottom rows, as [r, g, b] and whether it is the ground
-   (which a cast shadow darkens): a wheel of the truck, its body, the verge, the kerb, a dash of the centre line, the
-   road, or above it the kerb, the sidewalk and the lawn. For the page's ground under the film (see _groundCol). */
+   (which a cast shadow darkens): the near plane's post (laid over everything, its soft edge as a share of its
+   colour), a wheel of the truck, the verge, the kerb, a dash of the centre line, or the road. For the page's ground
+   under the film (see _groundCol). */
 _groundAt(x, y) {
+const NP = this._nearNow && this._nearNow.post;
+if (NP && y < NP.foot) {
+const cov = Math.max(0, Math.min(1, (NP.hw - Math.abs(x - NP.cx)) / NP.soft + 0.5));
+if (cov > 0) {
+const under = this._groundAt0(x, y), col = this._postCol();
+return [under[0].map((v, i) => v + (col[i] - v) * cov), cov < 0.5 && under[1], cov >= 0.5];
+}
+}
+return this._groundAt0(x, y);
+}
+_groundAt0(x, y) {
 const P = this._P, G = this._G, cam = this._cam, W = this._W, H = this._Hh, R = this._roadRows(H);
 const z = cam.z * G.k, lx = cam.x + (x - W / 2) / z - G.xF, ly = cam.y + (y - H / 2) / z - G.yG;
 for (const wx of [52, 232]) {
@@ -3831,7 +4061,7 @@ if (cov > 0) {
 const s = cam.z * LINE_K, wx = cam.x + (x - W / 2) / s, q = wx - Math.floor(wx / DASH[1]) * DASH[1];
 if (q < DASH[0]) dash = cov;
 }
-if (dash > 0) { const r = this._groundAt(x, y < R.l0 ? R.l0 - hb - 1 : R.l1 + hb + 1); return [r[0].map((v, i) => v + (this._rgb(this._dashCol(), 0.12)[i] - v) * dash), true]; }
+if (dash > 0) { const r = this._groundAt0(x, y < R.l0 ? R.l0 - hb - 1 : R.l1 + hb + 1); return [r[0].map((v, i) => v + (this._rgb(this._dashCol(), 0.12)[i] - v) * dash), true]; }
 /* (above the street, where a short screen shows it: the kerb's face and top, the sidewalk, the lawn, as the street's
    fills lay them) */
 const y1 = this._pt(1, 0, 0)[1], y2 = this._pt(G.k, 0, G.swT)[1], y3 = this._pt(G.k, 0, G.swB)[1], y4 = this._pt(G.k, 0, G.curb)[1];

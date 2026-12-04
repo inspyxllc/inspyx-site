@@ -429,7 +429,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       eave's shade deepens as the sun climbs (`EAVE_OV`, `EAVE_MAX`) and in the morning the garage shades the wall
       beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
     - The page's ground under the film (`_groundCol`) is darkened the same way when a shadow lies over the film's
-      last rows at the right-hand end, point by point at five points down those 40 rows (see "The road runs on").
+      last rows at the right-hand end, point by point at five points down those 40 rows (see "Planes of depth").
     - Rims (`_rim`): thin strokes of the sun's colour added on (`lighter`, a flat colour) along the edges that face
       the sun: the ridge, the roof's end and the chimney's side on the sun's side, the chimney's top, the gable's
       rakes (the one toward the sun the stronger), the truck's roof line and its end toward the sun, and the crowns of
@@ -453,17 +453,57 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       end, the page's ground darkens by as much as those rows do (the place drawn once more without shadows, to
       compare); after sunset the oval is whole, the fronts take no shade and nothing casts, and from half strength
       up no oval is drawn. Each has an undo entry it catches.
-  - **The road runs on.** Past the truck, toward the visitor, the road goes on (`_road`): a dashed centre line at
-    depth `LINE_K` 1.44 and the near kerb at `ROAD_K` 1.75 with a verge of grass beyond it (a layer at depth k slides
-    k times as far as the house for the same move of the camera, so they pass faster than the truck). The kerb and
-    the verge never rise into the composed picture: they are only seen below it, where the canvas is taller
-    (`_roadRows`).
+  - **Planes of depth.** The street is laid in planes, each at a depth of its own (its `k` in `_pt` and `_layer`:
+    a plane at k slides k times as far as the house for the same move of the camera), so the travel reads as depth.
+    - The road runs on toward the visitor (`ROAD_K` 1.75, `_road`): past the truck, a dashed centre line at
+      `LINE_K` 1.44 and the near kerb with a verge of grass beyond it. The kerb and the verge never rise into the
+      composed picture: they are only seen below it, where the canvas is taller (`_roadRows`).
+    - The near plane (`NEAR_K` 1.9, `_nearPlace`, `_nearSee`, `_near`), over the truck: a mailbox on its post in the
+      first screen's bottom-left corner (`MAILBOX`: its middle at 8% of the width, its foot 40 px above the composed
+      picture's bottom in the first screen's pose as the camera stands there at rest, its breath at life time 0
+      included: `_breathe`), which keeps to the left 16% of the width (`MAIL_LEFT`: it fades
+      out before its right edge would pass that); and one post on the visitor's side of the street that crosses the
+      screen during the travel along the truck (`POST`: in the middle of the travel its top 45% of the way from the
+      beltline down to the picture's bottom, its foot 28 px below the wheels, so it always stands under the
+      beltline, where the bead rides and the tablet hangs). The post is in the picture only while the camera's
+      place (`_camS.lead`) is between leaving the cab (`_ckAt.go`, after the call's put-away) and the tailgate
+      (`_ckAt.office`, before the office's first moment), never in the attic; in the stills, film time 2.06 to 2.55.
+      While things play it is also kept out while a card of the call or of the office was up in the frame before
+      (`_callUpWas`, `_deskUpWas`, as the camera waits for them): on a quick scroll back the call's cards come up
+      while the camera is still out along the truck. When the cards have just gone, `_nearHeld` asks for one more
+      frame to bring the post back. Where everything is in its finished place the frame before may be another
+      place's, so there only the camera's place counts (it then stands at the place itself).
+      Their shadows go through `_casters` on a ground of their own (`_gp` from `NEAR_V` on) and are laid by `_near`
+      over the truck, not by `_castDraw`; their sunlit edges through `_rim`.
+    - The far plane (`SKY_K` 0.62, `_skyline`, `_skyArt`): a hazed skyline of far roofs and trees (`SKYLINE`) behind
+      the backyard trees, the hour's haze laid thick on it and a little of the sky's top, so it is paler and bluer
+      than anything in front; kept low where the evening's sun stands. Close to the truck (`SKY_SOFT`) it is laid on
+      from its small bitmaps instead of drawn, so it reads soft.
+    - The clouds drift at depths of their own (`CLOUD_K`, measured from the first screen's pose, so the first
+      screen's sky is as it was).
+    - Softness without a blur: the mailbox, the post and the skyline are each drawn once per light key at a third of
+      their size on the screen into a small kept canvas (`_planeBmps`, made the first time each is drawn, again only
+      for another width or pixel density; `film._planeMade` counts them) and scaled up; `_planeLay` lays the key
+      before the hour and the one after it over it, so they take the hour's light (`_dNow`) as the street does.
     - The page's ground under the film (`_groundCol`) reads what lies at five points down the last 40 rows at the
-      right-hand end (`_groundAt`): a wheel or the body of the truck, the verge, the kerb, a dash of the centre line,
-      the road, the kerb's face, the sidewalk or the lawn, each darkened by a cast shadow lying over it, and the
-      picture's darkened corners over all of it. `tools/check_home.js` reads it at five real places (the first
-      screen, the call, the office, the way in at the vent's boards, Mia's last card), each reached by an instant
-      jump and rested, at 390x844 and 375x667.
+      right-hand end (`_groundAt`): the post, a wheel or the body of the truck, the verge, the kerb, a dash of the
+      centre line, the road, the kerb's face, the sidewalk or the lawn, each darkened by a cast shadow lying over it,
+      and the picture's darkened corners over all of it.
+    - For the checks: `film._nearNow` (the mailbox's and the post's boxes on the screen this frame, the mailbox's
+      foot), `film._skyNow` (the skyline's softness and its origin on the screen), `film._poseA`.
+    - The check (`tools/check_film.js`, part `depth`): the order of the planes' moves along the travel; the mailbox
+      in its corner and in the left 16% at every rest and wherever it is seen down the whole page (three layouts); the
+      post never with a card up (at rests, and every frame of quick scrolls back and forth), nor at the
+      call's or the office's rests, nor over the beltline, the tablet, the dash phone or the bead on a thumb's
+      passes; the page's ground under the post (where the post's soft edge lies on the five points, the browser's
+      scaling of the small bitmap lays that edge up to a quarter of its width off the page's reckoning, and the
+      check allows that share of the step); the bitmaps made once; four places one picture both ways; nothing
+      in the attic; from the way out to the end the mailbox in the left 16% and the near plane out of the middle 60%;
+      the same street at dusk and at night in its hour's light; the stills still with motion reduced; the report
+      stage's boxes and styles as measured before the planes (`DEPTH_STAGE`: measure them again only when the stage
+      is changed on purpose). The page's ground is read in `tools/check_home.js` at six real places, each reached by an
+      instant jump and rested, at 390x844 and 375x667: the first screen, the middle of the call, of the office and
+      of the attic, the evening, and the way in at the vent's boards.
   - **The street's camera.** One path through the first screen, Mia's call and the office, so it never stands while
     the page moves and its moves read as one gesture.
     - The path (`_camKeys`, `CAM`): keys in px of the page (scroll positions), each a pose and the camera's speed

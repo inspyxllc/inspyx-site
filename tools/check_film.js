@@ -766,6 +766,7 @@ async function film(browser, url, ok) {
   await wayIn(browser, url, ok);
   await wayOut(browser, url, ok);
   await pageCards(browser, url, ok);
+  await depthPlanes(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -3517,6 +3518,310 @@ async function deskSmall(browser, url, ok) {
   ok('the office on the smallest phones (320x568): at each of its three rests the calendar\'s newest line stands whole in the card with at least 8 px under the card, the head line and its count on screen, and no line still showing is cut through by an edge',
     r.length === 3 && r.every((q) => q.newest && q.under >= 8 && q.head >= 0 && q.count === q.k + 1 && q.cut === 0) && c.errs.length === 0, JSON.stringify(r.map((q) => ({ k: q.k, card: q.card, under: q.under, head: q.head, count: q.count, newest: q.newest, cut: q.cut }))));
 }
+// ---- planes of depth (see "Planes of depth" in the manual): the road run on toward the visitor, the near plane (a
+//      mailbox in the first screen's corner, a post that crosses the screen during the travel along the truck) and the
+//      far plane (a hazed skyline), each at a depth of its own, the clouds too. (1) along the travel, at each rest, the
+//      post moves further across the screen than the truck, the truck than the house, the house than the skyline;
+//      (2) the mailbox's foot stands 40 px above the composed picture's bottom on the first screen, and wherever the
+//      street is seen at rest the mailbox keeps to the left 16% of the width (three layouts); (3) the post is never in
+//      the picture while a card of the film is up (above 0.05), nor at the rests of the call and of the office, and
+//      never stands over the beltline, the tablet or the bead (a thumb's passes, 393x852 and 360x780); (4) where it
+//      stands over the film's last rows at the right-hand end, the page's ground under the film takes it as those rows
+//      do; (5) the planes' bitmaps are made once; (6) with the clock held, four outdoor places are each one picture,
+//      reached from above or from below; (7) none of it is drawn in the attic, nor while the way in fills the picture;
+//      (8) from the camera's way out of the attic to the page's end, the mailbox keeps to the left 16% and nothing of
+//      the near plane comes into the middle 60%; the street at dusk and at night is the same street (the line, the
+//      mailbox and the skyline), in the light of its hour; (9) the report stage's phone and cards stand and look as
+//      they did before the planes (their boxes in the stage and their styles, against what was measured then);
+//      (10) with motion reduced, the stills stand still with the planes in them. A part of its own: `depth`.
+const DEPTH_STAGE = {
+  // (the report stage as measured before the planes, one number for each engine and layout: see stageMarks)
+  chromium: { '393x852': -859040643, '1440x900': 940821560 },
+  webkit: { '393x852': 262700605, '1440x900': 1947997112 },
+};
+// The report stage's marks (see DEPTH_STAGE): at three places as it scrolls in, its --p, and for the stage, the phone
+// and the three cards (once they have eased into their pose) their laid-out boxes against the stage's own and their
+// transform and opacity; as one number.
+const stageMarks = async (page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  const shot = document.querySelector('[data-shot]'), out = [];
+  for (const at of [0.95, 0.6, 0.25]) {
+    const r0 = shot.getBoundingClientRect();
+    window.scrollTo(0, Math.round(window.scrollY + r0.top - innerHeight * at));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // (the phone and the cards ease into their pose: read them once they are there)
+    const eases = shot.getAnimations({ subtree: true }).filter((x) => typeof CSSTransition !== 'undefined' && x instanceof CSSTransition);
+    await Promise.race([Promise.all(eases.map((x) => x.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]);
+    const R = shot.getBoundingClientRect(), row = [shot.style.getPropertyValue('--p')];
+    for (const sel of ['.shot-stage', '.ph', '.fl-clip', '.fl-sign', '.fl-pdf']) {
+      // (the box as laid out, before its transform: a turned card's outer box falls either side of a half pixel
+      // from one run to the next, and the transform is read on its own)
+      const e = shot.querySelector(sel), cs = getComputedStyle(e);
+      let x = 0, y = 0, o = e;
+      while (o && o !== shot && shot.contains(o)) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; }
+      if (o && o !== shot) { const b = o.getBoundingClientRect(); x += Math.round(b.left - R.left); y += Math.round(b.top - R.top); }
+      row.push(sel, x, y, e.offsetWidth, e.offsetHeight, cs.transform, cs.opacity);
+    }
+    out.push(row.join('|'));
+  }
+  let h = 0; const str = out.join('\n');
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+  return { h, str };
+});
+async function depthPlanes(browser, url, ok) {
+  const open = opener(browser, url);
+  const eng = browser.browserType().name();
+  // (each place reached in one jump and rested; the clock is held)
+  const HELP = () => {
+    window.__dp = {
+      go: async (y) => { const f = window.__inspyxFilm; window.scrollTo(0, Math.max(0, Math.round(y))); f.settle(); await f.rest(); },
+      near: () => { const f = window.__inspyxFilm, N = f._nearNow || {}; return { mail: N.mail ? N.mail.slice() : null, foot: N.mail ? N.mailFoot : null, post: N.post ? N.post.box.slice() : null, cx: N.post ? N.post.cx : null }; },
+      cards: () => { const f = window.__inspyxFilm, now = (f._cards && f._cards.now) || {}; return Object.keys(now).filter((k) => now[k].op > 0.05); },
+      eve: () => { const f = window.__inspyxFilm, s4 = f._scn.find((x) => x.n === 4); return Math.round(s4.top - f._V + 900); },
+      night: () => { const f = window.__inspyxFilm, s4 = f._scn.find((x) => x.n === 4); return Math.round(s4.top - f._V + s4.h); },
+    };
+  };
+  const openD = async (init, more) => { const x = await open(init, undefined, more); await x.page.evaluate(HELP); return x; };
+  // ---- (1), (3) cards, (4), (5), (6), (7), (8) colours: 393 x 852
+  const a = await openD(HELD, { viewport: { width: 393, height: 852 } });
+  const r = await a.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { picture } = window.__t, { go, near, cards, eve, night } = window.__dp, G = f._G, ck = f._ckAt, W = f._W;
+    // (1) how far each moves across the screen between rests 10 px of scroll apart, where the post is seen
+    const tr = { post: 0, truck: 0, house: 0, sky: 0, n: 0 };
+    let was = null;
+    for (let y = ck.go; y <= ck.office; y += 10) {
+      await go(y);
+      const N = near(), now = { post: N.cx, truck: f._pt(G.k, G.xF, 0)[0], house: f._pt(1, 0, 0)[0], sky: f._skyNow ? f._skyNow.x : null };
+      if (was && was.post != null && now.post != null && was.sky != null && now.sky != null) { for (const k of ['post', 'truck', 'house', 'sky']) tr[k] += Math.abs(now[k] - was[k]); tr.n++; }
+      was = now;
+    }
+    for (const k of ['post', 'truck', 'house', 'sky']) tr[k] = Math.round(tr[k]);
+    const made0 = f._planeMade || 0;
+    // (6) four outdoor places, from above and from below
+    const two = [];
+    for (const y of [0, Math.round((ck.go + ck.office) / 2), f.deskScroll(0.5), eve()]) {
+      await go(y - 400); await go(y); const d = [picture(), JSON.stringify(near())];
+      await go(y + 400); await go(y); const u = [picture(), JSON.stringify(near())];
+      two.push({ y, same: d[0] === u[0] && d[1] === u[1], near: d[1] });
+    }
+    // (7) the attic, and the way in where it fills the picture
+    const attic = [];
+    for (const u of [0.2, 0.5, 0.8]) { await go(f.talkScroll(u)); attic.push({ at: 'talk ' + u, scene: f._cutNow && f._cutNow.scene, near: !!f._nearNow, sky: !!f._skyNow }); }
+    // (close up, only the boards and the wall are drawn, and then the attic alone: the first place of either)
+    for (let y = ck.spex, end = f.talkScroll(0.2); y < end; y += 20) {
+      await go(y);
+      const v = f._ventNow;
+      if (v && (v.whole || v.close)) { attic.push({ at: 'way in ' + y, scene: v.whole ? 'way' : 'boards', near: !!f._nearNow, sky: !!f._skyNow }); break; }
+    }
+    // (8) the mailbox's head in the light of the morning and of the night (the canvas's own pixels there)
+    const head = () => {
+      const N = near(); if (!N.mail) return null;
+      const z = (N.mail[2] - N.mail[0]) / 34, x = Math.round((N.mail[0] + N.mail[2]) / 2 * f._dpr), y = Math.round((N.foot - 40 * z) * f._dpr);
+      const d = f._cv.getContext('2d').getImageData(x - 1, y - 1, 3, 3).data; let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 9;
+      return Math.round(s);
+    };
+    const R = (y) => { const q = f._roadRows(f._Hh); return { line: q.l0 < (f._Hc || f._Hh), sky: !!f._skyNow, mail: !!near().mail }; };
+    await go(0); const day = Object.assign({ head: head() }, R()), dayLine = day.line;
+    await go(eve()); const dusk = R();
+    await go(night() + 250); const late = Object.assign({ head: head(), dark: f._sun.k === 0 }, R());
+    // (5) once more down the whole page and back up it: no bitmap is made again
+    const made1 = f._planeMade || 0, end = document.documentElement.scrollHeight;
+    for (let y = 0; y < end; y += 300) await go(y);
+    for (let y = end; y >= 0; y -= 300) await go(y);
+    return { tr, two, attic, day, dusk, late, dayLine, made: [made0, made1, f._planeMade || 0], keys: f._keys.length };
+  });
+  await a.ctx.close();
+  const t = r.tr;
+  ok('planes of depth: along the travel the post moves across the screen further than the truck, the truck than the house, the house than the skyline, which moves (393x852: ' + [t.post, t.truck, t.house, t.sky].join(' > ') + ' px over ' + t.n + ' steps)',
+    t.n >= 5 && t.post > t.truck * 1.2 && t.truck > t.house && t.house > t.sky && t.sky > 0 && a.errs.length === 0, JSON.stringify(t));
+  ok('planes of depth: their small bitmaps are made once, at most one for each thing and light key, and none again on a second pass down and up the whole page',
+    r.made[0] > 0 && r.made[1] === r.made[2] && r.made[2] <= 3 * r.keys, JSON.stringify({ made: r.made, keys: r.keys }));
+  ok('planes of depth: with the clock held, the first screen, the travel along the truck, the office and the evening\'s pose are each one picture, with the near plane where it was, reached from above or from below',
+    r.two.every((q) => q.same) && JSON.parse(r.two[0].near).mail && JSON.parse(r.two[1].near).post, JSON.stringify(r.two));
+  ok('planes of depth: none of them is drawn in the attic, nor while the way in fills the picture',
+    r.attic.length === 4 && r.attic.every((q) => !q.near && !q.sky) && r.attic.slice(0, 3).every((q) => q.scene === 'attic'), JSON.stringify(r.attic));
+  ok('planes of depth: at dusk and at night the street is the same street (the centre line as on the first screen, the mailbox, the skyline), the mailbox in the light of its hour (its head far darker at night)',
+    [r.dusk, r.late].every((q) => q.line === r.dayLine && q.sky && q.mail) && r.late.dark && r.day.head > 0 && r.late.head != null && r.late.head <= r.day.head * 0.6, JSON.stringify({ day: r.day, dusk: r.dusk, late: r.late }));
+
+  // ---- (2), (3) rests, (8) the evening on: three layouts
+  for (const [w, h] of [[393, 852], [375, 667], [1440, 900]]) {
+    const m = await openD(HELD, w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+    const q = await m.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { go, near, eve, night } = window.__dp, ck = f._ckAt, W = f._W;
+      await go(0);
+      const first = Object.assign(near(), { Hh: f._Hh });
+      const rests = [];
+      const places = [['first', 0], ['cab', ck.cab], ['go', ck.go], ['office', ck.office], ['evening', eve()], ['night', night()], ['night+250', night() + 250]];
+      for (let k = 0; k < 3; k++) places.push(['call ' + k, f.callMoment(k)], ['desk ' + k, f.deskMoment(k)]);
+      for (const [n, y] of places) { await go(y); const N = near(); rests.push({ n, y: Math.round(y), mail: N.mail && N.mail.map(Math.round), post: !!N.post }); }
+      // from where the camera has come back out of the attic to the end of the page
+      let y0 = null;
+      for (let y = Math.round(f.talkScroll(0.8)); y < night() + 800; y += 40) { await go(y); if (!y0 && f._cutNow && f._cutNow.scene !== 'attic' && !f._ventNow) y0 = y; if (y0) break; }
+      const late = { from: y0, n: 0, bad: [] };
+      for (let y = y0; y <= night() + 600; y += 40) {
+        await go(y); const N = near(); late.n++;
+        for (const b of [N.mail, N.post]) if (b && b[2] > 0.2 * W && b[0] < 0.8 * W) late.bad.push([y, b.map(Math.round)]);
+        if (N.mail && N.mail[2] > 0.16 * W + 0.5) late.bad.push([y, 'mail', N.mail.map(Math.round)]);
+      }
+      // the whole page, 20 px apart: wherever the mailbox is in the picture, it is in the left 16%
+      const all = { n: 0, seen: 0, bad: [] }, end = document.documentElement.scrollHeight - innerHeight;
+      for (let y = 0; y <= end; y += 20) { await go(y); const N = near(); all.n++; if (!N.mail) continue; all.seen++; if (N.mail[2] > 0.16 * W + 0.5) all.bad.push([y, N.mail.map(Math.round)]); }
+      return { W, first, rests, late, all };
+    });
+    await m.ctx.close();
+    // (the first screen as composed is the one with motion reduced: with motion on, the camera breathes, 1.8 px at
+    // the house's plane and so about 3.4 on the near plane, with a slight zoom, and the foot with it)
+    const s0 = await openD(STEPPED, Object.assign({ reducedMotion: 'reduce' }, w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } }));
+    const still = await s0.page.evaluate(async () => { const f = window.__inspyxFilm; await window.__dp.go(0); return Object.assign(window.__dp.near(), { Hh: f._Hh }); });
+    await s0.ctx.close();
+    const L = w + 'x' + h;
+    ok('planes of depth (' + L + '): on the first screen the mailbox stands in the bottom-left corner, its foot 40 px above the composed picture\'s bottom (with motion reduced; with it on, within the camera\'s breath); at every rest of the street, and wherever it is in the picture down the whole page (20 px apart), it keeps to the left 16% of the width',
+      q.first.mail && Math.abs(still.foot - (still.Hh - 40)) <= 1 && Math.abs(q.first.foot - (q.first.Hh - 40)) <= 5 && q.rests.every((p) => !p.mail || p.mail[2] <= 0.16 * q.W + 0.5) && q.all.n > 300 && q.all.seen > 20 && q.all.bad.length === 0 && m.errs.length === 0, JSON.stringify({ still, first: q.first, rests: q.rests.filter((p) => p.mail), all: Object.assign({}, q.all, { bad: q.all.bad.slice(0, 8) }) }));
+    ok('planes of depth (' + L + '): the post is not in the picture at the rests of the call, of the office, at the cab or in the evening',
+      q.rests.every((p) => !p.post), JSON.stringify(q.rests.filter((p) => p.post)));
+    ok('planes of depth (' + L + '): from the camera\'s way back out of the attic to the end of the page, the mailbox keeps to the left 16% and nothing of the near plane comes into the middle 60% of the width',
+      q.late.from != null && q.late.n > 20 && q.late.bad.length === 0, JSON.stringify(q.late));
+  }
+
+  // ---- (3) cards and (4) the ground under the post, at rests 10 px apart from the call's first moment to the office's last
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const c = await openD(HELD, { viewport: { width: w, height: h } });
+    const q = await c.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { go, near, cards } = window.__dp, W = f._W, Hc = f._Hc || f._Hh, cv = f._cv;
+      const out = { seen: 0, withCard: [], under: [] };
+      for (let y = f.callMoment(0) - 100; y <= f.deskMoment(2) + 100; y += 10) {
+        await go(y);
+        const N = near(), up = cards();
+        if (!N.post) continue;
+        out.seen++;
+        if (up.length) out.withCard.push([Math.round(y), up]);
+        // the post over the film's last rows at the right-hand end, where the page's ground is read
+        if (N.post[2] > W - 14 && N.post[0] < W - 8 && N.post[3] > Hc - 40) {
+          // (the film at the five points the page's ground is read from, see _bars: 11 device px from the right, 4, 12,
+          // 20, 28 and 36 up from the bottom; a wider patch would take a share of the post's soft edge they do not)
+          const g2 = cv.getContext('2d'), film = [0, 0, 0];
+          for (let j = 0; j < 5; j++) {
+            const d = g2.getImageData(cv.width - 11, cv.height - (4 + 8 * j), 1, 1).data;
+            for (let k = 0; k < 3; k++) film[k] += d[k] / 5;
+          }
+          const g = (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+          // (where the post's soft edge, soft px wide, lies on the points, the browser's scaling of its small bitmap
+          // lays that edge up to about a quarter of the edge's width off the share the page reckons: there the page
+          // may be off by that share of the step from the post's colour to what it stands over)
+          const P = f._nearNow.post, dx = Math.abs(W - 11 / f._dpr - P.cx), edge = dx > P.hw - P.soft / 2 && dx < P.hw + P.soft / 2;
+          const pc = f._postCol(), un = [0, 0, 0];
+          for (let j = 0; j < 5; j++) { const u = f._groundAt0(W - 11 / f._dpr, Hc - (4 + 8 * j) / f._dpr)[0]; for (let k = 0; k < 3; k++) un[k] += u[k] / 5; }
+          const step = Math.max(...pc.map((v, i) => Math.abs(v - un[i])));
+          out.under.push([Math.round(y), Math.round(Math.max(...g.map((v, i) => Math.abs(v - film[i])))), edge ? Math.round(16 + step / 4) : 16]);
+        }
+      }
+      return out;
+    });
+    await c.ctx.close();
+    const L = w + 'x' + h;
+    ok('planes of depth (' + L + '): from the call\'s first moment to the office\'s last, the post is never in the picture while a card of the film is up (at rests 10 px apart; seen at ' + q.seen + ')',
+      q.seen > 3 && q.withCard.length === 0 && c.errs.length === 0, JSON.stringify(q.withCard));
+    if (w === 375) ok('planes of depth (' + L + '): where the post stands over the film\'s last rows at the right-hand end, the page\'s ground under the film takes it as those rows do (within 16 levels; where its soft edge lies on the points, within 16 and a quarter of the step from the post to what it stands over)',
+      q.under.length > 0 && q.under.every((p) => p[1] <= p[2]), JSON.stringify(q.under));
+  }
+
+  // ---- (3) cards on quick scrolls (the clock stepped, every frame looked at): flung back from beyond the office to
+  //      before the call, the call's cards come up while the camera is still out along the truck; and on into the
+  //      office and back
+  for (const [w, h] of [[393, 852], [375, 667]]) {
+    const c = await openD(STEPPED, { viewport: { width: w, height: h } });
+    const q = await c.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, { near, cards } = window.__dp, ck = f._ckAt;
+      const tick = async (y) => { window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame(); };
+      const out = { frames: 0, seen: 0, withCard: [] };
+      const look = (y) => { out.frames++; if (!near().post) return; out.seen++; const up = cards(); if (up.length) out.withCard.push([Math.round(y), up]); };
+      const flings = [[f.callMoment(0) - 100, ck.office + 300], [ck.office + 300, f.callMoment(0) - 100], [f.callMoment(2), ck.go + 200], [ck.office - 200, f.deskMoment(2)], [f.deskMoment(2), ck.go]];
+      for (const [a, b] of flings) for (const n of [6, 20]) {
+        window.scrollTo(0, a); await frame(); f.settle(); for (let i = 0; i < 30; i++) await tick(a);
+        for (let k = 1; k <= n; k++) { const y = a + (b - a) * k / n; await tick(y); look(y); }
+        for (let k = 0; k < 120; k++) { await tick(b); look(b); }
+      }
+      return out;
+    });
+    await c.ctx.close();
+    ok('planes of depth (' + w + 'x' + h + '): on quick scrolls through the call, the travel and the office, back and forth, the post is never in the picture while a card of the film is up (every frame; seen in ' + q.seen + ')',
+      q.frames > 1000 && q.seen > 30 && q.withCard.length === 0 && c.errs.length === 0, JSON.stringify(Object.assign({}, q, { withCard: q.withCard.slice(0, 8) })));
+  }
+
+  // ---- (3) a thumb's passes along the truck (250 px in half a second, then 1.5 s still; the clock stepped): the near
+  //      plane never stands over the beltline, the tablet or the dash phone, and at the end of each rest the post is
+  //      not over the bead
+  for (const [w, h] of [[393, 852], [360, 780]]) {
+    const b = await openD(STEPPED, { viewport: { width: w, height: h } });
+    const q = await b.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, { near } = window.__dp, G = f._G, ck = f._ckAt;
+      const tick = async (y) => { window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame(); };
+      const out = { frames: 0, seen: 0, rests: 0, beads: 0, bad: [] };
+      window.scrollTo(0, ck.cab - 300); await frame(); f.settle(); for (let i = 0; i < 20; i++) await tick(ck.cab - 300);
+      let y = ck.cab - 300;
+      const look = (rest) => {
+        const N = near(), belt = f._pt(G.k, G.xF, G.yG - 58.5)[1], tab = f._pt(G.k, G.xF + 327, G.yG - 67);
+        out.frames++;
+        for (const bx of [N.post, f._rideNow ? N.mail : null]) {
+          if (!bx) continue;
+          if (bx === N.post) out.seen++;
+          if (bx[1] <= belt + 1) out.bad.push([Math.round(y), 'over the beltline', bx.map(Math.round), Math.round(belt)]);
+          if (tab[0] > bx[0] - 12 && tab[0] < bx[2] + 12 && tab[1] > bx[1] - 12) out.bad.push([Math.round(y), 'at the tablet']);
+          const ph = f._phoneAt;
+          if (ph && ph[0] > bx[0] - 12 && ph[0] < bx[2] + 12 && ph[1] > bx[1] - 12) out.bad.push([Math.round(y), 'at the dash phone']);
+        }
+        if (rest) {
+          out.rests++;
+          const rd = f._rideNow;
+          if (rd && rd.bead && N.post) {
+            out.beads++;
+            const p = f._pt(G.k, G.xF + rd.x, G.yG - 58.5);
+            if (p[0] > N.post[0] - 8 && p[0] < N.post[2] + 8 && p[1] > N.post[1] - 8) out.bad.push([Math.round(y), 'over the bead']);
+          }
+        }
+      };
+      while (y < ck.office + 300) {
+        const to = y + 250;
+        for (let k = 1; k <= 30; k++) { const u = k / 30; await tick(y + (to - y) * u * u * (3 - 2 * u)); look(false); }
+        for (let k = 0; k < 90; k++) { await tick(to); look(k === 89); }
+        y = to;
+      }
+      return out;
+    });
+    await b.ctx.close();
+    ok('planes of depth (' + w + 'x' + h + '): on a thumb\'s passes along the truck nothing of the near plane stands over the beltline, the tablet or the dash phone, and at no rest is the post over the bead (seen in ' + q.seen + ' frames)',
+      q.frames > 500 && q.seen > 30 && q.bad.length === 0 && b.errs.length === 0, JSON.stringify(Object.assign({}, q, { bad: q.bad.slice(0, 8) })));
+  }
+
+  // ---- (10) motion reduced: the stills stand still with the planes in them
+  {
+    const s = await openD(STEPPED, { reducedMotion: 'reduce', viewport: { width: 393, height: 852 } });
+    const q = await s.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame, picture, steps } = window.__t, ck = f._ckAt, out = [];
+      for (const y of [0, Math.round((ck.go + ck.office) / 2), window.__dp.eve()]) {
+        window.scrollTo(0, y); await frame(); f.settle(); await steps(4, 100);
+        const a = picture(); await steps(30, 100);
+        out.push({ y, still: picture() === a, sky: !!f._skyNow, mail: !!(f._nearNow && f._nearNow.mail) });
+      }
+      return out;
+    });
+    await s.ctx.close();
+    ok('planes of depth: with motion reduced the stills stand still, the skyline and the mailbox in them (3 seconds of the clock at three places)',
+      q.every((p) => p.still && p.sky) && q[0].mail && s.errs.length === 0, JSON.stringify(q));
+  }
+
+  // ---- (9) the report stage
+  for (const [w, h] of [[393, 852], [1440, 900]]) {
+    const L = w + 'x' + h;
+    const g = await open(HELD, undefined, w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+    const mk = await stageMarks(g.page);
+    await g.ctx.close();
+    const want = (DEPTH_STAGE[eng] || {})[L];
+    ok('planes of depth (' + L + '): the report stage\'s phone and cards stand and look as they did before the planes (boxes in the stage, transform, opacity, --p at three places)',
+      want != null && mk.h === want && g.errs.length === 0, JSON.stringify({ engine: eng, got: mk.h, want, marks: mk.str.slice(0, 600) }));
+  }
+}
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.pace = photoPace;
@@ -3555,6 +3860,8 @@ module.exports.deskearly = deskEarly;
 module.exports.desktight = deskTight;
 module.exports.flick = flickPast;
 module.exports.desksmall = deskSmall;
+module.exports.depth = depthPlanes;
+module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {
