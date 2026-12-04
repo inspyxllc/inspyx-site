@@ -816,7 +816,7 @@ MUTATIONS = [
      "if (over > 0) rowH -= Math.min(8 * s, over / 3);\n",
      ""),
     ("the office begins before the camera has come to the tailgate", JS,
-     "set = this._still() || this._snap || (!!S && S.lead >= this._ckAt.office - 1 && !this._callUpWas);",
+     "set = this._still() || this._snap || (!!S && S.lead >= this._ckAt.office - 1 && !this._callUpWas && this._tabHeld(now));",
      "set = this._still() || this._snap || (!!S && !this._callUpWas);"),
     ('a calendar tag is changed in the page', HTML,
      'data-when="Monday, 10:00 AM" data-from="Website"',

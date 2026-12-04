@@ -844,7 +844,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       (`st.tex`) every word is a bar: no letters. It flashes 0.6 s as the bead arrives (not where things simply land: `_snap`) and on each request's cue (the
       rings); a gloss band slides across it with the camera; in the dim hours its light lies on the tailgate (light-kit
       bitmap under lighter, `L.win`; all but nothing at noon; none on the report). Motion off: no flash. Check: part
-      `tablet` (its light on the report: part `ride`).
+      `tablet` (its light on the report: part `ride`). The job's way is four steps, each seen on its own: the capsule
+      into the phone, the bead leaving the cab, the bead at the tablet as it flashes, the calendar opening with its
+      line. So the office's first moment waits for the tablet to have shown the arrival for `TAB_HOLD` (`_tabHeld`,
+      read in `_deskCue` from the frame before, for the tablet is worked out after the office's cue); where the job
+      simply landed (a jump, a held clock) or came in a flick there is no
+      flash to wait for.
     Each card says in the plan when it comes, when it is done (`outs`, cues of a later moment) and its place
     (`slot`: the upper under the eave, the lower on the truck's roof; on a small phone one place, each card making
     way for the next). The same table names what each moment rests on for the checks. All three moments have a

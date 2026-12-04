@@ -74,6 +74,10 @@ var CALL_CAP = [0.3, 0.85, 1.1];
    in the screen's plane, then spreads, rising before it spreads; it comes to full strength by `fade`, so nothing pops;
    its first line slides up into it (`line`), its tag black for a second from then (the moment's `fresh`, `stale`). */
 var CAL_OUT = { thread: 0.25, from: 0.05, open: 0.85, fade: 0.25, line: [0.45, 0.9], rise: [0.3, 1.5] };
+/* How long the tablet shows the job's arrival (its flash) before the office's first moment may begin, in seconds:
+   the bead reaching the tablet is a step of its own, seen before the calendar comes out of it, at any pace below the
+   fly-past. */
+var TAB_HOLD = 0.35;
 /* The job's ride from the phone on the dash to the tablet on the tailgate (see _ride): the hairline's path in the
    truck's units, from the phone's foot down onto the beltline, along the bed's rail and up into the tablet's edge (its
    end lies under the tablet, so the bead goes into it); and how far ahead of the screen's middle the bead rides, in
@@ -4109,7 +4113,7 @@ const K = this._ckAt, P0 = RIDE_PATH[0][0];
 const id = this._W + 'x' + this._Hh + ':' + K.go + ':' + K.office + ':' + this._geoSig;
 let R = this._rideTab;
 if (!R || R.id !== id) { const n = 64, q0 = this._rideStart(n); R = this._rideTab = { id: id, xs: this._rideTable(q0, n), q0: q0 }; }
-const rush = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
+const rush = this._quick(RUSH);
 let go = this._rideGo;
 if (go && (go.id !== id || u < R.q0)) go = this._rideGo = null;
 if (u < R.q0) return P0;
@@ -4203,6 +4207,22 @@ const sc = po > 0 ? 1 - 0.04 * po : 0.94 + 0.06 * pi, dy = po > 0 ? 10 * po : 28
 return { top: mid - sc * g.ch / 2, bot: mid + sc * g.ch / 2 };
 }
 
+/* Whether the office may begin as far as the tablet goes: once the tablet has shown the bead's arrival for TAB_HOLD.
+   Read from the frame before (the tablet is worked out after the office's cue), and only where the tablet was worked
+   out in it: where the camera has not reached the tablet, or the tablet is not on the way (past the office), there is
+   no arrival to wait for; where the job simply landed (a jump) or came in a flick (FLICK screens a second or more: a
+   visitor going on past the office, whose office must not fall behind the page) neither. */
+_tabHeld(now) {
+if (this._tabWasFc !== this._fc - 1 || this._rideU(true) < 1) return true;
+if (!this._tabWas) return !!this._snap || this._quick(FLICK);
+return this._tabLand || this._tabArr == null || now - this._tabArr >= TAB_HOLD;
+}
+
+/* Whether the page goes at `n` screens a second or more (RUSH: it flies past, things land where they are). */
+_quick(n) {
+return Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= n * (this._vh || 800);
+}
+
 /* The tablet on the tailgate, once a frame (its drawing and the checks read it): its finished screen holds the office's
    lines as the office's own state has them (_deskRows: it keeps no count of its own), Mia's from the moment the bead
    arrives; it flashes as the bead arrives and on each request's cue (the rings from the tablet). The office's state is
@@ -4220,8 +4240,9 @@ const rows = [arrived ? 1 : 0, dr ? dr.rows[1] : T >= 3 ? later[0] : 0, dr ? dr.
 /* the flash: as the bead arrives (once, on the way down; never where things simply land: motion off, a held clock,
    a jump or a fly-past), and on each request's cue */
 if (arrived && !this._tabWas && !this._snap) this._tabArr = now;
+if (arrived && !this._tabWas) this._tabLand = !!this._snap || this._quick(FLICK);
 if (!arrived) this._tabArr = null;
-this._tabWas = arrived;
+this._tabWas = arrived; this._tabWasFc = this._fc;
 const fa = arrived && this._tabArr != null ? Math.max(0, 1 - (now - this._tabArr) / 0.6) : 0;
 let fq = 0;
 if (dr && !still) for (const ph of dr.ring) if (ph > 0 && ph < 1) fq = Math.max(fq, 1 - ph);
@@ -4586,7 +4607,7 @@ if (!this._desk) return null;
 const K = this._dCue;
 if (K && K.fc === this._fc) return K;
 const tight = !this._deskRoomy, P = this._deskPlan(tight), now = (this._now || 0) / 1000, u = this._deskU || 0, AWAY = DESK_MOMENTS.length;
-const S = this._camS, set = this._still() || this._snap || (!!S && S.lead >= this._ckAt.office - 1 && !this._callUpWas);
+const S = this._camS, set = this._still() || this._snap || (!!S && S.lead >= this._ckAt.office - 1 && !this._callUpWas && this._tabHeld(now));
 const reached = DESK_MOMENTS.map((m, k) => this._on('desk.m' + k, u, m, 24 / (this._deskSpan || 435)) && set).concat(this._on('desk.away', T, 3 + DESK_AWAY / 1300));
 let top = -1;
 for (let k = 0; k < reached.length; k++) if (reached[k]) top = k;
