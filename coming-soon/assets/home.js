@@ -201,8 +201,9 @@ var DEW = { at: [[1, -0.42, 0.74], [1, 0.08, 0.92], [3, -0.5, 0.66], [3, 0.12, 0
 var GUST = { at: 3, every: 14, speed: 300, len: 2.6, tree: 6, shrub: 4 };
 /* The cloud's shadow comes in at the first screen's left edge CLOUD_SH.at s in and crosses at CLOUD_SH.v of the
    house's units a second (about 9 px a second on a phone), once every CLOUD_SH.every s; rx its half width (units), a
-   how strong it is against a cast shadow. */
-var CLOUD_SH = { at: 2.5, v: 14, every: 70, rx: 170, a: 0.8 };
+   how strong it is against a cast shadow. The first comes some ten seconds after the opening, so the street stands
+   in clean first light while most visitors look at the first screen; the shadow is for one who stays. */
+var CLOUD_SH = { at: 12, v: 14, every: 70, rx: 170, a: 0.8 };
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
