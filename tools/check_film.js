@@ -4170,7 +4170,10 @@ async function morningOpening(browser, url, ok) {
 //      raised hand and the phone, which the captions' lines end at. (2) Over 6 s of the stepped clock at rest, his
 //      work on the roof and his weight in the attic held (film._manWork, film._manSway), only his breath moves him: measured in his own frame (so the camera's breath is taken out), at most 1.5 px on the
 //      roof and 3 px in the attic. In the attic the raised hand, its elbow and the phone are left out: the scene
-//      places them (the hand's wander), not he. (3) With motion reduced he is a still over the same 6 s.
+//      places them (the hand's wander), not he. His breath does not move his hip, his weight does: with the weight
+//      held his hip stays put (0.5 px), where his weight let go moves it about 2.2 px over these 6 s at 393 x 852,
+//      under the 3 px the rest of him may breathe (notes/build/inspector-acts/tools/swayhold.js). (3) With motion
+//      reduced he is a still over the same 6 s.
 const MAN_TODAY = {
   '393x852': { roof: { head: [259.84, 573.29], neck: [263.31, 577.71], pelvis: [274.15, 592.21], knee: [262.42, 597.48], ankle: [276.05, 598.3], shoulder: [265.56, 579.87], elbow: [263.77, 590.69], hand: [253.38, 588.96] }, attic: { top: [276.13, 622.63], hand: [178.78, 697.95], phone: [169.48, 670.07] } },
   '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
@@ -4321,9 +4324,11 @@ async function inspectorActs(browser, url, ok) {
 // his work round on the roof (MAN.WORK) and how far each joint goes in it, in his units (see inspectorRig): measured
 // on the bytes of MAN.WORK that this file is committed with, after the last change to his work round, by stepping
 // MAN.roofPose through one round with and without the work and taking his breath out (the head once stood here at
-// 5.12, a number older than the round's last change)
+// 5.12, a number older than the round's last change). The far arm's elbow and hand were measured the same way, on the
+// same bytes, by notes/build/inspector-acts/tools/farreach.js: once the check read no joint of that arm, so nothing
+// failed however far his far hand reached out as he sits back.
 const WORK_S = 5;
-const WORK_REACH = { head: 8.44, neck: 6.8, pelvis: 0, knee: 0, ankle: 0, shoulder: 5.68, elbow: 3.28, hand: 3.49, chest: 1.46, back: 1.87 };
+const WORK_REACH = { head: 8.44, neck: 6.8, pelvis: 0, knee: 0, ankle: 0, shoulder: 5.68, elbow: 3.28, hand: 3.49, chest: 1.46, back: 1.87, farElbow: 7.02, farHand: 6.69 };
 async function inspectorRig(browser, url, ok) {
   const open = opener(browser, url);
   const sized = (w, h) => (w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
@@ -4352,7 +4357,7 @@ async function inspectorRig(browser, url, ok) {
       const r = await b.page.evaluate(async (still) => {
         const f = window.__inspyxFilm, { frame } = window.__t;
         const span = async (key, skip) => {
-          let first = null, most = 0, at = null, n = 0;
+          let first = null, most = 0, at = null, n = 0, hip = null;
           for (let i = 0; i <= 180; i++) {
             if (i) { window.__clk += 1000 / 30; await frame(); }
             const q = f._manNow[key]; if (!q) continue;
@@ -4362,15 +4367,17 @@ async function inspectorRig(browser, url, ok) {
               if (k === 'at' || k === 'k' || k === 'light' || skip.indexOf(k) >= 0) continue;
               const d = first.k * Math.hypot((q[k][0] - q.at[0]) / q.k - (first[k][0] - first.at[0]) / first.k, (q[k][1] - q.at[1]) / q.k - (first[k][1] - first.at[1]) / first.k);
               if (d > most) { most = d; at = k; }
+              if (k === 'hip') hip = Math.max(hip || 0, d);
             }
           }
-          return { most: Math.round(most * 100) / 100, at, n };
+          return { most: Math.round(most * 100) / 100, at, n, hip: hip == null ? null : Math.round(hip * 100) / 100 };
         };
         // (the work at the first screen, unheld: each joint's farthest from where it began, in his units, two rounds;
-        //  where he is at the same second of the next round; his arms' lengths at every frame)
+        //  where he is at the same second of the next round; his arms' lengths at every frame. The far arm is not on
+        //  film._manNow.roof, so its elbow and hand are read off the pose the film drew, film._roofNow, in his units)
         const work = async () => {
           const q = { far: {}, again: 0, n: 0, limb: [99, 0, 99, 0, 99, 0] }, seen = [];
-          const his = () => { const m = f._manNow.roof, o = {}; if (m) for (const k in m) if (Array.isArray(m[k]) && k !== 'at' && k !== 'light') o[k] = [(m[k][0] - m.at[0]) / m.k, (m[k][1] - m.at[1]) / m.k]; return m ? o : null; };
+          const his = () => { const m = f._manNow.roof, p = f._roofNow, o = {}; if (m) for (const k in m) if (Array.isArray(m[k]) && k !== 'at' && k !== 'light') o[k] = [(m[k][0] - m.at[0]) / m.k, (m[k][1] - m.at[1]) / m.k]; if (p) { o.farElbow = p.Ef; o.farHand = p.Wf; } return m && p ? o : null; };
           // (where it began: his plain pose, the round held at its start for one frame)
           f._manWork = 0; window.__clk += 1000 / 30; await frame();
           const ref = his(); f._manWork = null;
@@ -4402,11 +4409,11 @@ async function inspectorRig(browser, url, ok) {
       const loop = r.loop;
       delete r.loop;
       ok(still ? 'the inspector (' + L + '): with motion reduced he is a still (on the roof and in the attic, over 6 s of the clock)'
-        : 'the inspector (' + L + '): over 6 s of the clock at rest, with his work on the roof and his weight in the attic held (film._manWork, film._manSway), only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
-        r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && b.errs.length === 0,
+        : 'the inspector (' + L + '): over 6 s of the clock at rest, with his work on the roof and his weight in the attic held (film._manWork, film._manSway), only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe; his hip in the attic, which his breath does not move, stays put to 0.5 px)',
+        r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && r.attic.hip != null && r.attic.hip <= 0.5 && b.errs.length === 0,
         JSON.stringify(Object.assign(r, { errs: b.errs.slice(0, 3) })));
       if (still) continue;
-      // His work's reach, measured on MAN (notes/build/inspector-acts/tools/reach.js): each joint's farthest from his
+      // His work's reach, measured on MAN (notes/build/inspector-acts/tools/reach.js and farreach.js): each joint's farthest from his
       // plain pose at the same instant over one round, in his units; his breath swings a joint at most 0.7. The far forearm of
       // his plain pose already reaches 14.824 units with his breath (its bone is 14.155): his work may stretch it no
       // further than that.

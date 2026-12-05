@@ -94,7 +94,7 @@ MUTATIONS = [
      '[1.25, 11.2, 3.6, -0.3, -0.8, 3.4, 0, 0],'),
     ('the inspector: sitting back he stretches his far arm', JS,
      '[3.85, -1.6, -0.9, 0.36, 0.8, -0.6, 2.6, -0.2],',
-     '[3.85, -1.6, -0.9, 0.36, 0.8, -0.6, 6.6, -0.2],'),
+     '[3.85, -1.6, -0.9, 0.36, 0.8, -0.6, 8.6, -0.2],'),
     ('the inspector: after the call he is slow to take his work up again', JS,
      "const act = this._to('roof.act', acting ? 1 : 0, 12, 1);",
      "const act = this._to('roof.act', acting ? 1 : 0, 3, 1);"),

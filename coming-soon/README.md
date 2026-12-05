@@ -770,9 +770,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     and slows to a stop while he acts (`_workRate`). A tool may hold it at a second of its round with `_manWork`.
     His act in the call (`_roofO`): while the phone rings he stops his work (`roof.act` springs to 1) and looks
     toward the truck (`call.ring`, as before), nods once as Mia answers (`NOD`, `roof.nod`, `o.move.nod`) and works
-    on. `_actNow` reports the act playing (`roof`), how much of his work shows (`work`) and the nod (`nod`). `_headAt` is now his cap's top as he moves (`MAN.capTop`).
-    Checks: part `inspector` (with his work held his breath alone moves him; at the first screen his work keeps
-    to its measured reach, `WORK_REACH`, one round is 5 s, his arms keep their bones), part `acts` (he stops for
+    on. `_actNow` reports the act playing (`roof`), how much of his work shows (`work`, the share `MAN.roofWork` drew it at) and the nod (`nod`). `_headAt` is now his cap's top as he moves (`MAN.capTop`).
+    Checks: part `inspector` (with his work and weight held his breath alone moves him, and his hip in the attic not at all; at the first
+    screen his work keeps to its measured reach, `WORK_REACH`, his far arm's elbow and hand too, one round is 5 s, his arms keep their bones), part `acts` (he stops for
     the ring, nods once, the act ends in time, also when the visitor leaves half-way, and a fly-past plays no act), part
     `camerawait` (his head clears the page card over a whole round at each of the call's rests).
     In the attic (`_shotD`, `ATTIC_ACT`) his weight shifts from foot to foot again, a round of 9.5 s, handed to

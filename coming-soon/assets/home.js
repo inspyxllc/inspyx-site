@@ -525,14 +525,15 @@ const WORK = { s: 5, keys: [
 [3.85, -1.6, -0.9, 0.36, 0.8, -0.6, 2.6, -0.2],
 [4.4, -1.6, -0.9, 0.36, 0.8, -0.6, 2.6, -0.2],
 [5, 0, 0, 0, 0, 0, 0, 0]] };
-/* his work's offsets (o.move) at s seconds into a round, times k (0 to 1: how much of it shows) */
+/* his work's offsets (o.move) at s seconds into a round, times k (0 to 1: how much of it shows); k rides along, so
+   what the page reports of his work is what was drawn of it, not a number beside the drawing */
 function roofWork(s, k) {
 const K = WORK.keys;
 s = ((s % WORK.s) + WORK.s) % WORK.s;
 let i = 1;
 while (i < K.length - 1 && K[i][0] <= s) i++;
 const a = K[i - 1], b = K[i], e = ease((s - a[0]) / (b[0] - a[0])), v = (j) => k * (a[j] + (b[j] - a[j]) * e);
-return { lean: v(1), dip: v(2), look: v(3), hand: [v(4), v(5)], far: [v(6), v(7)] };
+return { lean: v(1), dip: v(2), look: v(3), hand: [v(4), v(5)], far: [v(6), v(7)], k: k };
 }
 
 /* his torso's profile along his back-to-neck line: [share of the way from pelvis to neck, half-width to the front,
@@ -4187,7 +4188,7 @@ const mv = MAN.roofWork(this._manWork != null ? this._manWork : this._workT || 0
 mv.nod = nod;
 if (this._manMove) Object.assign(mv, this._manMove);
 /* (for the page's self-checks: which act plays on the roof, and how much of his work shows) */
-this._actNow = Object.assign(this._actNow || {}, { roof: acting || act > 0.01 || Math.abs(nod) > 0.001 ? 'call' : null, work: Math.round((1 - act) * 1000) / 1000, nod: Math.round(nod * 1000) / 1000 });
+this._actNow = Object.assign(this._actNow || {}, { roof: acting || act > 0.01 || Math.abs(nod) > 0.001 ? 'call' : null, work: Math.round(mv.k * 1000) / 1000, nod: Math.round(nod * 1000) / 1000 });
 /* his light: from the sun's side as the street's rims take it (S.side: the edges that face it are lit), a little
    from above, so his lit side is the one the shadows fall away from and it turns with the day. Not from the sun's
    height: he leans forward, and a high sun would light his back while the street's edges on the sun's side are
