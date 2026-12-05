@@ -485,12 +485,40 @@ const Wf = [-12.8, -4.4], Ef = ik2(Sf, Wf, U, F, -1);   /* the far arm, braced o
 return { t, br, ring, Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef, at: m.at || [0, 0] };
 }
 
+/* his torso's profile along his back-to-neck line: [share of the way from pelvis to neck, half-width to the front,
+   half-width to the back] in units */
+const TORSO = [[0, 6.0, 7.6], [0.18, 4.6, 6.0], [0.4, 4.9, 5.5], [0.62, 6.2, 5.7], [0.82, 5.8, 5.6], [0.95, 3.8, 4.4], [1.04, 2.4, 2.9]];
+
+/* The edges of him that face the light L (pose p, his units), for the street's sun rim (film._rim): his vest's
+   front or back, whichever faces it, the side of his head toward it (inside the cap's outline, so it reads as
+   light on him and not a ring round him), and the top of his raised forearm. Each is [weight, points...] or
+   [weight, a function adding an arc]. */
+function roofRim(p, L) {
+const { Pv, ux, uy, fx, fy, hc, S, E, W } = p, at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
+const f = fx * L[0] + fy * L[1], s = f >= 0 ? 1 : -1, a = Math.atan2(L[1], L[0]), R = 5.6;
+const torso = TORSO.filter((q) => q[0] >= 0.08 && q[0] <= 0.95).map((q) => at(q[0], s * ((s > 0 ? q[1] : q[2]) + 0.45)));
+const edge = (A, B, r) => {
+const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; let nx = -(B[1] - A[1]) / l, ny = (B[0] - A[0]) / l;
+if (nx * L[0] + ny * L[1] < 0) { nx = -nx; ny = -ny; }
+return [[A[0] + nx * r, A[1] + ny * r], [B[0] + nx * r * 0.8, B[1] + ny * r * 0.8]];
+};
+return [[0.5 + 0.5 * Math.abs(f)].concat(torso), [0.6, (cx) => { cx.moveTo(hc[0] + R * Math.cos(a - 0.75), hc[1] + R * Math.sin(a - 0.75)); cx.arc(hc[0], hc[1], R, a - 0.75, a + 0.75); }],
+[0.5].concat(edge(E, W, 1.9))];
+}
+
+/* Where his shadow falls on the street's ground (film._casters): points [x, v, h] of the house's units for the
+   outline of him in pose p, his origin at (x0, h0) of the house (h up), his body some 6 units deep. */
+function roofOutline(p, x0, h0) {
+const at = p.at, out = [], pt = (q, r) => { for (const v of [-4, -10]) for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * Math.PI / 4; out.push([x0 + at[0] + q[0] + r * Math.cos(a), v, h0 - at[1] - q[1] - r * Math.sin(a)]); } };
+pt(p.hc, 7); pt(p.Nb, 4); pt(p.S, 3); pt(p.E, 2.5); pt(p.G, 3); pt(p.Pv, 6); pt(p.Hp, 6); pt(p.Kn, 4); pt([p.An[0] + 9, p.An[1] - 2], 2.5); pt(p.Wf, 2);
+return out;
+}
+
 function roof(ctx, o) {
 const c = o.c, P = o.P, p = roofPose(o), ring = p.ring;
 
-/* the light: from his middle toward the sun */
-let lx = o.sun[0], ly = o.sun[1] + 25; const ll = Math.hypot(lx, ly) || 1; lx /= ll; ly /= ll;
-const L = [lx, ly];
+/* the light: o.light, the way toward the sun in his units (see _roofO) */
+const L = o.light;
 const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
 
 const { Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef } = p;
@@ -540,7 +568,7 @@ ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
 ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke();
 
 /* --- torso: navy shirt under the vest --- */
-const prof = [[0, 6.0, 7.6], [0.18, 4.6, 6.0], [0.4, 4.9, 5.5], [0.62, 6.2, 5.7], [0.82, 5.8, 5.6], [0.95, 3.8, 4.4], [1.04, 2.4, 2.9]];
+const prof = TORSO;
 const outline = (grow, s0, s1) => {
 const fr = [], bk = [];
 for (const p of prof) { if (p[0] < s0 - 1e-6 || p[0] > s1 + 1e-6) continue; fr.push(at(p[0], p[1] + grow)); bk.push(at(p[0], -p[2] - grow)); }
@@ -1053,7 +1081,7 @@ for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i]
 /* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
-return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
+return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofRim: roofRim, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
 })();
 
 /* ------------------------------------------------------------------
@@ -3571,7 +3599,8 @@ const box = (x0, x1, v0, v1) => [[x0, v0], [x1, v0], [x1, v1], [x0, v1]];
 const ring = (cx, cv, rx, rv, h) => { const o = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; o.push([cx + rx * Math.cos(a), cv + rv * Math.sin(a), h]); } return o; };
 cast('house', box(-90, 290, -200, 0), [[-100, 10, 146], [308, 10, 146], [-78, -100, 244], [286, -100, 244], [-100, -210, 146], [308, -210, 146], [200, -60, 273], [240, -60, 273]]);
 cast('garage', box(-400, -90, -150, 0), [[-408, 6, 130], [-82, 6, 130], [-245, 6, 243], [-245, -150, 243], [-408, -150, 130], [-82, -150, 130]]);
-if (down != null) { const h = 150 + 46 * (1 - down * down); cast('man', [[62, -2], [78, -2]], [[56, -2, h], [80, -2, h], [56, -12, h - 6], [80, -12, h - 6]]); }
+/* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
+if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
 for (const x of [20, 33]) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, 164], [x + 1.5, 10, 164]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
@@ -3963,6 +3992,7 @@ const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16)
 this._phoneTaken = down > 0.5;
 /* everything's shadow on the ground, under what stands on it (the near plane's things first found, see _nearSee) */
 this._nearSee(W, H, T);
+this._roofNow = T < 3.6 && down < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
 this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
 /* (how far the gust, if one is passing, leans each shrub's top) */
 const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
@@ -4007,26 +4037,47 @@ this._truck(ctx, t, T);
 this._near(ctx);
 }
 
-_roofGuy(ctx, t, T) {
-const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, ramp = this._ramp, ease = this._ease;
+/* What the man on the roof is handed at the film's time t and film time T (see MAN.roof): the same for his
+   drawing and for his shadow on the street's ground. */
+_roofO(t, T) {
+const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, S = this._sun;
 /* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
 const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z + cam.y + 150];
 /* he looks toward his phone while it rings, until Mia answers (see _callCue) */
 const cc = this._callCue(T);
+/* his light: from the sun's side as the street's rims take it (S.side: the edges that face it are lit), a little
+   from above, so his lit side is the one the shadows fall away from and it turns with the day. Not from the sun's
+   height: he leans forward, and a high sun would light his back while the street's edges on the sun's side are
+   lit. Below half the sun's strength it gives way to the sun's place on the screen, as the rest of the street's
+   sunless picture does. */
+const sp = here(this._sunXY()), sl = Math.hypot(sp[0], sp[1] + 25) || 1;
+const lx = S.q * -S.side + (1 - S.q) * sp[0] / sl, ly = S.q * -0.35 + (1 - S.q) * (sp[1] + 25) / sl, ll = Math.hypot(lx, ly) || 1;
+return {
+c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
+P: this._P, L: L, t: t, still: this._still(), light: [lx / ll, ly / ll],
+/* his shadow on the roof falls the way the street's do */
+cast: S.q > 0 ? S.q * Math.max(-5, Math.min(5, 3 * S.dir[0] * S.len)) + (1 - S.q) * Math.max(-4, Math.min(4, 1.4 + 0.9 * (L.shDir || 0))) : null,
+call: { ring: cc ? cc.look : 0 },
+/* a later act's offsets (see MAN.roofPose); the page's self-checks set it to see that his shadow follows him */
+move: this._manMove || null
+};
+}
+
+_roofGuy(ctx, t, T) {
 ctx.save();
 ctx.translate(70, -150);
-const o = {
-c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
-P: this._P, L: L, t: t, still: this._still(),
-/* his light comes from the sun's place on the screen, and his shadow on the roof falls the way the street's do */
-sun: here(this._sunXY()), cast: this._sun.q > 0 ? this._sun.q * Math.max(-5, Math.min(5, 3 * this._sun.dir[0] * this._sun.len)) + (1 - this._sun.q) * Math.max(-4, Math.min(4, 1.4 + 0.9 * (L.shDir || 0))) : null,
-call: { ring: cc ? cc.look : 0 }
-};
+const o = this._roofO(t, T);
 MAN.roof(ctx, o);
-/* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn) */
-const p = MAN.roofPose(o), M = ctx.getTransform(), d = this._dpr || 1;
+/* the sun's rim on the edges of him that face it (MAN.roof has moved to his own origin), half as wide as the
+   house's: his limbs are a few px across */
+const p = MAN.roofPose(o);
+this._rim(ctx, 2, MAN.roofRim(p, o.light));
+/* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn; `chest` and `back` two points of
+   his vest below his elbow, in front and behind, clear of his arms; `light` the way toward his light) */
+const M = ctx.getTransform(), d = this._dpr || 1, at = (s, q) => [p.Pv[0] + p.ux * s + p.fx * q, p.Pv[1] + p.uy * s + p.fy * q];
 const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
-this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G) };
+this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
+chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3) };
 ctx.restore();
 }
 

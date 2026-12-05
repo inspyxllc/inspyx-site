@@ -4200,7 +4200,7 @@ async function inspectorRig(browser, url, ok) {
             if (!first) { first = JSON.parse(JSON.stringify(q)); continue; }
             n++;
             for (const k in first) {
-              if (k === 'at' || k === 'k' || skip.indexOf(k) >= 0) continue;
+              if (k === 'at' || k === 'k' || k === 'light' || skip.indexOf(k) >= 0) continue;
               const d = first.k * Math.hypot((q[k][0] - q.at[0]) / q.k - (first[k][0] - first.at[0]) / first.k, (q[k][1] - q.at[1]) / q.k - (first[k][1] - first.at[1]) / first.k);
               if (d > most) { most = d; at = k; }
             }
@@ -4221,6 +4221,54 @@ async function inspectorRig(browser, url, ok) {
         r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && b.errs.length === 0,
         JSON.stringify(Object.assign(r, { errs: b.errs.slice(0, 3) })));
     }
+  }
+  // (4) On the roof his lit side is the sun's: of two points of his vest, in front of his back line and behind it,
+  //     the one on the side the sun stands (film._sun.side: 1 on the left, -1 on the right) is the lighter on the
+  //     film's own canvas, at the first screen and the call's last moment. At the golden hour he is no longer on the
+  //     roof (he climbs down before it), so there the light he is handed (film._roofO) is checked to point the
+  //     sun's way. (5) His shadow on the street's ground is his own outline: moved with his rig (a test offset of 8
+  //     units, film._manMove), it moves by the same 8 units of the ground, and nothing else of it changes.
+  {
+    const a = await open(HELD, undefined, { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 });
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, c = f._cv, d = f._dpr || 1;
+      const lum = (p) => {
+        const px = c.getContext('2d').getImageData(Math.round(p[0] * d) - 1, Math.round(p[1] * d) - 1, 3, 3).data;
+        let s = 0; for (let i = 0; i < px.length; i += 4) s += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        return Math.round(s / 9 * 10) / 10;
+      };
+      const go = async (y) => { window.scrollTo(0, Math.max(0, y - 1)); await frame(); window.scrollTo(0, y); await frame(); await frame(); };
+      const lit = [];
+      for (const [name, y] of [['first screen', 0], ['the call\'s last moment', f.callMoment(2)]]) {
+        await go(y);
+        const m = f._manNow.roof;
+        if (!m) { lit.push({ name, none: true }); continue; }
+        const L = m.chest[0] < m.back[0] ? m.chest : m.back, R = L === m.chest ? m.back : m.chest;
+        lit.push({ name, side: Math.round(f._sun.side * 100) / 100, left: lum(L), right: lum(R) });
+      }
+      await go(0);
+      const man = () => (f._shadowsNow || []).find((q) => q.who === 'man');
+      const mid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+      const s0 = man(), at0 = f._manNow.roof.at;
+      f._manMove = { at: [8, 0] }; await go(1); await go(0);
+      const s1 = man(), at1 = f._manNow.roof.at;
+      f._manMove = null; await go(1); await go(0);
+      const s2 = man();
+      const m0 = s0 && mid(s0.shade), m1 = s1 && mid(s1.shade);
+      // (last: with the clock held he stays down once he has climbed down, see _world)
+      const s4 = f._scn.find((x) => x.n === 4);
+      await go(Math.round(s4.top - f._V + 900));
+      // (4.69: the film time of the evening's pose, which only decides whether his phone rings)
+      const gold = { side: Math.round(f._sun.side * 100) / 100, onRoof: !!f._manNow.roof, light: f._roofO(0, 4.69).light };
+      return { lit, gold, cast: s0 && s1 ? { moved: [m1[0] - m0[0], m1[1] - m0[1]].map((v) => Math.round(v * 1000) / 1000), n: [s0.shade.length, s1.shade.length], back: !!s2 && JSON.stringify(s2.shade) === JSON.stringify(s0.shade), him: [at1[0] - at0[0], at1[1] - at0[1]].map((v) => Math.round(v * 100) / 100) } : null };
+    });
+    await a.ctx.close();
+    ok('the inspector on the roof: his lit side is the sun\'s side, at the first screen and the call\'s last moment (the lighter of two points of his vest is on the side the sun stands), and at the golden hour the light he is handed points the sun\'s way',
+      r.lit.length === 2 && r.lit.every((q) => !q.none && Math.abs(q.side) > 0.3 && (q.left - q.right) * q.side > 2) && r.gold.side < -0.3 && r.gold.light[0] * r.gold.side < 0 && a.errs.length === 0,
+      JSON.stringify({ lit: r.lit, gold: r.gold, errs: a.errs.slice(0, 3) }));
+    ok('the inspector on the roof: his shadow on the street\'s ground is his own outline and moves with his rig (an offset of 8 units moves it by 8 units of the ground, and it comes back)',
+      !!r.cast && Math.abs(r.cast.moved[0] - 8) < 0.01 && Math.abs(r.cast.moved[1]) < 0.01 && r.cast.n[0] >= 6 && r.cast.back && r.cast.him[0] > 1 && a.errs.length === 0,
+      JSON.stringify({ cast: r.cast, errs: a.errs.slice(0, 3) }));
   }
 }
 

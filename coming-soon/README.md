@@ -421,10 +421,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       house's layer to the street's as the lawn's own fill does; beyond it the street's layer (`ROW` rows to a unit).
       Every shadow is worked out on this one ground, so all of a frame's shadows agree on where the sun is.
     - Cast shadows (`_casters`, `_castDraw`): the house and the garage (boxes with their roof and gable, the
-      chimney), the man on the roof, the shrubs, the ladder, the truck (bonnet, cab and bed) and stripes from the
-      backyard trees (only while the sun is low). Each is the hull of its footprint and of its top points moved along
-      the sun's way, cut to the ground in front of the house's wall, and all are filled at once as flat polygons in
-      the key's shade colour under `multiply` (no blur, no gradient, no extra canvas; where two meet it is not
+      chimney), the man on the roof (his outline in his pose, `MAN.roofOutline`), the shrubs, the ladder, the truck
+      (bonnet, cab and bed) and stripes from the backyard trees (only while the sun is low). Each is the hull of
+      its footprint and of its top points moved along the sun's way, cut to the ground in front of the house's
+      wall, and all are filled at once as flat polygons in the key's shade colour under `multiply` (no blur, no gradient, no extra canvas; where two meet it is not
       darker). They lie under what stands on the ground (the truck's old oval only after sunset, below). On the house's front, the
       eave's shade deepens as the sun climbs (`EAVE_OV`, `EAVE_MAX`) and in the morning the garage shades the wall
       beside it; both are flat polygons too (`_shade`). `film._shadowsNow` keeps the frame's shadows for the checks.
@@ -762,6 +762,18 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `phone`). Check: `check_film.js` part `inspector` (at the clock's start, held, his joints stand where they
     stood before the rig to 0.5 px at 393x852, 375x667 and 1440x900; over 6 s at rest only his breath moves him,
     in his own frame at most 1.5 px on the roof and 3 px in the attic; with motion off he is a still).
+    On the roof he takes his light from the street's (`_roofO` builds his `o` each frame): `o.light`, the way
+    toward the sun in his units, from the sun's side (`_sun.side`) a little from above while the sun is up, giving
+    way to the sun's place on the screen below half its strength; his vest, head and arm are lit from that side,
+    so his lit side turns with the day. His rim goes through `_rim` with the street's (`MAN.roofRim`: the vest's
+    edge on the sun's side, an arc of his head, the top of his forearm), and his shadow on the street's ground is
+    his outline (`MAN.roofOutline`, circles at his joints some 6 units deep) cast through `_casters` and `_gp`, so
+    it follows any pose a later act gives him. `film._roofNow` is this frame's roof pose; `film._manMove` is the
+    checks' way to hand him a test `o.move`. `_manNow.roof` also reports `chest` and `back` (two points of his
+    vest, in front of and behind his back line) and `light`. Check: part `inspector` (at 393x852, phone at 3x:
+    at the first screen and the call's last moment the lighter of those two points on the canvas is on the side
+    the sun stands; at the golden hour the light he is handed points the sun's way; a test offset of 8 units
+    moves his shadow's points by exactly 8 units of the ground, and it comes back).
     In the attic each of his three parts is kept as a picture (`_kept`): a canvas the size of its box on the
     screen, drawn again only when what it shows changes (his breath moves on in steps of a fifth of a
     pixel, `o.q`; the light on him; the camera's zoom), laid on at whole pixels with nothing scaled. Sixteen
