@@ -92,13 +92,20 @@
   function applyReadOnly() {
     var ro = isReadOnly();
     all('[data-list="questions"] [data-edit]', main).forEach(function (b) { b.hidden = ro; });
-    [qDialog, cDialog].forEach(function (dlg) {
-      if (!dlg) return;
-      if (ro && dlg.open) dlg.close();
-      all('input,select,textarea', dlg).forEach(function (el) { el.disabled = ro; });
-      var save = $('button[type="submit"]', dlg);
-      if (save) save.hidden = ro;
-    });
+    if (qDialog) {
+      if (ro && qDialog.open) qDialog.close();
+      all('input,select,textarea', qDialog).forEach(function (el) {
+        el.disabled = ro || (el.name === 'kind' && !!editingQ);
+      });
+      var qSave = $('button[type="submit"]', qDialog);
+      if (qSave) qSave.hidden = ro;
+    }
+    if (cDialog) {
+      if (ro && cDialog.open) cDialog.close();
+      all('input,select,textarea', cDialog).forEach(function (el) { el.disabled = ro; });
+      var cSave = $('button[type="submit"]', cDialog);
+      if (cSave) cSave.hidden = ro || !$('[data-c-kept]', cForm).hidden;
+    }
   }
   function drawQuestions() {
     var group = $('[data-group="questions"]', main), list = $('[data-list="questions"]', main), qs = questions();

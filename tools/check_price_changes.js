@@ -495,6 +495,24 @@ const fill = async (loc, v) => { await loc.fill(''); if (v !== '') await loc.fil
     await ctx.close();
   });
 
+  await group('refresh keeps existing question kind disabled and kept change without Save', async () => {
+    const s = server(); seed(s); withQuestions(s);
+    const base = { ownerAccountId: ME, createdAt: T, updatedAt: T, deletedAt: null };
+    s.put(s.row('price_modifiers', Object.assign({ id: 'mod-kept', serviceId: 'svc-home', basis: 'roof_slope', mode: 'ranges', position: 9, tiersJson: '{"tiers":[]}' }, base)));
+    const { page, ctx, errs } = await open(browser, { server: s });
+    await page.locator('[data-list="questions"] li', { hasText: 'Pool' }).locator('[data-edit]').click();
+    await page.evaluate(() => window.InspyxPrices.render());
+    const kindsDisabled = await page.evaluate(() => [...document.querySelectorAll('[data-form="question"] input[name="kind"]')].every((r) => r.disabled));
+    ok('refresh while editing an existing question keeps kind radios disabled', kindsDisabled);
+    await page.click('[data-form="question"] [data-close]');
+    await card(page, 'Home inspection').locator('[data-edit-change="mod-kept"]').click();
+    await page.evaluate(() => window.InspyxPrices.render());
+    const keptSaveHidden = await page.evaluate(() => document.querySelector('[data-form="change"] button[type="submit"]').hidden);
+    ok('refresh while viewing an unshowable price change keeps Save hidden', keptSaveHidden);
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await browser.close();
   console.log(failed === 0 ? 'all checks passed' : failed + ' CHECK(S) FAILED');
   process.exit(failed === 0 ? 0 : 1);
