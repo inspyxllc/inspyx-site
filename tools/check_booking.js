@@ -37,7 +37,10 @@ function rowProblem(d) {
 
 async function open(browser, o) {
   const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: 844 } });
-  await ctx.addInitScript((me) => localStorage.setItem('inspyx.signin', JSON.stringify({ access: 'test-access', renew: 'test-renew', ends: Date.now() + 3600e3, id: me, email: 'dave@example.com' })), ME);
+  const signIn = o.member
+    ? { access: 'test-access', renew: 'test-renew', ends: Date.now() + 3600e3, id: o.member.role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME, org: ME, email: o.member.role + '@example.com', member: o.member }
+    : { access: 'test-access', renew: 'test-renew', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' };
+  await ctx.addInitScript((s) => localStorage.setItem('inspyx.signin', JSON.stringify(s)), signIn);
   const page = await ctx.newPage();
   const errs = [], pushes = [], slugAsks = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -239,6 +242,37 @@ async function open(browser, o) {
     o = await open(browser, { rows: [profile, service, saved] });
     const s = await o.page.evaluate(() => ({ slug: document.querySelector('[data-f="slug"]').value, tz: document.querySelector('[data-f="timeZone"]').value, link: document.querySelector('[data-link-a]').textContent, tue: document.querySelector('.bkg-day[data-day="2"] [data-from]').value + '-' + document.querySelector('.bkg-day[data-day="2"] [data-to]').value }));
     ok('a saved page shows as saved, with its link', s.slug === 'morales' && s.tz === 'America/Chicago' && s.link === 'inspyx.com/book/morales' && s.tue === '09:00-15:30', JSON.stringify(s));
+    await o.ctx.close();
+
+    // Inspector read-only, owner positive control (#160).
+    o = await open(browser, { rows: [profile, service, saved], member: { role: 'inspector', money: true, members: 2, at: Date.now() } });
+    await o.page.waitForTimeout(200);
+    const ro = await o.page.evaluate(() => ({
+      notice: !document.querySelector('[data-role-ro]').hidden ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      formDisabled: [...document.querySelectorAll('[data-form] input, [data-form] select, [data-form] textarea')].every((el) => el.disabled),
+      payDisabled: [...document.querySelectorAll('[data-pay-form] input, [data-pay-form] select, [data-pay-form] textarea')].every((el) => el.disabled),
+      saveHidden: document.querySelector('[data-save]').hidden && document.querySelector('[data-pay-save]').hidden,
+      addRemoveHidden: [...document.querySelectorAll('[data-add-span], [data-remove]')].every((b) => b.hidden),
+      copyEnabled: !document.querySelector('[data-copy]').disabled && !document.querySelector('[data-link]').hidden,
+      slug: document.querySelector('[data-f="slug"]').value,
+    }));
+    await o.page.evaluate(() => {
+      document.querySelector('[data-form]').dispatchEvent(new Event('submit', { cancelable: true }));
+      document.querySelector('[data-pay-form]').dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+    await o.page.waitForTimeout(200);
+    ok('inspector: booking settings and booking pay are read-only (fields disabled, no Save, copy link stays, zero pushes)',
+      ro.notice === 'Only the owner or office can change company settings.' && ro.formDisabled && ro.payDisabled && ro.saveHidden && ro.addRemoveHidden && ro.copyEnabled && ro.slug === 'morales' && o.pushes.length === 0 && o.errs.length === 0,
+      JSON.stringify([ro, o.pushes.length, o.errs]));
+    await o.ctx.close();
+
+    o = await open(browser, { rows: [profile, service, saved], payState: 'ready', member: { role: 'owner', money: true, members: 2, at: Date.now() } });
+    await o.page.fill('[data-f="maxPerDay"]', '4');
+    await o.page.click('[data-save]');
+    await o.page.waitForTimeout(400);
+    ok('owner positive control: no read-only notice, fields editable, Save pushes booking_settings',
+      !(await o.page.isVisible('[data-role-ro]')) && o.pushes.some((p) => p.kind === 'booking_settings' && p.data.maxPerDay === 4) && o.errs.length === 0,
+      JSON.stringify([o.pushes.length, o.errs]));
     await o.ctx.close();
   } finally {
     await browser.close();

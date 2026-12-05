@@ -93,3 +93,6 @@ html[data-role="office"] .acct-links li:has(> a[href="/reports"]),
 html[data-role="office"] .acct-links li:has(> a[href="/templates"]),
 html[data-role="office"] .acct-links li:has(> a[href="/template"]),
 html[data-role="office"] .acct-links li:has(> a[href="/bring-business"]) { display: none; }
+
+/* Read-only notice on company-settings pages for inspectors (inspyx-site#160). */
+.role-ro{margin:0 0 18px; padding:12px 16px; border-radius:14px; background:#EEF3FA; color:#1F3A60; font-size:15px; line-height:1.45}

@@ -231,16 +231,35 @@
   // ---- what shows ------------------------------------------------------------------------------------------------
 
   function say(which) { showOne(main, 'data-say', which || ''); }
+  function readOnly() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function applyReadOnly() {
+    var ro = readOnly();
+    $('[data-role-ro]', main).hidden = !ro;
+    var how = $('.prc-how', main);
+    if (how) how.hidden = ro;
+    all('[data-add], [data-edit], [data-edit-change]', main).forEach(function (b) { b.hidden = ro; });
+    [svcDialog, discDialog].forEach(function (dlg) {
+      if (ro && dlg.open) dlg.close();
+      all('input,select,textarea', dlg).forEach(function (el) { el.disabled = ro; });
+      var save = $('button[type="submit"]', dlg);
+      if (save) save.hidden = ro;
+    });
+  }
 
   function render() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyReadOnly();
     if (!loaded) { showOne(main, 'data-state', failing ? 'failed' : 'loading'); return; }
     showOne(main, 'data-state', '');
     all('[data-group]', main).forEach(function (g) { g.hidden = false; });
 
     // Reinspection: off until he turns it on with his own price; on, it says its price, with Edit (and Delete there to
     // turn it off).
-    $('[data-reinsp]', main).hidden = !REINSPECTION_ID;
+    var ro = readOnly();
+    $('[data-reinsp]', main).hidden = !REINSPECTION_ID || ro;
     var rein = REINSPECTION_ID ? held('price_services', REINSPECTION_ID) : null, reinOn = !!(rein && rein.deletedAt == null && rows['price_services/' + REINSPECTION_ID].deleted_at == null);
     $('[data-reinsp-on]', main).hidden = reinOn;
     $('[data-reinsp-now]', main).hidden = !reinOn;
@@ -300,6 +319,7 @@
       $('[data-edit]', li).addEventListener('click', function () { openDiscount(d); });
       dl.appendChild(li);
     });
+    applyReadOnly();
   }
 
   // ---- a service or an add-on ------------------------------------------------------------------------------------
@@ -314,6 +334,7 @@
   }
 
   function openService(data, parentId, fixedId) {
+    if (readOnly()) return;
     editing = { data: data, parentId: data ? data.parentId : parentId, fixedId: fixedId || null };
     var addOn = editing.parentId != null;
     showOne(svcForm, 'data-title', (data ? 'edit-' : 'new-') + (addOn ? 'addon' : 'service'));
@@ -383,6 +404,7 @@
 
   svcForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var f = serviceFields();
     // The problem now, or none: an earlier try's must not stay on screen while this one is sent.
     showOne(svcForm, 'data-problem', f.problem || '');
@@ -410,6 +432,7 @@
   $('[data-reinsp-on]', main).addEventListener('click', function () { if (REINSPECTION_ID) openService(null, null, REINSPECTION_ID); });
 
   $('[data-delete]', svcForm).addEventListener('click', function () {
+    if (readOnly()) return;
     var b = $('[data-delete]', svcForm);
     if (b.getAttribute('data-armed') !== '1') { armDelete(svcForm, true); return; }
     var was = editing.data, when = Date.now();
@@ -448,6 +471,7 @@
   });
 
   function openDiscount(d) {
+    if (readOnly()) return;
     editingDisc = d;
     showOne(discForm, 'data-title', d ? 'edit-discount' : 'new-discount');
     discForm.elements.code.value = d ? d.code : '';
@@ -507,6 +531,7 @@
 
   discForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var f = discountFields();
     showOne(discForm, 'data-problem', f.problem || '');
     if (f.problem) return;
@@ -529,6 +554,7 @@
   });
 
   $('[data-delete]', discForm).addEventListener('click', function () {
+    if (readOnly()) return;
     var b = $('[data-delete]', discForm);
     if (b.getAttribute('data-armed') !== '1') { armDelete(discForm, true); return; }
     var copy = Object.assign({}, editingDisc), when = Date.now();
@@ -540,13 +566,14 @@
   /* Sends one change; closes its dialog and says so when it is kept, else keeps the dialog open and says why. */
   var busy = false;
   function finish(dialog, push, done) {
-    if (busy) return;
+    if (readOnly() || busy) return;
     busy = true;
     all('button', dialog).forEach(function (b) { b.disabled = true; });
     send(push).then(function (outcome) {
       busy = false;
       all('button', dialog).forEach(function (b) { b.disabled = false; });
-      if (outcome === 'saved') { dialog.close(); say(done); return; }
+      if (outcome === 'saved') { dialog.close(); say(done); applyReadOnly(); return; }
+      applyReadOnly();
       say(outcome);
     });
   }
@@ -558,7 +585,7 @@
   // What price-changes.js shares with this page: the rows, sending them, and the phone's formats (2026-11-23).
   window.InspyxPrices = {
     me: function () { return me; }, standing: standing, held: held, changesOf: changesOf, services: services,
-    wire: wire, nextAt: nextAt, newId: newId, finish: finish, say: say, words: words,
+    wire: wire, nextAt: nextAt, newId: newId, finish: finish, say: say, words: words, readOnly: readOnly,
     parseCents: parseCents, parseSignedCents: parseSignedCents, parseHours: parseHours, centsText: centsText, hoursText: hoursText,
     formatCents: formatCents, formatMinutes: formatMinutes, render: render, ready: function () { return loaded; },
   };
@@ -570,6 +597,7 @@
   me = who.owner;
   main.hidden = false;
   render();
+  document.addEventListener('inspyx:role', render);
   reinspectionIdFor(me).then(function (id) { REINSPECTION_ID = id; render(); });
   pull();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
