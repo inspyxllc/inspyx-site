@@ -96,6 +96,9 @@ var BEAD = { band: ['rgba(64,150,255,0.22)', 5], line: ['rgba(40,128,255,1)', 1.
 var RIDE_FREE = 0.06, RIDE_GAP = 6;
 /* the cab's side window, in the truck's units: the phone on the dash is seen through it, and its light stays on it */
 var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
+/* where the driver sits, in the truck's units: his hip joint on the seat, and the cab's floor under his boots (neither
+   is drawn: the door hides them; he is placed by them, and his feet are held to the floor) */
+var CAB_SEAT = { hip: [128, -40], floor: -21.8 };
 /* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
    scene; the move to the tailgate runs `go` to `office` px into the office's. Each creep slides the subject sideways
    on the screen by `side` (a share of the screen's width) over its stretch, so near things slide against far ones. */
@@ -4245,8 +4248,9 @@ const box = (x0, x1, v0, v1) => [[x0, v0], [x1, v0], [x1, v1], [x0, v1]];
 const ring = (cx, cv, rx, rv, h) => { const o = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; o.push([cx + rx * Math.cos(a), cv + rv * Math.sin(a), h]); } return o; };
 cast('house', box(-90, 290, -200, 0), [[-100, 10, 146], [308, 10, 146], [-78, -100, 244], [286, -100, 244], [-100, -210, 146], [308, -210, 146], [200, -60, 273], [240, -60, 273]]);
 cast('garage', box(-400, -90, -150, 0), [[-408, 6, 130], [-82, 6, 130], [-245, 6, 243], [-245, -150, 243], [-408, -150, 130], [-82, -150, 130]]);
-/* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
+/* the man standing, for tools only (see _upPlace): his joints, each from the ground at its own depth */
 if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
+/* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
 for (const x of [20, 33]) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, 164], [x + 1.5, 10, 164]]);
@@ -4793,7 +4797,7 @@ out.k = 1; out.o = [0, 0]; out.v = 8; out.p = MAN.ladderPose(L0); out.where = 'g
 out.touch = { rails: [20, 33], rungs: up > 0 ? [L0.rung, L0.rung - L0.step] : [L0.rung - L0.step, L0.rung] };
 } else if (q.pose === 'cab') {
 /* the driver's seat behind the side window, his hands on the wheel ahead of him (in the truck's units, see _truck) */
-out.k = G.k; out.o = [G.xF + 128, G.yG - 40]; out.where = 'cab'; out.seat = [128, -40];
+out.k = G.k; out.o = [G.xF + CAB_SEAT.hip[0], G.yG + CAB_SEAT.hip[1]]; out.where = 'cab'; out.seat = CAB_SEAT.hip;
 out.p = MAN.seatPose([-21, -9], br);
 } else return null;
 return out;
@@ -4842,7 +4846,10 @@ ctx.setTransform(u.fs * z * d, 0, 0, z * d, s[0] * d, s[1] * d);
 }
 const M = ctx.getTransform(), scr = (r) => [Math.round((M.a * r[0] + M.c * r[1] + M.e) / d * 100) / 100, Math.round((M.b * r[0] + M.d * r[1] + M.f) / d * 100) / 100];
 const top = MAN.upTop(p), mid = u.back ? [p.cx, p.ys + 10] : [p.Pv[0], (p.Pv[1] + p.Nb[1]) / 2];
+/* (tall sets how strongly the sun lies on his cloth, as it was set when he was first drawn: in the side views it counts
+   one sole more than he is tall, and the band is tuned to that; his true height, cap to ground, is `height` below) */
 const tall = (u.back ? Math.max(p.AL[1], p.AR[1]) + MAN.UP.sole : MAN.UP.sole) - top;
+const ground = u.back ? Math.max(p.AL[1], p.AR[1]) + MAN.UP.sole : u.pose === 'cab' ? CAB_SEAT.floor - CAB_SEAT.hip[1] : 0;
 /* the sun on his cloth (see _roofGuy), by his height on the screen */
 const kk = Math.abs(M.a) / d, sz = Math.min(1, Math.max(0, (kk * tall - 50) / 25)), ba = BAND_A * (S.rim / RIM_A) * sz * sz * (3 - 2 * sz);
 const o = {
@@ -4857,7 +4864,7 @@ if (u.back) { o.flip = o.light[0] > 0; MAN.upBack(ctx, o); } else MAN.upSide(ctx
 if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._cabTint(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
 /* (what is drawn of him: his height in px, his joints, where his feet and hands are against what they stand on and
    hold, each as drawn and as the ground or the thing is drawn) */
-const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, height: Math.round(kk * (ground - top) * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
 if (u.back) {
 Object.assign(r, { hip: scr(p.Pv), handL: scr(p.WL), handR: scr(p.WR), footL: scr([p.AL[0], p.AL[1] + MAN.UP.sole]), footR: scr([p.AR[0], p.AR[1] + MAN.UP.sole]),
 rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => this._pt(1, 0, y)[1]) });
@@ -4865,7 +4872,9 @@ rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map(
 Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
 if (p.feet) r.feet = p.feet.map((f, i) => ({ down: f.down, piv: f.piv, at: f.down ? scr(MAN.bootPt(i ? p.Anf : p.An, i ? p.thf : p.th, f.piv === 'ball' ? MAN.UP.ball : MAN.UP.heel)) : null,
 ground: f.down ? this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1]) : null }));
-else r.feet = [[p.An, p.th, 0], [p.Anf, p.thf, MAN.UP.farHip[1]]].map((a) => ({ down: true, at: scr(MAN.bootPt(a[0], a[1], MAN.UP.heel)), ground: this._gp(u.o[0] + u.fs * MAN.bootPt(a[0], a[1], MAN.UP.heel)[0], u.v, -a[2]) }));
+/* (seated, his boots stand on the cab's floor; standing, on the street's ground at his depth) */
+else r.feet = [[p.An, p.th, 0], [p.Anf, p.thf, MAN.UP.farHip[1]]].map((a) => { const h = MAN.bootPt(a[0], a[1], MAN.UP.heel);
+return { down: true, at: scr(h), ground: u.pose === 'cab' ? this._pt(G.k, G.xF + CAB_SEAT.hip[0] + h[0], G.yG + CAB_SEAT.floor + a[2]) : this._gp(u.o[0] + u.fs * h[0], u.v, -a[2]) }; });
 if (u.pose === 'door') {
 /* (where his fingers are, 4.4 along his hand from the wrist, against the handle's middle) */
 const hl = Math.hypot(p.W[0] - p.E[0], p.W[1] - p.E[1]) || 1;
