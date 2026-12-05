@@ -4500,12 +4500,13 @@ async function inspectorRig(browser, url, ok) {
   }
 }
 
-// ---- the man standing (a part of its own: `upright`; MAN.upPose, MAN.walkPose and the film's door for tools,
-//      film._manUp). (1) His walk, asked of the rig itself
+// ---- the man standing (a part of its own: `upright`; MAN.upPose, MAN.walkPose and the poses at the truck's door, on
+//      the ladder and in the cab, and the film's door for tools, film._manUp). (1) His walk, asked of the rig itself
 //      (MAN, read from the page's home.js; no page needed), walks of 40, 100 and 160 of his units at 60 frames a
 //      second: (a) a foot's heel or ball that is on the ground stays where it touched it, to 1.5 px at twice his size
 //      on a 393 px phone (1.546 px a unit), and while a foot is down one of them is on the ground; (b) no joint turns
-//      more than 12 degrees from one frame to the next; (c) each bone keeps its length to half a unit.
+//      more than 12 degrees from one frame to the next; (c) each bone keeps its length to half a unit. (2) The poses
+//      at the door, on the ladder and in the cab keep the bones' lengths, to half a unit (the ladder's in depth too).
 //      (3) With the door for tools unset the film draws nothing of him standing (film._manNow.up, what it reports of
 //      him, stays empty) at the first screen, at the call's moments, in the office, in the attic, at the evening's
 //      pose and at the page's end, on both sizes of screen. (4) With it set to walk him along the kerb, every foot
@@ -4548,6 +4549,18 @@ async function upright(browser, url, ok) {
   ok('the man standing: walking, a heel or a ball of his that is on the ground stays where it touched it (at most 1.5 px at twice his size on a 393 px phone), and a foot that is down always has one of them on it (walks of 40, 100 and 160 units, 60 frames a second)', walk.slide <= 1.5 && walk.air === 0, W);
   ok('the man standing: walking, no joint of his turns more than 12 degrees from one frame to the next (60 frames a second)', walk.jump <= 12, W);
   ok('the man standing: walking, each of his bones keeps its length to half a unit', walk.len <= 0.5, W);
+  // (2)
+  const off = [];
+  const side = (name, p) => { for (const [A, B, n, k] of [[p.Hj, p.Kn, UP.thigh, 'thigh'], [p.Kn, p.An, UP.shin, 'shin'], [p.Hf, p.Knf, UP.thigh, 'far thigh'], [p.Knf, p.Anf, UP.shin, 'far shin'], [p.S, p.E, UP.arm[0], 'upper arm'], [p.E, p.W, UP.arm[1], 'forearm'], [p.Sf, p.Ef, UP.arm[0], 'far upper arm'], [p.Ef, p.Wf, UP.arm[1], 'far forearm']]) { const e = Math.abs(d2(A, B) - n); if (e > 0.5) off.push(name + ' ' + k + ' ' + e.toFixed(2)); } };
+  for (const br of [-1, 0, 1]) {
+    side('door', MAN.doorPose([-16.5, -56.6], br));
+    side('cab', MAN.seatPose([-21, -9], br));
+    for (const up of [1, -1]) for (const rung of [0, 3, 7]) {
+      const L = MAN.ladderPose({ cx: 26.5, rail: [20, 33], rung: -8 - 12.5 * rung - 0.75, step: 12.5, up, br }).d3;
+      for (const [A, B, n, k] of [[L.HL, L.KL, UP.thigh, 'left thigh'], [L.KL, L.AL, UP.shin, 'left shin'], [L.HR, L.KR, UP.thigh, 'right thigh'], [L.KR, L.AR, UP.shin, 'right shin'], [L.SL, L.EL, UP.arm[0], 'left upper arm'], [L.EL, L.WL, UP.arm[1], 'left forearm'], [L.SR, L.ER, UP.arm[0], 'right upper arm'], [L.ER, L.WR, UP.arm[1], 'right forearm']]) { const e = Math.abs(d3(A, B) - n); if (e > 0.5) off.push('ladder ' + k + ' ' + e.toFixed(2)); }
+    }
+  }
+  ok('the man standing: at the truck\'s door, in the cab and on the ladder (seen from behind, in depth) each of his bones keeps its length to half a unit', off.length === 0, JSON.stringify(off.slice(0, 6)));
   // (3), (4)
   const open = opener(browser, url);
   const sized = (w, h) => (w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
@@ -4579,6 +4592,34 @@ async function upright(browser, url, ok) {
   });
   await b.ctx.close();
   ok('the man standing: walked along the kerb through the door for tools, every foot that is down is drawn on the street\'s ground where it is drawn (film._gp), to 1.5 px (393x852)', feet.none === 0 && feet.n > 40 && feet.most <= 1.5, JSON.stringify({ mostPx: Math.round(feet.most * 100) / 100, feetDown: feet.n, notDrawn: feet.none, errs: b.errs.slice(0, 2) }));
+  // (4b) in his poses what he stands on and holds is where it is drawn: a foot an inch off the street, a hand beside
+  // the handle or the rail reads at once as a man pasted on, not standing there
+  const meets = [];
+  for (const [w, h] of [[393, 852], [1440, 900]]) {
+    const m = await open(HELD, undefined, sized(w, h));
+    const r = await m.page.evaluate(() => {
+      const f = window.__inspyxFilm, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), out = [];
+      for (const q of [{ pose: 'door' }, { pose: 'door', br: 0.5 }, { pose: 'cab' }, { pose: 'ladder', rung: 1, up: 1 }, { pose: 'ladder', rung: 3, up: -1, br: 0.5 }]) {
+        f._manUp = q; f.settle();
+        const u = f._manNow.up, n = q.pose + (q.up ? ' ' + q.rung + '/' + q.up : '') + (q.br ? ' br' : '');
+        if (!u) { out.push([n, 'not drawn']); continue; }
+        if (u.feet) u.feet.forEach((ft, i) => { if (ft.down && d(ft.at, ft.ground) > 1.5) out.push([n, 'foot ' + i + ' off the ground', +d(ft.at, ft.ground).toFixed(2)]); });
+        if (q.pose === 'door' && !(u.handle && d(u.fingers, u.handle) <= 1.5)) out.push([n, 'fingers off the handle', u.handle ? +d(u.fingers, u.handle).toFixed(2) : null]);
+        if (q.pose === 'cab' && !(u.seat && d(u.hip, u.seat) <= 1.5)) out.push([n, 'hip off the seat']);
+        if (q.pose === 'ladder') {
+          if (!u.rails) { out.push([n, 'no rails']); continue; }
+          [u.handL[0] - u.rails[0], u.handR[0] - u.rails[1]].forEach((v, i) => { if (Math.abs(v) > 1.5) out.push([n, 'hand ' + i + ' off its rail', +v.toFixed(2)]); });
+          [u.footL[1] - u.rungs[0], u.footR[1] - u.rungs[1]].forEach((v, i) => { if (Math.abs(v) > 1.5) out.push([n, 'foot ' + i + ' off its rung', +v.toFixed(2)]); });
+        }
+      }
+      f._manUp = null; f.settle();
+      return out;
+    });
+    for (const x of r) meets.push(w + 'x' + h + ' ' + x.join(' '));
+    if (m.errs.length) meets.push('errors: ' + m.errs.slice(0, 2).join(' | '));
+    await m.ctx.close();
+  }
+  ok('the man standing: at the truck\'s door his feet are on the street\'s ground and his fingers on the handle, in the cab his hip on the seat, on the ladder each hand on its rail and each foot on its rung, as they are drawn, to 1.5 px (the door for tools; 393x852, 1440x900)', meets.length === 0, JSON.stringify(meets.slice(0, 6)));
   // (5) walking, he is a moment playing: under a stepped clock, on the first screen with the page left alone, the film
   //     draws a frame at every step of 1/60 s while he walks, not at the slower pace of what only lives by itself
   const c = await open(STEPPED, undefined, sized(393, 852));

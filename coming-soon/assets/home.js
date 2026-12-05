@@ -1365,6 +1365,22 @@ p.feet = [fN, fF];
 return p;
 }
 
+/* AT THE TRUCK'S DOOR: his near foot a step ahead of the other, leaning toward the door, his near hand on the handle at
+   H ([x, y] from the ground under his near ankle), his other arm hanging; looking at his hand. His wrist is at the
+   handle's back end and a little below its middle, so that his fingers reach along under it to past its middle (see
+   upSide's o.grip). The hips as high as both legs reach their ankles. */
+function doorPose(H, br) {
+const A = [-6.5, -UP.sole], Af = [6.5, -UP.sole + UP.farHip[1]], hx = 0.8, R = UP.thigh + UP.shin - 0.4;
+const dx = Math.max(Math.abs(hx - A[0]), Math.abs(hx + UP.farHip[0] - Af[0]));
+return upPose({ hip: [hx, -UP.sole - Math.sqrt(R * R - dx * dx)], lean: 0.12, A: A, Af: Af, W: [H[0] + 4.6, H[1] + 0.6], armF: [-0.05, 0.12], look: -0.22, br: br || 0 });
+}
+
+/* SEATED (in the cab): his hip joint at the seat (origin), thighs forward, his feet on the floor, his hands on the
+   wheel at H ([x, y] from the hip) */
+function seatPose(H, br) {
+return upPose({ hip: [0, 0], lean: -0.12, A: [-30, 14], th: 0.1, Af: [-26, 13.4], thf: 0.1, W: H, Wf: [H[0] + 1.6, H[1] - 0.6], look: 0.02, br: br || 0 });
+}
+
 /* the boot standing on its sole, its ankle at A, toe up by th; `add` how much darker */
 function bootUp(ctx, o, A, th, add) {
 const c = o.c, P = o.P;
@@ -1376,12 +1392,13 @@ ctx.fillStyle = c([18, 18, 20], add);
 o.poly(ctx, [[3.9, 2.4], [3.9, UP.sole], [-6, UP.sole], [-10.3, UP.sole - 0.3], [-10.3, 2.4], [-6, 2.4]].map(b)); ctx.fill();
 }
 
-/* an open hand at the end of the forearm E -> W, fingers together, lit on the side toward L */
-function handUp(ctx, o, E, W, add, L) {
+/* an open hand at the end of the forearm E -> W, fingers together, lit on the side toward L; `back`, only the back of
+   the hand up to the knuckles */
+function handUp(ctx, o, E, W, add, L, back) {
 const c = o.c, P = o.P, a = Math.atan2(W[1] - E[1], W[0] - E[0]), ca = Math.cos(-a), sa = Math.sin(-a);
 ctx.save(); ctx.translate(W[0], W[1]); ctx.rotate(a);
 ctx.fillStyle = across(ctx, 0, 0, 5, 0, 2, [L[0] * ca - L[1] * sa, L[0] * sa + L[1] * ca], [c(P.skin, add + 0.1), c(P.skin, add + 0.25), c(P.skin, add + 0.55)]);
-smooth(ctx, [[-0.4, -1.7], [2.6, -2.0], [5, -1.4], [5.9, 0.1], [5, 1.6], [2.4, 1.9], [-0.4, 1.6]], true); ctx.fill();
+smooth(ctx, back ? [[-0.4, -1.7], [2.6, -2.0], [3.1, 0], [2.4, 1.9], [-0.4, 1.6]] : [[-0.4, -1.7], [2.6, -2.0], [5, -1.4], [5.9, 0.1], [5, 1.6], [2.4, 1.9], [-0.4, 1.6]], true); ctx.fill();
 ctx.restore();
 }
 
@@ -1421,10 +1438,88 @@ limb(ctx, p.S, p.E, 3.1, 2.5, L, tri(P.cap, 0.06));
 const cdx = p.W[0] - p.E[0], cdy = p.W[1] - p.E[1], cdl = Math.hypot(cdx, cdy) || 1;
 ctx.fillStyle = c(P.cap, 0.4); capsule(ctx, p.W[0] - cdx / cdl * 1.6, p.W[1] - cdy / cdl * 1.6, p.W[0], p.W[1], 2.2, 2.2); ctx.fill();
 handUp(ctx, o, p.E, p.W, 0, L);
+/* holding something (o.grip draws it): it is laid over his fingers, and the back of his hand over it again, so the
+   fingers are seen to go under it */
+if (o.grip) { o.grip(ctx); handUp(ctx, o, p.E, p.W, 0, L, true); }
 }
 
-/* the top of his cap and the bottom of his soles in his units, for a pose p of his side (his height) */
+/* ON THE LADDER, from behind (his back to us, climbing): q.cx the ladder's middle, q.rail its two rails' x, q.rung the
+   top of the rung under his lower foot, q.step from one rung to the next, q.up which foot is a rung higher (1 his
+   right, on our right; -1 his left), q.hands [left, right] how high each hand holds its rail, q.br his breath. Depth z
+   is toward the wall: his feet are on the rungs (z 0), his hips and shoulders out from the ladder toward us. Without
+   q.hands, both hold their rails above his cap, the one on the side of the lower foot higher: the ladder is narrower
+   than his shoulders and his head is as wide as it, so a hand anywhere lower on a rail would be hidden behind his
+   back or his head, and one beside his cap would read as touching it. */
+/* how far above his shoulders' line his hands hold the rails, the high hand (as high as his arm reaches) and the low
+   one (his cap's top is 20.5 above it, lower where the rail passes its side) */
+const LADDER_HANDS = [27, 20];
+function ladderPose(q) {
+const cx = q.cx, up = q.up || 1, R = UP.thigh + UP.shin - 0.3, zH = -8, zS = -12;
+const AL = [cx - 3.4, q.rung - UP.sole - (up < 0 ? q.step : 0), 0], AR = [cx + 3.4, q.rung - UP.sole - (up > 0 ? q.step : 0), 0];
+const lo = up > 0 ? AL : AR, dx = 1.4;
+const hy = lo[1] - Math.sqrt(Math.max(0, R * R - zH * zH - dx * dx));
+const HL = [cx - 4.8, hy, zH], HR = [cx + 4.8, hy, zH];
+const knee = (H, A, s) => ik3(H, A, UP.thigh, UP.shin, [0.25 * s, 0, 1], true);
+const KL3 = knee(HL, AL, -1), KR3 = knee(HR, AR, 1), KL = [KL3[0], KL3[1]], KR = [KR3[0], KR3[1]];
+const Pv = [cx, hy + UP.hip[0]], ys = Pv[1] - 0.83 * UP.trunk - 0.35 * (q.br || 0);
+const sw = UP.back * 62;
+const SL = [cx - sw, ys], SR = [cx + sw, ys];
+const [U, F] = UP.arm, rl = q.rail, hd = q.hands || (up > 0 ? [ys - LADDER_HANDS[0], ys - LADDER_HANDS[1]] : [ys - LADDER_HANDS[1], ys - LADDER_HANDS[0]]);
+const WL = [rl[0], hd[0], 2], WR = [rl[1], hd[1], 2];
+/* (the elbows out and a little down, as a climber holds them on a ladder narrower than his shoulders: the forearms
+   come in to the rails) */
+const EL3 = ik3([SL[0], SL[1], zS], WL, U, F, [-1, 0.35, -0.3], true), ER3 = ik3([SR[0], SR[1], zS], WR, U, F, [1, 0.35, -0.3], true);
+const EL = [EL3[0], EL3[1]], ER = [ER3[0], ER3[1]];
+return { cx, ys, Pv, HL: [HL[0], HL[1]], HR: [HR[0], HR[1]], KL, KR, AL: [AL[0], AL[1]], AR: [AR[0], AR[1]], SL, SR, EL, ER, WL: [WL[0], WL[1]], WR: [WR[0], WR[1]],
+/* the 3D ends, for the bones' lengths */
+d3: { HL, HR, KL: KL3, KR: KR3, AL, AR, SL: [SL[0], SL[1], zS], SR: [SR[0], SR[1], zS], EL: EL3, ER: ER3, WL, WR } };
+}
+
+/* his back on the ladder, for a pose p (ladderPose): legs and boots, the arms up to the rails, then the attic man's
+   trunk and vest at the roof's size, the fists round the rails, and his head last (it is nearer to us than his hands,
+   which are at the rails). Lit as the attic man is, from his left; o.flip mirrors his shading when the light is from
+   his right */
+function upBack(ctx, o) {
+const c = o.c, P = o.P, p = o.pose, L = o.light;
+const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
+const sh = (s) => (o.flip ? -s : s) < 0 ? 0 : 0.25;   /* the side away from the light, a tone darker */
+/* legs: thigh from the hip, shin to the ankle; the boots' heels and soles on the rungs */
+for (const [H, K, A, s] of [[p.HL, p.KL, p.AL, -1], [p.HR, p.KR, p.AR, 1]]) {
+limb(ctx, K, A, 4.2, 2.9, L, tri(P.jeans, 0.04 + sh(s)));
+ctx.fillStyle = c(P.tire, 0.15 + sh(s)); o.rr(ctx, A[0] - 2.5, A[1] - 2.2, 5, UP.sole + 1.4, 1.6); ctx.fill();
+ctx.fillStyle = c([18, 18, 20], sh(s)); o.rr(ctx, A[0] - 2.6, A[1] + UP.sole - 1.3, 5.2, 1.6, 0.6); ctx.fill();
+limb(ctx, K, H, 4.6, 6.2, L, tri(P.jeans, 0.02 + sh(s)));
+}
+/* arms, behind the shoulders as they reach forward and up to the rails */
+for (const [S, E, W, s] of [[p.SL, p.EL, p.WL, -1], [p.SR, p.ER, p.WR, 1]]) {
+limb(ctx, E, W, 2.4, 2.0, L, tri(P.cap, 0.06 + sh(s)));
+limb(ctx, S, E, 3.1, 2.5, L, tri(P.cap, 0.06 + sh(s)));
+}
+/* the trunk and vest: the attic's shapes, its shoulder line on his, at the roof's size */
+const k = UP.back, attic = () => { ctx.translate(p.cx, p.ys); if (o.flip) ctx.scale(-1, 1); ctx.scale(k, k); ctx.translate(-272, -368); };
+ctx.save(); attic();
+const tp = { SL: [210, 368], SR: [334, 368], hx: 272 + (p.Pv[0] - p.cx) / k, lift: 0 };
+ctx.fillStyle = lin(ctx, 200, 0, 345, 0, [c(NAVY_LIT, 0.15), c(P.cap, 0.33), c(P.cap, 0.63)]);
+trunkPath(ctx, tp, true); ctx.fill();
+vestBack(ctx, o, tp.hx, 0);
+ctx.restore();
+/* the fists round the rails, wider than a rail so it shows above and below them and the fingers wrap it: the backs of
+   the fingers as three darker bands across the rail */
+for (const [W, s] of [[p.WL, -1], [p.WR, 1]]) {
+ctx.fillStyle = across(ctx, W[0] - 2.4, W[1], W[0] + 2.4, W[1], 2.4, L, tri(P.skin, 0.1 + sh(s)));
+ctx.beginPath(); ctx.ellipse(W[0] + 0.5 * s, W[1], 2.5, 2.7, 0, 0, TAU); ctx.fill();
+ctx.fillStyle = c(P.skin, 0.6 + sh(s));
+for (const dy of [-1.15, 0, 1.15]) { o.rr(ctx, W[0] + 0.5 * s - 2.1, W[1] + dy - 0.24, 4.2, 0.48, 0.24); ctx.fill(); }
+}
+/* the head, nearest to us */
+ctx.save(); attic();
+headBack(ctx, o, 0);
+ctx.restore();
+}
+
+/* the top of his cap and the bottom of his soles in his units, for a pose p of his side or of his back (his height) */
 function upTop(p) {
+if (p.SL) return p.ys + (263.7 - 368) * UP.back;
 const c = Math.cos(p.look), s = Math.sin(p.look), x = -1.6 - 0.8, y = -5.2 - 8.6;
 return p.Np[1] + s * x + c * y;
 }
@@ -1433,7 +1528,7 @@ return p.Np[1] + s * x + c * y;
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
 return { roof: roof, roofWork: roofWork, WORK: WORK, capTop: capTop, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD,
-UP: UP, WALK: WALK, upPose: upPose, footPt: footPt, bootPt: bootPt, walkPlan: walkPlan, walkHip: walkHip, walkPose: walkPose, upSide: upSide, upTop: upTop };
+UP: UP, WALK: WALK, upPose: upPose, footPt: footPt, bootPt: bootPt, walkPlan: walkPlan, walkHip: walkHip, walkPose: walkPose, doorPose: doorPose, seatPose: seatPose, ladderPose: ladderPose, upSide: upSide, upBack: upBack, upTop: upTop };
 })();
 
 /* ------------------------------------------------------------------
@@ -4396,6 +4491,7 @@ if (this._manUp) this._upDraw(ctx, 'ground');
 /* the mist's front bank, with its even veil, before the truck */
 this._bank(ctx, W, H, t, T, 2);
 this._truck(ctx, t, T);
+if (this._manUp) this._upDraw(ctx, 'front');
 /* nearest: the near plane, over the truck (see NEAR_K) */
 this._near(ctx);
 }
@@ -4468,6 +4564,10 @@ ctx.restore();
    own picture and light, then settles a frame:
      { pose: 'walk', path: [[x, v], [x, v]], t, br }  walking along the ground from the first point to the second (x
        across, v the ground's depth, see _gp; one depth for now), t seconds into the walk (MAN.walkPlan's dur in all)
+     { pose: 'door', br }  standing at the truck's door, his near hand on its handle
+     { pose: 'ladder', rung, up, br }  on the ladder from behind, his lower foot on rung `rung` (0 the lowest), the
+       foot a rung higher his right (up 1) or his left (up -1)
+     { pose: 'cab', br }  seated in the cab, seen through its side window
    br his breath, -1 to 1. Where he stands and how he is turned, for the frame's camera: */
 _upPlace() {
 const q = this._manUp, G = this._G, br = q.br || 0, out = { pose: q.pose, fs: 1 };
@@ -4478,6 +4578,24 @@ const path = q.path || [[-150, 286], [-60, 286]], v = path[0][1], x0 = path[0][0
 /* (his forward is -x of his units: a walk toward +x is drawn mirrored) */
 out.fs = path[1][0] < x0 ? 1 : -1; out.k = kOf(v); out.o = [x0, ROWY(v)]; out.v = v;
 out.plan = MAN.walkPlan(D); out.p = MAN.walkPose(out.plan, q.t || 0, br); out.where = 'ground';
+} else if (q.pose === 'door') {
+/* he stands on the road a little in front of the truck's side, behind its door, facing its front; the handle's
+   middle (see _truck) in his units, from the ground under his near ankle */
+const v = vT + 6, x0 = G.xF + 147;
+out.k = G.k; out.o = [x0, ROWY(v)]; out.v = v; out.where = 'front';
+out.touch = [G.xF + 130.5, G.yG - 53.7];
+out.p = MAN.doorPose([out.touch[0] - x0, out.touch[1] - out.o[1]], br);
+} else if (q.pose === 'ladder') {
+/* the ladder's rails at x 20 and 33 and its rungs every 12.5 down from y -8 (see _drawStreet's ladder), layer 1 */
+const r = Math.max(0, Math.min(9, q.rung == null ? 3 : q.rung)), up = q.up || 1;
+const L0 = { cx: 26.5, rail: [20, 33], rung: -8 - 12.5 * r - 0.75, step: 12.5, up: up, br: br };
+out.k = 1; out.o = [0, 0]; out.v = 8; out.p = MAN.ladderPose(L0); out.where = 'ground'; out.back = true;
+/* (the rung under each foot, his left then his right: the higher foot's is a step up) */
+out.touch = { rails: [20, 33], rungs: up > 0 ? [L0.rung, L0.rung - L0.step] : [L0.rung - L0.step, L0.rung] };
+} else if (q.pose === 'cab') {
+/* the driver's seat behind the side window, his hands on the wheel ahead of him (in the truck's units, see _truck) */
+out.k = G.k; out.o = [G.xF + 128, G.yG - 40]; out.where = 'cab'; out.seat = [128, -40];
+out.p = MAN.seatPose([-21, -9], br);
 } else return null;
 return out;
 }
@@ -4496,15 +4614,15 @@ return [lx / ll, ly / ll];
    shoulders */
 _upCast() {
 const u = this._upPlace();
-if (!u) return null;
+if (!u || u.where === 'cab') return null;
 const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * x, h = (y) => Math.max(0, -y);
-const js = [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
-for (const j of js) for (const dv of [-3, 3]) pts.push([X(j[0]), u.v + dv, h(j[1])]);
-const f = [p.An, p.Anf];
+const js = u.back ? [p.AL, p.AR, p.KL, p.KR, p.HL, p.HR, p.SL, p.SR, [p.cx, MAN.upTop(p)]] : [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
+for (const j of js) for (const dv of [-3, 3]) pts.push([X(j[0]), u.v + dv, u.back ? -j[1] : h(j[1])]);
+const f = u.back ? [p.AL, p.AR] : [p.An, p.Anf];
 return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.map((a) => [X(a[0]), u.v]).concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
 }
 
-/* draws him where `where` is ('ground' among the street's things) and
+/* draws him where `where` is ('ground' among the street's things, 'front' over the truck, 'cab' in its window) and
    reports what is drawn of him in film._manNow.up (CSS px of the screen) for the tools and the page's checks */
 _upDraw(ctx, where) {
 const u = this._upPlace();
@@ -4512,29 +4630,50 @@ if (!u || u.where !== where) return;
 /* (a man walking is a moment playing: drawn every frame while the clock runs, not at the slower pace of what only
    lives by itself) */
 if (u.pose === 'walk' && !this._still()) this._moving = true;
-const d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
+const G = this._G, d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
 ctx.save();
+if (where === 'cab') {
+/* behind the side window: cut to the glass, then the glass laid back over him, as the film dims what is behind it */
+this._layer(ctx, G.k); ctx.translate(G.xF, G.yG);
+this._poly(ctx, CAB_GLASS); ctx.clip();
+ctx.translate(u.seat[0], u.seat[1]);
+} else {
 const s = this._pt(u.k, u.o[0], u.o[1]);
 ctx.setTransform(u.fs * z * d, 0, 0, z * d, s[0] * d, s[1] * d);
+}
 const M = ctx.getTransform(), scr = (r) => [Math.round((M.a * r[0] + M.c * r[1] + M.e) / d * 100) / 100, Math.round((M.b * r[0] + M.d * r[1] + M.f) / d * 100) / 100];
-const top = MAN.upTop(p), mid = [p.Pv[0], (p.Pv[1] + p.Nb[1]) / 2];
-const tall = MAN.UP.sole - top;
+const top = MAN.upTop(p), mid = u.back ? [p.cx, p.ys + 10] : [p.Pv[0], (p.Pv[1] + p.Nb[1]) / 2];
+const tall = (u.back ? Math.max(p.AL[1], p.AR[1]) + MAN.UP.sole : MAN.UP.sole) - top;
 /* the sun on his cloth (see _roofGuy), by his height on the screen */
 const kk = Math.abs(M.a) / d, sz = Math.min(1, Math.max(0, (kk * tall - 50) / 25)), ba = BAND_A * (S.rim / RIM_A) * sz * sz * (3 - 2 * sz);
 const o = {
 c: (b, sh, dp, a) => this._c(b, sh, dp, a), sd: (a) => this._shadow(a), rr: (cx, x, y, w, h, r) => this._rr(cx, x, y, w, h, r), poly: (cx, pts) => this._poly(cx, pts),
 P: this._P, L: this._L, still: this._still(), light: this._upLight(u, scr(mid)), pose: p,
-band: ba > 0.01 ? { w: BAND_W, a: ba, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null,
-feet: p.feet ? p.feet.map((f) => (f.down ? 1 : 0)) : [1, 1]
+band: ba > 0.01 && where !== 'cab' ? { w: BAND_W, a: ba, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null,
+feet: u.back ? null : p.feet ? p.feet.map((f) => (f.down ? 1 : 0)) : [1, 1],
+/* at the door, the door's handle laid again over his fingers (as _truck draws it, in the truck's units from G.xF) */
+grip: u.pose === 'door' ? (cx) => { cx.fillStyle = this._c(this._P.bumper, 0.2); this._rr(cx, G.xF + 126 - u.o[0], G.yG - 55 - u.o[1], 9, 2.6, 1.2); cx.fill(); } : null
 };
-MAN.upSide(ctx, o);
+if (u.back) { o.flip = o.light[0] > 0; MAN.upBack(ctx, o); } else MAN.upSide(ctx, o);
+if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._glass(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
 /* (what is drawn of him: his height in px, his joints, where his feet and hands are against what they stand on and
    hold, each as drawn and as the ground or the thing is drawn) */
-const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+if (u.back) {
+Object.assign(r, { hip: scr(p.Pv), handL: scr(p.WL), handR: scr(p.WR), footL: scr([p.AL[0], p.AL[1] + MAN.UP.sole]), footR: scr([p.AR[0], p.AR[1] + MAN.UP.sole]),
+rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => this._pt(1, 0, y)[1]) });
+} else {
 Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
 if (p.feet) r.feet = p.feet.map((f, i) => ({ down: f.down, piv: f.piv, at: f.down ? scr(MAN.bootPt(i ? p.Anf : p.An, i ? p.thf : p.th, f.piv === 'ball' ? MAN.UP.ball : MAN.UP.heel)) : null,
 ground: f.down ? this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1]) : null }));
 else r.feet = [[p.An, p.th, 0], [p.Anf, p.thf, MAN.UP.farHip[1]]].map((a) => ({ down: true, at: scr(MAN.bootPt(a[0], a[1], MAN.UP.heel)), ground: this._gp(u.o[0] + u.fs * MAN.bootPt(a[0], a[1], MAN.UP.heel)[0], u.v, -a[2]) }));
+if (u.pose === 'door') {
+/* (where his fingers are, 4.4 along his hand from the wrist, against the handle's middle) */
+const hl = Math.hypot(p.W[0] - p.E[0], p.W[1] - p.E[1]) || 1;
+r.handle = this._pt(G.k, u.touch[0], u.touch[1]); r.fingers = scr([p.W[0] + (p.W[0] - p.E[0]) / hl * 4.4, p.W[1] + (p.W[1] - p.E[1]) / hl * 4.4]);
+}
+if (u.pose === 'cab') r.seat = scr([0, 0]);
+}
 this._manNow.up = r;
 ctx.restore();
 }
@@ -4873,6 +5012,7 @@ const glass = this._glass();
 ctx.fillStyle = glass;
 this._poly(ctx, CAB_GLASS); ctx.fill();
 this._poly(ctx, [[146, -87.5], [172, -87.5], [176, -62], [146, -62]]); ctx.fill();
+if (this._manUp) this._upDraw(ctx, 'cab');
 ctx.fillStyle = sd(0.5);
 this._poly(ctx, [[80, -59.5], [101, -89], [105, -89], [91, -60.5]]); ctx.fill();
 /* the sky's streak on the glass slides with the sun, cut to the window (never a clip) */
