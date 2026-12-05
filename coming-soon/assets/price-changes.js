@@ -88,9 +88,28 @@
   // ---- your questions ---------------------------------------------------------------------------------------------
 
   var qDialog = $('[data-dialog="question"]'), qForm = $('[data-form="question"]'), editingQ = null;
+  function isReadOnly() { return !!(P.readOnly && P.readOnly()); }
+  function applyReadOnly() {
+    var ro = isReadOnly();
+    all('[data-list="questions"] [data-edit]', main).forEach(function (b) { b.hidden = ro; });
+    if (qDialog) {
+      if (ro && qDialog.open) qDialog.close();
+      all('input,select,textarea', qDialog).forEach(function (el) {
+        el.disabled = ro || (el.name === 'kind' && !!editingQ);
+      });
+      var qSave = $('button[type="submit"]', qDialog);
+      if (qSave) qSave.hidden = ro;
+    }
+    if (cDialog) {
+      if (ro && cDialog.open) cDialog.close();
+      all('input,select,textarea', cDialog).forEach(function (el) { el.disabled = ro; });
+      var cSave = $('button[type="submit"]', cDialog);
+      if (cSave) cSave.hidden = ro || !$('[data-c-kept]', cForm).hidden;
+    }
+  }
   function drawQuestions() {
     var group = $('[data-group="questions"]', main), list = $('[data-list="questions"]', main), qs = questions();
-    if (!P.ready()) return;
+    if (!P.ready()) { applyReadOnly(); return; }
     group.hidden = false;
     $('[data-empty="questions"]', main).hidden = qs.length > 0;
     list.textContent = '';
@@ -101,8 +120,10 @@
       $('[data-edit]', li).addEventListener('click', function () { openQuestion(q); });
       list.appendChild(li);
     });
+    applyReadOnly();
   }
   function openQuestion(q) {
+    if (isReadOnly()) return;
     editingQ = q;
     showOne(qForm, 'data-qtitle', q ? 'edit' : 'new');
     showOne(qForm, 'data-qproblem', '');
@@ -116,6 +137,7 @@
   }
   qForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (isReadOnly()) return;
     var name = qForm.elements.name.value.trim(), was = editingQ;
     var p = name === '' ? 'name' : name.length > 60 ? 'long'
       : questions().some(function (q) { return (!was || q.id !== was.id) && sameName(q.name) === sameName(name); }) ? 'same' : '';
@@ -127,6 +149,7 @@
       position: position, createdAt: was ? was.createdAt : at, updatedAt: at, deletedAt: null }, was)], 'saved');
   });
   $('[data-qdelete]', qForm).addEventListener('click', function () {
+    if (isReadOnly()) return;
     var b = $('[data-qdelete]', qForm), was = editingQ;
     if (P.standing('price_modifiers').some(function (m) { return m.questionId === was.id; })) { showOne(qForm, 'data-qproblem', 'used'); return; }
     if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); showOne(b, 'data-qarm', '1'); return; }
@@ -255,6 +278,7 @@
     });
   }
   function openChange(row, serviceId) {
+    if (isReadOnly()) return;
     var svc = P.held('price_services', serviceId);
     editingC = { row: row, serviceId: serviceId };
     showOne(cForm, 'data-ctitle', row ? 'edit' : 'new');
@@ -347,6 +371,7 @@
   }
   cForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (isReadOnly()) return;
     if (!$('[data-c-kept]', cForm).hidden) return;
     var c = fromForm(), box = $('[data-c-problem]', cForm);
     var p = c.problem || problem(c);
@@ -361,6 +386,7 @@
     }, was)], 'saved');
   });
   $('[data-cdelete]', cForm).addEventListener('click', function () {
+    if (isReadOnly()) return;
     var b = $('[data-cdelete]', cForm), was = editingC.row;
     if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); showOne(b, 'data-carm', '1'); return; }
     var when = Date.now(), copy = Object.assign({}, was);

@@ -142,9 +142,50 @@
   var DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   function say(which) { showOne(main, 'data-say', which || ''); }
+  function readOnly() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function applyDialogReadOnly() {
+    var ro = readOnly();
+    form.elements.name.disabled = ro;
+    form.elements.words.disabled = ro;
+    form.elements.signs.disabled = ro;
+    $('button[type="submit"]', form).hidden = ro;
+    all('[data-edit-only]', form).forEach(function (el) { el.hidden = ro; });
+    all('[data-blank]', form).forEach(function (b) { b.disabled = ro; });
+    showOne($('[data-close]', form), 'data-close-label', ro ? 'close' : 'cancel');
+    if (ro) {
+      $('[data-delete]', form).hidden = true;
+      $('[data-starter]', form).hidden = true;
+      $('[data-only="choose"]', form).hidden = true;
+    } else if (editing) {
+      var re = kind === 'reinspection';
+      var docs = agreements();
+      var signs = !re && docs.length > 0 && docs[0].id === editing.id;
+      $('[data-delete]', form).hidden = false;
+      $('[data-only="choose"]', form).hidden = signs || re;
+      $('[data-only="signs"]', form).hidden = !signs || re;
+    }
+  }
+  function applyReadOnly() {
+    var ro = readOnly();
+    $('[data-role-ro]', main).hidden = !ro;
+    var how = $('.agr-how', main);
+    if (how) how.hidden = ro;
+    all('[data-add]', main).forEach(function (b) { b.hidden = ro; });
+    all('[data-starter-open]', main).forEach(function (b) { b.hidden = ro || !starter; });
+    all('[data-starter-open-re]', main).forEach(function (b) { b.hidden = ro || !starterRe; });
+    all('[data-edit]', main).forEach(function (b) { showOne(b, 'data-edit-label', ro ? 'view' : 'edit'); });
+    if (dialog.open) {
+      if (ro && !editing) dialog.close();
+      else applyDialogReadOnly();
+    }
+  }
 
   function render() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyReadOnly();
     if (!loaded) { showOne(main, 'data-state', failing ? 'failed' : 'loading'); return; }
     showOne(main, 'data-state', '');
     all('[data-group]', main).forEach(function (g) { g.hidden = false; });
@@ -170,6 +211,7 @@
       $('[data-edit]', card).addEventListener('click', function () { open(d, false, 'reinspection'); });
       reList.appendChild(card);
     });
+    applyReadOnly();
   }
 
   // ---- one agreement ---------------------------------------------------------------------------------------------
@@ -188,6 +230,8 @@
   }
 
   function open(d, signs, k) {
+    var ro = readOnly();
+    if (ro && !d) return;
     editing = d;
     kind = k === 'reinspection' ? 'reinspection' : 'agreement';
     var re = kind === 'reinspection';
@@ -197,19 +241,21 @@
     form.elements.name.value = d ? d.title : '';
     form.elements.words.value = d ? d.body : '';
     form.elements.signs.checked = false;
-    tab('write');
-    $('[data-starter]', form).hidden = !!d || !starterOf(kind);
+    tab(ro ? 'preview' : 'write');
+    $('[data-starter]', form).hidden = ro || !!d || !starterOf(kind);
     // Only an inspection agreement is ever the one clients sign.
-    $('[data-only="choose"]', form).hidden = !d || signs || re;
+    $('[data-only="choose"]', form).hidden = ro || !d || signs || re;
     $('[data-only="signs"]', form).hidden = !d || !signs || re;
-    $('[data-delete]', form).hidden = !d;
+    $('[data-delete]', form).hidden = ro || !d;
     armDelete(false);
     showOne(form, 'data-problem', '');
     say('');
     brought = { filled: 0, signatures: 0, unknown: [] };
     showBrought();
+    applyDialogReadOnly();
     dialog.showModal();
-    form.elements.name.focus();
+    if (ro) $('[data-close]', form).focus();
+    else form.elements.name.focus();
   }
 
   function fields() {
@@ -223,6 +269,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var f = fields();
     showOne(form, 'data-problem', f.problem || '');
     if (f.problem) return;
@@ -252,6 +299,7 @@
   });
 
   $('[data-delete]', form).addEventListener('click', function () {
+    if (readOnly()) return;
     var b = $('[data-delete]', form);
     if (b.getAttribute('data-armed') !== '1') { armDelete(true); return; }
     var copy = Object.assign({}, editing), when = Date.now(), held = rows['legal_documents/' + editing.id];
@@ -264,13 +312,14 @@
   /* Sends one change; closes the dialog and says so when it is kept, else keeps the dialog open and says why. */
   var busy = false;
   function finish(push, done) {
-    if (busy) return;
+    if (readOnly() || busy) return;
     busy = true;
     all('button', dialog).forEach(function (b) { b.disabled = true; });
     send(push).then(function (outcome) {
       busy = false;
       all('button', dialog).forEach(function (b) { b.disabled = false; });
-      if (outcome === 'saved') { dialog.close(); say(done); return; }
+      if (outcome === 'saved') { dialog.close(); say(done); applyReadOnly(); return; }
+      applyDialogReadOnly();
       say(outcome);
     });
   }
@@ -294,6 +343,7 @@
   all('[data-no-starter]').forEach(function (p) { p.hidden = !!starter; });
   // The starter's name and words in the dialog: only for a new one, and never over words he has typed.
   function useStarter() {
+    if (readOnly()) return;
     var w = form.elements.words;
     if (dartTrim(w.value) !== '' && !window.confirm(words('replace'))) return;
     var from = starterOf(kind);
@@ -310,6 +360,7 @@
   // A blank goes where he is typing, as one piece.
   all('[data-blank]', form).forEach(function (b) {
     b.addEventListener('click', function () {
+      if (readOnly()) return;
       var w = form.elements.words, at = w.selectionStart == null ? w.value.length : w.selectionStart;
       w.setRangeText(b.getAttribute('data-blank'), at, w.selectionEnd == null ? at : w.selectionEnd, 'end');
       w.focus();
@@ -360,6 +411,7 @@
   }
   form.elements.words.addEventListener('input', showUnknown);
   form.elements.words.addEventListener('paste', function (e) {
+    if (readOnly()) return;
     var r = reader(), cd = e.clipboardData;
     if (!r || !cd) return;
     var text = cd.getData('text/plain');
@@ -509,6 +561,7 @@
   me = who.owner;
   main.hidden = false;
   render();
+  document.addEventListener('inspyx:role', render);
   pull();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);

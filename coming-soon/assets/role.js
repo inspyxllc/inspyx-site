@@ -53,6 +53,10 @@
     });
   }
 
+  function setsCompanySettings() {
+    return html.getAttribute('data-role') !== 'inspector';
+  }
+
   function mark(m) {
     html.setAttribute('data-role', m.role);
     html.setAttribute('data-money', m.money ? '1' : '0');
@@ -60,6 +64,7 @@
     if (!reaches(m, path())) { root.location.replace('/today'); return; }
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { teamLink(m); });
     else teamLink(m);
+    if (typeof root.CustomEvent === 'function') root.document.dispatchEvent(new root.CustomEvent('inspyx:role', { detail: m }));
   }
 
   /* The membership kept with the sign-in (auth.js keeps it as the person signs in), as this file shows it. */
@@ -92,5 +97,5 @@
     if (m) mark(m);
   });
 
-  root.InspyxRole = { reaches: reaches, shown: shown };
+  root.InspyxRole = { reaches: reaches, shown: shown, setsCompanySettings: setsCompanySettings };
 })(window);

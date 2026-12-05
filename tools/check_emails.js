@@ -22,8 +22,11 @@ function rowProblem(d) {
 }
 async function open(browser, o) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const signIn = o.member
+    ? { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: o.member.role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME, org: ME, email: o.member.role + '@example.com', member: o.member }
+    : { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' };
   // Every frame runs this; the email's sandboxed frame has no storage (and must not), so it is skipped there.
-  await ctx.addInitScript((me) => { try { localStorage.setItem('inspyx.signin', JSON.stringify({ access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: me, email: 'dave@example.com' })); } catch (e) { /* the sandboxed frame */ } }, ME);
+  await ctx.addInitScript((s) => { try { localStorage.setItem('inspyx.signin', JSON.stringify(s)); } catch (e) { /* the sandboxed frame */ } }, signIn);
   const page = await ctx.newPage();
   const errs = [], pushes = [], previews = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -149,6 +152,33 @@ async function open(browser, o) {
     await o.page.waitForSelector('[data-msg="booking_confirmed"] [data-mail-text]:not([hidden])', { timeout: 5000 }).catch(() => null);
     ok('no designed email: the plain words and their note, no frame', (await o.page.textContent('[data-msg="booking_confirmed"] [data-mail-text]')) === 'Line one\n\nLine two' &&
       await o.page.isVisible('[data-msg="booking_confirmed"] [data-mail-note="plain"]') && (await o.page.locator('[data-msg="booking_confirmed"] iframe').count()) === 0 && o.errs.length === 0, o.errs.join(' | '));
+    await o.ctx.close();
+
+    // Inspector read-only, owner positive control (#160).
+    o = await open(browser, { member: { role: 'inspector', money: true, members: 2, at: Date.now() } });
+    const ro = await o.page.evaluate(() => ({
+      notice: !document.querySelector('[data-role-ro]').hidden ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      inputsDisabled: [...document.querySelectorAll('[data-eml] input, [data-eml] select')].every((el) => el.disabled),
+      saveHidden: document.querySelector('[data-review-save]').hidden,
+    }));
+    await o.page.evaluate(() => {
+      document.querySelector('[data-msg="day_before"] [data-on]').dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('[data-review-save]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await o.page.waitForTimeout(250);
+    await o.page.click('[data-msg="booking_confirmed"] summary');
+    await o.page.waitForTimeout(300);
+    ok('inspector: emails read-only (fields disabled, no Save, preview works, zero pushes)',
+      ro.notice === 'Only the owner or office can change company settings.' && ro.inputsDisabled && ro.saveHidden && o.pushes.length === 0 && o.previews.length >= 1 && o.errs.length === 0,
+      JSON.stringify([ro, o.pushes.length, o.previews.length, o.errs]));
+    await o.ctx.close();
+
+    o = await open(browser, { member: { role: 'owner', money: true, members: 2, at: Date.now() } });
+    await o.page.locator('[data-msg="day_before"] [data-on]').uncheck({ force: true });
+    await o.page.waitForTimeout(300);
+    ok('owner positive control: no read-only notice, fields editable, change pushes automation_settings',
+      !(await o.page.isVisible('[data-role-ro]')) && o.pushes.some((p) => p.kind === 'automation_settings' && p.data.messages.day_before.on === false) && o.errs.length === 0,
+      JSON.stringify([o.pushes.length, o.errs]));
     await o.ctx.close();
   } finally { await browser.close(); }
   console.log(failed === 0 ? 'all checks passed' : failed + ' CHECK(S) FAILED');

@@ -34,6 +34,7 @@
 <main class="agr" data-agr hidden>
 <h1>Agreements</h1>
 <p class="agr-lede">The agreements your clients sign before an inspection: the same list as on your phone.</p>
+<p class="role-ro" data-role-ro hidden>Only the owner or office can change company settings.</p>
 <figure class="agr-how" aria-label="How it works, in three steps">
 <div class="agr-how-stage" aria-hidden="true">
 <div class="agr-how-scene agr-how-a"><span class="agr-how-btn">Start from the draft starter agreement</span><span class="agr-how-line"></span><span class="agr-how-line short"></span><span class="agr-how-line"></span></div>
@@ -97,8 +98,8 @@
 <label>Words <textarea name="words" rows="16"></textarea></label>
 <p class="agr-brought" data-brought aria-live="polite" hidden></p>
 <p class="agr-unknown" data-unknown hidden></p>
-<p class="agr-help">Put a blank where the words should change with each inspection: tap one to add it where you're typing.</p>
-<div class="agr-blanks" data-blanks>
+<p class="agr-help" data-edit-only>Put a blank where the words should change with each inspection: tap one to add it where you're typing.</p>
+<div class="agr-blanks" data-blanks data-edit-only>
 <button type="button" data-blank="[Client name]">Client name</button>
 <button type="button" data-blank="[Property address]">Property address</button>
 <button type="button" data-blank="[Inspection date]">Inspection date</button>
@@ -129,13 +130,13 @@
 </div>
 <div class="agr-actions">
 <button class="btn small" type="submit" value="save">Save</button>
-<button class="btn small quiet" type="button" data-close>Cancel</button>
+<button class="btn small quiet" type="button" data-close><span data-close-label="cancel">Cancel</span><span data-close-label="close" hidden>Close</span></button>
 <button class="btn small quiet danger" type="button" data-delete hidden><span data-arm="0">Delete</span><span data-arm="1" hidden>Yes, delete</span></button>
 </div>
 </form>
 </dialog>
 
-<template data-t="agreement"><li class="agr-card"><div class="agr-what"><strong data-v="name"></strong><span data-v="line"></span></div><button class="btn small quiet" type="button" data-edit>Edit</button></li></template>
+<template data-t="agreement"><li class="agr-card"><div class="agr-what"><strong data-v="name"></strong><span data-v="line"></span></div><button class="btn small quiet" type="button" data-edit><span data-edit-label="edit">Edit</span><span data-edit-label="view" hidden>View</span></button></li></template>
 
 <!-- The starter agreement (job 7): Moises's pick "A" on 2026-11-24 (decisions register section 12): offered as a
      draft, with "have your attorney review it". Inspyx never claims an agreement meets a state's rules; the dialog

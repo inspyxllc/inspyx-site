@@ -494,6 +494,48 @@ const pushed = (calls) => calls.flatMap((c) => c.body.push || []);
     await ctx.close();
   });
 
+  await group('inspector read-only company fields & logo, owner positive control (#160)', async () => {
+    const asMember = (role) => JSON.stringify({
+      access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR,
+      id: role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME,
+      org: ME, email: role + '@example.com',
+      member: { role, money: true, members: 2, at: Date.now() },
+    });
+    const s = server(); s.profile(T); s.picture('logo', SMALL, 'png', T + 1);
+    const insp = await open(browser, { server: s, store: asMember('inspector') });
+    const ro = await insp.page.evaluate(() => ({
+      notice: !document.querySelector('[data-role-ro]').hidden ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      ownEnabled: !document.querySelector('input[name="inspectorName"]').disabled && !document.querySelector('input[name="licenseNumber"]').disabled,
+      companyDisabled: ['companyName', 'companyPhone', 'companyEmail'].every((f) => document.querySelector('input[name="' + f + '"]').disabled),
+      logoHidden: document.querySelector('[data-pic="logo"] .prf-pic-do').hidden,
+      headshotShown: !document.querySelector('[data-pic="headshot"] .prf-pic-do').hidden,
+      sigShown: !document.querySelector('[data-pic="signature"] .prf-pic-do').hidden,
+    }));
+    // Trying to click hidden logo remove sends nothing.
+    await insp.page.evaluate(() => document.querySelector('[data-pic="logo"] [data-remove]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await insp.page.waitForTimeout(200);
+    const noLogoPush = !pushed(insp.calls).some((x) => x.kind === 'inspector_media' && x.id === 'logo');
+    // Inspector can still save their own name without changing company fields.
+    await insp.page.fill('input[name="inspectorName"]', 'Alex Rivera');
+    await insp.page.click('[data-form] button[type="submit"]');
+    const ownSaved = await until(async () => pushed(insp.calls).some((x) => x.kind === 'inspector_profile' && x.data.inspectorName === 'Alex Rivera' && x.data.companyName === 'Rivera Home Inspections'));
+    ok('inspector: company fields disabled, logo actions hidden, own profile still saves',
+      ro.notice === 'Only the owner or office can change company settings.' && ro.ownEnabled && ro.companyDisabled && ro.logoHidden && ro.headshotShown && ro.sigShown && noLogoPush && ownSaved && insp.errs.length === 0,
+      JSON.stringify([ro, noLogoPush, ownSaved, insp.errs]));
+    await insp.ctx.close();
+
+    const own = await open(browser, { server: s, store: asMember('owner') });
+    ok('owner positive control: no notice, company fields editable, logo controls shown',
+      !(await own.page.isVisible('[data-role-ro]')) &&
+      (await own.page.evaluate(() => !document.querySelector('input[name="companyName"]').disabled && !document.querySelector('[data-pic="logo"] .prf-pic-do').hidden)));
+    await own.page.fill('input[name="companyName"]', 'Rivera Inspections LLC');
+    await own.page.click('[data-form] button[type="submit"]');
+    ok('owner positive control: company edit saves and pushes',
+      await until(async () => pushed(own.calls).some((x) => x.kind === 'inspector_profile' && x.data.companyName === 'Rivera Inspections LLC')) && own.errs.length === 0,
+      own.errs.join(' | '));
+    await own.ctx.close();
+  });
+
   await group('the page says no words', async () => {
     const fs = require('fs'), pathm = require('path');
     const code = fs.readFileSync(pathm.join(__dirname, '..', 'coming-soon', 'assets', 'profile.js'), 'utf8');

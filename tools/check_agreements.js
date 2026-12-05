@@ -517,6 +517,48 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     await ctx.close();
   });
 
+  await group('inspector read-only, owner positive control (#160)', async () => {
+    const asMember = (role) => JSON.stringify({
+      access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR,
+      id: role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME,
+      org: ME, email: role + '@example.com',
+      member: { role, money: true, members: 2, at: Date.now() },
+    });
+    const s = server(); seed(s);
+    const insp = await open(browser, { server: s, store: asMember('inspector') });
+    const listState = await insp.page.evaluate(() => ({
+      notice: !document.querySelector('[data-role-ro]').hidden ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      adds: [...document.querySelectorAll('[data-add], [data-starter-open], [data-starter-open-re]')].filter((b) => !b.hidden && b.getClientRects().length > 0).length,
+      labels: [...document.querySelectorAll('[data-list] [data-edit]')].map((b) => b.innerText.trim()),
+    }));
+    await card(insp.page, 'Standard agreement').locator('[data-edit]').click();
+    const dlg = await insp.page.evaluate(() => ({
+      open: document.querySelector('[data-dialog]').open,
+      previewShown: !document.querySelector('[data-pane="preview"]').hidden,
+      nameDisabled: document.querySelector('[data-form] input[name="name"]').disabled,
+      wordsDisabled: document.querySelector('[data-form] textarea[name="words"]').disabled,
+      saveHidden: document.querySelector('[data-form] button[type="submit"]').hidden,
+      delHidden: document.querySelector('[data-form] [data-delete]').hidden,
+      blanksHidden: document.querySelector('[data-form] [data-blanks]').hidden,
+    }));
+    await insp.page.evaluate(() => document.querySelector('[data-form]').dispatchEvent(new Event('submit', { cancelable: true })));
+    await insp.page.waitForTimeout(200);
+    ok('inspector: sees notice, no Add/Save/Delete, View opens read-only preview with disabled fields and zero pushes',
+      listState.notice === 'Only the owner or office can change company settings.' && listState.adds === 0 && listState.labels.every((l) => l === 'View') &&
+      dlg.open && dlg.previewShown && dlg.nameDisabled && dlg.wordsDisabled && dlg.saveHidden && dlg.delHidden && dlg.blanksHidden &&
+      pushed(insp.calls).length === 0 && insp.errs.length === 0,
+      JSON.stringify([listState, dlg, insp.errs]));
+    await insp.ctx.close();
+
+    const own = await open(browser, { server: s, store: asMember('owner') });
+    ok('owner positive control: no notice and Add button visible', !(await own.page.isVisible('[data-role-ro]')) && await own.page.isVisible('[data-add="agreement"]'));
+    await card(own.page, 'Condo agreement').locator('[data-edit]').click();
+    await own.page.fill(F + ' input[name="name"]', 'Condo agreement v2');
+    await own.page.click(F + ' button[type="submit"]');
+    ok('owner positive control: edit saves and pushes', await until(async () => pushed(own.calls).some((r) => r.kind === 'legal_documents' && r.id === 'agr-condo' && r.data.title === 'Condo agreement v2')) && own.errs.length === 0, own.errs.join(' | '));
+    await own.ctx.close();
+  });
+
   await group('the page says no words', async () => {
     const fs = require('fs'), pathm = require('path');
     const code = fs.readFileSync(pathm.join(__dirname, '..', 'coming-soon', 'assets', 'agreements.js'), 'utf8');

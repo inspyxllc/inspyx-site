@@ -90,7 +90,27 @@
   /* Writes the row whole with [change] applied: (data) => void. One at a time (Codex on #77): each builds on the row
      the one before it left, so two quick changes never undo each other. */
   var queue = Promise.resolve();
+  function readOnly() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function applyReadOnly() {
+    var ro = readOnly();
+    $('[data-role-ro]', main).hidden = !ro;
+    var how = $('.eml-how', main);
+    if (how) how.hidden = ro;
+    IDS.forEach(function (id) {
+      var li = cards[id];
+      if (!li) return;
+      $('[data-on]', li).disabled = ro;
+      $('[data-when]', li).disabled = ro || WHEN[id].length < 2;
+      all('[data-who] input', li).forEach(function (box) { box.disabled = ro; });
+    });
+    $('[data-review-url]', main).disabled = ro;
+    $('[data-review-save]', main).hidden = ro;
+  }
   function save(change) {
+    if (readOnly()) return Promise.resolve();
     saving++;
     queue = queue.then(function () { return saveNow(change); }).then(function () { saving--; shown(); });
     return queue;
@@ -161,6 +181,7 @@
     showOne(box, 'data-review-say', url ? 'set' : 'needed');
     // A link typed and not yet saved stays, whatever redraws the page (Codex on #77).
     if (!reviewDraft) $('[data-review-url]', box).value = url || '';
+    applyReadOnly();
   }
   function preview(id, li) {
     $('[data-mail]', li).hidden = true; $('[data-mail-wait]', li).hidden = false; $('[data-mail-failed]', li).hidden = true;
@@ -211,8 +232,9 @@
   });
 
   var reviewDraft = false;   // the link box holds a change not yet saved
-  $('[data-review-url]', main).addEventListener('input', function () { reviewDraft = true; });
+  $('[data-review-url]', main).addEventListener('input', function () { if (readOnly()) return; reviewDraft = true; });
   $('[data-review-save]', main).addEventListener('click', function () {
+    if (readOnly()) return;
     var raw = $('[data-review-url]', main).value.trim(), url = raw === '' ? null : raw;
     var bad = reviewProblem(url);
     $('[data-review-bad]', main).hidden = !bad;
@@ -226,6 +248,7 @@
 
   function shown() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyReadOnly();
     $('[data-state="loading"]', main).hidden = loaded || failing;
     $('[data-state="failed"]', main).hidden = loaded || !failing;
     if (!loaded) return;
@@ -240,6 +263,8 @@
   main.hidden = false;
   list.hidden = true;
   build();
+  applyReadOnly();
+  document.addEventListener('inspyx:role', applyReadOnly);
   pull();
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });

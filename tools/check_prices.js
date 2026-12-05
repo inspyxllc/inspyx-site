@@ -430,6 +430,45 @@ const card = (page, name) => page.locator('.prc-card', { has: page.locator('[dat
     await wide.ctx.close();
   });
 
+  await group('inspector read-only, owner positive control (#160)', async () => {
+    const asMember = (role) => JSON.stringify({
+      access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR,
+      id: role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME,
+      org: ME, email: role + '@example.com',
+      member: { role, money: true, members: 2, at: Date.now() },
+    });
+    const s = server(); seed(s);
+    const insp = await open(browser, { server: s, store: asMember('inspector') });
+    const ro = await insp.page.evaluate(() => ({
+      notice: (document.querySelector('[data-role-ro]') && !document.querySelector('[data-role-ro]').hidden) ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      adds: [...document.querySelectorAll('[data-add]')].filter((b) => !b.hidden && b.getClientRects().length > 0).length,
+      edits: [...document.querySelectorAll('[data-edit], [data-edit-change]')].filter((b) => !b.hidden && b.getClientRects().length > 0).length,
+      reinsp: !document.querySelector('[data-reinsp]').hidden,
+      saves: [...document.querySelectorAll('dialog button[type="submit"]')].filter((b) => !b.hidden).length,
+      disabledInputs: [...document.querySelectorAll('dialog input, dialog select, dialog textarea')].every((el) => el.disabled),
+    }));
+    ok('inspector: sees read-only notice, no Add/Edit/Save controls, dialog fields disabled',
+      ro.notice === 'Only the owner or office can change company settings.' && ro.adds === 0 && ro.edits === 0 && !ro.reinsp && ro.saves === 0 && ro.disabledInputs,
+      JSON.stringify(ro));
+    // Even programmatic submit attempts send no push.
+    await insp.page.evaluate(() => {
+      document.querySelector('[data-form="service"]').dispatchEvent(new Event('submit', { cancelable: true }));
+      document.querySelector('[data-form="discount"]').dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+    await insp.page.waitForTimeout(200);
+    ok('inspector: prices readable and zero pushes sent', (await vis(insp.page, '[data-list="services"] [data-v="name"]')).includes('Home inspection') && pushed(insp.calls).length === 0 && insp.errs.length === 0, insp.errs.join(' | '));
+    await insp.ctx.close();
+
+    // Owner positive control: still edits and saves.
+    const own = await open(browser, { server: s, store: asMember('owner') });
+    ok('owner positive control: no read-only notice and Add button visible', !(await own.page.isVisible('[data-role-ro]')) && await own.page.isVisible('[data-add="service"]'));
+    await card(own.page, 'Condo inspection').locator('.prc-row [data-edit]').click();
+    await own.page.fill('[data-form="service"] input[name="fee"]', '325');
+    await own.page.click('[data-form="service"] button[type="submit"]');
+    ok('owner positive control: edit saves and pushes', await until(async () => pushed(own.calls).some((r) => r.kind === 'price_services' && r.id === 'svc-condo' && r.data.feeCents === 32500)) && own.errs.length === 0, own.errs.join(' | '));
+    await own.ctx.close();
+  });
+
   await group('the page says no words', async () => {
     const fs = require('fs'), pathm = require('path');
     const code = fs.readFileSync(pathm.join(__dirname, '..', 'coming-soon', 'assets', 'prices.js'), 'utf8');

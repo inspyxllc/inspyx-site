@@ -99,6 +99,28 @@
   var form = $('[data-form]', main), daysBox = $('[data-days]', main);
   var field = function (name) { return $('[data-f="' + name + '"]', form); };
   var editing = false;   // the inspector has changed something not yet saved: a pull never overwrites it
+  function readOnly() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function applyReadOnly() {
+    var ro = readOnly();
+    if (ro) clearTimeout(slugTimer);
+    $('[data-role-ro]', main).hidden = !ro;
+    var how = $('.bkg-how', main);
+    if (how) how.hidden = ro;
+    all('input,select,textarea', form).forEach(function (el) { el.disabled = ro; });
+    all('[data-remove]', form).forEach(function (b) { b.hidden = ro; });
+    all('.bkg-day', form).forEach(function (li) {
+      $('[data-add-span]', li).hidden = ro || !$('[data-open]', li).checked;
+    });
+    $('[data-save]', form).hidden = ro;
+    if (payForm) {
+      all('input,select,textarea', payForm).forEach(function (el) { el.disabled = ro; });
+      if (!ro) pf('kind').forEach(function (r) { r.disabled = ready !== true && r.value !== 'off'; });
+      $('[data-pay-save]', payForm).hidden = ro;
+    }
+  }
 
   function suggestSlug() {
     var p = standing('inspector_profile')[0] || {};
@@ -116,8 +138,8 @@
     var box = $('[data-spans]', dayLi), el = tpl('span');
     fillTimes($('[data-from]', el), span.from, 0, 24 * 60 - STEP);
     fillTimes($('[data-to]', el), span.to, STEP, 24 * 60 - 5);
-    $('[data-remove]', el).addEventListener('click', function () { el.remove(); dayChanged(dayLi); changed(); });
-    all('select', el).forEach(function (s) { s.addEventListener('change', changed); });
+    $('[data-remove]', el).addEventListener('click', function () { if (readOnly()) return; el.remove(); dayChanged(dayLi); changed(); });
+    all('select', el).forEach(function (s) { s.addEventListener('change', function () { if (readOnly()) return; changed(); }); });
     box.appendChild(el);
   }
   function dayChanged(li) {
@@ -126,7 +148,7 @@
     if (spans === 0) open.checked = false;
     $('[data-closed]', li).hidden = open.checked;
     $('[data-spans]', li).hidden = !open.checked;
-    $('[data-add-span]', li).hidden = !open.checked;
+    $('[data-add-span]', li).hidden = readOnly() || !open.checked;
   }
   function drawDays(week) {
     daysBox.textContent = '';
@@ -141,10 +163,12 @@
         var open = $('[data-open]', li);
         open.checked = spans.length > 0;
         open.addEventListener('change', function () {
+          if (readOnly()) return;
           if (open.checked && all('.bkg-span', li).length === 0) addSpan(li, { from: '08:00', to: '17:00' });
           dayChanged(li); changed();
         });
         $('[data-add-span]', li).addEventListener('click', function () {
+          if (readOnly()) return;
           var last = all('.bkg-span', li).pop();
           var after = last ? minutesOf($('[data-to]', last).value) + 60 : 8 * 60;
           var from = Math.min(after, 24 * 60 - 2 * 60), to = Math.min(from + 4 * 60, 24 * 60 - 5);
@@ -164,7 +188,7 @@
     field('timeZone').value = ZONES.indexOf(s.timeZone) >= 0 ? s.timeZone : DEFAULTS.timeZone;
     Object.keys(LIMITS).forEach(function (k) { field(k).value = String(s[k]); });
     drawDays(Array.isArray(s.week) ? s.week : []);
-    onText(); linkShown(s);
+    onText(); linkShown(s); applyReadOnly();
   }
   function read() {
     var week = [];
@@ -210,6 +234,7 @@
   // The address: its form at once, whether it is free a moment after typing stops.
   var slugTimer = null, slugAsked = 0;
   function slugCheck() {
+    if (readOnly()) return;
     var slug = field('slug').value.trim().toLowerCase(), box = $('.bkg-slug-say', main);
     clearTimeout(slugTimer);
     if (slug === '') { showOne(box, 'data-slug', ''); return; }
@@ -231,12 +256,14 @@
   }
 
   form.addEventListener('input', function (e) {
+    if (readOnly()) return;
     if (e.target === field('slug')) slugCheck();
     if (e.target === field('on')) onText();
     changed();
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var s = read(), p = problem(s), box = $('[data-problems]', main);
     if (p) { box.textContent = words(p); box.hidden = false; return; }
     var before = held() || {};
@@ -257,7 +284,7 @@
         return;
       }
       say(/slug|taken/.test(String(skip.reason || '')) ? 'taken' : 'refused');
-    }, function () { say('failed'); }).then(function () { save.disabled = false; });
+    }, function () { say('failed'); }).then(function () { save.disabled = readOnly(); });
   });
   $('[data-copy]', main).addEventListener('click', function () {
     var url = $('[data-link-a]', main).href, done = function () { var c = $('[data-copied]', main); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
@@ -282,9 +309,11 @@
       : words('pay-refund').split('{hours}').join(hours === '' ? '24' : hours);
     // Only card payments known to be on let a page charge: until the status says so (still asking, or the ask
     // failed), only "later" can be chosen, so no paid rule is saved on a guess.
-    $('[data-pay-ready="no"]', payForm).hidden = ready !== false;
-    $('[data-pay-ready="unknown"]', payForm).hidden = !(ready === null && payCheckFailed);
-    pf('kind').forEach(function (r) { r.disabled = ready !== true && r.value !== 'off'; });
+    var ro = readOnly();
+    $('[data-pay-ready="no"]', payForm).hidden = ro || ready !== false;
+    $('[data-pay-ready="unknown"]', payForm).hidden = ro || !(ready === null && payCheckFailed);
+    pf('kind').forEach(function (r) { r.disabled = ro || (ready !== true && r.value !== 'off'); });
+    applyReadOnly();
   }
   function payFill(d) {
     var kind = d && (d.kind === 'full' || d.kind === 'deposit') ? d.kind : 'off';
@@ -319,9 +348,10 @@
     }
     return d;
   }
-  payForm.addEventListener('input', function () { payEditing = true; payEdits++; paySay(''); $('[data-pay-problems]', main).hidden = true; payShown(); });
+  payForm.addEventListener('input', function () { if (readOnly()) return; payEditing = true; payEdits++; paySay(''); $('[data-pay-problems]', main).hidden = true; payShown(); });
   payForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var rule = payRead(), box = $('[data-pay-problems]', main);
     if (typeof rule === 'string') { box.textContent = words(rule); box.hidden = false; return; }
     // A paid rule is saved only while card payments are known to be on; one already saved stays as it is.
@@ -338,7 +368,7 @@
       if (skip) { paySay('refused'); return; }
       take({ kind: 'booking_pay', id: 'pay', updated_at: at, deleted_at: null, data: data });
       if (payEdits === sentAt) { payEditing = false; paySay('saved'); }
-    }, function () { paySay('failed'); }).then(function () { save.disabled = false; });
+    }, function () { paySay('failed'); }).then(function () { save.disabled = readOnly(); });
   });
   function payReady() {
     return auth.ask('payments', { action: 'status' }, DEADLINE).then(function (r) {
@@ -350,14 +380,15 @@
 
   function shown() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyReadOnly();
     $('[data-state="loading"]', main).hidden = loaded || failing;
     $('[data-state="failed"]', main).hidden = loaded || !failing;
     if (!loaded) return;
-    $('[data-warn="no-services"]', main).hidden = standing('price_services').some(function (s) { return s.parentId == null; });
+    $('[data-warn="no-services"]', main).hidden = readOnly() || standing('price_services').some(function (s) { return s.parentId == null; });
     form.hidden = false;
     payForm.hidden = false;
     if (!payEditing) payFill(payHeld());
-    if (editing) return;
+    if (editing) { applyReadOnly(); return; }
     var s = held();
     fill(s || { on: DEFAULTS.on, slug: suggestSlug(), timeZone: guessZone(), week: DEFAULTS.week, maxPerDay: DEFAULTS.maxPerDay,
       minNoticeHours: DEFAULTS.minNoticeHours, daysAhead: DEFAULTS.daysAhead, gapMinutes: DEFAULTS.gapMinutes });
@@ -367,8 +398,14 @@
   if (!who) { window.location.replace('/signin'); return; }
   me = who.owner;
   main.hidden = false;
+  applyReadOnly();
+  document.addEventListener('inspyx:role', function () {
+    if (!readOnly() && ready === null && !payCheckFailed) payReady();
+    shown();
+    payShown();
+  });
   pull();
-  payReady();
+  if (!readOnly()) payReady();
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
 })();
