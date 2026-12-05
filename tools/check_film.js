@@ -1839,9 +1839,10 @@ async function wayOut(browser, url, ok) {
     ok('the evening comes in on the clock once his light is out: with the thumb at rest at e4 208 the attic is the whole evening within 2 s of the light going out, half of it within 0.7 s',
       r.out > 0 && r.whole != null && r.whole <= 2 && r.half != null && r.half <= 0.7 && r.y === 0 && a.errs.length === 0, JSON.stringify(r));
   }
-  // the sun: at the evening's pose its lower edge is above the far trees' tops, it is whole in the frame and below the
-  // page's card, and its middle and its lower edge are seen (bright: nothing stands in front of it), on 393 x 852 and
-  // 375 x 667
+  // the sun: at the evening's pose (film time 4.60, as it goes down) its lower edge is above the far trees' tops, it is
+  // whole in the frame and below the page's card, and its middle and its lower edge are seen: brighter than the sky
+  // beside it by at least 70 levels in all (nothing stands in front of it), and warm (not the day's near-white disc),
+  // on 393 x 852 and 375 x 667
   {
     const out = [];
     for (const [w, hh] of [[393, 852], [375, 667]]) {
@@ -1850,18 +1851,18 @@ async function wayOut(browser, url, ok) {
       const r = await a.page.evaluate(async () => {
         const f = window.__inspyxFilm, { frame } = window.__t, ys = window.__ys4;
         window.scrollTo(0, ys(780)); await frame(); f.settle(); await frame(); await frame();
-        const S = f._sunAt, W = f._W, rS = W * 0.043, cam = f._cam, k = 0.84;
+        const D = f._sunDisc, S = [D.x, D.y], W = f._W, rS = D.r, ry = D.ry, cam = f._cam, k = 0.84;
         // the far trees' tops under the sun, on the screen
         const wx = cam.x + (S[0] - W / 2) / (cam.z * k), tree = f._Hh / 2 + (f._treeTop(wx) - cam.y) * cam.z * k;
         const g = f._cv.getContext('2d'), d = f._dpr, px = (x, y) => Array.from(g.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data.slice(0, 3));
         const card = document.querySelector('[data-scene="4"] [data-card]').getBoundingClientRect();
-        return { sun: S.map(Math.round), r: Math.round(rS), tree: Math.round(tree), above: Math.round(tree - (S[1] + rS)), whole: S[0] - rS >= 0 && S[0] + rS <= W && S[1] - rS >= 0, clear: Math.round(S[1] - rS - card.bottom), mid: px(S[0], S[1]), low: px(S[0], S[1] + rS - 3) };
+        return { sun: S.map(Math.round), r: Math.round(rS), ry: Math.round(ry), col: D.col, tree: Math.round(tree), above: Math.round(tree - (S[1] + ry)), whole: S[0] - rS >= 0 && S[0] + rS <= W && S[1] - ry >= 0, clear: Math.round(S[1] - ry - card.bottom), mid: px(S[0], S[1]), low: px(S[0], S[1] + ry - 3), side: px(S[0] - 2.5 * rS, S[1]) };
       });
       await a.ctx.close();
       out.push(Object.assign({ layout: w + 'x' + hh, errs: a.errs.length }, r));
     }
     ok('the sun at the evening\'s pose: its lower edge above the far trees\' tops, whole in the frame, clear of the page\'s card and seen, on 393x852 and 375x667',
-      out.every((x) => x.above > 0 && x.whole && x.clear > 0 && x.mid.every((c) => c >= 225) && x.low.every((c) => c >= 225) && x.errs === 0), JSON.stringify(out));
+      out.every((x) => x.above > 0 && x.whole && x.clear > 0 && [x.mid, x.low].every((p) => p[0] + p[1] + p[2] - (x.side[0] + x.side[1] + x.side[2]) >= 70 && p[2] <= 235) && x.errs === 0), JSON.stringify(out));
   }
   // with motion off, and with the address's in=cut, the way out is the cut: no camera move, no vent
   {
@@ -4651,6 +4652,7 @@ async function upright(browser, url, ok) {
 //      the lights coming on place by place, and the night. Each a part of its own.
 async function evening(browser, url, ok) {
   await eveDay(browser, url, ok);
+  await eveSun(browser, url, ok);
 }
 // (1) the evening changes nothing before it: at six daytime places, up to the camera's way out of the attic at film time
 //     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
@@ -4679,6 +4681,31 @@ async function eveDay(browser, url, ok) {
   const want = EVE_DAY[eng] || [], off = r.filter((q, i) => q.h !== want[i]).map((q) => q.name + ' ' + q.h);
   ok('the evening changes nothing before it: six daytime places, the last at 4.40 on the way out of the attic, are the very pictures the film drew before it (393x852, clock held)',
     r.length === 6 && want.length === 6 && off.length === 0 && r[5].T > 4.35 && r[5].T < 4.46 && errs.length === 0, JSON.stringify({ off, T: r.map((q) => q.T), errs: errs.slice(0, 2) }));
+}
+// (2) the sun sets where it can be watched: on the far trees' layer, its centre on the top of the crown under it at film
+//     time 4.70 (within 2 px), its disc in the hour's colour (warm, not the day's white) and flattened to 0.8 of its
+//     width; from 4.80 it is behind the trees and no disc is drawn; and on a short window the evening's pose leaves at
+//     least 90 px of sky between the page's card and the trees under the sun (393x852, 393x659, 375x667, clock held)
+async function eveSun(browser, url, ok) {
+  const out = [];
+  for (const [w, h] of [[393, 852], [393, 659], [375, 667]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h } });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4);
+      const at = async (T) => { window.scrollTo(0, 0); await frame(); window.scrollTo(0, Math.round(s4.top - f._V + (T - 4) * s4.h)); await frame(); f.settle(); await frame(); return Math.round(f._lastT * 1000) / 1000; };
+      const tree = () => { const S = f._sunAt, cam = f._cam, k = 0.84, wx = cam.x + (S[0] - f._W / 2) / (cam.z * k); return f._Hh / 2 + (f._treeTop(wx) - cam.y) * cam.z * k; };
+      const card = () => document.querySelector('[data-scene="4"] [data-card]').getBoundingClientRect().bottom;
+      const T1 = await at(4.7), D = f._sunDisc;
+      const set = D && { off: Math.round((D.y - tree()) * 10) / 10, flat: Math.round((D.ry / D.r) * 100) / 100, col: D.col };
+      const sky = Math.round(tree() - card());
+      const T2 = await at(4.8);
+      return { T: [T1, T2], set, sky, gone: !f._sunDisc && !!f._sunAt };
+    });
+    await ctx.close();
+    out.push(Object.assign({ layout: w + 'x' + h, errs: errs.length }, r));
+  }
+  ok('the sun sets where it can be watched: at 4.70 its centre on the crown under it, its disc warm and flattened to 0.8; from 4.80 behind the trees, no disc drawn; and at least 90 px of sky over the trees under the page\'s card on a short window (393x852, 393x659, 375x667)',
+    out.every((x) => x.set && Math.abs(x.set.off) <= 2 && x.set.flat >= 0.78 && x.set.flat <= 0.82 && x.set.col[2] < 200 && x.gone && x.sky >= 90 && Math.abs(x.T[0] - 4.7) < 0.01 && Math.abs(x.T[1] - 4.8) < 0.01 && x.errs === 0), JSON.stringify(out));
 }
 
 module.exports = film;

@@ -281,10 +281,14 @@ var BEAM_W = 128, BEAM_H = 32, BEAM_KEEP = 16;
 /* The backyard trees behind the house (x, y, r, in the house's units, on the far layer FAR_K) */
 var FAR_K = 0.84;
 var FAR_TREES = [[-660, -142, 96], [-480, -160, 102], [-310, -178, 88], [-160, -196, 92], [0, -188, 84], [150, -200, 98], [305, -182, 88], [450, -166, 98], [615, -150, 92], [780, -142, 96]];
-/* The sun, in the evening: on the far trees' layer, its lower edge SUN_ABOVE px above their tops at the evening's
-   pose (T 4.6) on every screen (less on a short phone, where the page's card would cover it), so the pull-back out
-   of the attic brings it into the frame over the trees. */
+/* The sun, in the evening: on the far trees' layer, over the right of the picture (SUN_X of the width at the
+   evening's pose), the side the street's shadows fall away from, so the pull-back out of the attic brings it into
+   the frame over the trees. At film time SUN_SET[0] its disc's lower edge is SUN_ABOVE px above their tops; it goes
+   down slowly at first, then faster, its centre on the tree line at SUN_SET[1] (sunset), and is behind them, all of
+   it, at SUN_SET[2]. Numbers of its own: the light keys around it may change without moving it. */
 var SUN_ABOVE = 55;
+var SUN_X = 0.905;
+var SUN_SET = [4.5, 4.7, 4.8];
 /* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
    house's wall to the back of the sidewalk; beyond it the street's layer has ROW of its rows to a unit of depth.
    No shadow reaches further than SHADOW_CAP times the height of what casts it, and the sun's way across the ground
@@ -3693,8 +3697,15 @@ const B2 = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 274);
 const axC = 0.52 + (W < 600 ? DESK_MAN_IN / W : 0);
 const C = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 262);
 const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
-const E = this._pose(1, -40, 0, 0.5, 0.82, 585);
-const E2 = this._pose(1, -40, 0, 0.5, 0.82, 640);
+/* (on a short window the camera looks up to the sunset: the evening's pose stands its ground line lower, to 0.9 of
+   the height by the window's height, so the sky over the trees has room for the setting sun under the page's card.
+   It looks up as the sun comes down to the trees (4.25 to 4.55) and back down once the sun has gone (4.80 to 4.95):
+   looking up takes the street's nearest thing, the mailbox, out of the bottom of the picture, and at night the
+   lights along the street are the picture, so it is framed again as on every screen) */
+const ayE = 0.82 + 0.08 * ease(ramp(780, 700, H)) * ease(ramp(4.25, 4.55, T)) * (1 - ease(ramp(4.8, 4.95, T)));
+this._ayE = ayE;
+const E = this._pose(1, -40, 0, 0.5, ayE, 585);
+const E2 = this._pose(1, -40, 0, 0.5, ayE, 640);
 this._camKeys(W, H, A, B, B2, C, C2);
 /* (the first screen's pose, which the clouds' drift is measured from, and where the near plane's things stand) */
 this._poseA = A;
@@ -3736,15 +3747,27 @@ this._camRest = rest;
 this._cam = cam;
 this._way = way;
 this._outNow = out;
-/* the sun from the evening on: on the far trees' layer, its lower edge SUN_ABOVE px above their tops at the evening's
-   pose; as the light of the hour moves it on (it sets), it moves from there by as much */
-this._sunAt = null;
+/* the sun from the evening on: on the far trees' layer (see SUN_SET), its height over their tops measured at the
+   evening's pose, so the camera moves it as it moves the trees. Its disc (this._sunDisc, drawn in _sky) flattens a
+   little as it nears the trees, to 0.8 of its height, in the hour's colour; from SUN_SET[2] it is behind the trees and
+   not drawn, and where it went down stays where its glow is. */
+this._sunAt = null; this._sunDisc = null; this._sunLine = null; this._ember = 0;
 if (T >= 4) {
-const pS = this._mixPose(E, E2, 0.6), zS = pS.z * FAR_K, L = this._L, L6 = this._L6 || (this._L6 = this._lightAt(0.855)), rS = W * 0.043;
-/* (on a short phone, less above the trees, so the sun stays clear of the page's card: at least 8 px) */
-const wx = pS.x + (L6.sx * W - W / 2) / zS, top = this._treeTop(wx), ty = H / 2 + (top - pS.y) * zS;
-const above = this._isWide ? SUN_ABOVE : Math.min(SUN_ABOVE, Math.max(8, ty - tops[4] - 2 * rS - 8)), wy = top - (above + rS) / zS;
-this._sunAt = [W / 2 + (wx - cam.x) * cam.z * FAR_K + (L.sx - L6.sx) * W, H / 2 + (wy - cam.y) * cam.z * FAR_K - (L.sy - L6.sy) * H];
+const pS = this._mixPose(E, E2, 0.6), zS = pS.z * FAR_K, r = W * 0.043, S0 = SUN_SET[0], S1 = SUN_SET[1], S2 = SUN_SET[2];
+const u = ramp(S0, S2, T), ry = r * (1 - 0.2 * ease(ramp(S0, S1, T))), wx = pS.x + (SUN_X * W - W / 2) / zS;
+/* (its height is counted from the crown's top straight under its centre; at the end it is behind the lowest of the
+   tops across its width, so none of it shows through a gap between two crowns, 3 px to spare for their sway) */
+const top = this._treeTop(wx);
+let low = top;
+for (let k = -4; k <= 4; k++) low = Math.max(low, this._treeTop(wx + (k * r) / (4 * zS)));
+/* (its centre's height over that top: SUN_ABOVE + r at S0, 0 at S1, under the lowest top by 0.8 r + 3 at S2, on one
+   smooth curve) */
+const a = SUN_ABOVE + r, m = 0.8 * r + 3 + (low - top) * zS, u1 = (S1 - S0) / (S2 - S0), c = (a * (1 - u1) - m * u1) / (u1 * (1 - u1)), b = -m - a - c;
+const wy = top - (a + b * u + c * u * u) / zS, z = cam.z * FAR_K;
+this._sunAt = [W / 2 + (wx - cam.x) * z, H / 2 + (wy - cam.y) * z];
+this._sunLine = H / 2 + (top - cam.y) * z;
+this._ember = ease(ramp(S0, S1 - 0.04, T)) * (1 - ease(ramp(S2, S2 + 0.12, T)));
+if (T < S2) this._sunDisc = { x: this._sunAt[0], y: this._sunAt[1], r: r, ry: ry, col: this._L.sun.map((v, i) => Math.round(v + ([255, 246, 226][i] - v) * 0.55)) };
 }
 /* the wind's time for what moves by itself at rest (see GUST): from the film's first frame, so a gust and the cloud's
    shadow come at the same moments of every visit; it stands at 0 under a held clock as well as with motion off */
@@ -3910,8 +3933,24 @@ const sxy = this._skySun(), sx = sxy[0], sy = sxy[1];
 /* the sun's glow in the sky: from the light kit (a radial gradient filled over the whole screen cost WebKit most of a
    millisecond a frame) */
 this._glow(ctx, this._lightBmp('skyGlow', 256, [[0, 1], [0.22, 0.30 / 0.78], [1, 0]], L.sun), sx, sy, this._glowR(W, sy), 0.78 * L.glow * (this._glowK || 1));
+/* the disc: by day near-white; in the evening (this._sunDisc, see _draw) in the hour's colour, flattening as it sets,
+   with an ember band laid along the far trees' line under it, warm at sunset and gone in the blue hour (the trees,
+   drawn over the sky, take its lower half) */
+const D = this._sunDisc;
+if (!this._sunAt) {
 ctx.fillStyle = 'rgba(255,252,240,0.96)';
 ctx.beginPath(); ctx.arc(sx, sy, W * 0.043, 0, 6.2832); ctx.fill();
+} else if (D) {
+ctx.fillStyle = 'rgb(' + D.col.join(',') + ')';
+ctx.beginPath(); ctx.ellipse(D.x, D.y, D.r, D.ry, 0, 0, 6.2832); ctx.fill();
+}
+const ember = this._ember;
+if (ember > 0.004) {
+const bmp = this._lightBmp('ember', 128, [[0, 1], [0.4, 0.55], [1, 0]], [255, 138, 58]);
+ctx.globalAlpha = ember;
+ctx.drawImage(bmp, sx - W * 0.9, this._sunLine - 22 + 8, W * 1.8, 44);
+ctx.globalAlpha = 1;
+}
 const cls = [[0.05, 0.10, 1.0, 1.0], [0.60, 0.065, 0.8, 0.7], [0.98, 0.21, 1.25, 0.85], [0.36, 0.29, 0.72, 1.2], [1.30, 0.15, 0.9, 0.6]];
 const span = W * 1.9, cam = this._cam, A = this._poseA || cam;
 /* each at its own depth (CLOUD_K), from where it stands in the first screen's pose */
@@ -4963,6 +5002,17 @@ const fr = this._sun.front, u = (ly + 93) / 77, sh = u < 0.55 ? fr + 0.08 * u / 
 return [this._rgb(P.truck, sh), false];
 }
 if (lx >= 298 && lx < 340 && ly >= -57 && ly < -45.4) return [this._rgb(P.truck, ly < -50 ? 0.12 : 0.75), false];
+/* (the office on the tailgate, as _truck lays it: the coffee, and the tablet with its screen as lit as it is drawn;
+   the evening's lower pose on a short window brings them into the rows the page's ground is taken from) */
+if (lx >= 300.5 && lx < 307.5 && ly >= -67 && ly < -65) return [this._rgb(P.bumper), false];
+if (lx >= 301 && lx < 307 && ly >= -65.6 && ly < -56.8) return [this._rgb(P.trim), false];
+if (lx >= 310 && lx < 336 && ly >= -78.7 && ly < -54.5) {
+const B = [23, 25, 29], lit = this._tabLit == null ? 0.45 : this._tabLit;
+/* (the screen: its glass as lit, and over it the calendar as lit, taken at the calendar's mean colour, 207, 192, 189,
+   which makes the screen's mean as drawn, 153, 152, 157 at the evening's 0.45) */
+if (this._inPoly([[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]], [lx, ly])) return [B.map((v, i) => { const g = v + ([214, 234, 255][i] - v) * lit; return g + ([207, 192, 189][i] - g) * lit; }), false];
+if (this._inPoly([[310, -56.2], [333, -54.5], [336, -77], [313, -78.7]], [lx, ly])) return [B, false];
+}
 if (y >= R.vt) return [this._rgb(y < R.vt + 1.5 ? P.lawnA : P.lawnB, y < R.vt + 1.5 ? 0.1 : 0.35), true];
 if (y >= R.k0) return [this._rgb(P.curbTop, 0.15), true];
 /* (the centre line is a few rows high: a point stands for the eight rows around it, so a dash counts for as much of
@@ -5143,6 +5193,8 @@ ctx.strokeStyle = '#17191D'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
 ctx.beginPath(); ctx.moveTo(333.5, -70); ctx.lineTo(338.6, -54.6); ctx.stroke();
 ctx.fillStyle = '#17191D'; this._poly(ctx, [[310, -56.2], [333, -54.5], [336, -77], [313, -78.7]]); ctx.fill();
 const lit = 0.45 + 0.55 * this._ramp(2.4, 2.6, T) * (1 - this._ramp(3.4, 3.6, T));
+/* (how lit the screen is, for the page's ground, see _groundAt0) */
+this._tabLit = lit;
 ctx.fillStyle = 'rgba(214,234,255,' + lit.toFixed(3) + ')'; this._poly(ctx, [[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]]); ctx.fill();
 this._tabDraw(ctx, T, lit);
 ctx.restore();
@@ -7691,7 +7743,8 @@ const s = Math.min(W / 390, (H - top) / 492);
 const a = ramp(4.58, 4.97, T);
 if (a <= 0) return;
 this._screen(ctx);
-const ex = W / 2, ey = top + (H - top) * 0.56;
+/* (where they gather: lower by as much as the evening's pose stands its ground line lower on a short window) */
+const ex = W / 2, ey = top + (H - top) * 0.56 + ((this._ayE || 0.82) - 0.82) * H;
 const from = [this._pt(1, 115, -73), this._pt(1, -37, -60), this._pt(1, -245, -55), this._pt(G.k, G.xF + 118, G.yG - 75), this._pt(1, 232, -79), this._pt(1, 70, -175)];
 const w = 122 * s, h = 158 * s;
 for (let i = 0; i < 6; i++) {

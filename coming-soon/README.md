@@ -666,17 +666,17 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       it is 1.
     - Not a cut: the scene is the street once the camera is at the boards (`_cut`), with no band and no veil. With
       "reduce motion", and with `?in=cut`, the way out is the old cut.
-    - The sun from the evening on stands on the far trees' layer (`_sunAt`, `_treeTop`, `FAR_TREES`): its lower edge
-      55 px above their tops at the evening's pose (less on a short phone, where the page's card would hide it, 8 px
-      at least), so the pull-back brings it into the frame over the trees; after that it moves with the light of
-      the hour as before.
+    - The sun from the evening on stands on the far trees' layer (`_sunAt`, `_treeTop`, `FAR_TREES`), over the right
+      of the picture, so the pull-back brings it into the frame over the trees; it then sets behind them (see "The
+      evening").
     - The checks (`.wayout`): with the attic left out a frame differs only inside the gap, never two scenes in one
       frame down and back up, no second full-size canvas; with the clock held, four places over the whole way out
       show the same picture from above and from below, twice each by turns, and the attic's beams are never cut
       with `clip()`; from the circle's moment at 250 and 1000 px a second, the
       photo lands before the light goes out, he steps down after it, and the camera moves only once he is out of
       sight and the cards have gone; the night glass is off whenever the house is seen; at the evening's pose the
-      sun is above the trees, whole, clear of the card and seen (393x852, 375x667); with motion off and `in=cut`,
+      sun is above the trees, whole, clear of the card and seen, brighter than the sky beside it by 70 levels and
+      warm (393x852, 375x667); with motion off and `in=cut`,
       the cut. While the camera waits in the empty attic (e4 110, 300, 458, 393 x 852, clock running) it is the whole
       evening, two pictures half a second apart differ in at least 300 pixels by more than 6 levels, and left alone
       it comes to rest. A thumb resting at e4 208: the whole evening within 2 s of the light going out, half of it
@@ -693,9 +693,28 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The sun's light (`_sunGeo`) leaves the street as its disc goes down: whole up to 4.70, gone at 4.80.
     - The planes' kept bitmaps (`_planeBmps`) are made at six hours only (`_pkeys`: the day's four, 0.95 and 1.12)
       and mixed between them, so the evening's four new keys cost one bitmap per plane, not four.
+    - The sunset (`SUN_SET`, `SUN_X`, `SUN_ABOVE`, worked out in `_draw`): the sun stands on the far trees' layer at
+      SUN_X of the width, its height measured at the evening's pose so the camera moves it with the trees. At 4.50
+      its lower edge is SUN_ABOVE (55) px above the crown under it; it goes down on one smooth curve, slowly at first,
+      its centre on that crown's top at 4.70, and all of it under the lowest crown across its width (3 px to spare
+      for their sway) at 4.80. Its disc (`_sunDisc`, drawn in `_sky`) is in the hour's colour lifted toward warm
+      white, and flattens to 0.8 of its height as it nears the trees; an ember band (`_ember`, a kept bitmap) lies
+      along the trees' line under it from the sun's first fall to a little after it has gone. Where it went down its
+      glow stays.
+    - On a short window (700 px high or less, 780 to 700 eased) the camera looks up to the sunset: the evening's pose
+      stands its ground line lower, at 0.9 of the height instead of 0.82 (`_ayE`), so there is sky for the sunset
+      under the page's card; the report's pages gather as much lower. It looks up as the sun comes down to the trees
+      (4.25 to 4.55) and back down once the sun has gone (4.80 to 4.95): looking up takes the mailbox out of the
+      bottom of the picture, and at night the street is framed again as on every screen, the mailbox in it. (This
+      replaces the old rule that put the sun lower on a short phone.) Below about 600 px high there is little sky
+      left under the card and the sun is under it there. Looking up brings the tailgate's office (the coffee and
+      the tablet) into the film's last rows at the right, so the page's ground knows them (`_groundAt0`, the screen
+      at its mean colour as drawn).
     - The checks (part `evening`, `tools/check_film.js`): six daytime places up to 4.40 on the way out of the attic
       are pixel for pixel what the film drew before the evening was made (393x852, clock held; the numbers taken by
-      running the part with that film served in place of today's, for each engine).
+      running the part with that film served in place of today's, for each engine). The sun sets where it can be
+      watched: at 4.70 its centre within 2 px of the crown's top under it, warm, flattened to 0.8; at 4.80 no disc;
+      at least 90 px of sky over the trees under the card (393x852, 393x659, 375x667).
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

@@ -38,6 +38,18 @@ TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
     # ---- the evening (the part `evening`)
+    ("the setting sun's disc is drawn faint, in another colour than its own", JS,
+     "ctx.fillStyle = 'rgb(' + D.col.join(',') + ')';",
+     "ctx.fillStyle = 'rgba(' + D.col.join(',') + ',0.4)';"),
+    ("the sun is not yet down at sunset", JS,
+     "var SUN_SET = [4.5, 4.7, 4.8];",
+     "var SUN_SET = [4.5, 4.78, 4.86];"),
+    ("on a short window the evening's pose leaves its ground line where it was, the sun under the page's card", JS,
+     "const ayE = 0.82 + 0.08 * ease(ramp(780, 700, H)) * ease(ramp(4.25, 4.55, T))",
+     "const ayE = 0.82 + 0 * ease(ramp(780, 700, H)) * ease(ramp(4.25, 4.55, T))"),
+    ("on a short window the camera keeps looking up after the sun has gone, the mailbox out of the night's picture", JS,
+     "* (1 - ease(ramp(4.8, 4.95, T)));",
+     ";"),
     ("the evening's hours reach back before the way out of the attic", JS,
      "[4.3, 0.78], [4.46, 0.82]",
      "[4.3, 0.78], [4.46, 0.86]"),
