@@ -710,11 +710,35 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       left under the card and the sun is under it there. Looking up brings the tailgate's office (the coffee and
       the tablet) into the film's last rows at the right, so the page's ground knows them (`_groundAt0`, the screen
       at its mean colour as drawn).
+    - The lights (`_lights`, each frame): each of the report's pages leaves from a place in the house (`_pagesE`,
+      starting at `_pageStart(i)`), and the light there comes on as its page goes: the big window (page 0, from
+      4.58), the door's glass and its lantern (1), the garage's window row and both its lanterns (2), the attic vent
+      (4, the fifth page now leaves from the vent, `VENT.aim`; a faint warm glow in its recess between the boards).
+      The small window's light is no page's: the night's first lamp, on by the hour alone (4.86 to 4.90). The switch
+      belongs to the page (a pane, a lantern's core, the dash's lamps light at it whatever the hour); how far a light
+      reaches on the ground and in the sky belongs to the hour (`_liteDark`). Each light eases on, on a
+      spring (`_to`), and goes out again scrolled back above its page's start (`_on`); the big window's catches twice
+      before it holds (`lite.flick`, a `_shot`, so never while things land finished). A lit pane is the lamp's warm
+      colour (`_glass(on)`), with curtains; the unlit pane keeps the sky's streak. The glow round each window and lamp
+      (`_fx`) and the warm pools on the ground (`_pools`: the window's kept bitmap laid flat at the ground's points
+      under the big window, on the walk, on the drive under the garage's lanterns) are as strong as the dark lets
+      them (`_liteDark`: a quarter at sunset, all of it by the blue hour). Before the first page every light is off and
+      the house is drawn as before.
+    - In the truck, with his phone off the dash, the dash's lamps come on as page 3 leaves the truck (`this._dash`):
+      a low warm light on the inside of the cab's glass, half of it at the switch and all of it by the blue hour, a
+      bitmap cut to the glass's shape (`_roundCut`), as the phone's is, centred 7 units lower than the phone's (at
+      106, -62 in the truck's units, radius 30), so it lies along the dash's line.
+    - The first star (`_starAt`, page 5's place): before the others, in the sky's clear band between the page's card
+      and the far trees, on the side away from the sunset, faint as the sun touches the trees and bright by the blue
+      hour; none where
+      that band is 44 px or less.
     - The checks (part `evening`, `tools/check_film.js`): six daytime places up to 4.40 on the way out of the attic
       are pixel for pixel what the film drew before the evening was made (393x852, clock held; the numbers taken by
       running the part with that film served in place of today's, for each engine). The sun sets where it can be
       watched: at 4.70 its centre within 2 px of the crown's top under it, warm, flattened to 0.8; at 4.80 no disc;
-      at least 90 px of sky over the trees under the card (393x852, 393x659, 375x667).
+      at least 90 px of sky over the trees under the card (393x852, 393x659, 375x667). The lights come on place by
+      place as their pages leave (none at 4.55, the big window alone at 4.60, all at 4.95 with its pane warm, a pool
+      on the lawn and the first star bright) and are all off again scrolled back up, the pane the same colour.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

@@ -4653,6 +4653,7 @@ async function upright(browser, url, ok) {
 async function evening(browser, url, ok) {
   await eveDay(browser, url, ok);
   await eveSun(browser, url, ok);
+  await eveLights(browser, url, ok);
 }
 // (1) the evening changes nothing before it: at six daytime places, up to the camera's way out of the attic at film time
 //     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
@@ -4706,6 +4707,55 @@ async function eveSun(browser, url, ok) {
   }
   ok('the sun sets where it can be watched: at 4.70 its centre on the crown under it, its disc warm and flattened to 0.8; from 4.80 behind the trees, no disc drawn; and at least 90 px of sky over the trees under the page\'s card on a short window (393x852, 393x659, 375x667)',
     out.every((x) => x.set && Math.abs(x.set.off) <= 2 && x.set.flat >= 0.78 && x.set.flat <= 0.82 && x.set.col[2] < 200 && x.gone && x.sky >= 90 && Math.abs(x.T[0] - 4.7) < 0.01 && Math.abs(x.T[1] - 4.8) < 0.01 && x.errs === 0), JSON.stringify(out));
+}
+
+// (3) the lights come on place by place, each as its page leaves the house, not with the hour: at 4.55 none is on; at
+//     4.60 the big window's alone (its page has left, the door's not yet); at 4.95 all of them, the big window's pane
+//     the lamp's warm light (red at least 240, green 215, blue 40 under red: an unlit pane under the window's glow is
+//     near 170, 140, 125), a warm pool on the lawn under it brighter than the lawn beside it (230 units across) by at
+//     least POOL_UP levels in all, and the first star drawn and bright (each channel at least 190); scrolled back up
+//     to 4.55 all are off again and the pane is the very colour it had (393x852, clock held). Then on the film's own
+//     clock, stepped 1/60 s a frame while a thumb scrolls 2 px a frame across the big window's page start (4.58): its
+//     light is on (0.95 or more) and its pane lit (green at least 215) 0.3 s after the start, and on the way it caught twice (twice a frame
+//     dimmer than the one before)
+const POOL_UP = 80;
+async function eveLights(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4);
+    const g = f._cv.getContext('2d'), d = f._dpr, px = (p) => Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3));
+    const at = async (T) => {
+      window.scrollTo(0, Math.round(s4.top - f._V + (T - 4) * s4.h)); await frame(); f.settle(); await frame();
+      const Q = f._lite || {};
+      return { T: Math.round(f._lastT * 1000) / 1000, on: [Q[0], Q[1], Q[2], Q[4], Q.small].map((v) => Math.round((+v || 0) * 100) / 100), pane: px(f._pt(1, 95, -88)),
+        pool: px(f._gp(115, 34, 0)), lawn: px(f._gp(230, 34, 0)), star: f._starAt ? px(f._starAt) : null };
+    };
+    window.scrollTo(0, 0); await frame();
+    return [await at(4.55), await at(4.6), await at(4.95), await at(4.55)];
+  });
+  await ctx.close();
+  const s2 = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+  const live = await s2.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4), y0 = Math.round(s4.top - f._V + 0.57 * s4.h);
+    const g = f._cv.getContext('2d'), d = f._dpr, px = (p) => Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3));
+    window.scrollTo(0, y0); for (let i = 0; i < 30; i++) { window.__clk += 1000 / 60; await frame(); }
+    let y = y0, t0 = null, last = 0, caught = 0, n = 0;
+    const seen = [];
+    while (n < 200) {
+      y += 2; window.scrollTo(0, y); window.__clk += 1000 / 60; await frame(); n++;
+      const on = f._lite ? f._lite[0] : 0;
+      if (t0 == null && on > 0) t0 = n - 1;
+      if (t0 != null) { seen.push(Math.round(on * 100) / 100); if (on < last - 0.05) caught++; last = on; if (n - t0 >= 18) break; }
+    }
+    return { T: Math.round(f._lastT * 1000) / 1000, frames: t0 == null ? -1 : n - t0, on: f._lite ? f._lite[0] : 0, pane: px(f._pt(1, 95, -88)), caught, seen };
+  });
+  await s2.ctx.close();
+  const [a, b, c, e] = r, sum = (p) => p[0] + p[1] + p[2];
+  ok('the lights come on place by place as their pages leave: none at 4.55, the big window alone at 4.60, all at 4.95 with the pane warm, a pool on the lawn and the first star; all off again scrolled back to 4.55 (393x852, clock held); on the clock, the big window lit 0.3 s after its page\'s start, catching twice on the way',
+    a.on.every((v) => v === 0) && b.on[0] === 1 && b.on[1] === 0 && b.on[4] === 0 && c.on.every((v) => v === 1) && c.pane[0] >= 240 && c.pane[1] >= 215 && c.pane[0] - c.pane[2] >= 40 &&
+    sum(c.pool) - sum(c.lawn) >= POOL_UP && c.star && c.star.every((v) => v >= 190) && e.on.every((v) => v === 0) && e.pane.join() === a.pane.join() && errs.length === 0 &&
+    live.frames === 18 && live.on >= 0.95 && live.pane[1] >= 215 && live.caught >= 2 && s2.errs.length === 0,
+    JSON.stringify({ r, live, errs: errs.concat(s2.errs).slice(0, 2) }));
 }
 
 module.exports = film;
