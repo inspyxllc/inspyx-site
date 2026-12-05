@@ -133,7 +133,7 @@
  "terms": {
   "words": [
    "h1: Terms of Service",
-   "p: Last updated: November 29, 2026",
+   "p: Last updated: December 5, 2026",
    "h2: 1. Who we are, and what these terms cover",
    "p: Inspyx is made by INSPYX LLC, a Florida company in Miami Gardens, Florida (\"Inspyx\", \"we\", \"us\"). These terms cover the Inspyx app, Spex (its voice companion), the reports, templates and agreements you make with it, and our website. Together, they're \"the service\".",
    "p: By creating an account or using the service, you agree to these terms and to our Privacy Policy. Questions: support@inspyx.com or (888) 772-2919.",
@@ -149,7 +149,7 @@
    "li: Payments are handled by Stripe. Your card goes to Stripe directly; we never see or store it.",
    "li: Prices are in US dollars, and don't include sales tax where it applies.",
    "li: Canceling. Cancel anytime in the app (More → Settings → Your plan → Manage billing). Your plan runs to the end of the period you've paid for. Refunds follow our cancellation and refund policy.",
-   "li: Failed payments. If a payment doesn't go through, your card is tried again over two weeks. If it still hasn't gone through, your plan is canceled.",
+   "li: Failed payments. If a payment doesn't go through, your account is paused right away: you, your team and your clients' links can't use Inspyx until it's paid. Your card is tried again over two weeks, and you can update it anytime. As soon as a payment goes through, everything comes back. Nothing is deleted while your account is paused. If it still hasn't gone through after two weeks, your plan is canceled, and your account stays paused until you start a new plan.",
    "li: Price changes. We'll tell you at least 30 days before any change to what you pay, and it applies from your next renewal. Your founding price doesn't change while your plan continues.",
    "li: Extras. Anything you add to your plan later shows its price before you add it.",
    "h2: 4. Your content belongs to you",
