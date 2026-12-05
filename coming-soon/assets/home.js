@@ -451,8 +451,9 @@ const a = (U * U - F * F + dc * dc) / (2 * dc), h = Math.sqrt(Math.max(0, U * U 
 return [S[0] + dx * a - dy * h * side, S[1] + dy * a + dx * h * side];
 }
 
-/* two-bone solve in 3D (z away from us): bones keep their length, the elbow leans toward the pole; returns x, y */
-function ik3(S, W, U, F, pole) {
+/* two-bone solve in 3D (z away from us): bones keep their length, the elbow leans toward the pole; returns x, y (and
+   z when `deep` asks, for checking the bones' lengths) */
+function ik3(S, W, U, F, pole, deep) {
 let dx = W[0] - S[0], dy = W[1] - S[1], dz = W[2] - S[2];
 const d0 = Math.hypot(dx, dy, dz) || 1e-6, d = Math.min(Math.max(d0, Math.abs(U - F) + 0.01), U + F - 0.01);
 dx /= d0; dy /= d0; dz /= d0;
@@ -460,7 +461,7 @@ const a = (U * U - F * F + d * d) / (2 * d), h = Math.sqrt(Math.max(0, U * U - a
 const pd = pole[0] * dx + pole[1] * dy + pole[2] * dz;
 let qx = pole[0] - pd * dx, qy = pole[1] - pd * dy, qz = pole[2] - pd * dz;
 const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
-return [S[0] + dx * a + qx * h, S[1] + dy * a + qy * h];
+return deep ? [S[0] + dx * a + qx * h, S[1] + dy * a + qy * h, S[2] + dz * a + qz * h] : [S[0] + dx * a + qx * h, S[1] + dy * a + qy * h];
 }
 
 const ease = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v); };
@@ -611,6 +612,71 @@ pt(p.hc, 7); pt(p.Nb, 4); pt(p.S, 3); pt(p.E, 2.5); pt(p.G, 3); pt(p.Pv, 6); pt(
 return out;
 }
 
+/* his torso from the side, for a pose p of his side (roofPose, upPose): the navy shirt, the belt and the pouch on his
+   hip, the vest with its stripes and the sun on it */
+function sideTrunk(ctx, o, p, L) {
+const c = o.c, P = o.P, { Pv, ux, uy, fx, fy } = p;
+const at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
+/* --- torso: navy shirt under the vest --- */
+const prof = TORSO;
+const outline = (grow, s0, s1) => {
+const fr = [], bk = [];
+for (const p of prof) { if (p[0] < s0 - 1e-6 || p[0] > s1 + 1e-6) continue; fr.push(at(p[0], p[1] + grow)); bk.push(at(p[0], -p[2] - grow)); }
+return fr.concat(bk.reverse());
+};
+const torsoTones = (base, add) => {
+const s = (fx * L[0] + fy * L[1]) >= 0 ? 1 : -1, m = at(0.5, 0);
+return lin(ctx, m[0] + fx * 7 * s, m[1] + fy * 7 * s, m[0] - fx * 7 * s, m[1] - fy * 7 * s,
+[c(base, add), c(base, add + 0.16), c(base, add + 0.5)]);
+};
+ctx.fillStyle = torsoTones(P.cap, 0.12);
+smooth(ctx, [at(-0.1, 2)].concat(outline(0, 0, 1.04), [at(-0.08, -5.5)]), true); ctx.fill();
+/* belt and the pouch on his hip */
+ctx.fillStyle = c(BELT, 0.2); o.poly(ctx, [at(0.02, 6.2), at(0.1, 5.1), at(0.1, -6.7), at(0.02, -7.6)]); ctx.fill();
+ctx.save(); const pc = at(0.03, -3.8); ctx.translate(pc[0], pc[1]); ctx.rotate(Math.atan2(uy, ux) + PI / 2);
+ctx.fillStyle = lin(ctx, -2.6, 0, 2.6, 0, [c(POUCH, 0.1), c(POUCH, 0.5)]); o.rr(ctx, -1.9, -1.6, 3.8, 4.2, 0.9); ctx.fill();
+ctx.fillStyle = c(POUCH, 0.45); ctx.fillRect(-1.9, -1.6, 3.8, 1.0); ctx.restore();
+
+/* the vest, a little proud of the shirt, from the belt to the shoulders */
+const vestPath = () => smooth(ctx, outline(0.45, 0.08, 0.95).concat([]), true);
+ctx.fillStyle = torsoTones(P.vest, 0);
+vestPath(); ctx.fill();
+ctx.save(); vestPath(); ctx.clip();
+/* stripes: one around him at the waist, one down his chest and one down his back; lit on the light's side */
+ctx.fillStyle = torsoTones(STRIPE, 0.02);
+o.poly(ctx, [at(0.29, 9), at(0.37, 9), at(0.37, -9), at(0.29, -9)]); ctx.fill();
+o.poly(ctx, [at(0.37, 4.0), at(0.97, 3.6), at(0.97, 1.9), at(0.37, 2.6)]); ctx.fill();
+o.poly(ctx, [at(0.37, -3.6), at(0.97, -3.3), at(0.97, -1.7), at(0.37, -2.2)]); ctx.fill();
+/* the hem's shadow and a seam under the stripes */
+ctx.fillStyle = o.sd(0.22); o.poly(ctx, [at(0.08, 9), at(0.12, 9), at(0.12, -9), at(0.08, -9)]); ctx.fill();
+ctx.restore();
+ctx.strokeStyle = o.sd(0.3); ctx.lineWidth = 0.45; vestPath(); ctx.stroke();
+/* the sun on the vest: over his shoulders and down his back, never down his chest (his arm is there) */
+sunBand(ctx, o, smoothPts(outline(0.45, 0.08, 0.95), 3, 9, 6), at(0.5, 0), L, P.vest);
+}
+
+/* his neck, the shirt's collar and his head in profile, for a pose p of his side */
+function sideHead(ctx, o, p, L) {
+const c = o.c, P = o.P, { Pv, ux, uy, fx, fy, Nb, Np, look } = p;
+const at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
+const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
+/* --- neck and head --- */
+/* neck: from inside the collar up under the jaw */
+limb(ctx, [Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, L, tri(P.skin, 0.1));
+sunBand(ctx, o, limbSide([Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, [-fx, -fy], 0.2, 1, 5), Nb, L, P.skin);   /* the nape */
+/* collar of the shirt */
+ctx.fillStyle = c(P.cap, 0.3);
+capsule(ctx, at(1.0, 3)[0], at(1.0, 3)[1], at(1.0, -3.4)[0], at(1.0, -3.4)[1], 1.1, 1.1); ctx.fill();
+
+ctx.save();
+ctx.translate(Np[0], Np[1]); ctx.rotate(look); ctx.translate(-1.6, -5.2);
+/* the head's own frame: skull centre at (0, 0), face to the left. Light in this frame: */
+const cl = Math.cos(-look), sl = Math.sin(-look);
+const Lh = [L[0] * cl - L[1] * sl, L[0] * sl + L[1] * cl];
+headProfile(ctx, o, Lh);
+ctx.restore();
+}
+
 function roof(ctx, o) {
 const c = o.c, P = o.P, p = roofPose(o), ring = p.ring;
 
@@ -618,8 +684,7 @@ const c = o.c, P = o.P, p = roofPose(o), ring = p.ring;
 const L = o.light;
 const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
 
-const { Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef } = p;
-const at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
+const { Pv, Nb, Kn, An, Hp, S, Sf, Np, hc, G, W, E, Wf, Ef } = p;
 if (p.at[0] || p.at[1]) ctx.translate(p.at[0], p.at[1]);
 
 /* --- his cast shadow: his own silhouette laid on the roof behind him, moved the way the ladder's shadow
@@ -668,58 +733,8 @@ sunBand(ctx, o, limbSide(Kn, Hp, 4.6, 6.2, [0, -1], 0, 0.75, 6), [(Kn[0] + Hp[0]
 ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
 ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke();
 
-/* --- torso: navy shirt under the vest --- */
-const prof = TORSO;
-const outline = (grow, s0, s1) => {
-const fr = [], bk = [];
-for (const p of prof) { if (p[0] < s0 - 1e-6 || p[0] > s1 + 1e-6) continue; fr.push(at(p[0], p[1] + grow)); bk.push(at(p[0], -p[2] - grow)); }
-return fr.concat(bk.reverse());
-};
-const torsoTones = (base, add) => {
-const s = (fx * L[0] + fy * L[1]) >= 0 ? 1 : -1, m = at(0.5, 0);
-return lin(ctx, m[0] + fx * 7 * s, m[1] + fy * 7 * s, m[0] - fx * 7 * s, m[1] - fy * 7 * s,
-[c(base, add), c(base, add + 0.16), c(base, add + 0.5)]);
-};
-ctx.fillStyle = torsoTones(P.cap, 0.12);
-smooth(ctx, [at(-0.1, 2)].concat(outline(0, 0, 1.04), [at(-0.08, -5.5)]), true); ctx.fill();
-/* belt and the pouch on his hip */
-ctx.fillStyle = c(BELT, 0.2); o.poly(ctx, [at(0.02, 6.2), at(0.1, 5.1), at(0.1, -6.7), at(0.02, -7.6)]); ctx.fill();
-ctx.save(); const pc = at(0.03, -3.8); ctx.translate(pc[0], pc[1]); ctx.rotate(Math.atan2(uy, ux) + PI / 2);
-ctx.fillStyle = lin(ctx, -2.6, 0, 2.6, 0, [c(POUCH, 0.1), c(POUCH, 0.5)]); o.rr(ctx, -1.9, -1.6, 3.8, 4.2, 0.9); ctx.fill();
-ctx.fillStyle = c(POUCH, 0.45); ctx.fillRect(-1.9, -1.6, 3.8, 1.0); ctx.restore();
-
-/* the vest, a little proud of the shirt, from the belt to the shoulders */
-const vestPath = () => smooth(ctx, outline(0.45, 0.08, 0.95).concat([]), true);
-ctx.fillStyle = torsoTones(P.vest, 0);
-vestPath(); ctx.fill();
-ctx.save(); vestPath(); ctx.clip();
-/* stripes: one around him at the waist, one down his chest and one down his back; lit on the light's side */
-ctx.fillStyle = torsoTones(STRIPE, 0.02);
-o.poly(ctx, [at(0.29, 9), at(0.37, 9), at(0.37, -9), at(0.29, -9)]); ctx.fill();
-o.poly(ctx, [at(0.37, 4.0), at(0.97, 3.6), at(0.97, 1.9), at(0.37, 2.6)]); ctx.fill();
-o.poly(ctx, [at(0.37, -3.6), at(0.97, -3.3), at(0.97, -1.7), at(0.37, -2.2)]); ctx.fill();
-/* the hem's shadow and a seam under the stripes */
-ctx.fillStyle = o.sd(0.22); o.poly(ctx, [at(0.08, 9), at(0.12, 9), at(0.12, -9), at(0.08, -9)]); ctx.fill();
-ctx.restore();
-ctx.strokeStyle = o.sd(0.3); ctx.lineWidth = 0.45; vestPath(); ctx.stroke();
-/* the sun on the vest: over his shoulders and down his back, never down his chest (his arm is there) */
-sunBand(ctx, o, smoothPts(outline(0.45, 0.08, 0.95), 3, 9, 6), at(0.5, 0), L, P.vest);
-
-/* --- neck and head --- */
-/* neck: from inside the collar up under the jaw */
-limb(ctx, [Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, L, tri(P.skin, 0.1));
-sunBand(ctx, o, limbSide([Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, [-fx, -fy], 0.2, 1, 5), Nb, L, P.skin);   /* the nape */
-/* collar of the shirt */
-ctx.fillStyle = c(P.cap, 0.3);
-capsule(ctx, at(1.0, 3)[0], at(1.0, 3)[1], at(1.0, -3.4)[0], at(1.0, -3.4)[1], 1.1, 1.1); ctx.fill();
-
-ctx.save();
-ctx.translate(Np[0], Np[1]); ctx.rotate(look); ctx.translate(-1.6, -5.2);
-/* the head's own frame: skull centre at (0, 0), face to the left. Light in this frame: */
-const cl = Math.cos(-look), sl = Math.sin(-look);
-const Lh = [L[0] * cl - L[1] * sl, L[0] * sl + L[1] * cl];
-headProfile(ctx, o, Lh);
-ctx.restore();
+sideTrunk(ctx, o, p, L);
+sideHead(ctx, o, p, L);
 
 /* --- near arm, holding the phone toward the eave --- */
 limb(ctx, E, W, 2.4, 2.0, L, tri(P.cap, 0.06));
@@ -926,28 +941,7 @@ const SR = p.SR;
 ctx.fillStyle = hz(P.cap, 0.05, 200, 345);
 trunkPath(ctx, p, true); ctx.fill();
 
-/* --- the vest --- */
-const vest = [[250, 347 - lift], [237, 349 - lift], [227, 354 - lift], [225, 372], [221, 392], [218, 412], [217, 442],
-[hx - 55, 476], [hx, 485], [hx + 55, 476], [327, 442], [326, 412], [323, 392], [319, 372], [317, 354 - lift],
-[307, 349 - lift], [294, 347 - lift], [272, 357 - lift]];
-ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(P.vest, 0.14), c(P.vest, 0.24), c(P.vest, 0.36), c(P.vest, 0.6)]);
-smooth(ctx, vest, true); ctx.fill();
-ctx.save(); smooth(ctx, vest, true); ctx.clip();
-ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(STRIPE, 0.1), c(STRIPE, 0.22), c(STRIPE, 0.34), c(STRIPE, 0.6)]);
-o.poly(ctx, [[230, 346], [243, 346], [246, 440], [233, 438]]); ctx.fill();
-o.poly(ctx, [[301, 346], [314, 346], [311, 438], [298, 440]]); ctx.fill();
-ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432);
-ctx.lineTo(340, 451); ctx.quadraticCurveTo(272, 465, 205, 451); ctx.closePath(); ctx.fill();
-ctx.strokeStyle = o.sd(0.18); ctx.lineWidth = 0.9;
-ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432); ctx.moveTo(205, 451); ctx.quadraticCurveTo(272, 465, 340, 451); ctx.stroke();
-ctx.fillStyle = lin(ctx, 0, 380, 0, 488, ['rgba(18,24,46,0)', o.sd(0.24)]);
-ctx.fillRect(200, 380, 140, 110);
-ctx.fillStyle = o.sd(0.07);
-smooth(ctx, [[256, 378], [266, 396], [271, 410], [262, 392]], true); ctx.fill();
-ctx.restore();
-ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1.3; smooth(ctx, vest, true); ctx.stroke();
-ctx.fillStyle = o.sd(0.3);
-ctx.beginPath(); ctx.moveTo(hx - 55, 476); ctx.quadraticCurveTo(hx, 494, hx + 55, 476); ctx.lineTo(hx + 55, 483); ctx.quadraticCurveTo(hx, 500, hx - 55, 483); ctx.closePath(); ctx.fill();
+vestBack(ctx, o, hx, lift);
 
 /* --- the right arm hangs: upper arm, a real elbow, forearm, cuff, hand --- */
 const ER = p.ER, WR = p.WR;
@@ -970,6 +964,40 @@ ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
 { const dx = WR[0] - ER[0], dy = WR[1] - ER[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
 ctx.beginPath(); ctx.moveTo(WR[0] - ux * 7 + uy * 9.4, WR[1] - uy * 7 - ux * 9.4); ctx.lineTo(WR[0] - ux * 7 - uy * 9.4, WR[1] - uy * 7 + ux * 9.4); ctx.stroke(); }
 
+headBack(ctx, o, lift);
+}
+
+/* his vest from behind (its two pale stripes down his back and the band round his waist) and his head from behind
+   (neck, collar, ears, hair, cap), in the attic's units: shared by the attic and by his back on the ladder */
+function vestBack(ctx, o, hx, lift) {
+const c = o.c, P = o.P;
+/* --- the vest --- */
+const vest = [[250, 347 - lift], [237, 349 - lift], [227, 354 - lift], [225, 372], [221, 392], [218, 412], [217, 442],
+[hx - 55, 476], [hx, 485], [hx + 55, 476], [327, 442], [326, 412], [323, 392], [319, 372], [317, 354 - lift],
+[307, 349 - lift], [294, 347 - lift], [272, 357 - lift]];
+ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(P.vest, 0.14), c(P.vest, 0.24), c(P.vest, 0.36), c(P.vest, 0.6)]);
+smooth(ctx, vest, true); ctx.fill();
+ctx.save(); smooth(ctx, vest, true); ctx.clip();
+ctx.fillStyle = lin(ctx, 215, 0, 330, 0, [c(STRIPE, 0.1), c(STRIPE, 0.22), c(STRIPE, 0.34), c(STRIPE, 0.6)]);
+o.poly(ctx, [[230, 346], [243, 346], [246, 440], [233, 438]]); ctx.fill();
+o.poly(ctx, [[301, 346], [314, 346], [311, 438], [298, 440]]); ctx.fill();
+ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432);
+ctx.lineTo(340, 451); ctx.quadraticCurveTo(272, 465, 205, 451); ctx.closePath(); ctx.fill();
+ctx.strokeStyle = o.sd(0.18); ctx.lineWidth = 0.9;
+ctx.beginPath(); ctx.moveTo(205, 432); ctx.quadraticCurveTo(272, 446, 340, 432); ctx.moveTo(205, 451); ctx.quadraticCurveTo(272, 465, 340, 451); ctx.stroke();
+ctx.fillStyle = lin(ctx, 0, 380, 0, 488, ['rgba(18,24,46,0)', o.sd(0.24)]);
+ctx.fillRect(200, 380, 140, 110);
+ctx.fillStyle = o.sd(0.07);
+smooth(ctx, [[256, 378], [266, 396], [271, 410], [262, 392]], true); ctx.fill();
+ctx.restore();
+ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1.3; smooth(ctx, vest, true); ctx.stroke();
+ctx.fillStyle = o.sd(0.3);
+ctx.beginPath(); ctx.moveTo(hx - 55, 476); ctx.quadraticCurveTo(hx, 494, hx + 55, 476); ctx.lineTo(hx + 55, 483); ctx.quadraticCurveTo(hx, 500, hx - 55, 483); ctx.closePath(); ctx.fill();
+}
+function headBack(ctx, o, lift) {
+const c = o.c, P = o.P;
+const tri = (base, a) => [c(base === P.cap ? NAVY_LIT : base, (a + 0.1)), c(base, (a + 0.28)), c(base, (a + 0.58))];
+const hz = (base, a, x0, x1) => lin(ctx, x0, 0, x1, 0, tri(base, a));
 /* --- neck, collar, ears, hair, cap (the head's top and centre stand where they are drawn, moved only by his dip as
    he speaks, o.dip, which the film hands to the captions too) --- */
 ctx.fillStyle = hz(P.skin, 0.02, 252, 292);
@@ -1199,10 +1227,213 @@ for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i]
 }
 }
 
+/* =========================================================================================================
+   UPRIGHT: the same man standing, walking, on the ladder and seated, in the roof's units (y down, facing left; a scene
+   mirrors him to face right). His bones are the kneeling man's, read where roofPose has them: the upper arm and the
+   forearm (bones('roof')), the thigh (hip to knee), the shin (knee to ankle), the trunk (pelvis to the neck's base)
+   and the neck, so that the man who stands is the man who kneels, to the unit. His shirt, vest, belt, pouch, neck and
+   head are the kneeling man's (sideTrunk, sideHead) and, from behind, the attic man's (vestBack, headBack) at the
+   roof's size. Drawn anew, in the same manner: the boot on its sole, the open hand, his legs and arms from behind.
+   ========================================================================================================= */
+const UP = (() => {
+const p = roofPose({ t: 0 }), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const ul = Math.hypot(p.ux, p.uy), u = [p.ux / ul, p.uy / ul], f = [p.fx, p.fy];
+/* (a point of his as [along the trunk, toward his front] from a joint, in the kneeling pose) */
+const rel = (q, o) => { const x = q[0] - o[0], y = q[1] - o[1]; return [x * u[0] + y * u[1], x * f[0] + y * f[1]]; };
+return {
+thigh: d(p.Kn, p.Hp), shin: d(p.Kn, p.An), trunk: ul, hip: rel(p.Hp, p.Pv), neck: rel(p.Np, p.Nb), arm: bones('roof'),
+/* the boot on its sole, from the ankle: the sole's underside, the heel's and the ball's points on the ground */
+sole: 3.9, heel: [3.4, 3.9], ball: [-6, 3.9],
+/* the far hip and shoulder, from the near ones: back and a little up, as the kneeling man's far leg is drawn */
+farHip: [0.9, -0.6], farArm: [1.6, -0.5],
+/* the attic's units to the roof's: his head with its cap is 67 there and HEAD.roof here */
+back: HEAD.roof / HEAD.attic
+};
+})();
+
+/* Standing, side view: his joints for what a scene hands in (q): hip, the near hip joint [x, y]; lean, the trunk's lean
+   forward (radians); A and Af, the near and the far ankle, th and thf the feet's angles (radians, + toe up); for each
+   arm either W / Wf, where the wrist goes (the elbow is solved, bent back), or arm / armF, [upper arm, forearm] angles
+   from hanging straight down (+ forward); look, the head's angle (+ up); br, his breath (-1 to 1). The bones keep their
+   length: a joint that cannot be reached is not, and the limb stops short of it. */
+function upPose(q) {
+const br = q.br || 0, ln = q.lean || 0, sn = Math.sin(ln), cs = Math.cos(ln);
+const u = [-sn, -cs], f = [-cs, sn];
+const Hj = q.hip, Hf = [Hj[0] + UP.farHip[0], Hj[1] + UP.farHip[1]];
+const Pv = [Hj[0] - UP.hip[0] * u[0] - UP.hip[1] * f[0], Hj[1] - UP.hip[0] * u[1] - UP.hip[1] * f[1]];
+const Nb = [Pv[0] + u[0] * UP.trunk, Pv[1] + u[1] * UP.trunk - 0.35 * br];
+const ux = Nb[0] - Pv[0], uy = Nb[1] - Pv[1], ul = Math.hypot(ux, uy), fx = uy / ul, fy = -ux / ul;
+const S = [Pv[0] + ux * 0.83 - fx * 0.8, Pv[1] + uy * 0.83 - fy * 0.8], Sf = [S[0] + UP.farArm[0], S[1] + UP.farArm[1]];
+const Np = [Nb[0] + ux / ul * UP.neck[0] + fx * UP.neck[1], Nb[1] + uy / ul * UP.neck[0] + fy * UP.neck[1]];
+const look = q.look || 0;
+const hc = [Np[0] + Math.cos(look) * -1.6 - Math.sin(look) * -5.2, Np[1] + Math.sin(look) * -1.6 + Math.cos(look) * -5.2];
+const two = (a, b, U, F, side) => { const K = ik2(a, b, U, F, side), l = Math.hypot(b[0] - K[0], b[1] - K[1]) || 1; return [K, [K[0] + (b[0] - K[0]) * F / l, K[1] + (b[1] - K[1]) * F / l]]; };
+const [Kn, An] = two(Hj, q.A, UP.thigh, UP.shin, 1), [Knf, Anf] = two(Hf, q.Af, UP.thigh, UP.shin, 1);
+const [U, F] = UP.arm;
+const arm = (Sh, W, a) => {
+if (W) return two(Sh, W, U, F, -1);
+const E = [Sh[0] - U * Math.sin(a[0]), Sh[1] + U * Math.cos(a[0])];
+return [E, [E[0] - F * Math.sin(a[1]), E[1] + F * Math.cos(a[1])]];
+};
+const [E, W] = arm(S, q.W, q.arm || [0.02, 0.2]), [Ef, Wf] = arm(Sf, q.Wf, q.armF || [0.02, 0.2]);
+return { br, Pv, Nb, ux, uy, fx, fy, S, Sf, Np, hc, look, Hj, Hf, Kn, An, th: q.th || 0, Knf, Anf, thf: q.thf || 0, E, W, Ef, Wf, at: [0, 0] };
+}
+
+/* a point of the boot at angle th whose ankle is at A ([x, y] from the ankle, as the boot stands flat) */
+function footPt(A, th, q) { const c = Math.cos(th), s = Math.sin(th); return [A[0] + q[0] * c - q[1] * s, A[1] + q[0] * s + q[1] * c]; }
+/* the same with the boot bending at its ball: when the heel rises (th < 0) the part ahead of the ball stays flat on
+   the ground, as a boot bends there, so its toe never sinks into it */
+function bootPt(A, th, q) {
+if (!(th < 0) || q[0] >= UP.ball[0]) return footPt(A, th, q);
+const c = Math.cos(-th), s = Math.sin(-th), x = q[0] - UP.ball[0], y = q[1] - UP.ball[1];
+return footPt(A, th, [UP.ball[0] + x * c - y * s, UP.ball[1] + x * s + y * c]);
+}
+
+/* THE WALK. Steps of WALK.step units, WALK.s seconds each; a foot is down 1.2 steps' time and swings 0.8 (both feet
+   are down a fifth of each step). A foot lands on its heel with its toe up (WALK.heel), rolls flat about the heel,
+   stays flat, and leaves rising about its ball (WALK.toe): so the point of it that is on the ground never slides. The
+   hips go along over the feet, as low as the legs need to reach both of their ankles and no lower (they rise over the
+   foot that is down and dip as the feet part: once a step); the arms swing against the legs; the head stays level. He
+   sets off from standing, feet together, with a short step, and stops with a step that brings the back foot beside
+   the front one. */
+const WALK = { step: 30, s: 0.55, heel: 0.26, toe: -0.55, lift: 3.2, arm: 0.021, lean: 0.06, lead: 0.25 };
+
+/* a walk of D units forward from standing: where and when each foot lands */
+function walkPlan(D) {
+const n = Math.max(2, Math.round(D / WALK.step + 0.5)), l = D / (n - 0.5), T = WALK.s, at = WALK.lead * T;
+const prints = [{ foot: 1, s: 0, land: -Infinity }, { foot: 0, s: 0, land: -Infinity }];
+for (let k = 1; k <= n + 1; k++) prints.push({ foot: (k - 1) % 2, s: k <= n ? (k - 0.5) * l : D, land: at + k * T });
+/* the hips' way along: at each landing midway between the last two prints; still at both ends */
+const keys = [[0, 0]];
+for (let k = 1; k <= n; k++) keys.push([at + k * T, ((k > 1 ? (k - 1.5) * l : 0) + (k - 0.5) * l) / 2]);
+keys.push([at + (n + 1) * T, D - 0.12 * l], [at + (n + 1.6) * T, D]);
+return { D, n, l, T, prints, keys, dur: at + (n + 1.6) * T };
+}
+
+/* the hips' place along the walk at time t (a smooth curve through the plan's keys, at rest at both ends) */
+function walkHip(w, t) {
+const K = w.keys, N = K.length;
+if (t <= K[0][0]) return K[0][1];
+if (t >= K[N - 1][0]) return K[N - 1][1];
+let i = 1;
+while (K[i][0] < t) i++;
+const a = K[i - 1], b = K[i], h = b[0] - a[0], v = (j) => (j <= 0 || j >= N - 1 ? 0 : (K[j + 1][1] - K[j - 1][1]) / (K[j + 1][0] - K[j - 1][0]));
+const s = (t - a[0]) / h, s2 = s * s, s3 = s2 * s;
+return (2 * s3 - 3 * s2 + 1) * a[1] + (s3 - 2 * s2 + s) * h * v(i - 1) + (-2 * s3 + 3 * s2) * b[1] + (s3 - s2) * h * v(i);
+}
+
+/* one foot at time t: its ankle [x, y] (his units: forward is -x, the ground y = g), its angle, and the point of it on
+   the ground (`on`, null in the air: where it was put down, and stays) and which point of it that is (`piv`) */
+function walkFoot(w, t, foot, g) {
+const P = w.prints.filter((p) => p.foot === foot), T = w.T, sw = 0.8 * T;
+const flat = (s) => [-s, g - UP.sole];
+const heelAt = (s) => [-s + UP.heel[0], g], ballAt = (s) => [-s + UP.ball[0], g];
+/* stance on print i from its landing until the next one lifts it */
+let i = 0;
+while (i + 1 < P.length && t >= P[i + 1].land) i++;
+const p = P[i], nx = P[i + 1];
+const lift = nx ? nx.land - sw : Infinity, hs = nx ? Math.max(isFinite(p.land) ? p.land + 0.2 * T : -Infinity, lift - 0.4 * T) : Infinity;
+const stance = (tt) => {
+if (tt < p.land + 0.15 * T) { const th = WALK.heel * (1 - ease((tt - p.land) / (0.15 * T))), H = heelAt(p.s); return { A: footPt(H, th, [-UP.heel[0], -UP.heel[1]]), th, on: H, piv: 'heel' }; }
+if (tt < hs) return { A: flat(p.s), th: 0, on: heelAt(p.s), piv: 'heel' };
+const th = WALK.toe * ease((tt - hs) / (lift - hs)), B = ballAt(p.s);
+return { A: footPt(B, th, [-UP.ball[0], -UP.ball[1]]), th, on: B, piv: 'ball' };
+};
+if (!nx || t < lift) { const r = stance(t); return { A: r.A, th: r.th, on: r.on, piv: r.piv, down: true }; }
+/* in the air: from where it left to where it lands, heel first, lifted on an arc */
+const a = stance(lift), b = { A: footPt(heelAt(nx.s), WALK.heel, [-UP.heel[0], -UP.heel[1]]), th: WALK.heel };
+const u = (t - lift) / sw, e = ease(u);
+return { A: [a.A[0] + (b.A[0] - a.A[0]) * e, a.A[1] + (b.A[1] - a.A[1]) * u - WALK.lift * Math.sin(PI * u)], th: a.th + (b.th - a.th) * e, on: null, piv: null, down: false };
+}
+
+/* his pose t seconds into the walk w (before it: standing at its start; after it: standing at its end), with each
+   foot's point on the ground: x along the walk is -x of his units, his feet on y = 0 */
+function walkPose(w, t, br) {
+const fN = walkFoot(w, t, 0, 0), fF = walkFoot(w, t, 1, UP.farHip[1]);
+const X = -walkHip(w, t), R = UP.thigh + UP.shin - 0.1;
+/* as high as standing, lowered where a leg would not reach its ankle (a smooth max, so the hips never jolt) */
+const need = (A, dx) => A[1] - Math.sqrt(Math.max(0, R * R - dx * dx));
+const smax = (a, b, k) => Math.max(a, b) + k * Math.log1p(Math.exp(-Math.abs(a - b) / k));
+const stand = -UP.sole - (R - 0.05);
+let y = smax(stand, need(fN.A, fN.A[0] - X), 0.6);
+y = smax(y, need(fF.A, fF.A[0] - X - UP.farHip[0]) - UP.farHip[1], 0.6);
+const ahead = (A) => X - A[0];
+const swing = (A) => { const a = WALK.arm * ahead(A); return [a, a + 0.22 + 0.5 * Math.max(0, a)]; };
+const go = Math.min(1, Math.abs(X - (-walkHip(w, t + 0.05))) / (0.05 * w.l / w.T) || 0);
+const p = upPose({ hip: [X, y], lean: WALK.lean * go, A: fN.A, th: fN.th, Af: fF.A, thf: fF.th, arm: swing(fF.A), armF: swing(fN.A), look: -0.04, br: br || 0 });
+p.feet = [fN, fF];
+return p;
+}
+
+/* the boot standing on its sole, its ankle at A, toe up by th; `add` how much darker */
+function bootUp(ctx, o, A, th, add) {
+const c = o.c, P = o.P;
+const b = (q) => bootPt(A, th, q), g0 = footPt(A, th, [0, -3.6]), g1 = footPt(A, th, [0, 3]);
+ctx.fillStyle = lin(ctx, g0[0], g0[1], g1[0], g1[1], [c(P.tire, add), c(P.tire, add + 0.35)]);
+smooth(ctx, [[2.6, -3.6], [3.5, -1.2], [3.9, 1.6], [3.4, 3], [-6.2, 3], [-9.8, 2.6], [-10.4, 1.2], [-9.4, -0.4], [-5.8, -1.3], [-2.8, -2.4], [-2.4, -3.8]].map(b), true); ctx.fill();
+/* the sole and the heel, darker */
+ctx.fillStyle = c([18, 18, 20], add);
+o.poly(ctx, [[3.9, 2.4], [3.9, UP.sole], [-6, UP.sole], [-10.3, UP.sole - 0.3], [-10.3, 2.4], [-6, 2.4]].map(b)); ctx.fill();
+}
+
+/* an open hand at the end of the forearm E -> W, fingers together, lit on the side toward L */
+function handUp(ctx, o, E, W, add, L) {
+const c = o.c, P = o.P, a = Math.atan2(W[1] - E[1], W[0] - E[0]), ca = Math.cos(-a), sa = Math.sin(-a);
+ctx.save(); ctx.translate(W[0], W[1]); ctx.rotate(a);
+ctx.fillStyle = across(ctx, 0, 0, 5, 0, 2, [L[0] * ca - L[1] * sa, L[0] * sa + L[1] * ca], [c(P.skin, add + 0.1), c(P.skin, add + 0.25), c(P.skin, add + 0.55)]);
+smooth(ctx, [[-0.4, -1.7], [2.6, -2.0], [5, -1.4], [5.9, 0.1], [5, 1.6], [2.4, 1.9], [-0.4, 1.6]], true); ctx.fill();
+ctx.restore();
+}
+
+/* His side, standing, walking or seated, for a pose p (upPose, walkPose): o as for roof (c, sd, rr, poly, P, L,
+   light, band) and o.pose; o.feet, how much of each foot's contact shadow to lay (0 in the air, 1 down) */
+function upSide(ctx, o) {
+const c = o.c, P = o.P, p = o.pose, L = o.light;
+const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
+/* where his soles touch the ground, a dark line under each */
+if (o.feet) {
+const shA = o.L.shA || 0.2;
+for (const [A, th, k] of [[p.Anf, p.thf, o.feet[1]], [p.An, p.th, o.feet[0]]]) {
+if (!(k > 0.01)) continue;
+const h = bootPt(A, th, UP.heel), b = bootPt(A, th, UP.ball);
+ctx.fillStyle = o.sd(shA * 0.9 * k); ctx.beginPath(); ctx.ellipse((h[0] + b[0]) / 2 - 1.5, Math.max(h[1], b[1]) + 0.2, 7.6, 1.1, 0, 0, TAU); ctx.fill();
+}
+}
+/* --- the far arm and the far leg, behind him and a tone darker --- */
+limb(ctx, p.Ef, p.Wf, 2.3, 1.9, L, tri(P.cap, 0.3));
+limb(ctx, p.Sf, p.Ef, 2.9, 2.4, L, tri(P.cap, 0.3));
+handUp(ctx, o, p.Ef, p.Wf, 0.3, L);
+limb(ctx, p.Knf, p.Anf, 4.1, 2.8, L, tri(P.jeans, 0.3));
+bootUp(ctx, o, p.Anf, p.thf, 0.3);
+limb(ctx, p.Knf, p.Hf, 4.4, 6.0, L, tri(P.jeans, 0.3));
+/* --- the near leg: shin, boot, thigh, the sun along the thigh's lit side --- */
+limb(ctx, p.Kn, p.An, 4.2, 2.9, L, tri(P.jeans, 0.04));
+bootUp(ctx, o, p.An, p.th, 0);
+limb(ctx, p.Kn, p.Hj, 4.6, 6.2, L, tri(P.jeans, 0.02));
+sunBand(ctx, o, limbSide(p.Kn, p.Hj, 4.6, 6.2, L, 0, 0.75, 6), [(p.Kn[0] + p.Hj[0]) / 2, (p.Kn[1] + p.Hj[1]) / 2], L, P.jeans);
+/* --- the trunk, the neck and the head: the kneeling man's --- */
+sideTrunk(ctx, o, p, L);
+sideHead(ctx, o, p, L);
+/* --- the near arm, over all of him: upper arm, forearm, the cuff, the hand --- */
+limb(ctx, p.E, p.W, 2.4, 2.0, L, tri(P.cap, 0.06));
+sunBand(ctx, o, limbSide(p.E, p.W, 2.4, 2.0, L, 0.1, 1, 6), [(p.E[0] + p.W[0]) / 2, (p.E[1] + p.W[1]) / 2], L, P.cap);
+limb(ctx, p.S, p.E, 3.1, 2.5, L, tri(P.cap, 0.06));
+const cdx = p.W[0] - p.E[0], cdy = p.W[1] - p.E[1], cdl = Math.hypot(cdx, cdy) || 1;
+ctx.fillStyle = c(P.cap, 0.4); capsule(ctx, p.W[0] - cdx / cdl * 1.6, p.W[1] - cdy / cdl * 1.6, p.W[0], p.W[1], 2.2, 2.2); ctx.fill();
+handUp(ctx, o, p.E, p.W, 0, L);
+}
+
+/* the top of his cap and the bottom of his soles in his units, for a pose p of his side (his height) */
+function upTop(p) {
+const c = Math.cos(p.look), s = Math.sin(p.look), x = -1.6 - 0.8, y = -5.2 - 8.6;
+return p.Np[1] + s * x + c * y;
+}
+
 /* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
-return { roof: roof, roofWork: roofWork, WORK: WORK, capTop: capTop, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
+return { roof: roof, roofWork: roofWork, WORK: WORK, capTop: capTop, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD,
+UP: UP, WALK: WALK, upPose: upPose, footPt: footPt, bootPt: bootPt, walkPlan: walkPlan, walkHip: walkHip, walkPose: walkPose, upSide: upSide, upTop: upTop };
 })();
 
 /* ------------------------------------------------------------------
@@ -3729,6 +3960,7 @@ const ring = (cx, cv, rx, rv, h) => { const o = []; for (let i = 0; i < 8; i++) 
 cast('house', box(-90, 290, -200, 0), [[-100, 10, 146], [308, 10, 146], [-78, -100, 244], [286, -100, 244], [-100, -210, 146], [308, -210, 146], [200, -60, 273], [240, -60, 273]]);
 cast('garage', box(-400, -90, -150, 0), [[-408, 6, 130], [-82, 6, 130], [-245, 6, 243], [-245, -150, 243], [-408, -150, 130], [-82, -150, 130]]);
 /* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
+if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
 for (const x of [20, 33]) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, 164], [x + 1.5, 10, 164]]);
@@ -4158,6 +4390,8 @@ ctx.translate(0, 64 * down * down);
 this._roofGuy(ctx, t, T);
 ctx.restore();
 }
+/* (the man standing, for tools only: see _upPlace) */
+if (this._manUp) this._upDraw(ctx, 'ground');
 
 /* the mist's front bank, with its even veil, before the truck */
 this._bank(ctx, W, H, t, T, 2);
@@ -4226,6 +4460,82 @@ const M = ctx.getTransform(), d = this._dpr || 1, at = (s, q) => [p.Pv[0] + p.ux
 const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
 this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
 chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+ctx.restore();
+}
+
+/* THE MAN STANDING (see MAN.upPose), for tools only: nothing in the film sets _manUp, and while it is unset none of
+   this is reached and the film draws what it always drew. A tool sets film._manUp to see him upright in the film's
+   own picture and light, then settles a frame:
+     { pose: 'walk', path: [[x, v], [x, v]], t, br }  walking along the ground from the first point to the second (x
+       across, v the ground's depth, see _gp; one depth for now), t seconds into the walk (MAN.walkPlan's dur in all)
+   br his breath, -1 to 1. Where he stands and how he is turned, for the frame's camera: */
+_upPlace() {
+const q = this._manUp, G = this._G, br = q.br || 0, out = { pose: q.pose, fs: 1 };
+const vT = LAWN + (G.yG - G.swT) / ROW, ROWY = (v) => (v <= LAWN ? G.swT * v / LAWN : G.swT + (v - LAWN) * ROW);
+const kOf = (v) => (v <= LAWN ? 1 + (G.k - 1) * v / LAWN : G.k);
+if (q.pose === 'walk') {
+const path = q.path || [[-150, 286], [-60, 286]], v = path[0][1], x0 = path[0][0], D = Math.abs(path[1][0] - x0) || 1;
+/* (his forward is -x of his units: a walk toward +x is drawn mirrored) */
+out.fs = path[1][0] < x0 ? 1 : -1; out.k = kOf(v); out.o = [x0, ROWY(v)]; out.v = v;
+out.plan = MAN.walkPlan(D); out.p = MAN.walkPose(out.plan, q.t || 0, br); out.where = 'ground';
+} else return null;
+return out;
+}
+
+/* his light: as the kneeling man's (see _roofO), from the sun's side and a little from above, giving way to the sun's
+   place on the screen below half its strength; turned with him when he is drawn mirrored */
+_upLight(u, at) {
+const S = this._sun, sp = this._sunXY(), dx = sp[0] - at[0], dy = sp[1] - at[1], sl = Math.hypot(dx, dy) || 1;
+let lx = S.q * -S.side + (1 - S.q) * dx / sl;
+const ly = S.q * -0.35 + (1 - S.q) * dy / sl, ll = Math.hypot(lx, ly) || 1;
+if (u.fs < 0) lx = -lx;
+return [lx / ll, ly / ll];
+}
+
+/* the ground his shadow falls from, for _casters: his joints as [x, v, height], a little deep at the hips and
+   shoulders */
+_upCast() {
+const u = this._upPlace();
+if (!u) return null;
+const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * x, h = (y) => Math.max(0, -y);
+const js = [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
+for (const j of js) for (const dv of [-3, 3]) pts.push([X(j[0]), u.v + dv, h(j[1])]);
+const f = [p.An, p.Anf];
+return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.map((a) => [X(a[0]), u.v]).concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
+}
+
+/* draws him where `where` is ('ground' among the street's things) and
+   reports what is drawn of him in film._manNow.up (CSS px of the screen) for the tools and the page's checks */
+_upDraw(ctx, where) {
+const u = this._upPlace();
+if (!u || u.where !== where) return;
+/* (a man walking is a moment playing: drawn every frame while the clock runs, not at the slower pace of what only
+   lives by itself) */
+if (u.pose === 'walk' && !this._still()) this._moving = true;
+const d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
+ctx.save();
+const s = this._pt(u.k, u.o[0], u.o[1]);
+ctx.setTransform(u.fs * z * d, 0, 0, z * d, s[0] * d, s[1] * d);
+const M = ctx.getTransform(), scr = (r) => [Math.round((M.a * r[0] + M.c * r[1] + M.e) / d * 100) / 100, Math.round((M.b * r[0] + M.d * r[1] + M.f) / d * 100) / 100];
+const top = MAN.upTop(p), mid = [p.Pv[0], (p.Pv[1] + p.Nb[1]) / 2];
+const tall = MAN.UP.sole - top;
+/* the sun on his cloth (see _roofGuy), by his height on the screen */
+const kk = Math.abs(M.a) / d, sz = Math.min(1, Math.max(0, (kk * tall - 50) / 25)), ba = BAND_A * (S.rim / RIM_A) * sz * sz * (3 - 2 * sz);
+const o = {
+c: (b, sh, dp, a) => this._c(b, sh, dp, a), sd: (a) => this._shadow(a), rr: (cx, x, y, w, h, r) => this._rr(cx, x, y, w, h, r), poly: (cx, pts) => this._poly(cx, pts),
+P: this._P, L: this._L, still: this._still(), light: this._upLight(u, scr(mid)), pose: p,
+band: ba > 0.01 ? { w: BAND_W, a: ba, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null,
+feet: p.feet ? p.feet.map((f) => (f.down ? 1 : 0)) : [1, 1]
+};
+MAN.upSide(ctx, o);
+/* (what is drawn of him: his height in px, his joints, where his feet and hands are against what they stand on and
+   hold, each as drawn and as the ground or the thing is drawn) */
+const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
+if (p.feet) r.feet = p.feet.map((f, i) => ({ down: f.down, piv: f.piv, at: f.down ? scr(MAN.bootPt(i ? p.Anf : p.An, i ? p.thf : p.th, f.piv === 'ball' ? MAN.UP.ball : MAN.UP.heel)) : null,
+ground: f.down ? this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1]) : null }));
+else r.feet = [[p.An, p.th, 0], [p.Anf, p.thf, MAN.UP.farHip[1]]].map((a) => ({ down: true, at: scr(MAN.bootPt(a[0], a[1], MAN.UP.heel)), ground: this._gp(u.o[0] + u.fs * MAN.bootPt(a[0], a[1], MAN.UP.heel)[0], u.v, -a[2]) }));
+this._manNow.up = r;
 ctx.restore();
 }
 

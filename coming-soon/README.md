@@ -814,6 +814,32 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     fresh WebKit browsers give the same pictures at the check's places. Never give these canvases
     `willReadFrequently` (drawn on the processor): drawing one again then cost 15 to 20 ms in WebKit, which ate
     the whole saving; the same held for a kept picture of the still air, so the air is drawn straight on.
+    **The man standing** (in `MAN`, not yet in the film: only a tool shows him). The same man, from the kneeling
+    man's own bones (`MAN.UP`: thigh, shin, trunk, hip and neck read off `roofPose`, his arm's two bones; the boot
+    on its sole, its heel's and ball's points), head, cap, vest with its stripes, belt and pouch (`sideTrunk`,
+    `sideHead` are the kneeling man's drawing, shared; `vestBack`, `headBack` the attic man's back, split out).
+    `MAN.upPose(q)` stands him from his near hip, the trunk's lean, both ankles and the feet's angles, the
+    wrists (elbows solved) or the arms' angles, his look and his breath; `MAN.upSide(ctx, o)` draws him from the
+    side (`o.pose`, `o.light`, `o.band`, `o.feet` how much of each foot's contact shadow); `MAN.upTop(p)` the top
+    of his cap. THE WALK (`WALK`,
+    `MAN.walkPlan(D)`, `MAN.walkPose(w, t)`): steps of `WALK.step` units, `WALK.s` s each; a foot lands on its
+    heel toe up, rolls flat about the heel, leaves rising about its ball (the boot bends there, `MAN.bootPt`, so
+    the toe stays on the ground), so the point of it that is on the ground never slides; the hips go as high as
+    standing, lowered just as much as the legs need to reach both ankles (a smooth max); the arms swing against
+    the legs. He sets off from standing with a short step and stops with the back foot beside the front one.
+    `walkPose` reports each foot's `down`, `on` (where it is on the ground) and `piv` (heel or ball).
+    The film's door for tools, `film._manUp` (nothing in the film sets it; unset, nothing of this runs): `{ pose:
+    'walk', path: [[x, v], [x, v]], t }` walks him along the ground (`_gp`'s x and v, one depth: a walk toward +x is
+    drawn mirrored; `_upPlace` places him, `_upDraw` draws him among the street's things, `_upLight` lights him
+    as the kneeling man, `_upCast` adds his shadow to `_casters`). `_manNow.up` reports what is drawn of him:
+    `tall` in px, `top`, his joints, each foot as drawn (`at`) and the ground under it as the street draws it
+    (`ground`, from `_gp`). Check: part `upright` (the walk asked of the rig without a page: a heel or ball on the
+    ground stays put to 1.5 px at twice his size on a 393 px phone and a foot that is down has one on it, no joint
+    turns over 12 degrees a frame at 60 fps, bones keep their length to half a unit; with `_manUp` unset `_manNow.up` stays empty at the first
+    screen, the call, the office, the attic, the evening's pose and the page's end; walked along the kerb, his
+    feet are on `_gp`'s ground to 1.5 px; walking under a stepped clock he is drawn at every 1/60 s step). A man
+    walking is a moment playing: `_upDraw` sets `_moving` while he walks and the clock runs, so the film draws
+    every frame then, not at the slower pace of what only lives by itself.
   - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
     by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
     - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never

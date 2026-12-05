@@ -774,6 +774,7 @@ async function film(browser, url, ok) {
   await morningOpening(browser, url, ok);
   await inspectorRig(browser, url, ok);
   await inspectorActs(browser, url, ok);
+  await upright(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -4499,6 +4500,111 @@ async function inspectorRig(browser, url, ok) {
   }
 }
 
+// ---- the man standing (a part of its own: `upright`; MAN.upPose, MAN.walkPose and the film's door for tools,
+//      film._manUp). (1) His walk, asked of the rig itself
+//      (MAN, read from the page's home.js; no page needed), walks of 40, 100 and 160 of his units at 60 frames a
+//      second: (a) a foot's heel or ball that is on the ground stays where it touched it, to 1.5 px at twice his size
+//      on a 393 px phone (1.546 px a unit), and while a foot is down one of them is on the ground; (b) no joint turns
+//      more than 12 degrees from one frame to the next; (c) each bone keeps its length to half a unit.
+//      (3) With the door for tools unset the film draws nothing of him standing (film._manNow.up, what it reports of
+//      him, stays empty) at the first screen, at the call's moments, in the office, in the attic, at the evening's
+//      pose and at the page's end, on both sizes of screen. (4) With it set to walk him along the kerb, every foot
+//      that is down is drawn on the ground where the street's ground is drawn there (film._gp), to 1.5 px, at
+//      393 x 852. (5) Walking, he is a moment playing: under a clock stepped 1/60 s at a time, with the page left
+//      alone on the first screen, the film draws him at every step, and he has moved at every one.
+const UP_PX = 2 * 0.773;
+async function upright(browser, url, ok) {
+  const src = await (await fetch(new URL('assets/home.js', url))).text();
+  const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0));
+  let MAN = null;
+  try { MAN = new Function(src.slice(a0, b0 + 6) + '\nreturn MAN;')(); } catch (e) { ok('the man standing: his rig can be read from home.js', false, e.message); return; }
+  const UP = MAN.UP, d2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), d3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], (p[2] || 0) - (q[2] || 0));
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x)), ang = (u, v) => Math.atan2(v[1] - u[1], v[0] - u[0]);
+  const walk = { slide: 0, air: 0, jump: 0, jumpAt: '', len: 0, frames: 0 };
+  for (const D of [40, 100, 160]) {
+    const w = MAN.walkPlan(D), seen = [{}, {}];
+    let prev = null;
+    for (let i = 0; i <= Math.ceil((w.dur + 0.3) * 60); i++) {
+      const t = i / 60, p = MAN.walkPose(w, t, 0.5 * Math.sin(t * 1.3));
+      walk.frames++;
+      for (const [A, B, n] of [[p.Hj, p.Kn, UP.thigh], [p.Kn, p.An, UP.shin], [p.Hf, p.Knf, UP.thigh], [p.Knf, p.Anf, UP.shin], [p.S, p.E, UP.arm[0]], [p.E, p.W, UP.arm[1]], [p.Sf, p.Ef, UP.arm[0]], [p.Ef, p.Wf, UP.arm[1]]]) walk.len = Math.max(walk.len, Math.abs(d2(A, B) - n));
+      // (a) which of each boot's two points touch its ground (y 0, the far foot's y UP.farHip[1]), and since when where
+      [[p.An, p.th, 0], [p.Anf, p.thf, UP.farHip[1]]].forEach(([A, th, g], j) => {
+        let any = false;
+        for (const k of ['heel', 'ball']) {
+          const c = MAN.bootPt(A, th, UP[k]), on = Math.abs(c[1] - g) < 0.05;
+          if (on) { any = true; if (!seen[j][k]) seen[j][k] = c; walk.slide = Math.max(walk.slide, d2(c, seen[j][k]) * UP_PX); } else seen[j][k] = null;
+        }
+        if (p.feet[j].down && !any) walk.air++;
+      });
+      // (b) the joints' angles: hips, knees, feet, shoulders, elbows, the trunk and the head
+      const g = { hipN: ang(p.Hj, p.Kn), kneeN: ang(p.Kn, p.An) - ang(p.Hj, p.Kn), footN: p.th, hipF: ang(p.Hf, p.Knf), kneeF: ang(p.Knf, p.Anf) - ang(p.Hf, p.Knf), footF: p.thf,
+        shN: ang(p.S, p.E), elN: ang(p.E, p.W) - ang(p.S, p.E), shF: ang(p.Sf, p.Ef), elF: ang(p.Ef, p.Wf) - ang(p.Sf, p.Ef), trunk: Math.atan2(p.ux, -p.uy), head: p.look };
+      if (prev) for (const k in g) { const j = Math.abs(wrap(g[k] - prev[k])) * 180 / Math.PI; if (j > walk.jump) { walk.jump = j; walk.jumpAt = k + ' at ' + t.toFixed(3) + ' s of ' + D; } }
+      prev = g;
+    }
+  }
+  const W = JSON.stringify({ slidePx: +walk.slide.toFixed(3), downInAir: walk.air, jumpDeg: +walk.jump.toFixed(2), jumpAt: walk.jumpAt, boneOff: +walk.len.toFixed(3), frames: walk.frames });
+  ok('the man standing: walking, a heel or a ball of his that is on the ground stays where it touched it (at most 1.5 px at twice his size on a 393 px phone), and a foot that is down always has one of them on it (walks of 40, 100 and 160 units, 60 frames a second)', walk.slide <= 1.5 && walk.air === 0, W);
+  ok('the man standing: walking, no joint of his turns more than 12 degrees from one frame to the next (60 frames a second)', walk.jump <= 12, W);
+  ok('the man standing: walking, each of his bones keeps its length to half a unit', walk.len <= 0.5, W);
+  // (3), (4)
+  const open = opener(browser, url);
+  const sized = (w, h) => (w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+  const drawn = [];
+  for (const [w, h] of [[393, 852], [1440, 900]]) {
+    const a = await open(HELD, undefined, sized(w, h));
+    const r = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, out = [];
+      const end = document.documentElement.scrollHeight - innerHeight;
+      const at = [['first screen', 0], ['call 0', f.callMoment(0)], ['call 1', f.callMoment(1)], ['call 2', f.callMoment(2)], ['call 3', f.callMoment(3)], ['office', f.deskScroll(0.6)], ['attic', f.talkScroll(0.2)], ['attic late', f.talkScroll(0.8)], ['evening', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)], ['last scene', end]];
+      for (const [n, y] of at) { window.scrollTo(0, y); await frame(); await frame(); if (f._manNow.up || f._manUp) out.push(n); }
+      return out;
+    });
+    await a.ctx.close();
+    for (const n of r) drawn.push(w + 'x' + h + ' ' + n);
+    if (a.errs.length) drawn.push('errors: ' + a.errs.slice(0, 2).join(' | '));
+  }
+  ok('the man standing: with the door for tools unset the film draws nothing of him standing (film._manNow.up stays empty) at the first screen, the call\'s four moments, the office, the attic, the evening\'s pose and the page\'s end (393x852, 1440x900)', drawn.length === 0, JSON.stringify(drawn));
+  const b = await open(HELD, undefined, sized(393, 852));
+  const feet = await b.page.evaluate(async () => {
+    const f = window.__inspyxFilm, out = { most: 0, n: 0, none: 0 };
+    for (let i = 0; i <= 120; i += 2) {
+      f._manUp = { pose: 'walk', path: [[-235, 286], [-160, 286]], t: i / 60 }; f.settle();
+      const u = f._manNow.up; if (!u) { out.none++; continue; }
+      for (const ft of u.feet) if (ft.down) { out.n++; out.most = Math.max(out.most, Math.hypot(ft.at[0] - ft.ground[0], ft.at[1] - ft.ground[1])); }
+    }
+    f._manUp = null; f.settle();
+    return out;
+  });
+  await b.ctx.close();
+  ok('the man standing: walked along the kerb through the door for tools, every foot that is down is drawn on the street\'s ground where it is drawn (film._gp), to 1.5 px (393x852)', feet.none === 0 && feet.n > 40 && feet.most <= 1.5, JSON.stringify({ mostPx: Math.round(feet.most * 100) / 100, feetDown: feet.n, notDrawn: feet.none, errs: b.errs.slice(0, 2) }));
+  // (5) walking, he is a moment playing: under a stepped clock, on the first screen with the page left alone, the film
+  //     draws a frame at every step of 1/60 s while he walks, not at the slower pace of what only lives by itself
+  const c = await open(STEPPED, undefined, sized(393, 852));
+  const pace = await c.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, out = { steps: 0, missed: 0, still: 0 };
+    for (let i = 0; i < 30; i++) { window.__clk += 1000 / 60; await frame(); }
+    const t0 = window.__clk;
+    // (the door for tools is set, then a frame settled, as its contract in home.js says; from then on the walk alone
+    // must keep the film drawing)
+    f._manUp = { pose: 'walk', path: [[-256, 286], [-96, 286]], get t() { return 0.8 + (window.__clk - t0) / 1000; } };
+    f.settle(); await frame();
+    let fc = f._fc, hip = f._manNow.up && f._manNow.up.hip;
+    for (let i = 0; i < 60; i++) {
+      window.__clk += 1000 / 60; await frame(); out.steps++;
+      if (f._fc === fc) out.missed++;
+      const h = f._manNow.up && f._manNow.up.hip;
+      if (!h || !hip || (h[0] === hip[0] && h[1] === hip[1])) out.still++;
+      fc = f._fc; hip = h;
+    }
+    f._manUp = null; f.settle();
+    return out;
+  });
+  await c.ctx.close();
+  ok('the man standing: walking (the door for tools, the clock stepped 1/60 s at a time, the page left alone on the first screen), the film draws him at every step and he has moved at every one (393x852)', pace.steps === 60 && pace.missed === 0 && pace.still === 0, JSON.stringify(Object.assign(pace, { errs: c.errs.slice(0, 2) })));
+}
+
 module.exports = film;
 module.exports.attic = atticStage;
 module.exports.acts = inspectorActs;
@@ -4541,6 +4647,7 @@ module.exports.desksmall = deskSmall;
 module.exports.depth = depthPlanes;
 module.exports.morning = morningOpening;
 module.exports.inspector = inspectorRig;
+module.exports.upright = upright;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

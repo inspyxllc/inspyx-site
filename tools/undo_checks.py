@@ -37,6 +37,25 @@ PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
+    # ---- the man standing (MAN.upPose, MAN.walkPose, the film's door for tools _manUp: the part `upright`)
+    ('the man standing: a foot that leaves the ground snaps to the angle it lands at', JS,
+     'th: a.th + (b.th - a.th) * e, on: null',
+     'th: b.th, on: null'),
+    ('the man standing: landing, his heel turns about his ankle and slides', JS,
+     "return { A: footPt(H, th, [-UP.heel[0], -UP.heel[1]]), th, on: H, piv: 'heel' }; }",
+     "return { A: flat(p.s), th, on: H, piv: 'heel' }; }"),
+    ('the man standing: his near shin is drawn a unit long', JS,
+     'const [Kn, An] = two(Hj, q.A, UP.thigh, UP.shin, 1)',
+     'const [Kn, An] = two(Hj, q.A, UP.thigh, UP.shin + 1, 1)'),
+    ('the man standing: the film draws him walking with the door for tools unset', JS,
+     "if (this._manUp) this._upDraw(ctx, 'ground');",
+     "{ const was = this._manUp; this._manUp = was || { pose: 'walk' }; this._upDraw(ctx, 'ground'); this._manUp = was; }"),
+    ('the man standing: walking, he is drawn only at the slower pace of what lives by itself', JS,
+     "if (u.pose === 'walk' && !this._still()) this._moving = true;",
+     "if (u.pose === 'walk' && this._still()) this._moving = true;"),
+    ('the man standing: walking on the street, he is drawn three units below its ground', JS,
+     'G.swT + (v - LAWN) * ROW);',
+     'G.swT + (v - LAWN) * ROW + 3);'),
     # ---- the morning (the opening: "The opening" in index.html, OPEN in home.js, home-early.js)
     ("the morning: a word's entrance moves its laid-out place", HTML,
      '@keyframes open-rise{from{transform:translateY(14px)}}',
