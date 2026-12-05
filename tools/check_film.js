@@ -4178,14 +4178,15 @@ const MAN_TODAY = {
 };
 // ---- the inspector acts (a part of its own: `acts`), 393 x 852, the clock stepped at 60 fps. On the roof his act is
 // the call's: from the ring he stops his work and looks toward the truck (film._callNow.look), and when Mia picks up
-// he works on (film._actNow: roof, the act that plays; work, how much of his work shows). (a) At a thumb's pace into
-// the first moment, resting 6 s: while he looks (film._callNow.look over 0.95, and not yet
-// turning back) his work is stopped (at most 0.05 of it shows), and the act is over
-// within its length + 0.2 s of its start (CALL_ACT: the answer at 1.24 s, back to work 0.55 s). (b) Stopped half-way (scrolled back up 0.6 s into the ring):
+// he nods once, then works on (film._actNow: roof, the act that plays; work, how much of his work shows; nod). (a) At
+// a thumb's pace into the first moment, resting 6 s: while he looks (film._callNow.look over 0.95, and not yet
+// turning back) his work is stopped (at most 0.05 of it shows),
+// he nods once (down by at least 0.2 rad), and the act is over within its length + 0.2 s of its start (CALL_ACT: the
+// answer at 1.24 s, the nod 0.75 s, back to work 0.55 s). (b) Stopped half-way (scrolled back up 0.6 s into the ring):
 // within 0.5 s his work shows again (at least 0.95 of it), and the act is over within its length + 0.2 s. (c) A
 // fly-past at eight screens a second from before the call into the office: no act plays (his work never drops under
-// 0.95).
-const CALL_ACT = 1.24 + 0.55;
+// 0.95, no nod).
+const CALL_ACT = 1.24 + 0.75 + 0.55;
 async function inspectorActs(browser, url, ok) {
   const open = opener(browser, url);
   const out = {};
@@ -4233,14 +4234,14 @@ async function inspectorActs(browser, url, ok) {
   }
   const len = (q) => (q.start == null ? null : Math.round((q.end - q.start + 1) / 60 * 100) / 100);
   const P = out.play, H = out.half, F = out.fly;
-  ok('the inspector acts on the roof: at a thumb\'s pace into the call\'s first moment he stops his work while he looks toward the ringing phone (at most 0.05 of it shows), and the act is over within ' + CALL_ACT.toFixed(2) + ' + 0.2 s (393x852)',
-    P.n > 300 && P.start != null && P.workLook <= 0.05 && len(P) <= CALL_ACT + 0.2 && P.acts.join() === 'call' && P.errs === 0,
+  ok('the inspector acts on the roof: at a thumb\'s pace into the call\'s first moment he stops his work while he looks toward the ringing phone (at most 0.05 of it shows), nods once when Mia picks up (down by at least 0.2 rad), and the act is over within ' + CALL_ACT.toFixed(2) + ' + 0.2 s (393x852)',
+    P.n > 300 && P.start != null && P.workLook <= 0.05 && P.dips === 1 && P.nodMin <= -0.2 && len(P) <= CALL_ACT + 0.2 && P.acts.join() === 'call' && P.errs === 0,
     JSON.stringify({ workLook: +P.workLook.toFixed(3), dips: P.dips, nodMin: +P.nodMin.toFixed(3), len: len(P), acts: P.acts, errs: P.errs }));
   ok('the inspector acts on the roof: stopped half-way (scrolled back up 0.6 s into the ring) his work shows again within 0.5 s, and the act is over within ' + CALL_ACT.toFixed(2) + ' + 0.2 s (393x852)',
     H.start != null && H.back != null && H.back <= 30 && len(H) <= CALL_ACT + 0.2 && H.errs === 0,
     JSON.stringify({ back: H.back == null ? null : +(H.back / 60).toFixed(2), len: len(H), errs: H.errs }));
-  ok('the inspector acts on the roof: a fly-past at eight screens a second through the call plays no act (his work never drops under 0.95) (393x852)',
-    F.n > 100 && F.workMin >= 0.95 && F.errs === 0,
+  ok('the inspector acts on the roof: a fly-past at eight screens a second through the call plays no act (his work never drops under 0.95, no nod) (393x852)',
+    F.n > 100 && F.workMin >= 0.95 && F.dips === 0 && F.nodMin > -0.02 && F.errs === 0,
     JSON.stringify({ workMin: F.workMin, nodMin: F.nodMin, acts: F.acts, errs: F.errs }));
 }
 // his work round on the roof (MAN.WORK) and how far each joint goes in it, in his units (see inspectorRig): measured

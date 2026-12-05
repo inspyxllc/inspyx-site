@@ -769,11 +769,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     stands at 0 under a held clock and with motion off (so every held picture shows him as he kneeled before),
     and slows to a stop while he acts (`_workRate`). A tool may hold it at a second of its round with `_manWork`.
     His act in the call (`_roofO`): while the phone rings he stops his work (`roof.act` springs to 1) and looks
-    toward the truck (`call.ring`, as before), and works on once Mia answers. `_actNow` reports the act playing
-    (`roof`) and how much of his work shows (`work`). `_headAt` is now his cap's top as he moves (`MAN.capTop`).
+    toward the truck (`call.ring`, as before), nods once as Mia answers (`NOD`, `roof.nod`, `o.move.nod`) and works
+    on. `_actNow` reports the act playing (`roof`), how much of his work shows (`work`) and the nod (`nod`). `_headAt` is now his cap's top as he moves (`MAN.capTop`).
     Checks: part `inspector` (with his work held his breath alone moves him; at the first screen his work keeps
     to its measured reach, `WORK_REACH`, one round is 5 s, his arms keep their bones), part `acts` (he stops for
-    the ring, the act ends in time, also when the visitor leaves half-way, and a fly-past plays no act), part
+    the ring, nods once, the act ends in time, also when the visitor leaves half-way, and a fly-past plays no act), part
     `camerawait` (his head clears the page card over a whole round at each of the call's rests).
     On the roof he takes his light from the street's (`_roofO` builds his `o` each frame): `o.light`, the way
     toward the sun in his units, from the sun's side (`_sun.side`) a little from above while the sun is up, giving

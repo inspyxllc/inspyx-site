@@ -154,6 +154,9 @@ var RUSH = 6;
 /* A flick: the page going on faster than this many screens a second as a put-away is reached (a thumb's drag stays
    well under it). What a put-away carries (the job into the phone, see CALL_CAP) has then simply happened. */
 var FLICK = 2;
+/* The man on the roof nods once when Mia picks up his phone: `at` s after she answers, for `s` s, his head down by `a`
+   radians at the bottom of it (see _roofO) */
+var NOD = { at: 0.15, s: 0.6, a: -0.24 };
 /* What moves by itself in the picture is drawn at its own pace: at least this many ms lie between two frames drawn
    for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
    a ringing phone, dust in a beam). */
@@ -4153,19 +4156,22 @@ const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, S = th
 /* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
 const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z + cam.y + 150];
 /* his act in the call (see _callCue): he stops his work and looks toward his phone while it rings, until Mia
-   answers, and goes back to work. Not when the call's first moment was begun at a flick or while the page flew
-   past (its `fast`): it is over before an act could be seen, and he only twitches */
+   answers; once she has, one nod (NOD), and back to work. Not when the call's first moment was begun at a flick or
+   while the page flew past (its `fast`): it is over before an act could be seen, and he only twitches */
 const cc = this._callCue(T);
-const x0 = cc && cc.x[0];
-const acting = !!cc && !cc.M[0].fast && x0 != null && !cc.answered;
+const calm = !!cc && !cc.M[0].fast, x0 = cc && cc.x[0], ns = calm && cc.answered && x0 != null && isFinite(x0) ? x0 - cc.P[0].fx.answer : -1;
+const nodOn = ns >= 0 && ns < NOD.at + NOD.s, nodU = ns >= NOD.at && ns < NOD.at + NOD.s ? Math.sin(Math.PI * (ns - NOD.at) / NOD.s) : 0;
+const nod = this._to('roof.nod', NOD.a * nodU, 22, 1);
+const acting = calm && ((x0 != null && !cc.answered) || nodOn);
 const act = this._to('roof.act', acting ? 1 : 0, 12, 1);
 this._workRate = 1 - act;
 /* his work between acts (MAN.roofWork) on his own time (_workT), or at the round's second a tool asks for (_manWork);
    the page's self-checks' test offsets (_manMove) take the place of his own */
 const mv = MAN.roofWork(this._manWork != null ? this._manWork : this._workT || 0, 1 - act);
+mv.nod = nod;
 if (this._manMove) Object.assign(mv, this._manMove);
 /* (for the page's self-checks: which act plays on the roof, and how much of his work shows) */
-this._actNow = Object.assign(this._actNow || {}, { roof: acting || act > 0.01 ? 'call' : null, work: Math.round((1 - act) * 1000) / 1000 });
+this._actNow = Object.assign(this._actNow || {}, { roof: acting || act > 0.01 || Math.abs(nod) > 0.001 ? 'call' : null, work: Math.round((1 - act) * 1000) / 1000, nod: Math.round(nod * 1000) / 1000 });
 /* his light: from the sun's side as the street's rims take it (S.side: the edges that face it are lit), a little
    from above, so his lit side is the one the shadows fall away from and it turns with the day. Not from the sun's
    height: he leans forward, and a high sun would light his back while the street's edges on the sun's side are
