@@ -966,6 +966,32 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     shadow's foot is under the foot to 2 px, bones keep their length, no joint turns over 12 degrees a frame but at
     the one turn, where the feet are at most 8 units apart, his size matches the ground under his hips to half a px
     and changes by at most 0.5% a frame, and he is in front of or behind the truck as his depth says.
+    THE LADDER, THE ROOF AND THE JOURNEYS. From behind, `MAN.backPose(q)` stands him from his hips' centre and
+    both ankles in depth (`AL`, `AR`; z toward the wall, his hips at -8, the rails at 2), hands on the rails
+    (`hands`, or a function of the rungs' sole lines and his shoulders) or letting go (`let`: 1 is the hand at his
+    side, its finger bands then not drawn, `hold` says which hand holds); `ladderPose` is it on two rungs.
+    `MAN.climbPose(L, c)` climbs (`CLIMB`): one rung every `CLIMB.move` s, the lower foot moving up past the
+    other while the opposite hand moves, then the hips rise while the same-side hand moves, each fist kept on its
+    rail below the rail's end and within reach of a bent elbow (a straight arm turns the elbow too fast);
+    below rung 0 is the arm rise from standing on the ground (`c` -3 to -2). `MAN.topPose(L, at, t, aim)` steps
+    off from rungs 9 and 10 onto the roof's line (right foot, then left, each hand leaving its rail as its foot
+    goes), takes `CLIMB.steps` side steps to over the kneeling place, squats, and in one frame turns to the side
+    view: `MAN.kneelPose(aim, e)` bends the aimed kneeling pose's hip, knee and ankle open by `CLIMB.bend` and
+    brings them in, its last frame the aimed pose itself, joint for joint. `MAN.journey(name, t, L, at, aim)`
+    plays one of `JOURNEY`: `ladder` from rung 6 to kneeling (4.48 s), `door` a 75-unit walk at depth 0 from the
+    front door to the ladder's foot, the climb from the ground and the top (12.69 s), `down` the way down in
+    reverse, ending standing at the ladder's foot facing left; it gives `view` (side, back or kneel), `part`,
+    `dur` and the pose. Through the door for tools: `{ pose: 'journey', name, t, roofOff }`; `KNEEL_AT` is where
+    the film draws him kneeling, and a journey aims at the film's own kneeling pose of that frame
+    (`_roofNow`). `roofOff` takes the film's kneeling man off the roof (his drawing, his shadow in `_casters`,
+    `_headAt`, `_manNow.roof`), so there is one man: a tool sets it with the journey's first frame and unsets
+    both after the last; for `down` it stays set. In the kneel the journey's man is drawn as the kneeling man,
+    under the roof's clip, with his shadow; `_manNow.up` then gives his joints and `_manNow.aim` the film's
+    kneeling pose's, both in screen px. A tool plays a journey by hand by setting `t` each frame (the film's
+    clock in s since it set the journey) and settling a frame. Every pose from behind says which feet are planted
+     (`plant`, by the move's own timing), so a check holds those to their rung or the roof's line; where two
+     heights are joined by a softened max, the softening goes to nothing at a part's ends, where both heights are
+     the same, or the hips would jump by its width on the join.
   - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
     by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
     - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never

@@ -106,6 +106,9 @@ var TRUCK_HANDLE = [126, -55, 9, 2.6, 1.2];
    the first rung's y, the step from one rung to the next up, and the line the rungs stop short of. The street draws it,
    its shadow is cast, and the man's hands and feet are placed on it, all from these numbers. */
 var LADDER = { rail: [20, 33], foot: 2, top: -164, rung0: -8, step: 12.5, end: -160 };
+/* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
+   him is 1 above it), for the journeys that bring him there (MAN.journey) */
+var KNEEL_AT = [70, -150];
 /* how deep the truck is on the street, from its near side back (its shadow is cast from that box, and a man walking
    past it is drawn over it while nearer than its middle, under it while further) */
 var TRUCK_DEPTH = 70;
@@ -717,7 +720,7 @@ ctx.restore();
 }
 
 function roof(ctx, o) {
-const c = o.c, P = o.P, p = roofPose(o), ring = p.ring;
+const c = o.c, P = o.P, p = o.pose || roofPose(o), ring = p.ring;
 
 /* the light: o.light, the way toward the sun in his units (see _roofO) */
 const L = o.light;
@@ -769,8 +772,9 @@ drawBoot(ctx, o, 0, 0, 0, L);
 limb(ctx, Kn, Hp, 4.6, 6.2, L, tri(P.jeans, 0.02));
 sunBand(ctx, o, limbSide(Kn, Hp, 4.6, 6.2, [0, -1], 0, 0.75, 6), [(Kn[0] + Hp[0]) / 2, (Kn[1] + Hp[1]) / 2], L, P.jeans);   /* the thigh's top */
 /* the knee's crease and the seam where thigh sits on shin */
-ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
-ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke();
+/* (only while his knee is down: o.pose may hand in a pose with it lifted, see MAN.kneelPose) */
+if (!(p.lift > 0)) { ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke(); }
 
 sideTrunk(ctx, o, p, L);
 sideHead(ctx, o, p, L);
@@ -1497,25 +1501,216 @@ if (o.grip) { o.grip(ctx); handUp(ctx, o, p.E, p.W, 0, L, true); }
    one (his cap's top is 20.5 above it, lower where the rail passes its side) */
 const LADDER_HANDS = [27, 20];
 function ladderPose(q) {
-const cx = q.cx, up = q.up || 1, R = UP.thigh + UP.shin - 0.3, zH = -8, zS = -12;
+const cx = q.cx, up = q.up || 1, R = UP.thigh + UP.shin - 0.3, zH = -8;
 const AL = [cx - 3.4, q.rung - UP.sole - (up < 0 ? q.step : 0), 0], AR = [cx + 3.4, q.rung - UP.sole - (up > 0 ? q.step : 0), 0];
 const lo = up > 0 ? AL : AR, dx = 1.4;
 const hy = lo[1] - Math.sqrt(Math.max(0, R * R - zH * zH - dx * dx));
+return backPose({ cx: cx, hy: hy, AL: AL, AR: AR, rail: q.rail, up: up, hands: q.hands, br: q.br });
+}
+
+/* ANY POSE FROM BEHIND (the ladder's and the roof's): q.cx the middle between his hips, q.hy his hip joints' height,
+   q.AL / q.AR his ankles [x, y, z], q.rail the rails' x, q.hands [left, right] how high each fist holds its rail (or
+   a function of his shoulders' height giving them; none: ladderPose's own, by q.up), q.let [left, right] how far
+   each hand has let go of its rail and come down to hang at his side (0 holding, 1 hanging), q.br his breath */
+function backPose(q) {
+const cx = q.cx, up = q.up || 1, hy = q.hy, AL = q.AL, AR = q.AR, zH = -8, zS = -12;
 const HL = [cx - 4.8, hy, zH], HR = [cx + 4.8, hy, zH];
 const knee = (H, A, s) => ik3(H, A, UP.thigh, UP.shin, [0.25 * s, 0, 1], true);
 const KL3 = knee(HL, AL, -1), KR3 = knee(HR, AR, 1), KL = [KL3[0], KL3[1]], KR = [KR3[0], KR3[1]];
 const Pv = [cx, hy + UP.hip[0]], ys = Pv[1] - 0.83 * UP.trunk - 0.35 * (q.br || 0);
 const sw = UP.back * 62;
 const SL = [cx - sw, ys], SR = [cx + sw, ys];
-const [U, F] = UP.arm, rl = q.rail, hd = q.hands || (up > 0 ? [ys - LADDER_HANDS[0], ys - LADDER_HANDS[1]] : [ys - LADDER_HANDS[1], ys - LADDER_HANDS[0]]);
-const WL = [rl[0], hd[0], 2], WR = [rl[1], hd[1], 2];
+const [U, F] = UP.arm, rl = q.rail, hq = typeof q.hands === 'function' ? q.hands(ys, SL, SR) : q.hands;
+const hd = hq || (up > 0 ? [ys - LADDER_HANDS[0], ys - LADDER_HANDS[1]] : [ys - LADDER_HANDS[1], ys - LADDER_HANDS[0]]);
+let WL = [rl[0], hd[0], 2], WR = [rl[1], hd[1], 2];
+/* (letting go: the fist goes from the rail toward where the hand hangs beside his thigh, never further from the
+   shoulder than the arm reaches, so the arm's bones keep their length) */
+const lt = q.let || [0, 0];
+const hang = (S, W, s, k) => {
+if (!(k > 0)) return W;
+const Hn = [S[0] + 1.2 * s, S[1] + U + F - 3, zS + 3], e = ease(k), P = [W[0] + (Hn[0] - W[0]) * e, W[1] + (Hn[1] - W[1]) * e, W[2] + (Hn[2] - W[2]) * e];
+const dx = P[0] - S[0], dy = P[1] - S[1], dz = P[2] - zS, l = Math.hypot(dx, dy, dz), m = U + F - 0.05;
+return l > m ? [S[0] + dx * m / l, S[1] + dy * m / l, zS + dz * m / l] : P;
+};
+WL = hang(SL, WL, -1, lt[0]); WR = hang(SR, WR, 1, lt[1]);
 /* (the elbows out and a little down, as a climber holds them on a ladder narrower than his shoulders: the forearms
    come in to the rails) */
 const EL3 = ik3([SL[0], SL[1], zS], WL, U, F, [-1, 0.35, -0.3], true), ER3 = ik3([SR[0], SR[1], zS], WR, U, F, [1, 0.35, -0.3], true);
 const EL = [EL3[0], EL3[1]], ER = [ER3[0], ER3[1]];
 return { cx, ys, Pv, HL: [HL[0], HL[1]], HR: [HR[0], HR[1]], KL, KR, AL: [AL[0], AL[1]], AR: [AR[0], AR[1]], SL, SR, EL, ER, WL: [WL[0], WL[1]], WR: [WR[0], WR[1]],
+/* (which fists hold their rail: a hand that has begun to let go is an open hand) */
+hold: [!(lt[0] > 0), !(lt[1] > 0)],
 /* the 3D ends, for the bones' lengths */
 d3: { HL, HR, KL: KL3, KR: KR3, AL, AR, SL: [SL[0], SL[1], zS], SR: [SR[0], SR[1], zS], EL: EL3, ER: ER3, WL, WR } };
+}
+
+/* THE WAY UP, from the ladder's foot to his knees on the roof, every part a pose of the rig at a time, so that a
+   journey is played by asking for its pose at the film's time. In seconds: `arms`, his arms rising from his sides to
+   the rails; `move`, one move of the climb (a foot two rungs up, a rung of height gained: an everyday climber's pace
+   of 1/move rungs a second); `off`, his right foot from the top rung onto the roof, then his left; `side`, each step
+   sideways along the roof's line (`steps` of them); `squat`, bending his knees from behind; `kneel`, down onto his
+   knees seen from the side. `roofX`, how far right of the ladder's middle his right foot lands on the roof; `drop`,
+   how far his hips come down in the squat; `bend`, the side view's crouch as the view changes (radians: his shin
+   about the ankle, his thigh about the knee, his trunk about the hip, from how he kneels); `over`, where his hips
+   stand over the kneeling place from behind (his units right of its origin). */
+const CLIMB = { arms: 0.9, move: 0.58, off: [0.55, 0.5], side: 0.42, steps: 2, squat: 0.3, kneel: 0.55, roofX: 23.5, drop: 24, bend: [0.9, -0.75, 0], over: 8 };
+const smax = (a, b, k) => Math.max(a, b) + k * Math.log1p(Math.exp(-Math.abs(a - b) / k));
+const lerp3 = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+const span = (u, a, b) => ease((u - a) / (b - a));
+/* (which feet stand where they were put, his left then his right, by the move's own timing: a foot that is on its
+   way is not; the checks hold the others to their rung or the roof's line and to where they were put down) */
+const planted = (p, l, r) => { p.plant = [l, r]; return p; };
+const going = (f) => f > 0 && f < 1;
+/* the top of rung i's line (his soles stand on it); below rung 0 the ground */
+function soleLine(L, i) { return i < 0 ? 0 : L.rung0 - L.step * i - 0.75; }
+/* which foot is a rung higher with his lower foot on rung k (1 his right): the feet go up by turns */
+function upOf(k) { return ((k % 2) + 2) % 2 ? 1 : -1; }
+/* the hip joints' height over ankle A [x, y, z] with the hip joint at x hx: as high as the leg reaches */
+function hipOver(hx, A) { const R = UP.thigh + UP.shin - 0.3, dx = hx - A[0], dz = -8 - A[2]; return A[1] - Math.sqrt(Math.max(0, R * R - dz * dz - dx * dx)); }
+/* standing on the ladder with his lower foot on rung k (below rung 0, the ground: his feet on it under his hips) */
+function stance(L, k) {
+const up = upOf(k), cx = (L.rail[0] + L.rail[1]) / 2, iL = up > 0 ? k : k + 1, iR = up > 0 ? k + 1 : k;
+const foot = (i, s) => [cx + 3.4 * s, soleLine(L, i) - UP.sole, i < 0 ? -8 : 0];
+const AL = foot(iL, -1), AR = foot(iR, 1);
+return { k, up, cx, AL, AR, hy: Math.max(hipOver(cx - 4.8, AL), hipOver(cx + 4.8, AR)) };
+}
+/* where a fist holds rail i for a hand meant at height y: under the rail's end, and no further from his shoulder S
+   than his arm reaches with the elbow a little bent (an arm held straight swings its elbow round too fast as the
+   hand moves) */
+function onRail(L, i, S, y) {
+const [U, F] = UP.arm, dx = L.rail[i] - S[0], r = Math.sqrt(Math.max(0, (U + F - 1.5) * (U + F - 1.5) - 14 * 14 - dx * dx));
+return Math.min(S[1] + r, Math.max(L.top + 1, S[1] - r, y));
+}
+/* the fists of stance s (ladderPose's own heights, the hand on the side of the lower foot higher), held on the rails */
+function stanceHands(L, s) {
+const p = backPose({ cx: s.cx, hy: s.hy, AL: s.AL, AR: s.AR, rail: L.rail, up: s.up });
+const d = s.up > 0 ? LADDER_HANDS : [LADDER_HANDS[1], LADDER_HANDS[0]];
+return [onRail(L, 0, p.SL, p.ys - d[0]), onRail(L, 1, p.SR, p.ys - d[1])];
+}
+/* climbing at c: c -3 standing at the ladder's foot facing it, his arms at his sides; -3 to -2 his arms rise to the
+   rails; from -2 (both feet on the ground) each whole number more is one move: the lower foot goes up two rungs
+   (out from the ladder and in again) with the hand on its other side first and the hand on its own side after, then
+   his hips rise onto it. Down the ladder is the same, backward. The fists slide on the rails and never leave them. */
+function climbPose(L, c, br) {
+if (c <= -2) {
+const s = stance(L, -2), hd = stanceHands(L, s), k = Math.min(1, Math.max(0, -2 - c));
+return planted(backPose({ cx: s.cx, hy: s.hy, AL: s.AL, AR: s.AR, rail: L.rail, up: s.up, hands: hd, let: [k, k], br }), true, true);
+}
+const k = Math.floor(c), u = c - k, A = stance(L, k), B = stance(L, Math.min(k + 1, 9)), hA = stanceHands(L, A), hB = stanceHands(L, B);
+if (!(u > 0) || k >= 9) return planted(backPose({ cx: A.cx, hy: A.hy, AL: A.AL, AR: A.AR, rail: L.rail, up: A.up, hands: (ys, SL, SR) => [onRail(L, 0, SL, hA[0]), onRail(L, 1, SR, hA[1])], br }), true, true);
+/* the lower foot is his left when his right is higher */
+const left = A.up > 0, fu = span(u, 0.08, 0.55), out = Math.sin(Math.PI * fu);
+const lift = (a, b) => { const P = lerp3(a, b, fu); return [P[0], P[1] - 1.5 * out, P[2] - 5 * out]; };
+const AL = left ? lift(A.AL, B.AL) : A.AL, AR = left ? A.AR : lift(A.AR, B.AR);
+const hy = A.hy + (B.hy - A.hy) * span(u, 0.45, 1);
+const first = span(u, 0, 0.5), then = span(u, 0.45, 1), eL = left ? then : first, eR = left ? first : then;
+return planted(backPose({ cx: A.cx, hy, AL, AR, rail: L.rail, up: A.up, br,
+hands: (ys, SL, SR) => [onRail(L, 0, SL, hA[0] + (hB[0] - hA[0]) * eL), onRail(L, 1, SR, hA[1] + (hB[1] - hA[1]) * eR)] }), !(left && going(fu)), !(!left && going(fu)));
+}
+/* THE TOP, tt seconds after he stands with his left foot on rung 9 and his right on rung 10 (the highest his arms
+   still reach the rails' ends from): his right foot steps up and across onto the roof's line, his right hand letting
+   go; his left foot after it, his left hand letting go as he rises onto the roof; side steps along the roof's line
+   to over his kneeling place; his knees bend; and from the side he comes down on his knees into `aim`, the pose the
+   film has worked out for its kneeling man this frame (MAN.roofPose; none: his plain kneeling pose), his last frame
+   that pose exactly. Returns { view: 'back', p } (a pose of backPose, in the house's units) or { view: 'kneel', p }
+   (a pose of roofPose's kind, in his kneeling units). */
+function topPose(L, at, tt, aim, br) {
+const C = CLIMB, s9 = stance(L, 9), h9 = stanceHands(L, s9), yA = at[1] - 1 - UP.sole;
+const xR = s9.cx + C.roofX, RF = [xR, yA, -8], LF = [xR - 6.8, yA, -8], xK = at[0] + C.over;
+const stand = (cx, AL, AR) => smax(hipOver(cx - 4.8, AL), hipOver(cx + 4.8, AR), 0.6);
+const hold = (yL, yR) => (ys, SL, SR) => [onRail(L, 0, SL, yL), onRail(L, 1, SR, yR)];
+let t = tt;
+if (t < C.off[0]) {
+/* his right foot up and across onto the roof; his hips lean a little toward it; his right hand lets go */
+const u = t / C.off[0], fu = span(u, 0, 0.85), out = Math.sin(Math.PI * fu), cx = s9.cx + 4 * ease(u);
+const P = lerp3(s9.AR, RF, fu), AR = [P[0], P[1] - 3 * out, P[2] - 3 * out];
+return { view: 'back', p: planted(backPose({ cx, hy: smax(hipOver(cx - 4.8, s9.AL), hipOver(cx + 4.8, AR), 0.6), AL: s9.AL, AR, rail: L.rail, hands: hold(h9[0], h9[1]), let: [0, span(u, 0.15, 0.75)], br }), true, !going(fu)) };
+}
+t -= C.off[0];
+const hRoof = stand(xR - 3.4, LF, RF);
+if (t < C.off[1]) {
+/* his left foot after it, his hips rising onto the roof; his left hand lets go as they rise */
+const u = t / C.off[1], fu = span(u, 0.15, 0.8), out = Math.sin(Math.PI * fu), cx = s9.cx + 4 + (xR - 3.4 - s9.cx - 4) * ease(u);
+const P = lerp3(s9.AL, LF, fu), AL = [P[0], P[1] - 3 * out, P[2] - 3 * out];
+/* (the softened max goes hard at both ends, where its two heights are the same: soft there it would lift his hips
+   by its own width on the first and last frame, and his knees would jump) */
+const h0 = smax(hipOver(s9.cx + 4 - 4.8, s9.AL), hipOver(s9.cx + 4 + 4.8, RF), 0.6), kS = 0.6 * Math.sin(Math.PI * u), hA = h0 + (hRoof - h0) * span(u, 0.1, 1), hB = stand(cx, AL, RF);
+const hy = kS > 1e-3 ? smax(hA, hB, kS) : Math.max(hA, hB);
+return { view: 'back', p: planted(backPose({ cx, hy, AL, AR: RF, rail: L.rail, hands: hold(h9[0], h9[1]), let: [span(u, 0, 0.4), 1], br }), !going(fu), true) };
+}
+t -= C.off[1];
+const x0 = xR - 3.4, w = (xK - x0) / C.steps;
+if (t < C.side * C.steps) {
+/* sideways along the roof's line, his right foot first and his left after it to beside it */
+const j = Math.floor(t / C.side), u = t / C.side - j, a = x0 + w * j;
+const ru = span(u, 0, 0.5), lu = span(u, 0.45, 0.95);
+const AR = [a + 3.4 + w * ru, yA - 2.5 * Math.sin(Math.PI * ru), -8], AL = [a - 3.4 + w * lu, yA - 2.5 * Math.sin(Math.PI * lu), -8], cx = a + w * ease(u);
+return { view: 'back', p: planted(backPose({ cx, hy: stand(cx, AL, AR), AL, AR, rail: L.rail, let: [1, 1], br }), !going(lu), !going(ru)) };
+}
+t -= C.side * C.steps;
+const AL = [xK - 3.4, yA, -8], AR = [xK + 3.4, yA, -8], hK = stand(xK, AL, AR);
+if (t < C.squat) return { view: 'back', p: planted(backPose({ cx: xK, hy: hK + C.drop * ease(t / C.squat), AL, AR, rail: L.rail, let: [1, 1], br }), true, true) };
+t -= C.squat;
+return { view: 'kneel', p: kneelPose(aim || roofPose({ t: 0 }), ease(Math.min(1, t / C.kneel))) };
+}
+/* the kneeling-down, seen from the side: the pose `aim` with his shin turned up about his ankle, his thigh about his
+   knee and his trunk about his hip by CLIMB.bend, by (1 - e): at e = 1 it is `aim`, every joint (his bones are only
+   turned, so they keep their length) */
+function kneelPose(aim, e) {
+if (e >= 1) return aim;
+const b = CLIMB.bend, k = 1 - e, rot = (P, O, a) => { const c = Math.cos(a), s = Math.sin(a), x = P[0] - O[0], y = P[1] - O[1]; return [O[0] + x * c - y * s, O[1] + x * s + y * c]; };
+const vr = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+const p = Object.assign({}, aim), up = ['Pv', 'Nb', 'S', 'Sf', 'Np', 'hc', 'G', 'W', 'E', 'Wf', 'Ef'];
+const a1 = b[2] * k, a2 = b[1] * k, a3 = b[0] * k;
+for (const n of up) p[n] = rot(rot(rot(aim[n], aim.Hp, a1), aim.Kn, a2), aim.An, a3);
+p.Hp = rot(rot(aim.Hp, aim.Kn, a2), aim.An, a3);
+p.Kn = rot(aim.Kn, aim.An, a3);
+const [ux, uy] = vr(aim.ux, aim.uy, a1 + a2 + a3), [fx, fy] = vr(aim.fx, aim.fy, a1 + a2 + a3);
+Object.assign(p, { ux, uy, fx, fy, look: aim.look + a1 + a2 + a3, lift: k });
+return p;
+}
+/* THE JOURNEYS (the joins are here; each one's length is from CLIMB's and WALK's numbers): t seconds into
+     'ladder'  on the ladder as the picture comes up, his lower foot on rung 6: three moves up, the top, his knees
+     'door'    at the wall's foot before the front door, facing right: a walk of 75 (three steps) to the ladder's
+               middle, feet together; turned to the ladder on one frame; his arms up, the climb from the ground, the
+               top, his knees
+     'down'    from his knees on the roof: the way up from the ground backward, then turned on one frame to face the
+               front door, standing at the ladder's foot, feet together
+   L the ladder (LADDER), at the kneeling place (KNEEL_AT), aim the film's kneeling pose this frame. Returns
+   { view: 'side', p, walk } (walkPose's pose in his walk's units: drawn mirrored from walk.x0 when walk.fs is -1),
+   { view: 'back', p } or { view: 'kneel', p }, with `dur` the journey's length and `part` the part playing. */
+const JOURNEY = { ladder: { from: 6 }, door: { walk: 75 }, down: {} };
+function topDur() { const C = CLIMB; return C.off[0] + C.off[1] + C.side * C.steps + C.squat + C.kneel; }
+function climbUp(L, at, t, aim, from, br) {
+/* (from `from` on the climb, at CLIMB.move a move, to stance 9; then the top) */
+const tc = (9 - Math.max(from, -2)) * CLIMB.move, arms = from < -2 ? CLIMB.arms : 0;
+if (t < arms) return { view: 'back', p: climbPose(L, -3 + t / CLIMB.arms, br), part: 'arms' };
+if (t < arms + tc) return { view: 'back', p: climbPose(L, Math.max(from, -2) + (t - arms) / CLIMB.move, br), part: 'climb' };
+const r = topPose(L, at, t - arms - tc, aim, br);
+r.part = r.view === 'kneel' ? 'kneel' : 'top';
+return r;
+}
+function journey(name, t, L, at, aim, br) {
+t = Math.max(0, t || 0);
+const cx = (L.rail[0] + L.rail[1]) / 2, up = CLIMB.arms + 11 * CLIMB.move + topDur();
+let r;
+if (name === 'ladder') {
+const dur = (9 - JOURNEY.ladder.from) * CLIMB.move + topDur();
+r = climbUp(L, at, Math.min(t, dur), aim, JOURNEY.ladder.from, br); r.dur = dur;
+} else if (name === 'door') {
+const w = walkPlan(JOURNEY.door.walk), dur = w.dur + up;
+if (t < w.dur) r = { view: 'side', p: walkPose(w, t, br), walk: { plan: w, x0: cx - JOURNEY.door.walk, fs: -1 }, part: 'walk' };
+else r = climbUp(L, at, Math.min(t, dur) - w.dur, aim, -3, br);
+r.dur = dur;
+} else if (name === 'down') {
+/* the way up backward (he rises from the pose the film has him in this frame), then turned to face the door */
+const dur = up;
+if (t < dur) r = climbUp(L, at, dur - t, aim, -3, br);
+else r = { view: 'side', p: walkPose(walkPlan(JOURNEY.door.walk), 0, br), walk: { plan: null, x0: cx, fs: 1 }, part: 'stand' };
+if (r.part === 'kneel') r.part = 'rise';
+r.dur = dur;
+} else return null;
+return r;
 }
 
 /* his back on the ladder, for a pose p (ladderPose): legs and boots, the arms up to the rails, then the attic man's
@@ -1551,6 +1746,7 @@ ctx.restore();
 for (const [W, s] of [[p.WL, -1], [p.WR, 1]]) {
 ctx.fillStyle = across(ctx, W[0] - 2.4, W[1], W[0] + 2.4, W[1], 2.4, L, tri(P.skin, 0.1 + sh(s)));
 ctx.beginPath(); ctx.ellipse(W[0] + 0.5 * s, W[1], 2.5, 2.7, 0, 0, TAU); ctx.fill();
+if (p.hold && !p.hold[s < 0 ? 0 : 1]) continue;
 ctx.fillStyle = c(P.skin, 0.6 + sh(s));
 for (const dy of [-1.15, 0, 1.15]) { o.rr(ctx, W[0] + 0.5 * s - 2.1, W[1] + dy - 0.24, 4.2, 0.48, 0.24); ctx.fill(); }
 }
@@ -1571,7 +1767,7 @@ return p.Np[1] + s * x + c * y;
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
 return { roof: roof, roofWork: roofWork, WORK: WORK, capTop: capTop, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD,
-UP: UP, WALK: WALK, upPose: upPose, footPt: footPt, bootPt: bootPt, walkPlan: walkPlan, walkHip: walkHip, walkPose: walkPose, doorPose: doorPose, seatPose: seatPose, ladderPose: ladderPose, upSide: upSide, upBack: upBack, upTop: upTop };
+UP: UP, WALK: WALK, CLIMB: CLIMB, JOURNEY: JOURNEY, upPose: upPose, backPose: backPose, climbPose: climbPose, topPose: topPose, kneelPose: kneelPose, journey: journey, stance: stance, footPt: footPt, bootPt: bootPt, walkPlan: walkPlan, walkHip: walkHip, walkPose: walkPose, doorPose: doorPose, seatPose: seatPose, ladderPose: ladderPose, upSide: upSide, upBack: upBack, upTop: upTop, soleLine: soleLine };
 })();
 
 /* ------------------------------------------------------------------
@@ -4700,8 +4896,12 @@ const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16)
 this._phoneTaken = down > 0.5;
 /* everything's shadow on the ground, under what stands on it (the near plane's things first found, see _nearSee) */
 this._nearSee(W, H, T);
+/* (a tool playing a journey of the man standing may take the kneeling man off the roof, see _upPlace: his pose is
+   still worked out every frame, as the journey aims at it, but he is not drawn, casts no shadow, has no cap's place
+   and is not reported) */
+const away = !!(this._manUp && this._manUp.roofOff);
 this._roofNow = T < 3.6 && down < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
-this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 ? down : null));
+this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 && !away ? down : null));
 /* (how far the gust, if one is passing, leans each shrub's top) */
 const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2], lean[i]); ctx.restore(); }
@@ -4730,15 +4930,25 @@ ctx.beginPath();
 for (let y = LADDER.rung0; y > LADDER.end; y -= LADDER.step) { ctx.moveTo(LADDER.rail[0], y); ctx.lineTo(LADDER.rail[1], y); }
 ctx.stroke();
 /* (where the top of his cap is on the screen, for the page's self-checks) */
-this._headAt = this._roofNow ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
-if (T < 3.6 && down < 1) {
+this._headAt = this._roofNow && !away ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
+if (T < 3.6 && down < 1 && !away) {
 ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
 ctx.translate(0, 64 * down * down);
 this._roofGuy(ctx, t, T);
 ctx.restore();
 }
-/* (the man standing, for tools only: see _upPlace) */
-if (this._manUp) this._upDraw(ctx, 'ground');
+/* (the man standing, for tools only: see _upPlace; a journey's kneeling-down is drawn as the kneeling man is) */
+if (this._manUp) {
+const u = this._upPlace();
+if (u && u.where === 'roof') {
+if (!this._still() && (this._manUp.t || 0) < u.journey.dur) this._moving = true;
+ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
+ctx.translate(0, 64 * down * down);
+this._roofGuy(ctx, t, T, u.p);
+ctx.restore();
+}
+this._upDraw(ctx, 'ground');
+}
 
 /* the mist's front bank, with its even veil, before the truck */
 this._bank(ctx, W, H, t, T, 2);
@@ -4789,10 +4999,13 @@ move: mv
 };
 }
 
-_roofGuy(ctx, t, T) {
+/* (pose, if given, is drawn instead of the one the film works out: a journey's kneeling-down, see _upPlace; it is then
+   reported as the man standing's, film._manNow.up, beside the film's own pose this frame, film._manNow.aim) */
+_roofGuy(ctx, t, T, pose) {
 ctx.save();
 ctx.translate(70, -150);
 const o = this._roofO(t, T);
+if (pose) o.pose = pose;
 /* the sun on his cloth (see MAN's sunBand): his colour lifted toward the sun's, as strong as the street's rims are
    at this hour; none while he is small on the screen (under some 50 px tall, a band would be a scratch), whole
    from some 75 px, and smoothly between */
@@ -4800,14 +5013,21 @@ const S = this._sun, kk = Math.hypot(ctx.getTransform().a, ctx.getTransform().b)
 const sz = Math.min(1, Math.max(0, (kk * MAN_TALL - 50) / 25)), a = BAND_A * (S.rim / RIM_A) * sz * sz * (3 - 2 * sz);
 o.band = a > 0.01 ? { w: BAND_W, a: a, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null;
 MAN.roof(ctx, o);
-const p = MAN.roofPose(o);
+const p = pose || MAN.roofPose(o);
 /* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn; `chest` and `back` two points of
    his vest below his elbow, in front and behind, clear of his arms; `light` the way toward his light; `band` how
    strong the sun on his cloth is) */
 const M = ctx.getTransform(), d = this._dpr || 1, at = (s, q) => [p.Pv[0] + p.ux * s + p.fx * q, p.Pv[1] + p.uy * s + p.fy * q];
 const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
-this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
+const r = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
 chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+if (!pose) this._manNow.roof = r;
+else {
+/* (every joint drawn, and the same joints of the film's own pose, a = this frame's aim) */
+const J = ['Pv', 'Nb', 'Kn', 'An', 'Hp', 'S', 'Sf', 'Np', 'hc', 'G', 'W', 'E', 'Wf', 'Ef'], js = (q) => { const m = {}; for (const n of J) m[n] = scr(q[n]); return m; }, a = this._roofNow;
+this._manNow.up = Object.assign(r, { pose: 'journey', view: 'kneel', where: 'roof', journey: this._manUp && this._manUp.name, hip: r.pelvis, joints: js(p), top: scr(MAN.capTop(p))[1] });
+this._manNow.aim = a ? { joints: js(a) } : null;
+}
 ctx.restore();
 }
 
@@ -4849,6 +5069,25 @@ const L0 = { cx: (LADDER.rail[0] + LADDER.rail[1]) / 2, rail: LADDER.rail, rung:
 out.k = 1; out.o = [0, 0]; out.v = 8; out.p = MAN.ladderPose(L0); out.where = 'ground'; out.back = true;
 /* (the rung under each foot, his left then his right: the higher foot's is a step up) */
 out.touch = { rails: LADDER.rail, rungs: up > 0 ? [L0.rung, L0.rung - L0.step] : [L0.rung - L0.step, L0.rung] };
+} else if (q.pose === 'journey') {
+/* A JOURNEY (MAN.journey: 'ladder', 'door' or 'down') t seconds in, its kneeling aimed at the pose the film has worked
+   out for its kneeling man this frame (this._roofNow; once he is off the roof, his plain kneeling pose). Seen from the
+   side he walks or stands on the ground at depth 0 (where it is drawn at the house's own size, the ladder's); from
+   behind he is on the ladder or the roof (layer 1); kneeling he is drawn by the street as its kneeling man is. A tool
+   sets q.roofOff with it to take the film's kneeling man off the roof (see the street layer) */
+const j = MAN.journey(q.name, q.t || 0, LADDER, KNEEL_AT, this._roofNow || null, br);
+if (!j) return null;
+out.journey = { name: q.name, view: j.view, part: j.part, dur: j.dur }; out.p = j.p;
+if (j.view === 'side') {
+out.fs = j.walk.fs; out.k = kOf(0); out.o = [j.walk.x0, ROWY(0)]; out.v = 0; out.plan = j.walk.plan; out.where = 'ground';
+} else if (j.view === 'back') {
+/* (the line under each sole, if it stands on one: a rung's, the ground's or the roof's; null in the air) */
+const lines = [0, KNEEL_AT[1] - 1];
+for (let i = 0; i <= 10; i++) lines.push(LADDER.rung0 - LADDER.step * i - 0.75);
+const on = (A) => { const y = A[1] + MAN.UP.sole; for (const l of lines) if (Math.abs(l - y) < 1e-6) return l; return null; };
+out.k = 1; out.o = [0, 0]; out.v = 8; out.back = true; out.where = 'ground';
+out.touch = { rails: LADDER.rail, rungs: [on(j.p.AL), on(j.p.AR)] };
+} else { out.k = 1; out.o = [KNEEL_AT[0], KNEEL_AT[1]]; out.where = 'roof'; }
 } else if (q.pose === 'cab') {
 /* the driver's seat behind the side window, his hands on the wheel ahead of him (in the truck's units, see _truck) */
 out.k = G.k; out.o = [G.xF + CAB_SEAT.hip[0], G.yG + CAB_SEAT.hip[1]]; out.where = 'cab'; out.seat = CAB_SEAT.hip;
@@ -4983,6 +5222,9 @@ return [lx / ll, ly / ll];
 _upCast() {
 const u = this._upPlace();
 if (!u || u.where === 'cab') return null;
+/* (kneeling down at a journey's end: the kneeling man's shadow, from his outline, as on the roof before he climbs) */
+if (u.where === 'roof') { const p = u.p, x0 = KNEEL_AT[0] + p.at[0], dx = this._sun.dir[0] * this._sun.len, dv = this._sun.dir[1] * this._sun.len;
+return { who: 'man-up', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, KNEEL_AT[0], -KNEEL_AT[1]).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }; }
 const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * x, h = (y) => Math.max(0, -y);
 const js = u.back ? [p.AL, p.AR, p.KL, p.KR, p.HL, p.HR, p.SL, p.SR, [p.cx, MAN.upTop(p)]] : [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
 if (u.wj) {
@@ -5005,7 +5247,7 @@ const u = this._upPlace();
 if (!u || u.where !== where) return;
 /* (a man walking is a moment playing: drawn every frame while the clock runs, not at the slower pace of what only
    lives by itself) */
-if (u.pose === 'walk' && !this._still()) this._moving = true;
+if ((u.pose === 'walk' || (u.journey && (this._manUp.t || 0) < u.journey.dur)) && !this._still()) this._moving = true;
 const G = this._G, d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
 ctx.save();
 if (where === 'cab') {
@@ -5040,7 +5282,7 @@ if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._cabTint(); 
 const r = { pose: u.pose, where: u.where, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, height: Math.round(kk * (ground - top) * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
 if (u.back) {
 Object.assign(r, { hip: scr(p.Pv), handL: scr(p.WL), handR: scr(p.WR), footL: scr([p.AL[0], p.AL[1] + MAN.UP.sole]), footR: scr([p.AR[0], p.AR[1] + MAN.UP.sole]),
-rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => this._pt(1, 0, y)[1]) });
+rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => (y == null ? null : this._pt(1, 0, y)[1])), hold: p.hold || [true, true] });
 } else {
 Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), shoulder: scr(p.S), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
 /* (walking through depth: the far leg's hip, knee and ankle as well, which way he faces, and the depth under his hips) */
@@ -5058,6 +5300,7 @@ r.handle = this._pt(G.k, u.touch[0], u.touch[1]); r.fingers = scr([p.W[0] + (p.W
 }
 if (u.pose === 'cab') r.seat = scr([0, 0]);
 }
+if (u.journey) Object.assign(r, { journey: u.journey.name, view: u.journey.view, part: u.journey.part });
 this._manNow.up = r;
 ctx.restore();
 }

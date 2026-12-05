@@ -4538,6 +4538,11 @@ const HANDLE_SEEN = 60, RAIL_SEEN = 4, RAIL_SAME = 6;
 // a share: a larger change reads as a jolt; how far apart his ankles may be, in his units, in the one frame he turns
 // about: there his legs pass each other, and a gap beyond this reads as his feet swapping places)
 const DEPTH_SHADOW_PX = 2, DEPTH_SIZE_PX = 0.5, DEPTH_SIZE_STEP = 0.005, DEPTH_TURN_GAP = 8;
+// (on the ladder and the roof: how much further a joint may move in one frame than in both frames beside it, in his
+// units: a smooth move speeds up and slows down over frames, a pose that does not meet the next at a join moves a joint
+// in one frame alone; half a unit is under a pixel at twice his size on a 393 px phone, and an elbow swinging as its
+// fist stops on the rail reaches 0.42)
+const JOIN_JUMP = 0.5;
 async function upright(browser, url, ok) {
   const src = await (await fetch(new URL('assets/home.js', url))).text();
   const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0));
@@ -4816,6 +4821,176 @@ async function upright(browser, url, ok) {
     ways.length === 3 && ways.every((x) => whole(x) && x.bone <= 0.5 && x.turn <= 12 && x.flips.length === 1 && x.gap.every((g) => g <= DEPTH_TURN_GAP)), JSON.stringify(ways.map((x) => ({ way: x.way, at: x.at, bone: x.bone, boneAt: x.boneAt, turn: x.turn, turnAt: x.turnAt, flips: x.flips, gap: x.gap }))));
   ok('the man standing: walking through depth, his size is the ground\'s at the depth under his hips to ' + DEPTH_SIZE_PX + ' px over his height, changes by at most ' + (DEPTH_SIZE_STEP * 100) + '% from one frame to the next as the camera holds, and he is drawn in front of the truck exactly where that depth is past half the truck\'s depth (393x852 both ways, 1440x900 arriving)',
     ways.length === 3 && ways.every((x) => whole(x) && x.size <= DEPTH_SIZE_PX && x.dk <= DEPTH_SIZE_STEP && x.where.length === 0), JSON.stringify(ways.map((x) => ({ way: x.way, at: x.at, size: x.size, sizeAt: x.sizeAt, dk: x.dk, where: x.where }))));
+  // (8) THE LADDER, THE ROOF AND THE JOURNEYS (MAN.journey, its CLIMB and JOURNEY, the film's LADDER and KNEEL_AT, all
+  //     read out of home.js). (a) Asked of the rig, each journey at 60 frames a second: on the ladder every foot the
+  //     move has planted (its own `plant`) on its rung's line and where it was put down, each fist that holds (`hold`)
+  //     on its rail and under the rail's end; on the roof, standing, every planted sole on the roof's line and where
+  //     it was put down; each to 1.5 px at twice his size on a 393 px phone; his bones to half a unit; his trunk his
+  //     own (from behind his pelvis to his shoulders' line at 0.83 of it; kneeling, between his own and the aimed
+  //     pose's); no joint turning more than 12 degrees a frame but where the view changes, and those changes counted at
+  //     the journey's own times; and no joint jumping, at a join of two moves or anywhere, further in one frame than in
+  //     the frames on each side of it by more than JOIN_JUMP. (b) The top's last frame is the pose it aims at, every
+  //     joint to 0.02 px, with no pose handed in and with the pose of his round of work where he leans deepest.
+  //     (c..e) In the film, the door for tools: his size the same in the walk's last frame and on the lowest rung; on
+  //     journeys A and B the joints drawn in the last frame those of the film's own kneeling man that frame; and in
+  //     every frame of each journey, and after it, exactly one man.
+  const KA = src.match(/\nvar KNEEL_AT = ([^;]+);/);
+  if (!KA) { ok('the man standing: KNEEL_AT can be read from home.js', false); return; }
+  const AT = new Function('return ' + KA[1])(), L = K.LADDER, C = MAN.CLIMB, roofLine = AT[1] - 1, [UA, FA] = UP.arm;
+  const pts2 = (p, ks) => ks.map((k) => p[k]);
+  const BACK = ['HL', 'HR', 'KL', 'KR', 'AL', 'AR', 'SL', 'SR', 'EL', 'ER', 'WL', 'WR'], SIDE = ['Hj', 'Kn', 'An', 'Hf', 'Knf', 'Anf', 'S', 'E', 'W', 'Sf', 'Ef', 'Wf', 'Pv', 'Nb'], KNEEL = ['Pv', 'Nb', 'Kn', 'An', 'Hp', 'S', 'Sf', 'Np', 'hc', 'G', 'W', 'E', 'Wf', 'Ef'];
+  const dir = (u, v) => { const x = v[0] - u[0], y = v[1] - u[1], z = (v[2] || 0) - (u[2] || 0), l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+  const aimTrunk = d2(MAN.roofPose({ t: 0 }).Pv, MAN.roofPose({ t: 0 }).Nb);
+  const jr = [];
+  for (const name of Object.keys(MAN.JOURNEY)) {
+    const dur = MAN.journey(name, 0, L, AT, null, 0).dur, n = Math.ceil(dur * 60) + 6;
+    const o = { name, dur: Math.round(dur * 1000) / 1000, frames: 0, foot: 0, footAt: '', put: 0, putAt: '', fist: 0, fistAt: '', overEnd: 0, roofFoot: 0, roofAt: '', roofPut: 0, roofPutAt: '', roofFrames: 0, ladderFrames: 0, bone: 0, boneAt: '', trunk: 0, trunkAt: '', turn: 0, turnAt: '', views: [], jump: 0, jumpAt: '', nan: 0 };
+    const most = (k, v, at) => { if (!Number.isFinite(v)) { o.nan++; return; } if (v > o[k]) { o[k] = v; if ((k + 'At') in o) o[k + 'At'] = at; } };
+    let prev = null, put = [null, null], disp = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / 60, br = 0.5 * Math.sin(t * 1.3), j = MAN.journey(name, t, L, AT, null, br), p = j.p, at = t.toFixed(3) + ' s ' + j.part;
+      o.frames++;
+      if (prev && prev.view !== j.view) { o.views.push([prev.view, j.view, i]); prev = null; put = [null, null]; disp.push(null); }
+      let g, P;
+      if (j.view === 'back') {
+        const D = p.d3;
+        for (const [a, b, len, k] of [[D.HL, D.KL, UP.thigh, 'left thigh'], [D.KL, D.AL, UP.shin, 'left shin'], [D.HR, D.KR, UP.thigh, 'right thigh'], [D.KR, D.AR, UP.shin, 'right shin'], [D.SL, D.EL, UA, 'left upper arm'], [D.EL, D.WL, FA, 'left forearm'], [D.SR, D.ER, UA, 'right upper arm'], [D.ER, D.WR, FA, 'right forearm']]) most('bone', Math.abs(d3(a, b) - len), at + ' ' + k);
+        most('trunk', Math.abs((p.Pv[1] - p.ys) / 0.83 - UP.trunk), at);
+        // his feet: a planted foot on the line it stands on (a rung's, the ground's or the roof's) and where it was put
+        [D.AL, D.AR].forEach((A, k) => {
+          if (!p.plant || typeof p.plant[k] !== 'boolean') { o.nan++; return; }
+          if (!p.plant[k]) { put[k] = null; return; }
+          const sole = A[1] + UP.sole, ri = Math.round((MAN.soleLine(L, 0) - sole) / L.step);
+          const near = [0, roofLine, MAN.soleLine(L, Math.max(0, ri))].map((y) => [y, Math.abs(sole - y)]).sort((a, b) => a[1] - b[1])[0];
+          const roof = near[0] === roofLine;
+          if (roof) o.roofFrames++; else o.ladderFrames++;
+          most(roof ? 'roofFoot' : 'foot', near[1] * UP_PX, at + (k ? ' right' : ' left') + ' foot');
+          if (!put[k]) put[k] = A.slice(); else most(roof ? 'roofPut' : 'put', d3(A, put[k]) * UP_PX, at + (k ? ' right' : ' left') + ' foot');
+        });
+        // his fists: one that holds on its rail and under the rail's end
+        [p.WL, p.WR].forEach((Wp, k) => {
+          if (!p.hold || typeof p.hold[k] !== 'boolean') { o.nan++; return; }
+          if (!p.hold[k]) return;
+          most('fist', Math.abs(Wp[0] - L.rail[k]) * UP_PX, at + (k ? ' right' : ' left') + ' fist');
+          if (!(Wp[1] >= L.top)) o.overEnd++;
+        });
+        g = { thL: dir(D.HL, D.KL), thR: dir(D.HR, D.KR), shL: dir(D.KL, D.AL), shR: dir(D.KR, D.AR), uaL: dir(D.SL, D.EL), uaR: dir(D.SR, D.ER), faL: dir(D.EL, D.WL), faR: dir(D.ER, D.WR) };
+        P = BACK.map((k) => D[k]);
+      } else if (j.view === 'kneel') {
+        for (const [a, b, len, k] of [[p.Hp, p.Kn, UP.thigh, 'thigh'], [p.Kn, p.An, UP.shin, 'shin'], [p.S, p.E, UA, 'upper arm'], [p.E, p.W, FA, 'forearm']]) most('bone', Math.abs(d2(a, b) - len), at + ' ' + k);
+        const tr = d2(p.Pv, p.Nb), lo = Math.min(UP.trunk, aimTrunk), hi = Math.max(UP.trunk, aimTrunk);
+        most('trunk', Math.max(0, lo - tr, tr - hi), at);
+        g = { th: Math.atan2(p.Kn[1] - p.Hp[1], p.Kn[0] - p.Hp[0]), sh: Math.atan2(p.An[1] - p.Kn[1], p.An[0] - p.Kn[0]), tr: Math.atan2(p.ux, -p.uy), ua: Math.atan2(p.E[1] - p.S[1], p.E[0] - p.S[0]), fa: Math.atan2(p.W[1] - p.E[1], p.W[0] - p.E[0]), hd: p.look };
+        P = pts2(p, KNEEL);
+      } else {
+        for (const [a, b, len, k] of [[p.Hj, p.Kn, UP.thigh, 'thigh'], [p.Kn, p.An, UP.shin, 'shin'], [p.Hf, p.Knf, UP.thigh, 'far thigh'], [p.Knf, p.Anf, UP.shin, 'far shin'], [p.S, p.E, UA, 'upper arm'], [p.E, p.W, FA, 'forearm']]) most('bone', Math.abs(d2(a, b) - len), at + ' ' + k);
+        most('trunk', Math.abs(d2(p.Pv, p.Nb) - UP.trunk), at);
+        g = { th: ang(p.Hj, p.Kn), sh: ang(p.Kn, p.An), tr: Math.atan2(p.ux, -p.uy), ua: ang(p.S, p.E), fa: ang(p.E, p.W) };
+        P = pts2(p, SIDE);
+      }
+      if (prev) {
+        for (const k in g) most('turn', (Array.isArray(g[k]) ? Math.acos(Math.min(1, g[k][0] * prev.g[k][0] + g[k][1] * prev.g[k][1] + g[k][2] * prev.g[k][2])) : Math.abs(wrap(g[k] - prev.g[k]))) * 180 / Math.PI, at + ' ' + k);
+        disp.push({ at, d: P.map((q, m) => d3(q, prev.P[m])) });
+      }
+      prev = { view: j.view, g, P };
+    }
+    // (a joint's move in one frame against its moves in the frames on each side: a jump stands out of both)
+    for (let m = 1; m < disp.length - 1; m++) {
+      const a = disp[m - 1], b = disp[m], c = disp[m + 1];
+      if (!a || !b || !c) continue;
+      b.d.forEach((v, q) => most('jump', v - Math.max(a.d[q], c.d[q]), b.at + ' joint ' + q));
+    }
+    // (the changes of view the journey's own numbers give: walking up to the ladder's foot, the walk's end; going up, as
+    // the knee comes down, the kneeling's own length before the end; coming down, the same after the start, and at the
+    // end at the ladder's foot)
+    const wd = MAN.walkPlan(MAN.JOURNEY.door.walk).dur;
+    const want = { ladder: [['back', 'kneel', dur - C.kneel]], door: [['side', 'back', wd], ['back', 'kneel', dur - C.kneel]], down: [['kneel', 'back', C.kneel], ['back', 'side', dur]] }[name] || [];
+    o.viewsOff = o.views.length === want.length ? want.filter((w, q) => { const v = o.views[q], tv = v[2] / 60; return !(v[0] === w[0] && v[1] === w[1] && tv >= w[2] - 1e-9 && tv < w[2] + 1 / 60 + 1e-9); }).length : -1;
+    o.views = o.views.map((v) => v[0] + '>' + v[1] + ' frame ' + v[2]);
+    for (const k of ['foot', 'put', 'fist', 'roofFoot', 'roofPut', 'bone', 'trunk', 'turn', 'jump']) o[k] = Math.round(o[k] * 1000) / 1000;
+    jr.push(o);
+  }
+  const sum = (ks) => JSON.stringify(jr.map((x) => { const r = { name: x.name }; for (const k of ks) r[k] = x[k]; return r; }));
+  const clean = (x) => x.nan === 0 && x.frames > x.dur * 60;
+  ok('the man standing: on the ladder (the journeys up from the ladder and from the front door, and down), every foot the move has planted is on its rung\'s line and where it was put down, each fist that holds is on its rail and under the rail\'s end, each to 1.5 px at twice his size on a 393 px phone, and each bone keeps its length to half a unit (60 frames a second)',
+    jr.length === 3 && jr.every((x) => clean(x) && x.ladderFrames > 0 && x.foot <= 1.5 && x.put <= 1.5 && x.fist <= 1.5 && x.overEnd === 0 && x.bone <= 0.5), sum(['ladderFrames', 'foot', 'footAt', 'put', 'putAt', 'fist', 'fistAt', 'overEnd', 'bone', 'boneAt', 'nan']));
+  ok('the man standing: on the roof, standing (stepping off, the side steps, the squat; going up and coming down), every planted sole is on the roof\'s line and where it was put down, each to 1.5 px at twice his size on a 393 px phone',
+    jr.length === 3 && jr.every((x) => clean(x) && x.roofFrames > 0 && x.roofFoot <= 1.5 && x.roofPut <= 1.5), sum(['roofFrames', 'roofFoot', 'roofAt', 'roofPut', 'roofPutAt', 'nan']));
+  ok('the man standing: on every journey his trunk is his own (' + UP.trunk + ' units) to half a unit, from behind his pelvis to his shoulders\' line at 0.83 of it, and kneeling between his own and the aimed pose\'s',
+    jr.length === 3 && jr.every((x) => clean(x) && x.trunk <= 0.5), sum(['trunk', 'trunkAt', 'nan']));
+  ok('the man standing: on every journey no joint turns more than 12 degrees from one frame to the next but where the view changes, and the view changes where the journey\'s own numbers say, as often as they say (once up from the ladder, twice up from the front door and twice coming down)',
+    jr.length === 3 && jr.every((x) => clean(x) && x.turn <= 12 && x.viewsOff === 0), sum(['turn', 'turnAt', 'views', 'viewsOff', 'nan']));
+  ok('the man standing: on every journey no joint jumps, at a join of two moves or anywhere, further in one frame than in the frames on each side of it by more than ' + JOIN_JUMP + ' units',
+    jr.length === 3 && jr.every((x) => clean(x) && x.jump <= JOIN_JUMP), sum(['jump', 'jumpAt', 'nan']));
+  // (b) the top's last frame is the pose it aims at (MAN.topPose at the top's own length, from CLIMB)
+  const td = C.off[0] + C.off[1] + C.side * C.steps + C.squat + C.kneel;
+  let deep = null;
+  for (let s = 0; s < MAN.WORK.s; s += 0.05) { const q = MAN.roofPose({ t: 0, move: MAN.roofWork(s, 1) }); if (!deep || q.Nb[1] > deep.Nb[1]) deep = q; }
+  const tops = [['no pose', null, MAN.roofPose({ t: 0 })], ['deepest lean', deep, deep]].map(([k, aim, want]) => {
+    const r = MAN.topPose(L, AT, td, aim, 0), p = r && r.p;
+    let most = 0, n = 0;
+    for (const j of KNEEL) { if (!p || !Array.isArray(want[j])) { most = NaN; break; } n++; const e = d2(p[j], want[j]) * UP_PX; if (!(e <= most)) most = e; }
+    return { k, view: r && r.view, joints: n, px: most };
+  });
+  ok('the man standing: the top\'s last frame is the pose it aims at, every joint to 0.02 px at twice his size on a 393 px phone, with no pose handed in and with the pose of his round of work where he leans deepest',
+    tops.every((x) => x.view === 'kneel' && x.joints === KNEEL.length && x.px <= 0.02), JSON.stringify(tops));
+  // (c..e) in the film
+  const film = [];
+  for (const [w, h] of [[393, 852]]) {
+    const m = await open(STEPPED, undefined, sized(w, h));
+    const r = await m.page.evaluate(async ({ C, wd }) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, out = { size: null, aim: [], men: [], views: {} };
+      const step = async () => { window.__clk += 1000 / 60; await frame(); };
+      for (let i = 0; i < 60; i++) await step();
+      // (c) his size at the walk's last frame and on the lowest rung (the end of the climb's first move)
+      f._manUp = { pose: 'journey', name: 'door', t: wd - 1 / 60, roofOff: true }; f.settle();
+      const ks = f._manNow.up && f._manNow.up.k;
+      f._manUp = { pose: 'journey', name: 'door', t: wd + C.arms + C.move, roofOff: true }; f.settle();
+      const u = f._manNow.up, kb = u && u.k;
+      out.size = { walk: ks, rung: kb, onRung: !!(u && u.rungs && u.rungs.some((y) => y != null)), off: Math.abs(kb / ks - 1) };
+      f._manUp = null; f.settle();
+      // (d, e) each journey played by hand from the film's own clock, as a tool plays it: set with the field from its
+      // first frame; A and B unset with it from the frame after the last, C left set
+      for (const name of ['ladder', 'door', 'down']) {
+        const t0 = window.__clk;
+        f._manUp = { pose: 'journey', name, t: 0, roofOff: true }; f.settle();
+        const dur = f._upPlace().journey.dur, n = Math.ceil(dur * 60), men = { name, frames: 0, notOne: [], views: [] };
+        let last = null;
+        for (let i = 0; i <= n + 30; i++) {
+          const t = (window.__clk - t0) / 1000;
+          if (i <= n) f._manUp = { pose: 'journey', name, t: Math.min(t, dur), roofOff: true };
+          else if (name !== 'down') f._manUp = null;
+          f.settle();
+          const M = f._manNow, count = (M.up ? 1 : 0) + (M.roof ? 1 : 0);
+          men.frames++;
+          if (count !== 1) men.notOne.push(i + ':' + count);
+          const v = M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : 'film';
+          if (last !== null && v !== last) men.views.push(last + '>' + v + ' ' + i);
+          last = v;
+          if (i === n && name !== 'down') {
+            const a = M.aim && M.aim.joints, d = M.up && M.up.joints;
+            let most = 0, k = 0;
+            if (!a || !d) most = NaN; else for (const j in a) { k++; const e = Math.hypot(a[j][0] - d[j][0], a[j][1] - d[j][1]); if (!(e <= most)) most = e; }
+            out.aim.push({ name, joints: k, px: most, film: !!M.roof, work: f._workT });
+          }
+          await step();
+        }
+        men.notOne = men.notOne.slice(0, 6);
+        out.men.push(men);
+        f._manUp = null; f.settle();
+      }
+      return out;
+    }, { C: { arms: C.arms, move: C.move }, wd: MAN.walkPlan(MAN.JOURNEY.door.walk).dur });
+    film.push(Object.assign({ at: w + 'x' + h, errs: m.errs.slice(0, 2) }, r));
+    await m.ctx.close();
+  }
+  const F0 = film[0];
+  ok('the man standing: at the ladder\'s foot he is drawn at the same size in the walk\'s last frame as on the lowest rung, to half a percent (the door for tools, 393x852)',
+    F0.errs.length === 0 && F0.size.onRung && F0.size.off <= 0.005, JSON.stringify(F0.size));
+  ok('the man standing: on the journeys up from the ladder and from the front door, the joints drawn in the journey\'s last frame are those of the pose the film worked out for its kneeling man in that same frame, to 0.02 px (the door for tools, 393x852)',
+    F0.aim.length === 2 && F0.aim.every((x) => x.joints >= 10 && x.px <= 0.02 && !x.film), JSON.stringify(F0.aim));
+  ok('the man standing: in every frame of each journey and after it, exactly one man is drawn: the journey\'s while it plays, the film\'s kneeling man again once the journey and its field are unset after the way up, and the standing man alone after the way down (the field left set; 393x852)',
+    F0.men.length === 3 && F0.men.every((x) => x.frames > 60 && x.notOne.length === 0), JSON.stringify(F0.men));
 }
 
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,
