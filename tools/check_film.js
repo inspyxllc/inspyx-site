@@ -775,6 +775,7 @@ async function film(browser, url, ok) {
   await inspectorRig(browser, url, ok);
   await inspectorActs(browser, url, ok);
   await upright(browser, url, ok);
+  await evening(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -4646,7 +4647,42 @@ async function upright(browser, url, ok) {
   ok('the man standing: walking (the door for tools, the clock stepped 1/60 s at a time, the page left alone on the first screen), the film draws him at every step and he has moved at every one (393x852)', pace.steps === 60 && pace.missed === 0 && pace.still === 0, JSON.stringify(Object.assign(pace, { errs: c.errs.slice(0, 2) })));
 }
 
+// ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,
+//      the lights coming on place by place, and the night. Each a part of its own.
+async function evening(browser, url, ok) {
+  await eveDay(browser, url, ok);
+}
+// (1) the evening changes nothing before it: at six daytime places, up to the camera's way out of the attic at film time
+//     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
+//     engine; the numbers were taken from the film as it stood before the evening, by running this part with that
+//     home.js served in place of today's: a new browser that draws a pixel differently needs them taken again so)
+const EVE_DAY = {
+  chromium: [785062391, 1616700299, 1538191477, -647069352, 1194133688, -518675652],
+  webkit: [-1021256789, -1547726459, 734452593, -1985066250, 1713489839, 1087506621],
+};
+// The six places' pictures, each as one number (picture() of the helpers): each place is drawn once first, as the clock
+// check does (WebKit draws a place the very first time with slightly different pixels).
+const dayPictures = (page) => page.evaluate(async () => {
+  const f = window.__inspyxFilm, { frame, picture } = window.__t, s4 = f._scn.find((x) => x.n === 4);
+  const places = [['first screen', 0], ['the call', f.callScroll(0.47)], ['on the way to the tailgate', f.callScroll(1) + 300], ['the office', f.deskScroll(0.5)],
+    ['the attic', f.talkScroll(0.2)], ['out of the attic, 4.40', Math.round(s4.top - f._V + 0.4 * s4.h)]];
+  for (const [, y] of places) { window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); }
+  const out = [];
+  for (const [name, y] of places) { window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); await frame(); out.push({ name, T: Math.round(f._lastT * 1000) / 1000, h: picture() }); }
+  return out;
+});
+async function eveDay(browser, url, ok) {
+  const eng = browser.browserType().name();
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const r = await dayPictures(page);
+  await ctx.close();
+  const want = EVE_DAY[eng] || [], off = r.filter((q, i) => q.h !== want[i]).map((q) => q.name + ' ' + q.h);
+  ok('the evening changes nothing before it: six daytime places, the last at 4.40 on the way out of the attic, are the very pictures the film drew before it (393x852, clock held)',
+    r.length === 6 && want.length === 6 && off.length === 0 && r[5].T > 4.35 && r[5].T < 4.46 && errs.length === 0, JSON.stringify({ off, T: r.map((q) => q.T), errs: errs.slice(0, 2) }));
+}
+
 module.exports = film;
+module.exports.evening = evening;
 module.exports.attic = atticStage;
 module.exports.acts = inspectorActs;
 module.exports.pace = photoPace;

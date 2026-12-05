@@ -3136,8 +3136,18 @@ K(0.00, { top: '#A9CBE8', mid: '#D9E4EA', hor: '#F8DDBE', tint: '#FFEBD6', shade
 K(0.33, { top: '#62A8E2', mid: '#9FCDF0', hor: '#DCEEFA', tint: '#FFFFFF', shade: 1.0, sh: '#A9B4D8', haze: '#D9EAF7', hazeAmt: 0.20, sx: 0.50, sy: 0.66, sun: '#FFFFFF', glow: 0.5, win: 0, cloud: '#FFFFFF', cloudSh: '#D5E3F0', shDir: 0.15, shA: 0.32, stars: 0, alt: 1 }),
 K(0.62, { top: '#6AA7DC', mid: '#B4D2EA', hor: '#F2E4CC', tint: '#FFF4E2', shade: 0.99, sh: '#B3B5D2', haze: '#EFE3CE', hazeAmt: 0.26, sx: 0.80, sy: 0.40, sun: '#FFF4DC', glow: 0.6, win: 0, cloud: '#FFF9EE', cloudSh: '#E6DCCB', shDir: -0.8, shA: 0.30, stars: 0, alt: 0.6 }),
 K(0.84, { top: '#6F8FC0', mid: '#EFC79B', hor: '#FFAD6B', tint: '#FFD9A8', shade: 0.93, sh: '#A99DBE', haze: '#FFC896', hazeAmt: 0.46, sx: 0.90, sy: 0.13, sun: '#FFC98A', glow: 1.0, win: 0.3, cloud: '#FFD9B3', cloudSh: '#E99A6E', shDir: -2.0, shA: 0.24, stars: 0, alt: 0.2 }),
-K(1.00, { top: '#17223F', mid: '#3F3F6E', hor: '#E57F5A', tint: '#7E86AD', shade: 0.62, sh: '#C9CCE3', haze: '#4A4A78', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.7, win: 1, cloud: '#75709A', cloudSh: '#3E3D66', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 })
+/* the evening's hours: sunset, as the sun touches the far trees (an ember line along them, pink under the clouds,
+   violet above); the blue hour, cool, the first stars; night; and the deeper night that goes on under the page's
+   white sheet. `win` is how warm the unlit glass looks, the sky it gives back: the lights inside go on place by
+   place (see _lights), never with the hour. */
+K(0.90, { top: '#4E4A86', mid: '#D98A8E', hor: '#FF8A48', tint: '#FFB98A', shade: 0.86, sh: '#9A88B8', haze: '#E89A86', hazeAmt: 0.48, sx: 0.92, sy: 0.06, sun: '#FF8040', glow: 1.0, win: 0.25, cloud: '#F4A487', cloudSh: '#E8707A', shDir: -2.225, shA: 0.18, stars: 0, alt: 0.125 }),
+K(0.95, { top: '#1E2A5C', mid: '#4A4F8A', hor: '#C86E6A', tint: '#8E90C0', shade: 0.70, sh: '#B8BCDC', haze: '#5A5A8E', hazeAmt: 0.5, sx: 0.94, sy: -0.01, sun: '#FF7A50', glow: 0.75, win: 0.12, cloud: '#7A76A6', cloudSh: '#8A5F80', shDir: -2.41, shA: 0.12, stars: 0.5, alt: 0.06 }),
+K(1.00, { top: '#121A36', mid: '#2A2E58', hor: '#4E4470', tint: '#6E78A6', shade: 0.60, sh: '#C9CCE3', haze: '#3E3E6C', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.45, win: 0.06, cloud: '#4E4E7A', cloudSh: '#2E2D52', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 }),
+K(1.12, { top: '#0B1028', mid: '#1C2046', hor: '#2E2A52', tint: '#5E6898', shade: 0.52, sh: '#C9CCE3', haze: '#2E2E58', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.25, win: 0.04, cloud: '#3A3A62', cloudSh: '#22213E', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 })
 ];
+/* (the planes' bitmaps, see _planeBmps, are made at these hours only, and mixed between them: the day's four and two
+   of the night, so the evening costs them one bitmap more, not four) */
+this._pkeys = [0, 0.33, 0.62, 0.84, 0.95, 1.12].map((d) => this._keys.find((k) => k.d === d));
 const pal = { siding: '#B7C3C8', siding2: '#C6D0D3', shake: '#CBD4D6', trim: '#F5F2EB', roof: '#5A5F67', roofEdge: '#3F444B', door: '#9B5A3A', gdoor: '#EEEAE1', shutter: '#3C4750', brick: '#A56F5A', found: '#9D9C97', lawnA: '#86AE62', lawnB: '#6C9B4D', walk: '#CFCBC3', drive: '#C7C3BB', sidewalk: '#D4D1CA', curbTop: '#DAD7D0', curbFace: '#A9A7A1', street: '#74787D', street2: '#5E6267', shrubA: '#5C8A49', shrubB: '#7BA85C', treeA: '#4F7F4A', treeB: '#6F9E55', fence: '#B99C7B', ladder: '#C9CED4', truck: '#F3F3F0', tire: '#23262B', rim: '#B9BEC4', bumper: '#3A3E44', vest: '#E8853B', jeans: '#3B475A', cap: '#2C3D57', skin: '#C99B7C', hair: '#4A3B32', metal: '#A9AEB4', metalD: '#858A91', box: '#2E3237' };
 this._P = {};
 for (const k in pal) this._P[k] = H(pal[k]);
@@ -3625,10 +3635,15 @@ const ramp = (a, b, x) => cl((x - a) / (b - a));
 const ease = (x) => x * x * (3 - 2 * x);
 this._ramp = ramp; this._ease = ease;
 
-const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.62, 0.86], [5, 1]];
+/* The hour at each film time: the day's light keys, then the evening's (see _initFilm) at the film times that show
+   them: the sun touches the far trees at 4.70 (sunset), it is gone by 4.86 (the blue hour), and the report's pages
+   are up at 5 (night). Up to 4.46, as the camera leaves the attic, the same hours as ever. */
+const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.46, 0.82], [4.70, 0.90], [4.86, 0.95], [5, 1]];
 const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); return 1; };
-/* (the hour as a place among the light keys, for the planes' bitmaps, one per key, see _planeLay) */
-this._dNow = dOf(T);
+/* (the hour as a place among the light keys, for the planes' bitmaps, one per key, see _planeLay); past the film's
+   end, while the page's white sheet rises over it, the night goes on deepening (_underSheet) */
+this._q5 = T >= 5 ? this._underSheet() : 0;
+this._dNow = dOf(T) + 0.12 * this._q5;
 this._L = this._lightAt(this._dNow);
 /* (film time runs straight through every outdoor scene, so the sun simply goes with it) */
 this._sun = this._sunGeo(T, this._L);
@@ -3968,7 +3983,10 @@ return r + (Math.min(r, Math.max(40, sy) / 0.97) - r) * (this._dawnW || 0);
    light of the hour, which the sun's place is taken from. */
 _sunGeo(T, L) {
 const el = (8 + 70 * L.alt) * Math.PI / 180, n = Math.hypot(L.shDir, SUN_FWD);
-const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));
+/* (the sun's light leaves the street as its disc goes down behind the far trees: whole while its middle is above
+   them, at 4.70, gone with the last of it, at 4.80) */
+const lit = 1 - this._ease(this._ramp(4.70, 4.80, T));
+const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * lit;
 /* q: how much of the sun's own drawing there is (its rims, the fronts' shade, the streaks where the sun puts them,
    the ladder's and the man's shadows its way). Below half strength it gives way to the street's old sunless picture
    (the soft oval under the truck, `oval`, the streaks in their old place), so the street after sunset, behind the
@@ -3976,9 +3994,19 @@ const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97
 const q = Math.max(0, Math.min(1, k / 0.5));
 return { el: el, len: Math.min(SHADOW_CAP, 1 / Math.tan(el)), dir: [L.shDir / n, SUN_FWD / n], side: Math.max(-1, Math.min(1, L.shDir / 1.6)),
 low: Math.max(0, Math.min(1, 1 - L.alt)), k: k,
-rim: q * RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T)),
+rim: q * RIM_A * Math.pow(Math.max(0, 1 - L.alt), 1.3) * (1 - L.stars) * lit,
 front: q * 0.25 * Math.max(0, Math.min(1, (0.7 - L.alt) / 0.45)), mul: [0, 1, 2].map((i) => Math.round(255 - (255 - L.sh[i]) * k)),
 q: q, oval: 1 - q };
+}
+
+/* How far the page's white sheet has risen over the film, 0 to 1: from the scroll where the film's time ends (5,
+   where the sheet's top comes up into the screen) to the sheet's top at the screen's top. The night deepens with it,
+   so the street under the sheet is never a still picture while it shows. */
+_underSheet() {
+const m = this._marks, s4 = (this._scn || []).find((x) => x.n === 4);
+if (!m || !s4) return 0;
+const a = s4.top - this._V + s4.h, b = Math.max(a + 1, m.sheet);
+return Math.max(0, Math.min(1, (this._lastSt - a) / (b - a)));
 }
 
 /* Flat polygons (in the current layer's units) multiplied by the key's shade at `a` of a shadow's strength, in one
@@ -4791,8 +4819,8 @@ for (const t of SKYLINE.trees) { const r = t[2]; x.moveTo(t[0] + r, t[1] + r); x
 x.fill();
 }
 
-/* The small kept bitmaps of the planes: for each thing (the mailbox, the post of height h, the skyline) one per light
-   key, at a third of the size it has on the screen where it is seen close (the skyline's at most 1600 px wide), all
+/* The small kept bitmaps of the planes: for each thing (the mailbox, the post of height h, the skyline) one per hour
+   of _pkeys, at a third of the size it has on the screen where it is seen close (the skyline's at most 1600 px wide), all
    made at once the first time the thing is drawn, and again only for another width or pixel density. */
 _planeBmps(who, h) {
 const W = this._W, d = this._dpr, id = W + '|' + d, M = this._planes || (this._planes = { id: null, m: new Map() });
@@ -4805,7 +4833,7 @@ if (who === 'sky') { s = Math.min(W / 268 * SKY_K / 3 * d, 1600 / (SKY_X[1] - SK
 else { s = (who === 'mail' ? W / 620 : W / 268) * NEAR_K / 3 * d; b = who === 'mail' ? MAIL_BOX : [-6, -h - 4, 6, 3]; }
 const was = this._L;
 list = [];
-for (const k of this._keys) {
+for (const k of this._pkeys) {
 const c = doc.createElement('canvas');
 c.width = Math.ceil((b[2] - b[0]) * s) + 2; c.height = Math.ceil((b[3] - b[1]) * s) + 2;
 const x = c.getContext('2d');
@@ -4823,7 +4851,7 @@ return list;
 /* A plane's bitmaps laid on with their art's origin at the screen point (X, Y), zk px of the screen to its unit:
    the light key before the hour at strength a, and the one after it over it as far as the hour has gone toward it. */
 _planeLay(ctx, list, X, Y, zk, a) {
-const ks = this._keys, dl = this._dNow || 0;
+const ks = this._pkeys, dl = this._dNow || 0;
 let i = 0;
 while (i < ks.length - 2 && dl > ks[i + 1].d) i++;
 const u = Math.max(0, Math.min(1, (dl - ks[i].d) / (ks[i + 1].d - ks[i].d)));

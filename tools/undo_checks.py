@@ -37,6 +37,10 @@ PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
+    # ---- the evening (the part `evening`)
+    ("the evening's hours reach back before the way out of the attic", JS,
+     "[4.3, 0.78], [4.46, 0.82]",
+     "[4.3, 0.78], [4.46, 0.86]"),
     # ---- the man standing (MAN.upPose, MAN.walkPose, the film's door for tools _manUp: the part `upright`)
     ('the man standing: a foot that leaves the ground snaps to the angle it lands at', JS,
      'th: a.th + (b.th - a.th) * e, on: null',
@@ -240,7 +244,7 @@ MUTATIONS = [
      "this._sun = this._sunGeo(T, this._L);\nthis._shadowsNow = [];\n",
      "this._sun = this._sunGeo(T, this._L);\n"),
     ("the shadows stay on under the report's pages", JS,
-     "const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * (1 - this._ramp(4.84, 4.97, T));",
+     "const k = Math.min(1, L.shA / 0.28) * (1 - L.stars) * lit;",
      "const k = Math.min(1, L.shA / 0.28);"),
     ("the shadows lag a frame behind the scroll", JS,
      "this._sun = this._sunGeo(T, this._L);",

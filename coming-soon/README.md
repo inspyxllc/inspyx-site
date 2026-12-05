@@ -681,6 +681,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       evening, two pictures half a second apart differ in at least 300 pixels by more than 6 levels, and left alone
       it comes to rest. A thumb resting at e4 208: the whole evening within 2 s of the light going out, half of it
       within 0.7 s.
+  - **The evening.** After the attic the street goes on through a real sunset into the night, on film time alone.
+    - The hours: three more light keys after the golden hour (0.84): sunset at 0.90 (an ember-orange horizon, pink
+      under the clouds, violet above), the blue hour at 0.95 (cool, the first stars) and night at 1.00, and a deeper
+      night at 1.12. Film time 4.70 is sunset, 4.86 the blue hour, 5 night; up to 4.46, as the camera leaves the
+      attic, the hours are what they always were (`tab` in `_draw`). `win`, the warm look of glass, is now only the
+      sky the glass gives back, never a light inside.
+    - Past film time 5, while the page's white sheet rises over the film (`_underSheet`, 0 to 1 from where the film's
+      time ends to the sheet's top at the screen's top), the night goes on deepening toward 1.12, so the street under
+      the sheet is never a still picture.
+    - The sun's light (`_sunGeo`) leaves the street as its disc goes down: whole up to 4.70, gone at 4.80.
+    - The planes' kept bitmaps (`_planeBmps`) are made at six hours only (`_pkeys`: the day's four, 0.95 and 1.12)
+      and mixed between them, so the evening's four new keys cost one bitmap per plane, not four.
+    - The checks (part `evening`, `tools/check_film.js`): six daytime places up to 4.40 on the way out of the attic
+      are pixel for pixel what the film drew before the evening was made (393x852, clock held; the numbers taken by
+      running the part with that film served in place of today's, for each engine).
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:
