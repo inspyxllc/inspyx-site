@@ -99,6 +99,13 @@ var CAB_GLASS = [[98, -62], [112, -87.5], [139, -87.5], [139, -62]];
 /* where the driver sits, in the truck's units: his hip joint on the seat, and the cab's floor under his boots (neither
    is drawn: the door hides them; he is placed by them, and his feet are held to the floor) */
 var CAB_SEAT = { hip: [128, -40], floor: -21.8 };
+/* the driver's door handle, in the truck's units ([x, y, w, h, r] of its rounded box): drawn by _truck, held by the man
+   at the door (_upPlace) and drawn again over his fingers, all from these numbers, so his hand is where the handle is */
+var TRUCK_HANDLE = [126, -55, 9, 2.6, 1.2];
+/* the ladder against the wall, in the house's units (layer 1): its two rails' x, the foot and the top of the rails,
+   the first rung's y, the step from one rung to the next up, and the line the rungs stop short of. The street draws it,
+   its shadow is cast, and the man's hands and feet are placed on it, all from these numbers. */
+var LADDER = { rail: [20, 33], foot: 2, top: -164, rung0: -8, step: 12.5, end: -160 };
 /* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
    scene; the move to the tailgate runs `go` to `office` px into the office's. Each creep slides the subject sideways
    on the screen by `side` (a share of the screen's width) over its stretch, so near things slide against far ones. */
@@ -4253,7 +4260,7 @@ if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
 /* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
-for (const x of [20, 33]) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, 164], [x + 1.5, 10, 164]]);
+for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
 const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - 70, X = G.xF;
 const prism = (prof) => { const t = []; for (const p of prof) t.push([X + p[0], vF, p[1]], [X + p[0], vT, p[1]]); return t; };
@@ -4673,12 +4680,12 @@ ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 const lq = this._sun.q, lo = Math.max(-8, Math.min(8, 3 * this._sun.dir[0] * this._sun.len)), l0 = L.shDir * 2.5;
 /* (below half the sun's strength they go back to the old even offset) */
 const lf = lq > 0 ? lq * lo + (1 - lq) * l0 : l0, lt = lq > 0 ? lq * lo * 0.3 + (1 - lq) * l0 : l0;
-ctx.beginPath(); ctx.moveTo(24 + lf, 0); ctx.lineTo(24 + lt, -139); ctx.moveTo(37 + lf, 0); ctx.lineTo(37 + lt, -139); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(LADDER.rail[0] + 4 + lf, 0); ctx.lineTo(LADDER.rail[0] + 4 + lt, -139); ctx.moveTo(LADDER.rail[1] + 4 + lf, 0); ctx.lineTo(LADDER.rail[1] + 4 + lt, -139); ctx.stroke();
 ctx.strokeStyle = c(P.ladder, 0.15); ctx.lineWidth = 2.3; ctx.lineCap = 'butt';
-ctx.beginPath(); ctx.moveTo(20, 2); ctx.lineTo(20, -164); ctx.moveTo(33, 2); ctx.lineTo(33, -164); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(LADDER.rail[0], LADDER.foot); ctx.lineTo(LADDER.rail[0], LADDER.top); ctx.moveTo(LADDER.rail[1], LADDER.foot); ctx.lineTo(LADDER.rail[1], LADDER.top); ctx.stroke();
 ctx.lineWidth = 1.5;
 ctx.beginPath();
-for (let y = -8; y > -160; y -= 12.5) { ctx.moveTo(20, y); ctx.lineTo(33, y); }
+for (let y = LADDER.rung0; y > LADDER.end; y -= LADDER.step) { ctx.moveTo(LADDER.rail[0], y); ctx.lineTo(LADDER.rail[1], y); }
 ctx.stroke();
 /* (where the top of his cap is on the screen, for the page's self-checks) */
 this._headAt = this._roofNow ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
@@ -4786,15 +4793,15 @@ out.plan = MAN.walkPlan(D); out.p = MAN.walkPose(out.plan, q.t || 0, br); out.wh
    middle (see _truck) in his units, from the ground under his near ankle */
 const v = vT + 6, x0 = G.xF + 147;
 out.k = G.k; out.o = [x0, ROWY(v)]; out.v = v; out.where = 'front';
-out.touch = [G.xF + 130.5, G.yG - 53.7];
+out.touch = [G.xF + TRUCK_HANDLE[0] + TRUCK_HANDLE[2] / 2, G.yG + TRUCK_HANDLE[1] + TRUCK_HANDLE[3] / 2];
 out.p = MAN.doorPose([out.touch[0] - x0, out.touch[1] - out.o[1]], br);
 } else if (q.pose === 'ladder') {
-/* the ladder's rails at x 20 and 33 and its rungs every 12.5 down from y -8 (see _drawStreet's ladder), layer 1 */
+/* the ladder's rails and rungs (LADDER), layer 1; his sole on a rung's top, half the rung's line above its middle */
 const r = Math.max(0, Math.min(9, q.rung == null ? 3 : q.rung)), up = q.up || 1;
-const L0 = { cx: 26.5, rail: [20, 33], rung: -8 - 12.5 * r - 0.75, step: 12.5, up: up, br: br };
+const L0 = { cx: (LADDER.rail[0] + LADDER.rail[1]) / 2, rail: LADDER.rail, rung: LADDER.rung0 - LADDER.step * r - 0.75, step: LADDER.step, up: up, br: br };
 out.k = 1; out.o = [0, 0]; out.v = 8; out.p = MAN.ladderPose(L0); out.where = 'ground'; out.back = true;
 /* (the rung under each foot, his left then his right: the higher foot's is a step up) */
-out.touch = { rails: [20, 33], rungs: up > 0 ? [L0.rung, L0.rung - L0.step] : [L0.rung - L0.step, L0.rung] };
+out.touch = { rails: LADDER.rail, rungs: up > 0 ? [L0.rung, L0.rung - L0.step] : [L0.rung - L0.step, L0.rung] };
 } else if (q.pose === 'cab') {
 /* the driver's seat behind the side window, his hands on the wheel ahead of him (in the truck's units, see _truck) */
 out.k = G.k; out.o = [G.xF + CAB_SEAT.hip[0], G.yG + CAB_SEAT.hip[1]]; out.where = 'cab'; out.seat = CAB_SEAT.hip;
@@ -4858,7 +4865,7 @@ P: this._P, L: this._L, still: this._still(), light: this._upLight(u, scr(mid)),
 band: ba > 0.01 && where !== 'cab' ? { w: BAND_W, a: ba, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null,
 feet: u.back ? null : p.feet ? p.feet.map((f) => (f.down ? 1 : 0)) : [1, 1],
 /* at the door, the door's handle laid again over his fingers (as _truck draws it, in the truck's units from G.xF) */
-grip: u.pose === 'door' ? (cx) => { cx.fillStyle = this._c(this._P.bumper, 0.2); this._rr(cx, G.xF + 126 - u.o[0], G.yG - 55 - u.o[1], 9, 2.6, 1.2); cx.fill(); } : null
+grip: u.pose === 'door' ? (cx) => { cx.fillStyle = this._c(this._P.bumper, 0.2); this._rr(cx, G.xF + TRUCK_HANDLE[0] - u.o[0], G.yG + TRUCK_HANDLE[1] - u.o[1], TRUCK_HANDLE[2], TRUCK_HANDLE[3], TRUCK_HANDLE[4]); cx.fill(); } : null
 };
 if (u.back) { o.flip = o.light[0] > 0; MAN.upBack(ctx, o); } else MAN.upSide(ctx, o);
 if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._cabTint(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
@@ -4869,7 +4876,7 @@ if (u.back) {
 Object.assign(r, { hip: scr(p.Pv), handL: scr(p.WL), handR: scr(p.WR), footL: scr([p.AL[0], p.AL[1] + MAN.UP.sole]), footR: scr([p.AR[0], p.AR[1] + MAN.UP.sole]),
 rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => this._pt(1, 0, y)[1]) });
 } else {
-Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
+Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), shoulder: scr(p.S), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
 if (p.feet) r.feet = p.feet.map((f, i) => ({ down: f.down, piv: f.piv, at: f.down ? scr(MAN.bootPt(i ? p.Anf : p.An, i ? p.thf : p.th, f.piv === 'ball' ? MAN.UP.ball : MAN.UP.heel)) : null,
 ground: f.down ? this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1]) : null }));
 /* (seated, his boots stand on the cab's floor; standing, on the street's ground at his depth) */
@@ -5296,7 +5303,7 @@ ctx.globalCompositeOperation = 'source-over';
 }
 /* trim, lights, handles */
 ctx.fillStyle = c(P.bumper); this._rr(ctx, 88, -68, 8, 6, 2); ctx.fill();
-ctx.fillStyle = c(P.bumper, 0.2); this._rr(ctx, 126, -55, 9, 2.6, 1.2); ctx.fill(); this._rr(ctx, 160, -55, 9, 2.6, 1.2); ctx.fill();
+ctx.fillStyle = c(P.bumper, 0.2); this._rr(ctx, TRUCK_HANDLE[0], TRUCK_HANDLE[1], TRUCK_HANDLE[2], TRUCK_HANDLE[3], TRUCK_HANDLE[4]); ctx.fill(); this._rr(ctx, 160, -55, 9, 2.6, 1.2); ctx.fill();
 ctx.fillStyle = c(P.bumper); this._rr(ctx, -2, -27, 13, 10, 3); ctx.fill(); this._rr(ctx, 294, -27, 11, 10, 3); ctx.fill();
 ctx.fillStyle = '#FFF4CF'; this._rr(ctx, 1.5, -47, 9, 7, 2); ctx.fill();
 ctx.fillStyle = '#B3261E'; this._rr(ctx, 296, -53, 4.2, 13, 1.2); ctx.fill();
