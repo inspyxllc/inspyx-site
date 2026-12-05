@@ -4244,7 +4244,7 @@ async function inspectorRig(browser, url, ok) {
         const m = f._manNow.roof;
         if (!m) { lit.push({ name, none: true }); continue; }
         const L = m.chest[0] < m.back[0] ? m.chest : m.back, R = L === m.chest ? m.back : m.chest;
-        lit.push({ name, side: Math.round(f._sun.side * 100) / 100, left: lum(L), right: lum(R) });
+        lit.push({ name, side: Math.round(f._sun.side * 100) / 100, left: lum(L), right: lum(R), k: m.k, band: m.band });
       }
       await go(0);
       const man = () => (f._shadowsNow || []).find((q) => q.who === 'man');
@@ -4266,6 +4266,11 @@ async function inspectorRig(browser, url, ok) {
     ok('the inspector on the roof: his lit side is the sun\'s side, at the first screen and the call\'s last moment (the lighter of two points of his vest is on the side the sun stands), and at the golden hour the light he is handed points the sun\'s way',
       r.lit.length === 2 && r.lit.every((q) => !q.none && Math.abs(q.side) > 0.3 && (q.left - q.right) * q.side > 2) && r.gold.side < -0.3 && r.gold.light[0] * r.gold.side < 0 && a.errs.length === 0,
       JSON.stringify({ lit: r.lit, gold: r.gold, errs: a.errs.slice(0, 3) }));
+    // (4b) The sun on his cloth (film._manNow.roof.band, its strength) comes with his size: none at the first
+    //      screen's (some 37 px tall there, where it could only be a scratch), some at the call's last moment.
+    ok('the inspector on the roof: the sun on his cloth comes with his size (none at the first screen, where he is small; some at the call\'s last moment)',
+      r.lit.length === 2 && !r.lit[0].none && !r.lit[1].none && r.lit[0].band === 0 && r.lit[1].band > 0.03 && a.errs.length === 0,
+      JSON.stringify({ lit: r.lit.map((q) => ({ name: q.name, k: q.k, band: q.band })), errs: a.errs.slice(0, 3) }));
     ok('the inspector on the roof: his shadow on the street\'s ground is his own outline and moves with his rig (an offset of 8 units moves it by 8 units of the ground, and it comes back)',
       !!r.cast && Math.abs(r.cast.moved[0] - 8) < 0.01 && Math.abs(r.cast.moved[1]) < 0.01 && r.cast.n[0] >= 6 && r.cast.back && r.cast.him[0] > 1 && a.errs.length === 0,
       JSON.stringify({ cast: r.cast, errs: a.errs.slice(0, 3) }));

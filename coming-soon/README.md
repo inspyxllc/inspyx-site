@@ -765,14 +765,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     On the roof he takes his light from the street's (`_roofO` builds his `o` each frame): `o.light`, the way
     toward the sun in his units, from the sun's side (`_sun.side`) a little from above while the sun is up, giving
     way to the sun's place on the screen below half its strength; his vest, head and arm are lit from that side,
-    so his lit side turns with the day. His rim goes through `_rim` with the street's (`MAN.roofRim`: the vest's
-    edge on the sun's side, an arc of his head, the top of his forearm), and his shadow on the street's ground is
-    his outline (`MAN.roofOutline`, circles at his joints some 6 units deep) cast through `_casters` and `_gp`, so
+    so his lit side turns with the day. The sun on his edges is in his own drawing, not the street's `_rim`
+    strokes: `sunBand` adds his own colour times the sun's (flat colours, `lighter`, three layers so it fades
+    inward) just inside a part's sun-side edge, drawn with that part so the parts in front cover it: the cap's
+    crown, the vest over his shoulders and down his back, the nape, the top of his forearm and of his thigh, never
+    his chest. Each band is as deep as `BAND_W` units where the edge faces the light squarely and thins to nothing
+    where it turns away and toward its ends, so nothing switches as the light turns. `_roofGuy` hands it in as
+    `o.band`, its strength `BAND_A` times the street's rim strength, faded in with his size on the screen
+    (`MAN_TALL` units tall: none under some 50 px, whole from 75 px, so none at the first screen). His shadow on
+    the street's ground is his outline (`MAN.roofOutline`, circles at his joints some 6 units deep) cast through `_casters` and `_gp`, so
     it follows any pose a later act gives him. `film._roofNow` is this frame's roof pose; `film._manMove` is the
     checks' way to hand him a test `o.move`. `_manNow.roof` also reports `chest` and `back` (two points of his
-    vest, in front of and behind his back line) and `light`. Check: part `inspector` (at 393x852, phone at 3x:
-    at the first screen and the call's last moment the lighter of those two points on the canvas is on the side
-    the sun stands; at the golden hour the light he is handed points the sun's way; a test offset of 8 units
+    vest, in front of and behind his back line), `light` and `band` (the sun on his cloth's strength). Check:
+    part `inspector` (at 393x852, phone at 3x: at the first screen and the call's last moment the lighter of
+    those two points on the canvas is on the side the sun stands; `band` is 0 at the first screen and some at the
+    call's last moment; at the golden hour the light he is handed points the sun's way; a test offset of 8 units
     moves his shadow's points by exactly 8 units of the ground, and it comes back).
     In the attic `_manNow.attic.light` reports the light on him as the film works it out (`rim` his rim's
     strength, `white` the least of its three colours, `torch`, `flash`). Check: part `inspector` (his rim is

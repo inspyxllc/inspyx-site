@@ -291,6 +291,11 @@ var TREE_V = 90, EAVE_OV = 20, EAVE_MAX = 34;
 /* The light on the edges that face the sun: RIM_W px wide on the screen, at most RIM_A strong (wider or stronger, it
    reads as an outline, not as light). */
 var RIM_W = 1.2, RIM_A = 0.6;
+/* the man on the roof from his cap to the roof, in his units: how tall he stands on the screen is this times his scale */
+var MAN_TALL = 58;
+/* the sun on his cloth (see MAN's sunBand): how deep into a part it reaches, in his units, and how much of the sun his
+   colour gives back at the edge when the street's rims are at their strongest */
+var BAND_W = 1.8, BAND_A = 0.8;
 /* The road runs on toward the visitor, past the truck, on the flat ground its near wheels stand on (row G.yG on every
    layer in front of the street's): its dashed centre line at depth LINE_K (DASH: a dash's length and the step from one
    to the next, in that layer's units), the near kerb at ROAD_K (KERB deep), and beyond it a verge of grass. Nearer
@@ -489,21 +494,67 @@ return { t, br, ring, Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G
    half-width to the back] in units */
 const TORSO = [[0, 6.0, 7.6], [0.18, 4.6, 6.0], [0.4, 4.9, 5.5], [0.62, 6.2, 5.7], [0.82, 5.8, 5.6], [0.95, 3.8, 4.4], [1.04, 2.4, 2.9]];
 
-/* The edges of him that face the light L (pose p, his units), for the street's sun rim (film._rim): his vest's
-   front or back, whichever faces it, the side of his head toward it (inside the cap's outline, so it reads as
-   light on him and not a ring round him), and the top of his raised forearm. Each is [weight, points...] or
-   [weight, a function adding an arc]. */
-function roofRim(p, L) {
-const { Pv, ux, uy, fx, fy, hc, S, E, W } = p, at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
-const f = fx * L[0] + fy * L[1], s = f >= 0 ? 1 : -1, a = Math.atan2(L[1], L[0]), R = 5.6;
-const torso = TORSO.filter((q) => q[0] >= 0.08 && q[0] <= 0.95).map((q) => at(q[0], s * ((s > 0 ? q[1] : q[2]) + 0.45)));
-const edge = (A, B, r) => {
-const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; let nx = -(B[1] - A[1]) / l, ny = (B[0] - A[0]) / l;
-if (nx * L[0] + ny * L[1] < 0) { nx = -nx; ny = -ny; }
-return [[A[0] + nx * r, A[1] + ny * r], [B[0] + nx * r * 0.8, B[1] + ny * r * 0.8]];
-};
-return [[0.5 + 0.5 * Math.abs(f)].concat(torso), [0.6, (cx) => { cx.moveTo(hc[0] + R * Math.cos(a - 0.75), hc[1] + R * Math.sin(a - 0.75)); cx.arc(hc[0], hc[1], R, a - 0.75, a + 0.75); }],
-[0.5].concat(edge(E, W, 1.9))];
+/* The sun on his cloth (o.band: `w` how deep it reaches into a part, in his units; `a` how strong; `sun` the sun's
+   colour; `rgb` a colour of his as three numbers; or nothing): light added on just inside the edge pts of the part
+   whose colour is `base`, on the part itself and drawn with it, so the parts in front of it cover it as they cover
+   the part. pts runs along the part's outline; m is a point inside the part, so each point's outward side is known.
+   The light is the part's own colour times the sun's (cloth gives back its own colour), so navy turns a lighter
+   navy and orange a lighter orange, never white; it is strongest at the edge and fades inward (three thinner
+   layers), it reaches as deep as w where the edge faces the light L squarely, and thins to nothing where the edge
+   turns from it and toward both of its ends: it reads as light on the cloth's turn, never as a line laid on him,
+   and nothing of it switches on or off as the light turns. Flat colours added on (lighter), no gradient. */
+function sunBand(ctx, o, pts, m, L, base) {
+const b = o.band, n = pts.length;
+if (!b || n < 2) return;
+const len = [0];
+for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+const all = len[n - 1] || 1, dn = [];
+let any = false;
+for (let i = 0; i < n; i++) {
+const a = pts[Math.max(0, i - 1)], c = pts[Math.min(n - 1, i + 1)], p = pts[i];
+let nx = a[1] - c[1], ny = c[0] - a[0];
+const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+if (nx * (p[0] - m[0]) + ny * (p[1] - m[1]) < 0) { nx = -nx; ny = -ny; }
+const s = len[i] / all, d = b.w * ease((nx * L[0] + ny * L[1]) / 0.75) * ease(Math.min(s, 1 - s) / 0.3);
+if (d > 0.03) any = true;
+dn.push([nx * d, ny * d]);
+}
+if (!any) return;
+const cl = b.rgb(base);
+ctx.globalCompositeOperation = 'lighter';
+ctx.fillStyle = 'rgb(' + [0, 1, 2].map((i) => Math.round(cl[i] * b.sun[i] / 255 * b.a / 3)).join(',') + ')';
+for (const k of [1, 2 / 3, 1 / 3]) {
+ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+for (let i = 1; i < n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+for (let i = n - 1; i >= 0; i--) ctx.lineTo(pts[i][0] - dn[i][0] * k, pts[i][1] - dn[i][1] * k);
+ctx.closePath(); ctx.fill();
+}
+ctx.globalCompositeOperation = 'source-over';
+}
+
+/* points along a limb's side (see capsule), the side whose outward normal leans toward `up`, from s0 to s1 of its
+   length, in `k` steps */
+function limbSide(a, b, ra, rb, up, s0, s1, k) {
+const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+if (nx * up[0] + ny * up[1] < 0) { nx = -nx; ny = -ny; }
+const out = [];
+for (let i = 0; i <= k; i++) { const s = s0 + (s1 - s0) * i / k, r = ra + (rb - ra) * s; out.push([a[0] + (b[0] - a[0]) * s + nx * r, a[1] + (b[1] - a[1]) * s + ny * r]); }
+return out;
+}
+
+/* points along the smooth closed curve through p (as `smooth` draws it), from point i0 to point i1, k per stretch */
+function smoothPts(p, i0, i1, k) {
+const n = p.length, out = [p[i0 % n]];
+for (let i = i0; i < i1; i++) {
+const p0 = p[(i - 1 + n) % n], p1 = p[i % n], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+for (let j = 1; j <= k; j++) {
+const t = j / k, u = 1 - t;
+out.push([u * u * u * p1[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p2[0], u * u * u * p1[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p2[1]]);
+}
+}
+return out;
 }
 
 /* Where his shadow falls on the street's ground (film._casters): points [x, v, h] of the house's units for the
@@ -563,6 +614,7 @@ limb(ctx, off(Kn), off(Hp), 4.4, 6.0, L, tri(P.jeans, 0.3));
 limb(ctx, Kn, An, 4.2, 2.9, L, tri(P.jeans, 0.04));
 drawBoot(ctx, o, 0, 0, 0, L);
 limb(ctx, Kn, Hp, 4.6, 6.2, L, tri(P.jeans, 0.02));
+sunBand(ctx, o, limbSide(Kn, Hp, 4.6, 6.2, [0, -1], 0, 0.75, 6), [(Kn[0] + Hp[0]) / 2, (Kn[1] + Hp[1]) / 2], L, P.jeans);   /* the thigh's top */
 /* the knee's crease and the seam where thigh sits on shin */
 ctx.strokeStyle = o.sd(0.35); ctx.lineWidth = 0.55; ctx.lineCap = 'round';
 ctx.beginPath(); ctx.moveTo(-3.5, -1.6); ctx.quadraticCurveTo(4, -2.4, 11, -2.6); ctx.stroke();
@@ -601,10 +653,13 @@ o.poly(ctx, [at(0.37, -3.6), at(0.97, -3.3), at(0.97, -1.7), at(0.37, -2.2)]); c
 ctx.fillStyle = o.sd(0.22); o.poly(ctx, [at(0.08, 9), at(0.12, 9), at(0.12, -9), at(0.08, -9)]); ctx.fill();
 ctx.restore();
 ctx.strokeStyle = o.sd(0.3); ctx.lineWidth = 0.45; vestPath(); ctx.stroke();
+/* the sun on the vest: over his shoulders and down his back, never down his chest (his arm is there) */
+sunBand(ctx, o, smoothPts(outline(0.45, 0.08, 0.95), 3, 9, 6), at(0.5, 0), L, P.vest);
 
 /* --- neck and head --- */
 /* neck: from inside the collar up under the jaw */
 limb(ctx, [Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, L, tri(P.skin, 0.1));
+sunBand(ctx, o, limbSide([Nb[0] + 0.6, Nb[1] + 1.2], Np, 2.6, 2.5, [-fx, -fy], 0.2, 1, 5), Nb, L, P.skin);   /* the nape */
 /* collar of the shirt */
 ctx.fillStyle = c(P.cap, 0.3);
 capsule(ctx, at(1.0, 3)[0], at(1.0, 3)[1], at(1.0, -3.4)[0], at(1.0, -3.4)[1], 1.1, 1.1); ctx.fill();
@@ -619,6 +674,7 @@ ctx.restore();
 
 /* --- near arm, holding the phone toward the eave --- */
 limb(ctx, E, W, 2.4, 2.0, L, tri(P.cap, 0.06));
+sunBand(ctx, o, limbSide(E, W, 2.4, 2.0, [0, -1], 0.1, 1, 6), [(E[0] + W[0]) / 2, (E[1] + W[1]) / 2], L, P.cap);   /* the forearm's top */
 limb(ctx, S, E, 3.1, 2.5, L, tri(P.cap, 0.06));
 /* the fold of the sleeve at the elbow */
 ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 0.5;
@@ -680,6 +736,14 @@ ctx.beginPath(); ctx.moveTo(6.6, -1.0);
 ctx.bezierCurveTo(7.4, -6.6, 2.8, -8.7, -0.8, -8.5);
 ctx.bezierCurveTo(-4.4, -8.2, -6.6, -5.6, -6.2, -2.4);
 ctx.quadraticCurveTo(0, -3.4, 6.6, -1.0); ctx.closePath(); ctx.fill();
+/* the sun on the cap's crown, under the brim and the seams drawn next */
+if (o.band) {
+const bz = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+const dome = [];
+for (let i = 0; i <= 8; i++) dome.push(bz([6.6, -1.0], [7.4, -6.6], [2.8, -8.7], [-0.8, -8.5], i / 8));
+for (let i = 1; i <= 8; i++) dome.push(bz([-0.8, -8.5], [-4.4, -8.2], [-6.6, -5.6], [-6.2, -2.4], i / 8));
+sunBand(ctx, o, dome, [0, -3], Lh, P.cap);
+}
 /* the brim: lit top, dark underside, its shadow on the brow */
 ctx.fillStyle = o.sd(0.28);
 smooth(ctx, [[-6.3, -2.0], [-7.2, -0.6], [-5.0, -1.1], [-2.0, -2.2]], true); ctx.fill();
@@ -1081,7 +1145,7 @@ for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i]
 /* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
-return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofRim: roofRim, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
+return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
 })();
 
 /* ------------------------------------------------------------------
@@ -4067,17 +4131,21 @@ _roofGuy(ctx, t, T) {
 ctx.save();
 ctx.translate(70, -150);
 const o = this._roofO(t, T);
+/* the sun on his cloth (see MAN's sunBand): his colour lifted toward the sun's, as strong as the street's rims are
+   at this hour; none while he is small on the screen (under some 50 px tall, a band would be a scratch), whole
+   from some 75 px, and smoothly between */
+const S = this._sun, kk = Math.hypot(ctx.getTransform().a, ctx.getTransform().b) / (this._dpr || 1);
+const sz = Math.min(1, Math.max(0, (kk * MAN_TALL - 50) / 25)), a = BAND_A * (S.rim / RIM_A) * sz * sz * (3 - 2 * sz);
+o.band = a > 0.01 ? { w: BAND_W, a: a, sun: this._L.sun, rgb: (b) => this._rgb(b, 0) } : null;
 MAN.roof(ctx, o);
-/* the sun's rim on the edges of him that face it (MAN.roof has moved to his own origin), half as wide as the
-   house's: his limbs are a few px across */
 const p = MAN.roofPose(o);
-this._rim(ctx, 2, MAN.roofRim(p, o.light));
 /* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn; `chest` and `back` two points of
-   his vest below his elbow, in front and behind, clear of his arms; `light` the way toward his light) */
+   his vest below his elbow, in front and behind, clear of his arms; `light` the way toward his light; `band` how
+   strong the sun on his cloth is) */
 const M = ctx.getTransform(), d = this._dpr || 1, at = (s, q) => [p.Pv[0] + p.ux * s + p.fx * q, p.Pv[1] + p.uy * s + p.fy * q];
 const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
 this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
-chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3) };
+chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
 ctx.restore();
 }
 
