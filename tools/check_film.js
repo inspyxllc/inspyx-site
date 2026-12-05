@@ -4518,6 +4518,10 @@ async function inspectorRig(browser, url, ok) {
 //      is drawn where he holds it: the handle's own dark under and beside his fingers, a rail's own colour running on
 //      above each fist; and seated, his head and shoulder are inside the cab's glass. The handle's, the ladder's, the
 //      seat's and the glass's numbers are read out of home.js, as MAN is: this check carries none of its own.
+//      (7) Walking through depth along the film's ways, as the opening's camera settles and pushes in: his feet on
+//      the ground they stand on and staying put there, his shadow's feet on that ground, his legs' bones whole and
+//      turning little a frame but where he turns about (once a way), his size the ground's at his depth, and drawn
+//      in front of the truck exactly past half its depth.
 const UP_PX = 2 * 0.773;
 // (how far inside the cab's glass his cap's top, his head and his shoulder are at least, in his units: the cap's top
 // is about a unit under the glass's top, his shoulder near two over its bottom; at less, his head would be cut by the
@@ -4527,6 +4531,11 @@ const CAB_ROOM = 0.6;
 // levels of the most different channel: the handle is near black on a white door; the ladder's grey is near the
 // siding's, so a rail is read as the mean of a run of pixels above the fist)
 const HANDLE_SEEN = 60, RAIL_SEEN = 4, RAIL_SAME = 6;
+// (walking through depth: his shadow's foot from the ground his foot stands on, in px, as the lead's measure asks; his
+// size against the ground's scale at his depth, in px over his height, and its change from one frame to the next, as
+// a share: a larger change reads as a jolt; how far apart his ankles may be, in his units, in the one frame he turns
+// about: there his legs pass each other, and a gap beyond this reads as his feet swapping places)
+const DEPTH_SHADOW_PX = 2, DEPTH_SIZE_PX = 0.5, DEPTH_SIZE_STEP = 0.005, DEPTH_TURN_GAP = 8;
 async function upright(browser, url, ok) {
   const src = await (await fetch(new URL('assets/home.js', url))).text();
   const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0));
@@ -4740,6 +4749,71 @@ async function upright(browser, url, ok) {
     await m.ctx.close();
   }
   ok('the man standing: in the picture, the handle\'s own dark is under and beside his fingers at the truck\'s door, and a rail\'s own colour runs on above each fist on the ladder, each where the film\'s numbers draw it (first screen, 393x852, 1440x900)', pic.length === 0, JSON.stringify({ off: pic.slice(0, 6), seen }));
+  // (7) walking through depth along the film's own ways (WAYS, by name), under the opening's clock stepped 1/60 s, so
+  //     that the camera settles and pushes in under him as he goes: what he stands on and what he is made of hold in
+  //     the picture as they hold on one depth. LAWN, ROW and TRUCK_DEPTH are read out of home.js.
+  const LR = src.match(/\nvar LAWN = ([\d.]+), ROW = ([\d.]+)/), TD = src.match(/\nvar TRUCK_DEPTH = ([\d.]+);/);
+  if (!LR || !TD) { ok('the man standing: LAWN, ROW and TRUCK_DEPTH can be read from home.js', false); return; }
+  const DEPTH = { LAWN: +LR[1], ROW: +LR[2], TD: +TD[1] };
+  const ways = [];
+  for (const [way, w, h] of [['arrive', 393, 852], ['home', 393, 852], ['arrive', 1440, 900]]) {
+    const m = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, sized(w, h));
+    const r = await m.page.evaluate(async ({ way, UP, DEPTH }) => {
+      const f = window.__inspyxFilm, G = f._G, out = { frames: 0, none: 0, slide: 0, slideAt: '', hold: 0, holdAt: '', shadow: 0, shadowAt: '', bone: 0, boneAt: '', turn: 0, turnAt: '', flips: [], gap: [], size: 0, sizeAt: '', dk: 0, where: [] };
+      const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const most = (k, v, at) => { if (!(v <= out[k])) { out[k] = v; out[k + 'At'] = at; } };
+      const t0 = window.__clk;
+      f._manUp = { pose: 'walk', way, get t() { return (window.__clk - t0) / 1000; } };
+      f.settle(); await window.__t.frame();
+      const dur = f._upPlace().plan.dur, held = [null, null];
+      let last = null;
+      for (let i = 0; i < Math.ceil(dur * 60) + 2; i++) {
+        window.__clk += 1000 / 60; await window.__t.frame();
+        const u = f._manNow.up, at = ((window.__clk - t0) / 1000).toFixed(3) + ' s';
+        if (!u || !u.feet || !u.hipF) { out.none++; last = null; continue; }
+        out.frames++;
+        const p = f._upPlace().p, cast = f._upCast();
+        // his feet: a foot that is down on the ground it stands on; the point it stands on (heel or ball) where it
+        // was put down, under the camera as it is now; his shadow's foot at that ground
+        u.feet.forEach((ft, j) => {
+          if (!ft.down) { held[j] = null; return; }
+          most('slide', dd(ft.at, ft.ground), at + ' foot ' + j);
+          if (!held[j] || held[j].piv !== ft.piv) held[j] = { piv: ft.piv, on: ft.on };
+          most('hold', dd(f._gp(...held[j].on), f._gp(...ft.on)), at + ' foot ' + j);
+          most('shadow', cast && cast.foot[j] ? dd(f._gp(cast.foot[j][0], cast.foot[j][1], ft.on[2]), ft.ground) : NaN, at + ' foot ' + j);
+        });
+        // his legs: each bone its length; each turns little from one frame to the next, but where he turns about
+        for (const [a, b, n, k] of [[p.Hj, p.Kn, UP.thigh, 'thigh'], [p.Kn, p.An, UP.shin, 'shin'], [p.Hf, p.Knf, UP.thigh, 'far thigh'], [p.Knf, p.Anf, UP.shin, 'far shin']]) most('bone', Math.abs(dd(a, b) - n), at + ' ' + k);
+        const a4 = [ang(u.hip, u.knee), ang(u.knee, u.ankle), ang(u.hipF, u.kneeF), ang(u.kneeF, u.ankleF)];
+        // his size: as the ground's at the depth under his hips, and changing little from one frame to the next
+        const kg = f._gp(0, u.v, 0)[1] - f._gp(0, u.v, 1)[1], kz = u.k / f._cam.z;
+        most('size', Math.abs(1 - kg / u.k) * u.tall, at);
+        // in front of the truck once the depth under his hips is past half the truck's depth, among the street's
+        // things before (the line itself, where his rounded depth cannot tell, is passed by)
+        const line = DEPTH.LAWN + (G.yG - G.swT) / DEPTH.ROW - DEPTH.TD / 2;
+        if (!(Math.abs(u.v - line) <= 0.02) && (u.v > line ? 'front' : 'ground') !== u.where) out.where.push(at + ' ' + u.where + ' at ' + u.v);
+        if (last) {
+          if (u.fs !== last.fs) { out.flips.push(at); out.gap.push(Math.round(Math.abs(u.ankle[0] - u.ankleF[0]) / u.k * 100) / 100); }
+          else for (let j = 0; j < 4; j++) most('turn', Math.abs(Math.atan2(Math.sin(a4[j] - last.a4[j]), Math.cos(a4[j] - last.a4[j]))) * 180 / Math.PI, at + ' bone ' + j);
+          most('dk', Math.abs(kz / last.kz - 1), at);
+        }
+        last = { fs: u.fs, a4, kz };
+      }
+      f._manUp = null; f.settle();
+      for (const k of ['slide', 'hold', 'shadow', 'bone', 'turn', 'size']) out[k] = Math.round(out[k] * 1000) / 1000;
+      out.dk = Math.round(out.dk * 1e5) / 1e5; out.dur = dur; out.where = out.where.slice(0, 4);
+      return out;
+    }, { way, UP: { thigh: UP.thigh, shin: UP.shin }, DEPTH });
+    ways.push(Object.assign({ way, at: w + 'x' + h, errs: m.errs.slice(0, 2) }, r));
+    await m.ctx.close();
+  }
+  const whole = (x) => x.none === 0 && x.frames >= x.dur * 60 && x.errs.length === 0;
+  ok('the man standing: walking through depth along the film\'s ways (arriving and going home, under the opening\'s camera settling and pushing in, the door for tools), a foot that is down is drawn on the ground it stands on and the heel or ball it stands on stays where it was put down, each to 1.5 px, and his shadow\'s foot lies on that ground to ' + DEPTH_SHADOW_PX + ' px (393x852 both ways, 1440x900 arriving)',
+    ways.length === 3 && ways.every((x) => whole(x) && x.slide <= 1.5 && x.hold <= 1.5 && x.shadow <= DEPTH_SHADOW_PX), JSON.stringify(ways.map((x) => ({ way: x.way, at: x.at, frames: x.frames, none: x.none, slide: x.slide, slideAt: x.slideAt, hold: x.hold, holdAt: x.holdAt, shadow: x.shadow, shadowAt: x.shadowAt, errs: x.errs }))));
+  ok('the man standing: walking through depth, each bone of his legs keeps its length to half a unit and turns no more than 12 degrees from one frame to the next (60 frames a second) but in the one frame he turns about, once on each way, with his ankles passing within ' + DEPTH_TURN_GAP + ' units of each other then (393x852 both ways, 1440x900 arriving)',
+    ways.length === 3 && ways.every((x) => whole(x) && x.bone <= 0.5 && x.turn <= 12 && x.flips.length === 1 && x.gap.every((g) => g <= DEPTH_TURN_GAP)), JSON.stringify(ways.map((x) => ({ way: x.way, at: x.at, bone: x.bone, boneAt: x.boneAt, turn: x.turn, turnAt: x.turnAt, flips: x.flips, gap: x.gap }))));
+  ok('the man standing: walking through depth, his size is the ground\'s at the depth under his hips to ' + DEPTH_SIZE_PX + ' px over his height, changes by at most ' + (DEPTH_SIZE_STEP * 100) + '% from one frame to the next as the camera holds, and he is drawn in front of the truck exactly where that depth is past half the truck\'s depth (393x852 both ways, 1440x900 arriving)',
+    ways.length === 3 && ways.every((x) => whole(x) && x.size <= DEPTH_SIZE_PX && x.dk <= DEPTH_SIZE_STEP && x.where.length === 0), JSON.stringify(ways.map((x) => ({ way: x.way, at: x.at, size: x.size, sizeAt: x.sizeAt, dk: x.dk, where: x.where }))));
 }
 
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,

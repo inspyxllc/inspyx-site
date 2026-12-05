@@ -106,6 +106,25 @@ var TRUCK_HANDLE = [126, -55, 9, 2.6, 1.2];
    the first rung's y, the step from one rung to the next up, and the line the rungs stop short of. The street draws it,
    its shadow is cast, and the man's hands and feet are placed on it, all from these numbers. */
 var LADDER = { rail: [20, 33], foot: 2, top: -164, rung0: -8, step: 12.5, end: -160 };
+/* how deep the truck is on the street, from its near side back (its shadow is cast from that box, and a man walking
+   past it is drawn over it while nearer than its middle, under it while further) */
+var TRUCK_DEPTH = 70;
+/* half the stretch of ground a walking man's foot is turned to the slope over (his units; about his boot's length) */
+var SLOPE_SPAN = 5;
+/* on a path as steep on the screen as REACH_SLANT (radians) or steeper, his legs stop REACH_MORE further short of
+   straight than on the level (his units) */
+var REACH_SLANT = 0.35, REACH_MORE = 1.4;
+/* the man's ways on the ground, for tools ({ pose: 'walk', way }): [x, v] points (see _gp). `arrive` from where he
+   stands at the truck's door along its side, round its hood and up the lawn to the ladder's foot; `home` from the
+   house's front door down the lawn, round the hood and along the truck to its door. Round the hood they keep clear
+   of it by more than a man's width. Each turns back across the screen once, at a point past the hood: a corner, not
+   a curve, as a curve there would run straight up the screen for a while, and a man seen from the side cannot be
+   drawn walking that way. Arriving, the corner falls where a foot is put down, so his legs pass each other on it as
+   he turns */
+var WAYS = {
+  arrive: [[19, 364.5], [-178, 364.5], [-132, 282], [26, 10]],
+  home: [[-37, 6], [-135, 282], [-187, 364.5], [19, 364.5]]
+};
 /* The street's camera path (_camKeys), in px of each scene's stretch: the push in to the cab ends `cab` px into Mia's
    scene; the move to the tailgate runs `go` to `office` px into the office's. Each creep slides the subject sideways
    on the screen by `side` (a share of the screen's width) over its stretch, so near things slide against far ones. */
@@ -1363,12 +1382,16 @@ return { A: [a.A[0] + (b.A[0] - a.A[0]) * e, a.A[1] + (b.A[1] - a.A[1]) * u - WA
 }
 
 /* his pose t seconds into the walk w (before it: standing at its start; after it: standing at its end), with each
-   foot's point on the ground: x along the walk is -x of his units, his feet on y = 0 */
-function walkPose(w, t, br) {
-const fN = walkFoot(w, t, 0, 0), fF = walkFoot(w, t, 1, UP.farHip[1]);
-const X = -walkHip(w, t), R = UP.thigh + UP.shin - 0.1;
+   foot's point on the ground: x along the walk is -x of his units, his feet on y = 0. place, if given, says where each
+   ankle is drawn and at what angle instead (place(foot, its ground's y, 0 near or 1 far) gives { A, th }, see the
+   film's _upTrack): his hips then come down as far as a leg needs to reach its ankle there, short of straight by
+   short, and his knees bend to it, so his bones keep their length */
+function walkPose(w, t, br, place, short) {
+const f0 = walkFoot(w, t, 0, 0), f1 = walkFoot(w, t, 1, UP.farHip[1]);
+const fN = place ? Object.assign({}, f0, place(f0, 0, 0)) : f0, fF = place ? Object.assign({}, f1, place(f1, UP.farHip[1], 1)) : f1;
+const X = -walkHip(w, t), R = UP.thigh + UP.shin - 0.1, Rn = UP.thigh + UP.shin - (place ? short : 0.1);
 /* as high as standing, lowered where a leg would not reach its ankle (a smooth max, so the hips never jolt) */
-const need = (A, dx) => A[1] - Math.sqrt(Math.max(0, R * R - dx * dx));
+const need = (A, dx) => A[1] - Math.sqrt(Math.max(0, Rn * Rn - dx * dx));
 const smax = (a, b, k) => Math.max(a, b) + k * Math.log1p(Math.exp(-Math.abs(a - b) / k));
 const stand = -UP.sole - (R - 0.05);
 let y = smax(stand, need(fN.A, fN.A[0] - X), 0.6);
@@ -1376,8 +1399,8 @@ y = smax(y, need(fF.A, fF.A[0] - X - UP.farHip[0]) - UP.farHip[1], 0.6);
 const ahead = (A) => X - A[0];
 const swing = (A) => { const a = WALK.arm * ahead(A); return [a, a + 0.22 + 0.5 * Math.max(0, a)]; };
 const go = Math.min(1, Math.abs(X - (-walkHip(w, t + 0.05))) / (0.05 * w.l / w.T) || 0);
-const p = upPose({ hip: [X, y], lean: WALK.lean * go, A: fN.A, th: fN.th, Af: fF.A, thf: fF.th, arm: swing(fF.A), armF: swing(fN.A), look: -0.04, br: br || 0 });
-p.feet = [fN, fF];
+const p = upPose({ hip: [X, y], lean: WALK.lean * go, A: fN.A, th: fN.th, Af: fF.A, thf: fF.th, arm: swing(f1.A), armF: swing(f0.A), look: -0.04, br: br || 0 });
+p.feet = [f0, f1];
 return p;
 }
 
@@ -4262,7 +4285,7 @@ if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0];
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
 for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
-const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - 70, X = G.xF;
+const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - TRUCK_DEPTH, X = G.xF;
 const prism = (prof) => { const t = []; for (const p of prof) t.push([X + p[0], vF, p[1]], [X + p[0], vT, p[1]]); return t; };
 cast('truck', box(X + 1, X + 74, vF, vT), prism([[3, 40], [13, 52], [74, 57]]));
 cast('truck', box(X + 74, X + 182, vF, vT), prism([[74, 57], [100, 90], [109, 93], [174, 93], [182, 86], [182, 58]]));
@@ -4772,8 +4795,9 @@ ctx.restore();
 /* THE MAN STANDING (see MAN.upPose), for tools only: nothing in the film sets _manUp, and while it is unset none of
    this is reached and the film draws what it always drew. A tool sets film._manUp to see him upright in the film's
    own picture and light, then settles a frame:
-     { pose: 'walk', path: [[x, v], [x, v]], t, br }  walking along the ground from the first point to the second (x
-       across, v the ground's depth, see _gp; one depth for now), t seconds into the walk (MAN.walkPlan's dur in all)
+     { pose: 'walk', path: [[x, v], [x, v], ...], t, br }  walking along the ground from point to point (x across, v
+       the ground's depth, see _gp; through depth, see _upTrack), t seconds into the walk (MAN.walkPlan's dur in all)
+     { pose: 'walk', way, t, br }  the same along one of WAYS by its name
      { pose: 'door', br }  standing at the truck's door, his near hand on its handle
      { pose: 'ladder', rung, up, br }  on the ladder from behind, his lower foot on rung `rung` (0 the lowest), the
        foot a rung higher his right (up 1) or his left (up -1)
@@ -4783,7 +4807,11 @@ _upPlace() {
 const q = this._manUp, G = this._G, br = q.br || 0, out = { pose: q.pose, fs: 1 };
 const vT = LAWN + (G.yG - G.swT) / ROW, ROWY = (v) => (v <= LAWN ? G.swT * v / LAWN : G.swT + (v - LAWN) * ROW);
 const kOf = (v) => (v <= LAWN ? 1 + (G.k - 1) * v / LAWN : G.k);
-if (q.pose === 'walk') {
+const way = q.pose === 'walk' ? (q.way ? WAYS[q.way] : q.path) : null;
+if (way && (way.length > 2 || way[1][1] !== way[0][1])) {
+Object.assign(out, this._upTrack(way, q.t || 0, br, kOf, ROWY));
+out.where = out.v > vT - TRUCK_DEPTH / 2 ? 'front' : 'ground';
+} else if (q.pose === 'walk') {
 const path = q.path || [[-150, 286], [-60, 286]], v = path[0][1], x0 = path[0][0], D = Math.abs(path[1][0] - x0) || 1;
 /* (his forward is -x of his units: a walk toward +x is drawn mirrored) */
 out.fs = path[1][0] < x0 ? 1 : -1; out.k = kOf(v); out.o = [x0, ROWY(v)]; out.v = v;
@@ -4810,6 +4838,117 @@ out.p = MAN.seatPose([-21, -9], br);
 return out;
 }
 
+/* A WALK THROUGH DEPTH, along path ([x, v] points, see _gp), t seconds in. He is solved as on one depth (MAN.walkPose:
+   the same steps, feet and hips), along the path's length as the picture shows it (his units at the size the ground
+   is drawn at there, in the first screen's pose, so a stride reads as one stride wherever it is taken). His hips go
+   along the path and the upper body with them; each foot is put down on the ground at its own depth and drawn
+   exactly where that ground is, turned to its slope as the picture shows it, so it stays where it was put as the
+   camera moves; his knees bend to his feet, so his bones keep their length. He is drawn at the size of the ground
+   under his hips. Seen from the side only, he faces the way he goes across the screen, and turns to face the other
+   way in the frame his legs pass each other nearest to where the path turns back across the screen (his legs are
+   then one over the other, and the foot he stands on turns on its heel). */
+_upTrack(path, t, br, kOf, ROWY) {
+const cam = this._cam, A = this._poseA || cam, key = JSON.stringify(path) + '|' + A.x + '|' + A.y;
+const pic = (x, v) => [(x - A.x) * kOf(v), (ROWY(v) - A.y) * kOf(v)];
+let c = this._upTrackC;
+if (!c || c.key !== key) {
+/* the path in fine steps, each step's length as the picture shows it, in his units at that depth; S, the length
+   along at each of the path's points */
+const xs = [], vs = [], ss = [], S = [0];
+let sum = 0;
+for (let i = 0; i + 1 < path.length; i++) {
+const [x0, v0] = path[i], [x1, v1] = path[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, v1 - v0) / 2));
+for (let j = i ? 1 : 0; j <= n; j++) {
+const x = x0 + (x1 - x0) * j / n, v = v0 + (v1 - v0) * j / n;
+if (xs.length) { const a = pic(xs[xs.length - 1], vs[vs.length - 1]), b = pic(x, v); sum += Math.hypot(b[0] - a[0], b[1] - a[1]) / kOf((v + vs[vs.length - 1]) / 2); }
+xs.push(x); vs.push(v); ss.push(sum);
+}
+S.push(sum);
+}
+const w = MAN.walkPlan(sum), N = xs.length;
+/* the way across the screen at s (-1 toward its left), and where it turns back */
+const at = (s) => { let i = 1; while (i < N - 1 && ss[i] < s) i++; const u = (s - ss[i - 1]) / ((ss[i] - ss[i - 1]) || 1); return [xs[i - 1] + (xs[i] - xs[i - 1]) * u, vs[i - 1] + (vs[i] - vs[i - 1]) * u]; };
+const across = (s) => { const a = at(Math.max(0, s - 2)), b = at(Math.min(sum, s + 2)); return Math.sign(pic(b[0], b[1])[0] - pic(a[0], a[1])[0]) || 1; };
+/* the moments his ankles pass each other, each step (as he is solved on one depth) */
+const passes = [], flips = [];
+for (const r of w.prints) {
+if (!isFinite(r.land)) continue;
+let prev = null;
+for (let tt = r.land - w.T; tt <= r.land; tt += 1 / 240) { const q = MAN.walkPose(w, tt, 0), dd = q.An[0] - q.Anf[0]; if (prev != null && Math.sign(dd) !== Math.sign(prev)) { passes.push(tt); break; } prev = dd; }
+}
+let d = across(Math.min(sum, 4));
+for (let i = 1; i < N; i++) {
+const e = across(ss[i]);
+if (e === d) continue;
+d = e;
+let best = null;
+for (const tp of passes) if (best == null || Math.abs(MAN.walkHip(w, tp) - ss[i]) < Math.abs(MAN.walkHip(w, best) - ss[i])) best = tp;
+flips.push(best);
+}
+/* the ground's way at s (its [x, v] for each unit along), within the stretch of path s is on */
+const dir = (s) => { let i = 0; while (i + 2 < S.length && s >= S[i + 1]) i++; const a = Math.max(S[i], s - 1), b = Math.min(S[i + 1], s + 1), p = at(a), q = at(b); return [(q[0] - p[0]) / ((b - a) || 1), (q[1] - p[1]) / ((b - a) || 1)]; };
+/* each print's ground: a straight line through where it is put down, the way the path goes there, so the whole of a
+   foot lies on one line even where the path bends under it; a foot that stands through his turn turns on its heel to
+   the way of the next print */
+const line = (gi, tt) => {
+const p = w.prints[gi], d0 = dir(p.s), o = at(p.s), L0 = (s) => [o[0] + (s - p.s) * d0[0], o[1] + (s - p.s) * d0[1]];
+if (!flips.some((tf) => tf > p.land && tf <= tt) || !w.prints[gi + 1]) return L0;
+const sh = p.s - MAN.UP.heel[0], h = L0(sh), d1 = dir(w.prints[gi + 1].s);
+return (s) => [h[0] + (s - sh) * d1[0], h[1] + (s - sh) * d1[1]];
+};
+/* how steep the path is on the screen over a stride round s (0 across it, 1 at REACH_SLANT or steeper), whichever way
+   across it goes: a smooth measure, as its ends move along with s */
+const ax = [0], ay = [];
+for (let i = 0; i < N; i++) { const a = pic(xs[i], vs[i]); ay.push(a[1]); if (i) ax.push(ax[i - 1] + Math.abs(a[0] - pic(xs[i - 1], vs[i - 1])[0])); }
+const lerp = (arr, s) => { s = Math.max(0, Math.min(sum, s)); let i = 1; while (i < N - 1 && ss[i] < s) i++; const u = (s - ss[i - 1]) / ((ss[i] - ss[i - 1]) || 1); return arr[i - 1] + (arr[i] - arr[i - 1]) * u; };
+const steep = (s) => { const h = w.l / 2, dy = lerp(ay, s + h) - lerp(ay, s - h), dx = lerp(ax, s + h) - lerp(ax, s - h); return Math.min(1, Math.abs(Math.atan2(dy, dx || 1e-6)) / REACH_SLANT); };
+c = this._upTrackC = { key, w, at, line, steep, d0: -across(Math.min(sum, 4)), flips, D: sum };
+}
+const w = c.w, X = -MAN.walkHip(w, t);
+let fs = c.d0;
+for (const tf of c.flips) if (t >= tf) fs = -fs;
+const H = c.at(-X), kh = kOf(H[1]), Z = cam.z * kh, s0 = this._pt(kh, H[0], ROWY(H[1]));
+/* a point of the ground ([x, v]) and a height over it: where it is drawn, in his own units around his hips; and a
+   point of his at x along (his units, -x forward) and y high, over the path */
+const fig = (g, hgt) => { const sc = this._pt(kOf(g[1]), g[0], ROWY(g[1]) - hgt); return [X + (sc[0] - s0[0]) / (fs * Z), (sc[1] - s0[1]) / Z]; };
+const wj = (r) => { const g = c.at(-r[0]); return [g[0], g[1], -r[1]]; };
+/* a line's slope round s as the picture shows it, + where the ground ahead is higher on the screen, whichever way
+   across he faces */
+const slope = (L, s) => { const a = pic(...L(s - SLOPE_SPAN)), b = pic(...L(s + SLOPE_SPAN)); return Math.atan2(a[1] - b[1], Math.abs(b[0] - a[0]) || 1e-6); };
+/* each foot: set by its point on the ground (the heel or the ball it stands on) on its print's line, the boot round
+   it turned to the line's slope: along a line the ground is drawn at its length along it, so the boot set from its
+   heel is where it is set from its ball, and the foot does not jump as it rolls. A swinging foot goes from the line it
+   left to the line it lands on. gnd: the ground each foot stands on, or is over while it swings, for its shadow */
+const gnd = [];
+const foot = (f, gy, j) => {
+const P = w.prints, T = w.T;
+let i = -1;
+for (let k = 0; k < P.length; k++) if (P[k].foot === j && t >= P[k].land) i = k;
+let nx = i + 1;
+while (nx < P.length && P[nx].foot !== j) nx++;
+let L, a, W, ar = null;
+if (f.down) { L = c.line(i, t); a = slope(L, -f.on[0]); W = L(-f.on[0]); }
+else {
+const L1 = c.line(i, t), L2 = c.line(nx, t), u = Math.max(0, Math.min(1, (t - (P[nx].land - 0.8 * T)) / (0.8 * T))), e = u * u * (3 - 2 * u), s = -f.A[0];
+/* (from the line it left to the line it lands on, by way of the path itself mid-swing, where it passes the foot he
+   stands on, whose line runs through the path there) */
+const p1 = L1(s), p2 = L2(s), pm = c.at(s), b = Math.sin(Math.PI * u);
+W = [(p1[0] + (p2[0] - p1[0]) * e) * (1 - b) + pm[0] * b, (p1[1] + (p2[1] - p1[1]) * e) * (1 - b) + pm[1] * b]; a = slope(L1, s) + (slope(L2, s) - slope(L1, s)) * e; L = null;
+/* (its height over the ground straight up mid-swing, as he turns there with his legs passing: tilted, it would jump
+   from one side of him to the other) */
+ar = a * (1 - b);
+}
+const Pf = f.down ? f.on : [f.A[0], gy], g = fig(W, -Pf[1]), dx = f.A[0] - Pf[0], dy = f.A[1] - Pf[1];
+gnd[j] = { under: W, on: f.down ? [W[0], W[1], -Pf[1]] : null };
+if (ar == null) ar = a;
+return { A: [g[0] + dx * Math.cos(ar) - dy * Math.sin(ar), g[1] + dx * Math.sin(ar) + dy * Math.cos(ar)], th: f.th + a };
+};
+/* (on a slope as the picture shows it his back foot is drawn lower beside him than on the level: his legs stop
+   further short of straight there, so his knees do not snap through as a leg straightens) */
+const q = MAN.walkPose(w, t, br, foot, 0.1 + REACH_MORE * c.steep(-X));
+return { fs, k: kh, o: [H[0] - fs * X, ROWY(H[1])], v: H[1], p: q, plan: w, wj, gnd, track: c };
+}
+
 /* his light: as the kneeling man's (see _roofO), from the sun's side and a little from above, giving way to the sun's
    place on the screen below half its strength; turned with him when he is drawn mirrored */
 _upLight(u, at) {
@@ -4827,6 +4966,14 @@ const u = this._upPlace();
 if (!u || u.where === 'cab') return null;
 const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * x, h = (y) => Math.max(0, -y);
 const js = u.back ? [p.AL, p.AR, p.KL, p.KR, p.HL, p.HR, p.SL, p.SR, [p.cx, MAN.upTop(p)]] : [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
+if (u.wj) {
+/* (walking through depth: each joint over the place on the path its own x along the walk lands on, so the shadow
+   bends where the path does; the feet from the ground each one stands on, or is over while it swings) */
+const raw = u.plan && MAN.walkPose(u.plan, (this._manUp.t || 0), this._manUp.br || 0), J = [raw.An, raw.Anf, raw.Kn, raw.Knf, raw.Hj, raw.S, raw.Np, [raw.Np[0], MAN.upTop(raw)]];
+for (const j of J) { const g = u.wj(j); for (const dv of [-3, 3]) pts.push([g[0], g[1] + dv, h(j[1])]); }
+const fo = u.gnd.map((g) => (g.on || g.under).slice(0, 2));
+return { who: 'man-up', foot: fo, shade: this._hull(fo.concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
+}
 for (const j of js) for (const dv of [-3, 3]) pts.push([X(j[0]), u.v + dv, u.back ? -j[1] : h(j[1])]);
 const f = u.back ? [p.AL, p.AR] : [p.An, p.Anf];
 return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.map((a) => [X(a[0]), u.v]).concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
@@ -4871,14 +5018,17 @@ if (u.back) { o.flip = o.light[0] > 0; MAN.upBack(ctx, o); } else MAN.upSide(ctx
 if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._cabTint(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
 /* (what is drawn of him: his height in px, his joints, where his feet and hands are against what they stand on and
    hold, each as drawn and as the ground or the thing is drawn) */
-const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, height: Math.round(kk * (ground - top) * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+const r = { pose: u.pose, where: u.where, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, height: Math.round(kk * (ground - top) * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
 if (u.back) {
 Object.assign(r, { hip: scr(p.Pv), handL: scr(p.WL), handR: scr(p.WR), footL: scr([p.AL[0], p.AL[1] + MAN.UP.sole]), footR: scr([p.AR[0], p.AR[1] + MAN.UP.sole]),
 rails: u.touch.rails.map((x) => this._pt(1, x, 0)[0]), rungs: u.touch.rungs.map((y) => this._pt(1, 0, y)[1]) });
 } else {
 Object.assign(r, { hip: scr(p.Hj), head: scr(p.hc), shoulder: scr(p.S), hand: scr(p.W), handF: scr(p.Wf), knee: scr(p.Kn), ankle: scr(p.An) });
+/* (walking through depth: the far leg's hip, knee and ankle as well, which way he faces, and the depth under his hips) */
+if (u.wj) Object.assign(r, { hipF: scr(p.Hf), ankleF: scr(p.Anf), kneeF: scr(p.Knf), fs: u.fs, v: Math.round(u.v * 100) / 100 });
 if (p.feet) r.feet = p.feet.map((f, i) => ({ down: f.down, piv: f.piv, at: f.down ? scr(MAN.bootPt(i ? p.Anf : p.An, i ? p.thf : p.th, f.piv === 'ball' ? MAN.UP.ball : MAN.UP.heel)) : null,
-ground: f.down ? this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1]) : null }));
+ground: f.down ? (u.gnd ? this._gp(...u.gnd[i].on) : this._gp(u.o[0] + u.fs * f.on[0], u.v, -f.on[1])) : null,
+on: f.down && u.gnd ? u.gnd[i].on.map((x) => Math.round(x * 1e3) / 1e3) : undefined }));
 /* (seated, his boots stand on the cab's floor; standing, on the street's ground at his depth) */
 else r.feet = [[p.An, p.th, 0], [p.Anf, p.thf, MAN.UP.farHip[1]]].map((a) => { const h = MAN.bootPt(a[0], a[1], MAN.UP.heel);
 return { down: true, at: scr(h), ground: u.pose === 'cab' ? this._pt(G.k, G.xF + CAB_SEAT.hip[0] + h[0], G.yG + CAB_SEAT.floor + a[2]) : this._gp(u.o[0] + u.fs * h[0], u.v, -a[2]) }; });
