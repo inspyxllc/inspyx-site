@@ -4654,6 +4654,7 @@ async function evening(browser, url, ok) {
   await eveDay(browser, url, ok);
   await eveSun(browser, url, ok);
   await eveLights(browser, url, ok);
+  await eveNight(browser, url, ok);
 }
 // (1) the evening changes nothing before it: at six daytime places, up to the camera's way out of the attic at film time
 //     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
@@ -4756,6 +4757,46 @@ async function eveLights(browser, url, ok) {
     sum(c.pool) - sum(c.lawn) >= POOL_UP && c.star && c.star.every((v) => v >= 190) && e.on.every((v) => v === 0) && e.pane.join() === a.pane.join() && errs.length === 0 &&
     live.frames === 18 && live.on >= 0.95 && live.pane[1] >= 215 && live.caught >= 2 && s2.errs.length === 0,
     JSON.stringify({ r, live, errs: errs.concat(s2.errs).slice(0, 2) }));
+}
+
+// (4) night arrives (393x852 at 2x, clock held): at 4.80 the truck's glass gives back the sky of the hour (bluer than
+//     the house's unlit glass by at least 6 levels, and less red by at least 8), not a lit room; at 4.90 the neighbours' lamps are
+//     coming on one by one (one to seven of the eight lit) and at 4.99 all eight; at 4.95 the stars are round points
+//     (at most 60, the smallest at least 1.5 px across), and the moon is up, its lit side bright (each channel at
+//     least 170) and clear of the top 12 rows. Under the rising white sheet the night goes on: two pictures 300 px
+//     apart differ in at least 1000 pixels, and the road at the sheet's end is darker than at film time 5 but by at
+//     most DEEP_MAX (a quarter)
+const DEEP_MAX = 0.25;
+async function eveNight(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 });
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, cv = f._cv, g = cv.getContext('2d'), d = f._dpr;
+    const px = (p) => Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3));
+    const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], nums = (s) => (s.match(/\d+/g) || []).map(Number);
+    const yAt = (T) => { for (let s = 0; s < document.documentElement.scrollHeight; s += 2) if (f._filmTime(s, false) >= T) return s; return 0; };
+    const go = async (y) => { window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); };
+    const lit = () => (f._panes || []).filter((v) => v > 0.99).length;
+    await go(yAt(4.8)); const glass = { cab: nums(f._cabTint()), house: nums(f._glass()) };
+    await go(yAt(4.9)); const panes49 = lit();
+    await go(yAt(4.99)); const panes497 = lit();
+    await go(yAt(4.95));
+    const m = f._moonAt, night = { stars: f._starN, across: 2 * f._starR * d, moon: m, moonPx: m ? px([m[0] + 0.8 * m[2], m[1]]) : null };
+    const s4 = f._scn.find((x) => x.n === 4), a = Math.round(s4.top - f._V + s4.h), b = f._marks.sheet;
+    const road = () => px([f._W * 0.75, f._Hc - 37]);
+    await go(a); const r0 = road();
+    await go(a + 100); const p1 = g.getImageData(0, 0, cv.width, cv.height).data;
+    await go(a + 400); const p2 = g.getImageData(0, 0, cv.width, cv.height).data;
+    let diff = 0; for (let i = 0; i < p1.length; i += 4) if (Math.abs(p1[i] - p2[i]) + Math.abs(p1[i + 1] - p2[i + 1]) + Math.abs(p1[i + 2] - p2[i + 2]) > 4) diff++;
+    await go(b); const r1 = road(), starsEnd = f._starN;
+    return { glass, panes49, panes497, night, diff, road: [r0, r1], darker: Math.round(1000 * (1 - lum(r1) / lum(r0))) / 1000, starsEnd };
+  });
+  await ctx.close();
+  const n = r.night, gl = r.glass;
+  ok('night arrives: the truck\'s glass gives back the sky of the hour, the neighbours\' lamps light one by one, round stars (at most 60) and a moon lit on its right, and under the rising white sheet the night goes on deepening, the road at most a quarter darker (393x852 at 2x, clock held)',
+    gl.cab[2] >= gl.house[2] + 6 && gl.cab[0] <= gl.house[0] - 8 && r.panes49 >= 1 && r.panes49 <= 7 && r.panes497 === 8 &&
+    n.stars > 0 && n.stars <= 60 && r.starsEnd <= 60 && r.starsEnd > n.stars && n.across >= 1.5 && n.moon && n.moon[1] - n.moon[2] >= 12 && n.moonPx.every((v) => v >= 170) &&
+    r.diff >= 1000 && r.darker > 0.05 && r.darker <= DEEP_MAX && errs.length === 0,
+    JSON.stringify({ r, errs: errs.slice(0, 2) }));
 }
 
 module.exports = film;

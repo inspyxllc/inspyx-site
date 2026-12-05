@@ -732,13 +732,30 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       and the far trees, on the side away from the sunset, faint as the sun touches the trees and bright by the blue
       hour; none where
       that band is 44 px or less.
+    - The night. The stars are round points from one kept bitmap (`_lightBmp('star')`), 46 of them in three sizes
+      (0.9, 1.2 and 1.6 px), from 14 px under the top down to 14 px over the trees, as strong as the hour's
+      `stars` lets them, each twinkling slowly on the film's clock; under the rising white sheet up to 10 more come
+      out (`_q5`), so never more than 56 (`_starN`). A thin moon stands at the upper left, lit on the sunset's
+      side: a crescent made once on a 64 px canvas (`_moonBmp`) with a faint cool glow round it, from `_dNow` 0.92
+      to 0.97, none where the sky's band under the card is 44 px or less (`_moonAt`). The far houses' panes light
+      one by one from 4.875, one every 0.015, in an order that is no order (`PANES_ON`, `this._panes`), drawn live
+      over the skyline art so none is baked into the planes' bitmaps. The road takes a pool of its own, as strong as
+      the brightest of the house's first three lights (`_pools`).
+    - The truck's glass (and the overlay on the cab's inside while he sits in it) has one tint (`_cabTint`): the
+      house's glass until the blue hour (`_dNow` 0.84), then turning by 0.90 to the sky of the hour, so at night the
+      truck's windows give back the blue sky and only the house's windows are warm.
+    - Under the sheet the night goes on deepening to the last key (1.12): the road at most a quarter darker than when
+      the sheet starts to rise, so the street stays a street.
     - The checks (part `evening`, `tools/check_film.js`): six daytime places up to 4.40 on the way out of the attic
       are pixel for pixel what the film drew before the evening was made (393x852, clock held; the numbers taken by
       running the part with that film served in place of today's, for each engine). The sun sets where it can be
       watched: at 4.70 its centre within 2 px of the crown's top under it, warm, flattened to 0.8; at 4.80 no disc;
       at least 90 px of sky over the trees under the card (393x852, 393x659, 375x667). The lights come on place by
       place as their pages leave (none at 4.55, the big window alone at 4.60, all at 4.95 with its pane warm, a pool
-      on the lawn and the first star bright) and are all off again scrolled back up, the pane the same colour.
+      on the lawn and the first star bright) and are all off again scrolled back up, the pane the same colour. At
+      4.80 the truck's glass is bluer than the house's; the far panes are lit one by one (seven by 4.90, all by
+      4.99); at 4.95 there are 1 to 60 stars, each at least 1.5 px across, and the moon is in the sky; under the sheet
+      more stars come, the picture changes, and the road darkens by more than 5% and at most 25%.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

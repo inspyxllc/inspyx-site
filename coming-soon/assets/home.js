@@ -288,6 +288,8 @@ var FAR_TREES = [[-660, -142, 96], [-480, -160, 102], [-310, -178, 88], [-160, -
    it, at SUN_SET[2]. Numbers of its own: the light keys around it may change without moving it. */
 var SUN_ABOVE = 55;
 var SUN_X = 0.905;
+/* The far houses' lamps at night (see _lights): for each roof of SKYLINE.roofs, its place in the order they light. */
+var PANES_ON = [4, 2, 6, 0, 3, 7, 1, 5];
 var SUN_SET = [4.5, 4.7, 4.8];
 /* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
    house's wall to the back of the sidewalk; beyond it the street's layer has ROW of its rows to a unit of depth.
@@ -3142,12 +3144,12 @@ K(0.62, { top: '#6AA7DC', mid: '#B4D2EA', hor: '#F2E4CC', tint: '#FFF4E2', shade
 K(0.84, { top: '#6F8FC0', mid: '#EFC79B', hor: '#FFAD6B', tint: '#FFD9A8', shade: 0.93, sh: '#A99DBE', haze: '#FFC896', hazeAmt: 0.46, sx: 0.90, sy: 0.13, sun: '#FFC98A', glow: 1.0, win: 0.3, cloud: '#FFD9B3', cloudSh: '#E99A6E', shDir: -2.0, shA: 0.24, stars: 0, alt: 0.2 }),
 /* the evening's hours: sunset, as the sun touches the far trees (an ember line along them, pink under the clouds,
    violet above); the blue hour, cool, the first stars; night; and the deeper night that goes on under the page's
-   white sheet. `win` is how warm the unlit glass looks, the sky it gives back: the lights inside go on place by
+   white sheet (the street in it at most a quarter darker than at night, so the street stays a street). `win` is how warm the unlit glass looks, the sky it gives back: the lights inside go on place by
    place (see _lights), never with the hour. */
 K(0.90, { top: '#4E4A86', mid: '#D98A8E', hor: '#FF8A48', tint: '#FFB98A', shade: 0.86, sh: '#9A88B8', haze: '#E89A86', hazeAmt: 0.48, sx: 0.92, sy: 0.06, sun: '#FF8040', glow: 1.0, win: 0.25, cloud: '#F4A487', cloudSh: '#E8707A', shDir: -2.225, shA: 0.18, stars: 0, alt: 0.125 }),
 K(0.95, { top: '#1E2A5C', mid: '#4A4F8A', hor: '#C86E6A', tint: '#8E90C0', shade: 0.70, sh: '#B8BCDC', haze: '#5A5A8E', hazeAmt: 0.5, sx: 0.94, sy: -0.01, sun: '#FF7A50', glow: 0.75, win: 0.12, cloud: '#7A76A6', cloudSh: '#8A5F80', shDir: -2.41, shA: 0.12, stars: 0.5, alt: 0.06 }),
 K(1.00, { top: '#121A36', mid: '#2A2E58', hor: '#4E4470', tint: '#6E78A6', shade: 0.60, sh: '#C9CCE3', haze: '#3E3E6C', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.45, win: 0.06, cloud: '#4E4E7A', cloudSh: '#2E2D52', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 }),
-K(1.12, { top: '#0B1028', mid: '#1C2046', hor: '#2E2A52', tint: '#5E6898', shade: 0.52, sh: '#C9CCE3', haze: '#2E2E58', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.25, win: 0.04, cloud: '#3A3A62', cloudSh: '#22213E', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 })
+K(1.12, { top: '#0B1028', mid: '#1C2046', hor: '#2E2A52', tint: '#6470A0', shade: 0.54, sh: '#C9CCE3', haze: '#2E2E58', hazeAmt: 0.5, sx: 0.95, sy: -0.04, sun: '#FF9A6A', glow: 0.25, win: 0.04, cloud: '#3A3A62', cloudSh: '#22213E', shDir: -2.6, shA: 0.08, stars: 1, alt: 0 })
 ];
 /* (the planes' bitmaps, see _planeBmps, are made at these hours only, and mixed between them: the day's four and two
    of the night, so the evening costs them one bitmap more, not four) */
@@ -3200,6 +3202,17 @@ const w = L.win + (1 - L.win) * (on || 0);
 return this._rgba([d[0] * k + (255 - d[0] * k) * w, d[1] * k + (214 - d[1] * k) * w, d[2] * k + (140 - d[2] * k) * w], 1);
 }
 
+/* The truck's glass, and the one tint for anything drawn behind it (laid over it at 0.55): the house's glass by day
+   and up to the golden hour; from there to the sunset it stops warming as a lit room's would (nothing is lit in the
+   cab) and gives back the sky of the hour instead, its middle colour over the dark glass. */
+_cabTint() {
+const L = this._L, e = this._ease(this._ramp(0.84, 0.90, this._dNow || 0));
+if (!(e > 0)) return this._glass();
+const d = [34 + (L.mid[0] - 34) * 0.38, 46 + (L.mid[1] - 46) * 0.38, 60 + (L.mid[2] - 60) * 0.38], k = 0.55 + 0.45 * L.shade;
+const warm = d.map((v, i) => v * k + ([255, 214, 140][i] - v * k) * L.win), sky = d.map((v, i) => v * k + (L.mid[i] - v * k) * 0.3);
+return this._rgba(warm.map((v, i) => v + (sky[i] - v) * e), 1);
+}
+
 /* The house's lights in the evening. Each of the report's pages leaves from a place the day touched (see _pagesE),
    and the light there comes on as its page goes, so the street fills with light as the report gathers: the big
    window (0), the door and its lantern (1), the garage's window row and lanterns (2), the truck's dash (3), the
@@ -3222,8 +3235,25 @@ any = any || Q[i] > 0;
 }
 Q.small = ease(ramp(4.86, 4.90, T));
 any = any || Q.small > 0;
+/* the neighbours' lamps, after the small window, one house at a time in an order that is no order (PANES_ON), each
+   on in a moment, until every far pane is lit at night; scrolled back above its moment, out */
+this._panes = PANES_ON.map((k) => ease(ramp(4.875 + 0.015 * k, 4.883 + 0.015 * k, T)));
 this._liteAny = any;
 this._liteDark = 0.25 + 0.75 * ease(ramp(0.86, 0.95, this._dNow));
+}
+
+/* The moon's crescent, made once: a disc with a disc taken out of it on the left, so the lit sliver is on the right,
+   and the whole disc laid faintly behind it (the night side catches a little light). */
+_moonBmp() {
+if (this._moonC) return this._moonC;
+const c = doc.createElement('canvas'), x = c.getContext('2d'), h = 32;
+c.width = c.height = 2 * h;
+x.fillStyle = 'rgb(255,246,222)'; x.beginPath(); x.arc(h, h, h - 1, 0, 6.2832); x.fill();
+x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(h - 0.42 * h, h - 0.05 * h, h - 1, 0, 6.2832); x.fill();
+x.globalCompositeOperation = 'destination-over'; x.fillStyle = 'rgba(190,200,235,0.10)'; x.beginPath(); x.arc(h, h, h - 1, 0, 6.2832); x.fill();
+x.globalCompositeOperation = 'source-over';
+this._moonC = c;
+return c;
 }
 
 /* When the report's page i starts out of the house, in film time (the pages go out from 4.58, each 0.115 of their
@@ -3237,13 +3267,13 @@ ctx.fillStyle = 'rgba(255,222,160,' + (0.95 * on).toFixed(3) + ')'; this._rr(ctx
 }
 
 /* The lights' warm pools on the ground in front of the house: under the big window, on the walk at the door, on the
-   drive under the garage's lanterns. Each is the window's kept light bitmap laid flat on the ground (an ellipse,
+   drive under the garage's lanterns, and the house's light, faint and wide, across the road in front of it. Each is the window's kept light bitmap laid flat on the ground (an ellipse,
    from the ground's own points, so it lies in the ground's perspective), added onto it. */
 _pools(ctx) {
 const Q = this._lite;
 if (!Q || !this._liteAny) return;
 const dk = this._liteDark, bmp = this._lightBmp('window', 128, [[0, 1], [1, 0]], [255, 190, 110]);
-const P = [[115, 34, 96, 30, Q[0]], [-37, 24, 44, 20, Q[1]], [-385, 20, 48, 17, Q[2]], [-111, 20, 48, 17, Q[2]]];
+const P = [[115, 34, 96, 30, Q[0]], [-37, 24, 44, 20, Q[1]], [-385, 20, 48, 17, Q[2]], [-111, 20, 48, 17, Q[2]], [-60, 300, 300, 60, 0.4 * Math.max(Q[0], Q[1], Q[2])]];
 this._screen(ctx);
 ctx.globalCompositeOperation = 'lighter';
 for (const q of P) {
@@ -3980,14 +4010,31 @@ const h = ctx.createLinearGradient(0, 40, 0, hw + 40);
 h.addColorStop(0, 'rgba(255,255,255,0)'); h.addColorStop(40 / hw, this._rgba([255, 255, 255], hz)); h.addColorStop(1 - 40 / hw, this._rgba([255, 255, 255], hz * 0.35)); h.addColorStop(1, 'rgba(255,255,255,0)');
 ctx.fillStyle = h; ctx.fillRect(0, 40, W, hw);
 }
+/* the stars: round points of three sizes (one kept bitmap), each twinkling slowly on the film's clock; 46 of them at
+   night, over the whole sky down to the far trees (most of it is behind the page's card), and while the page's white
+   sheet rises (_q5) ten more come out one after another as the night deepens. None in the top rows, which give the
+   phone's top bar its colour (see _streetTopAt) */
 if (L.stars > 0.02) {
-for (let i = 0; i < 46; i++) {
+const dot = this._lightBmp('star', 16, [[0, 1], [0.55, 1], [1, 0]], [255, 255, 255]), n = 46 + Math.ceil(10 * (this._q5 || 0)), y0 = 14, y1 = Math.max(y0 + 1, (this._sunLine || hy * 0.62) - 14);
+/* (how many, and the smallest one's radius, for the page's self-checks) */
+this._starN = n; this._starR = 0.9;
+for (let i = 0; i < n; i++) {
 const rx = Math.abs((Math.sin(i * 127.1) * 43758.5453) % 1), ry = Math.abs((Math.sin(i * 311.7) * 43758.5453) % 1);
-const tw = 0.6 + 0.4 * Math.sin(t * 1.3 + i);
-ctx.fillStyle = 'rgba(255,255,255,' + (L.stars * 0.8 * tw * (1 - ry * 0.6)).toFixed(3) + ')';
-ctx.fillRect(rx * W, ry * hy * 0.62, 1.5, 1.5);
+const tw = 0.65 + 0.35 * Math.sin(t * 0.9 + i * 1.7), late = i < 46 ? 1 : Math.max(0, Math.min(1, 10 * (this._q5 || 0) - (i - 46)));
+const r = i % 7 === 0 ? 1.6 : i % 3 === 0 ? 1.2 : 0.9;
+this._glow(ctx, dot, rx * W, y0 + ry * (y1 - y0), r, L.stars * tw * late * (1 - ry * 0.5));
 }
 }
+/* the moon: a thin crescent at the upper left of the sky between the page's card and the far trees, lit on its
+   right, the side the sun went down on (SUN_X), the rest of its disc faintly there; it comes up with the blue hour */
+const mo = this._lite ? this._ease(this._ramp(0.92, 0.97, this._dNow || 0)) : 0, mb = this._sunLine - (this._tops[4] || 0);
+if (mo > 0.004 && mb > 44) {
+const r = Math.max(5, Math.min(11, W * 0.016)), x = Math.round(W * 0.1 + r), y = Math.max(14 + r, Math.round(this._tops[4] + mb * 0.24));
+this._glow(ctx, this._lightBmp('moonGlow', 64, [[0, 0.5], [0.35, 0.18], [1, 0]], [214, 222, 255]), x, y, 4 * r, 0.6 * mo);
+ctx.globalAlpha = mo; ctx.drawImage(this._moonBmp(), x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = 1;
+/* (where it is, for the page's self-checks) */
+this._moonAt = [x, y, r];
+} else this._moonAt = null;
 /* the evening's first star, before the others: in the sky's clear band between the page's card and the far trees,
    on the side away from the sunset; on as the last page leaves the roof (see _lights), a faint point while the sun is
    up, bright by the blue hour; where that band is too narrow to hold it, none */
@@ -4801,7 +4848,7 @@ feet: u.back ? null : p.feet ? p.feet.map((f) => (f.down ? 1 : 0)) : [1, 1],
 grip: u.pose === 'door' ? (cx) => { cx.fillStyle = this._c(this._P.bumper, 0.2); this._rr(cx, G.xF + 126 - u.o[0], G.yG - 55 - u.o[1], 9, 2.6, 1.2); cx.fill(); } : null
 };
 if (u.back) { o.flip = o.light[0] > 0; MAN.upBack(ctx, o); } else MAN.upSide(ctx, o);
-if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._glass(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
+if (where === 'cab') { ctx.globalAlpha = 0.55; ctx.fillStyle = this._cabTint(); ctx.translate(-u.seat[0], -u.seat[1]); this._poly(ctx, CAB_GLASS); ctx.fill(); ctx.globalAlpha = 1; }
 /* (what is drawn of him: his height in px, his joints, where his feet and hands are against what they stand on and
    hold, each as drawn and as the ground or the thing is drawn) */
 const r = { pose: u.pose, k: Math.round(kk * 1e4) / 1e4, top: scr([u.back ? p.cx : p.Np[0], top])[1], tall: Math.round(kk * tall * 100) / 100, light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
@@ -4990,6 +5037,13 @@ const soft = this._ramp(SKY_SOFT[0], SKY_SOFT[1], this._cam.z / (W / 620));
 if (soft < 1) { this._layer(ctx, SKY_K); this._skyArt(ctx); }
 const o = this._pt(SKY_K, 0, 0);
 if (soft > 0) this._planeLay(ctx, this._planeBmps('sky', 0), o[0], o[1], this._cam.z * SKY_K, soft);
+/* the far houses' lamps, lit one by one at night (this._panes, see _lights): over the panes of the art, which only
+   give back the sky, drawn live, so they light apart and none is baked into the planes' bitmaps */
+const pn = this._panes;
+if (pn && pn.some((v) => v > 0.004)) {
+this._layer(ctx, SKY_K);
+for (let j = 0; j < pn.length; j++) { if (!(pn[j] > 0.004)) continue; const r = SKYLINE.roofs[j]; ctx.fillStyle = 'rgba(255,206,130,' + (0.85 * pn[j]).toFixed(3) + ')'; ctx.fillRect((r[0] + r[1]) / 2 - 7, r[2] + 6, 5, 4); }
+}
 /* (for the checks: how far it is laid from its bitmaps, and where its origin stands on the screen) */
 this._skyNow = { soft: soft, x: o[0], y: o[1] };
 }
@@ -5165,7 +5219,7 @@ ctx.moveTo(92, -60); ctx.lineTo(88, -20);
 ctx.moveTo(14, -40); ctx.lineTo(298, -40);
 ctx.stroke();
 /* glass */
-const glass = this._glass();
+const glass = this._cabTint();
 ctx.fillStyle = glass;
 this._poly(ctx, CAB_GLASS); ctx.fill();
 this._poly(ctx, [[146, -87.5], [172, -87.5], [176, -62], [146, -62]]); ctx.fill();

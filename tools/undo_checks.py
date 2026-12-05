@@ -38,6 +38,21 @@ TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
     # ---- the evening (the part `evening`)
+    ("the truck's glass warms like a lit room at night", JS,
+     "const L = this._L, e = this._ease(this._ramp(0.84, 0.90, this._dNow || 0));",
+     "const L = this._L, e = 0;"),
+    ("the neighbours' lamps all light at once", JS,
+     "ease(ramp(4.875 + 0.015 * k, 4.883 + 0.015 * k, T))",
+     "ease(ramp(4.875, 4.883, T))"),
+    ("no moon at night", JS,
+     "if (mo > 0.004 && mb > 44) {",
+     "if (false && mo > 0.004 && mb > 44) {"),
+    ("the night stands still under the rising sheet", JS,
+     "this._q5 = T >= 5 ? this._underSheet() : 0;",
+     "this._q5 = 0;"),
+    ("the deep night under the sheet goes past a quarter darker", JS,
+     "tint: '#6470A0', shade: 0.54,",
+     "tint: '#4E5888', shade: 0.42,"),
     ("the lights come on with the hour, not as their pages leave", JS,
      "this._on('lite.' + i, T, this._pageStart(i), 0.004)",
      "this._on('lite.' + i, T, 4.58, 0.004)"),
