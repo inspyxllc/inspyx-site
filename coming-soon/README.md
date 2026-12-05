@@ -934,6 +934,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     ladder is narrower than his shoulders and his head as wide as it: a hand at his shoulder would be hidden by his
     back and one beside his head reads as touching it. `upBack` draws legs, arms, trunk, then the fists (a knuckle
     with three finger bands) and the head last, the head being nearer to us than the hands.
+    THROUGH DEPTH (`_upTrack`): a path with more than two points, or whose points differ in depth, is walked through
+    the picture, `{ pose: 'walk', path }` or `{ pose: 'walk', way }` with a name from `WAYS` (`arrive`: the truck's
+    door, along its side, round the hood, up the lawn to the ladder's foot, 437 units, 15 steps, 9.3 s; `home`: the
+    front door, down the lawn, round the hood, along the truck to its door, 408 units, 14 steps, 8.7 s). The walk is
+    planned on the path's length on the ground; each foot lands on the ground at its own place on the path, so it
+    keeps its size and depth there, and his size follows the depth under his hips. He is seen from the side, turned
+    to whichever way the path crosses the screen; each way turns back once, at a corner past the hood, and he turns
+    there in one frame with his feet passing. On steep stretches of the screen his legs stop a little further short
+    of straight (`REACH_SLANT`, `REACH_MORE`), each foot is turned to the ground's slope over `SLOPE_SPAN`, and his
+    shadow is cast joint by joint over the path. Nearer than the truck's middle (`TRUCK_DEPTH`) he is drawn over
+    the truck, further he is under it (`_manNow.up.where`). Check: part `upright` (7): along both ways at 393 and
+    `arrive` at 1440, stepped by 1/60 s, a foot down holds its place on the ground to 1.5 px and stands on it, the
+    shadow's foot is under the foot to 2 px, bones keep their length, no joint turns over 12 degrees a frame but at
+    the one turn, where the feet are at most 8 units apart, his size matches the ground under his hips to half a px
+    and changes by at most 0.5% a frame, and he is in front of or behind the truck as his depth says.
   - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
     by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
     - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never
