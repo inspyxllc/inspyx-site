@@ -157,6 +157,10 @@ var FLICK = 2;
 /* The man on the roof nods once when Mia picks up his phone: `at` s after she answers, for `s` s, his head down by `a`
    radians at the bottom of it (see _roofO) */
 var NOD = { at: 0.15, s: 0.6, a: -0.24 };
+/* The man in the attic (see _shotD): his cap dips `dip` units while he speaks; at "Take it." his hand holds still
+   from `hold` s before the flash, the shutter kicks it `up` units over `kick` s, and he lets go over `relax` s; his
+   weight shifts on a round of `sway` s between acts */
+var ATTIC_ACT = { dip: 2.4, hold: 0.35, kick: 0.22, up: 2.2, relax: 0.5, sway: 9.5 };
 /* What moves by itself in the picture is drawn at its own pace: at least this many ms lie between two frames drawn
    for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
    a ringing phone, dust in a beam). */
@@ -814,8 +818,8 @@ const HAIR_LIT = [112, 90, 72];
 function atticPose(o) {
 const t = o.still ? 0 : o.t, m = o.move || {};
 /* his breath, moved on only by whole steps of o.q (in scene units: the smallest move worth drawing), so a picture
-   of him can be kept until he has visibly moved; his weight stands where it stood at the first frame (sw), and a
-   later act hands in o.move: sway (his weight, -1 to 1) */
+   of him can be kept until he has visibly moved; his weight (sw, -1 to 1) is the film's to shift, in o.move.sway (see
+   _shotD); without it he stands as he does at the clock's start */
 let br = Math.sin(t * TAU / RIG.breath.attic), sw = m.sway != null ? m.sway : Math.sin(0.7);
 if (o.q) { br = Math.round(br * 1.3 / o.q) * o.q / 1.3; sw = Math.round(sw * 1.8 / o.q) * o.q / 1.8; }
 const lift = 1.3 * br, hx = 272 + 1.8 * sw;
@@ -965,7 +969,8 @@ ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
 { const dx = WR[0] - ER[0], dy = WR[1] - ER[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
 ctx.beginPath(); ctx.moveTo(WR[0] - ux * 7 + uy * 9.4, WR[1] - uy * 7 - ux * 9.4); ctx.lineTo(WR[0] - ux * 7 - uy * 9.4, WR[1] - uy * 7 + ux * 9.4); ctx.stroke(); }
 
-/* --- neck, collar, ears, hair, cap (the head's top and centre are fixed: captions hang from them) --- */
+/* --- neck, collar, ears, hair, cap (the head's top and centre stand where they are drawn, moved only by his dip as
+   he speaks, o.dip, which the film hands to the captions too) --- */
 ctx.fillStyle = hz(P.skin, 0.02, 252, 292);
 smooth(ctx, [[256, 316], [288, 316], [290, 340], [295, 350], [272, 356], [249, 350], [254, 340]], true); ctx.fill();
 ctx.fillStyle = lin(ctx, 0, 318, 0, 336, [o.sd(0.4), 'rgba(18,24,46,0)']); ctx.fillRect(250, 318, 44, 18);
@@ -976,6 +981,8 @@ smooth(ctx, [[248, 351 - lift], [254, 340], [272, 345], [290, 340], [296, 351 - 
 ctx.strokeStyle = o.sd(0.4); ctx.lineWidth = 1;
 ctx.beginPath(); ctx.moveTo(254, 341); ctx.quadraticCurveTo(272, 347, 290, 341); ctx.stroke();
 /* ears: the backs of them, standing off the head, the fold toward the head in shade */
+const hd = Math.round((o.dip || 0) / (o.q || 1e-3)) * (o.q || 1e-3);
+ctx.save(); ctx.translate(0, hd);
 for (const s of [-1, 1]) {
 ctx.fillStyle = c(P.skin, (s < 0 ? 0.1 : 0.4)); earPath(ctx, s, true); ctx.fill();
 ctx.fillStyle = c(P.skin, (s < 0 ? 0.45 : 0.65));
@@ -986,6 +993,7 @@ hairPath(ctx, true); ctx.fill();
 ctx.strokeStyle = c(P.hair, 0.55); ctx.lineWidth = 1;
 for (let i = 0; i < 7; i++) { const x = 254 + i * 6; ctx.beginPath(); ctx.moveTo(x, 316 + Math.abs(i - 3)); ctx.lineTo(x + 0.6, 327 - Math.abs(i - 3) * 0.8); ctx.stroke(); }
 drawCapBack(ctx, o);
+ctx.restore();
 }
 
 /* the cap from behind: dome (top at 263.7), six-panel seams, the snap opening with hair in it, the brim's end */
@@ -1075,7 +1083,7 @@ return [mx + nx * r, my + ny * r, mx - nx * r * 0.1, my - ny * r * 0.1];
 
 function atticMid(ctx, o) {
 const p = atticPose(o), P = o.P;
-const Lt = o.light, F = o.flash, lw = 1 - F;
+const Lt = o.light, F = o.flash, lw = 1 - F, hd = Math.round((o.dip || 0) / (o.q || 1e-3)) * (o.q || 1e-3);
 /* the upper left arm goes in behind his shoulder: its light stops at the trunk's outline */
 /* below the cap's band, with a unit to spare so no seam of light shows along its edge */
 const notDome = () => {
@@ -1099,16 +1107,18 @@ ctx.restore();
 litOn(ctx, (f) => upperR(ctx, p, f), ...litAcross(p.SR, p.ER, 14), navy, a * 0.55);
 litOn(ctx, (f) => foreR(ctx, p, f), ...litAcross(p.ER, p.WR, 11.6), navy, a * 0.6);
 /* the head: hair below the cap, then the left ear, then the dome and the brim */
+ctx.save(); ctx.translate(0, hd);
 ctx.save(); notDome();
 litOn(ctx, (f) => hairPath(ctx, f), 241, 302, 270, 318, hair, a);
 litOn(ctx, (f) => earPath(ctx, -1, f), 233, 308, 246, 318, skin, a);
 ctx.restore();
 litOn(ctx, (f) => domePath(ctx, f), 240, 276, 268, 296, navy, a);
 litOn(ctx, (f) => brimPath(ctx, f), 228, 298, 240, 305, navy, a * 0.7);
+ctx.restore();
 /* the reflected light on his shadow side: a faint cool edge on the right of the head and of the hanging arm */
 const cool = 'rgba(120,140,190,' + (0.12 * lw).toFixed(3) + ')';
-for (const b of [(f) => hairPath(ctx, f), (f) => upperR(ctx, p, f)]) {
-ctx.save(); notDome(); b(true); ctx.clip(); b(true);
+for (const [b, dy] of [[(f) => hairPath(ctx, f), hd], [(f) => upperR(ctx, p, f), 0]]) {
+ctx.save(); ctx.translate(0, dy); notDome(); ctx.translate(0, -dy); ctx.translate(0, dy); b(true); ctx.clip(); b(true);
 ctx.save(); ctx.translate(-2.2, 0); b(false); ctx.restore();
 ctx.fillStyle = cool; ctx.fill('evenodd'); ctx.restore();
 }
@@ -1121,10 +1131,12 @@ Two colours from two sides are what give him volume. --- */
 const col = o.rim.col, ra = o.rim.a, w = o.rim.w, colC = o.rimC.col, raC = o.rimC.a;
 const along = (x0, y0, x1, y1, a0, a1, cold) => { const g = ctx.createLinearGradient(x0, y0, x1, y1), k = cold ? colC : col, a = cold ? raC : ra; g.addColorStop(0, rgbaS(k, a * a0)); g.addColorStop(1, rgbaS(k, a * a1)); return g; };
 const UP = [-0.25, -1];
+ctx.save(); ctx.translate(0, hd);
 rimOn(ctx, (f) => domePath(ctx, f), w, along(272, 263, 238, 304, 1, 0.55));
 rimOn(ctx, (f) => domePath(ctx, f), 1.4, along(250, 266, 304, 290, 0.9, 0.2, true), null, UP);
 rimOn(ctx, (f) => hairPath(ctx, f), w * 0.8, along(0, 304, 0, 330, 0.8, 0), notDome);
 rimOn(ctx, (f) => earPath(ctx, -1, f), w * 0.7, along(0, 304, 0, 324, 0.6, 0.05), notDome);
+ctx.restore();
 rimOn(ctx, (f) => trunkPath(ctx, p, f), w, along(250, 338, 196, 392, 0.25, 0.9), () => { ctx.beginPath(); ctx.rect(150, 300, 87, 72); ctx.clip(); });
 rimOn(ctx, (f) => trunkPath(ctx, p, f), 1.3, along(300, 345, 350, 362, 0.8, 0.15, true), () => { ctx.beginPath(); ctx.rect(296, 300, 70, 60); ctx.clip(); }, UP);
 rimOn(ctx, (f) => upperL(ctx, p, f), w, along(p.SL[0], p.SL[1], p.EL[0], p.EL[1], 0.9, 0.6), notTrunk);
@@ -2283,6 +2295,10 @@ this._lifeT = (this._lifeT || 0) + this._lifeA * this._dt;
    been left alone (the street never rests), stands at 0 while the clock is held and with motion off, so that every
    held picture shows him as he kneels, and slows to a stop while he acts (_workRate). */
 this._workT = this._still() ? 0 : (this._workT || 0) + this._dt * (this._workRate == null ? 1 : this._workRate);
+/* His standing in the attic (his weight shifting, see _shotD) on a time of its own: it goes with the life time, so it
+   comes to rest with the attic's picture when the page is left alone, stands at 0 under a held clock and with motion
+   off (so every held picture shows him as he stood before), and slows to a stop while he acts there (_swayRate). */
+this._swayT = this._still() ? 0 : (this._swayT || 0) + this._lifeA * this._dt * (this._swayRate == null ? 1 : this._swayRate);
 this._now = now; this._lastSt = st;
 this._layout(y0, st, now);
 /* nothing to draw once the story has scrolled away: the loop stops here, and wake starts it again */
@@ -6400,25 +6416,52 @@ const room = this._atticRoom(ctx, W, Hc, X, Y, s, cam), vx = room.vx, vy = room.
 this._atticRoomNow = room;
 let g;
 
+/* What he does in the attic besides holding the phone up and lowering it (ATTIC_ACT):
+   - He speaks with his head: while his own words are said (the lines marked "you") his cap dips a little with them
+     and comes up between.
+   - "Take it.": his hand stops wandering for the shot (from `hold` s before the flash), the shutter kicks it up a
+     little at the flash, and he lets go of the hold after (`relax` s).
+   - Between his acts his weight shifts slowly from foot to foot, a round of `sway` s, as it always had; while any of
+     the conversation's moments plays, or he climbs in or out, it stands.
+   A moment begun at a flick or while the page flew past (its `fast`) is over before his dip or his hold could be
+   seen: he does neither then. */
+const fs = fPose != null ? fPose : plays(2) && !M[2].fast ? since(2, TP[2].fx.flash) : -9;
+const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const holdA = this._still() ? 0 : fs >= -ATTIC_ACT.hold && fs < 0 ? sm((fs + ATTIC_ACT.hold) / 0.15) : fs >= 0 && fs < ATTIC_ACT.kick + ATTIC_ACT.relax ? 1 - sm((fs - ATTIC_ACT.kick) / ATTIC_ACT.relax) : 0;
+const kick = this._still() || fs < 0 || fs >= ATTIC_ACT.kick ? 0 : Math.sin(Math.PI * fs / ATTIC_ACT.kick);
+const says = !this._still() && M.some((mm, k) => plays(k) && !mm.fast && TP[k].cards.some((cd) => typeof cd.i === 'number' && this._say[cd.i] && this._say[cd.i].who === 'you' && WS[cd.i] && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + WS[cd.i].last + WORD_S)));
+const dip = this._to('talk.dip', says ? ATTIC_ACT.dip : 0, 14, 1);
+const acting = M.some((mm, k) => plays(k) && now < ch.due(k, TP[k].end)) || (arr >= 0 && arr < ARRIVE) || (lv >= 0 && lv < LEAVE.gone);
+/* (how fast his weight shifts, not a thing drawn: the shift itself is life at rest, so this spring coming back after a
+   moment does not keep the film "on its way") */
+const wasMoving = this._moving;
+const stand = this._to('talk.stand', acting ? 0 : 1, 6, 1);
+this._moving = wasMoving;
+this._swayRate = stand;
+if (way && !way.out) this._swayT = 0;
+const sway = this._manSway != null ? this._manSway : Math.sin(2 * Math.PI * Math.floor((this._swayT || 0) * 15) / 15 / ATTIC_ACT.sway + 0.7);
+/* (for the page's self-checks: the act that plays in the attic, the dip, the hold, the kick, and how much of his standing shows) */
+this._actNow = Object.assign(this._actNow || {}, { attic: holdA > 0.01 || kick > 0 ? 'shutter' : Math.abs(dip) > 0.01 ? 'speak' : acting ? 'moment' : null, dip: Math.round(dip * 1000) / 1000, hold: Math.round(holdA * 1000) / 1000, kick: Math.round(kick * 1000) / 1000, stand: Math.round(stand * 1000) / 1000 });
 /* The phone is low at first and comes up to aim once the camera opens. */
 /* His hand is not a tripod. While he holds the phone up it wanders a little, 1.5 to 2.5 units, slowly, on three
    periods that never line up; the light goes with it (the pool, the beam and the shadows, see poolC). Lowered, it
    wanders half as much. It reads the life time in the camera's steps (tau), so it stops when the picture rests. */
-const shake = this._still() || way ? 0 : 0.5 + 0.5 * raise;
+const shake = this._still() || way ? 0 : (0.5 + 0.5 * raise) * (1 - holdA);
 const tx = shake * (1.1 * Math.sin(6.2832 * tau / 2.3) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 1.1) + 0.25 * Math.sin(6.2832 * tau / 1.3 + 2.3));
 const ty = shake * (0.9 * Math.sin(6.2832 * tau / 2.9 + 0.4) + 0.55 * Math.sin(6.2832 * tau / 1.9 + 2.9) + 0.25 * Math.sin(6.2832 * tau / 1.1 + 0.7));
-const wx = 181 - 4 * raise + tx, wy = 372 - 36 * raise + ty, hx = wx - 9, hyM = wy - 27, hy = hyM + rise;
+const wx = 181 - 4 * raise + tx - 0.6 * kick, wy = 372 - 36 * raise + ty - ATTIC_ACT.up * kick, hx = wx - 9, hyM = wy - 27, hy = hyM + rise;
 
 /* The inspector, from behind (see MAN): his body here, before the dark is laid on; his lit sides and his rim after
    it; the finger tips over the phone after the phone. Each part is drawn in the scene's units, inside its slow zoom. */
 /* the phone's tilt follows the arm through: it comes up on a softer spring than the arm, a beat later and with a
    little more swing, and turns a hair after the hand's wander */
 const tilt = this._to('talk.tilt', up ? 1 : 0, 9, 0.5);
-const mx = 272, yFloor = Y(492) + Math.max(0, Hc - Y(492)) + 90, ang = -0.26 + 0.2 * tilt + 0.012 * shake * (1.1 * Math.sin(6.2832 * tau / 2.3 - 0.6) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 0.5));
+const mx = 272, yFloor = Y(492) + Math.max(0, Hc - Y(492)) + 90, ang = -0.26 + 0.2 * tilt - 0.03 * kick + 0.012 * shake * (1.1 * Math.sin(6.2832 * tau / 2.3 - 0.6) + 0.6 * Math.sin(6.2832 * tau / 3.7 + 0.5));
 const man = {
 c: c, sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
 P: P, t: tau, still: this._still(), raise: raise, light: torch, flash: flash,
-phone: { x: hx, y: hyM, angle: ang }, wrist: [wx, wy], floor: (yFloor - oy) / s,
+phone: { x: hx, y: hyM, angle: ang }, wrist: [wx, wy], floor: (yFloor - oy) / s, dip: dip,
+move: Object.assign({ sway: sway }, this._manMove || {}),
 /* the smallest move of his worth drawing: a fifth of a pixel */
 q: 0.2 / (d * s * zoom)
 };
@@ -6426,16 +6469,17 @@ q: 0.2 / (d * s * zoom)
    drawing or the light on him changes: he costs a millisecond to draw, a kept picture a few hundredths. The box
    of each part is in his own units; m maps them to the canvas's pixels through the camera's zoom. */
 const mk = d * s * zoom, m = [mk, d * (zx + (ox - zx) * zoom + shx), d * (zy + (oy - zy) * zoom + shy) + mk * rise];
-const pose = [MAN.atticPoseKey(man), raise.toFixed(4), wx.toFixed(4), wy.toFixed(4), ang.toFixed(4), man.floor.toFixed(2), this._still() ? 1 : 0].join(',');
+const pose = [MAN.atticPoseKey(man), (Math.round(dip / man.q) * man.q).toFixed(4), raise.toFixed(4), wx.toFixed(4), wy.toFixed(4), ang.toFixed(4), man.floor.toFixed(2), this._still() ? 1 : 0].join(',');
 const r4 = (v) => (Math.round(v * 1e4) / 1e4);
 const manDraw = (part, box, key, cap) => this._kept(part, ctx, m, box[0], box[1], box[2], box[3], key, (x) => {
 x.lineCap = cap; x.lineJoin = cap === 'round' ? 'round' : 'miter'; x.lineWidth = 1; x.setLineDash([]);
 MAN[part](x, man);
 });
 const body = manDraw('atticBack', [150, 255, 382, man.floor + 2], pose, 'butt');
-/* (his head's top, his joints and the phone on the screen, CSS px, for the page's self-checks: read, not drawn) */
+/* (his head's top, his joints and the phone on the screen, CSS px, and q, the step his pose is drawn in (his units),
+   for the page's self-checks: read, not drawn) */
 { const ap = MAN.atticPose(man), scr = (q) => [Math.round((m[0] * q[0] + m[1]) / d * 100) / 100, Math.round((m[0] * q[1] + m[2]) / d * 100) / 100];
-this._manNow.attic = { at: scr([0, 0]), k: Math.round(m[0] / d * 1e4) / 1e4, top: scr([272, 263.7]), shoulderL: scr(ap.SL), shoulderR: scr(ap.SR), elbowL: scr(ap.EL), elbowR: scr(ap.ER), hand: scr(ap.WL), handR: scr(ap.WR), phone: scr([hx, hyM]) }; }
+this._manNow.attic = { at: scr([0, 0]), k: Math.round(m[0] / d * 1e4) / 1e4, q: man.q, top: scr([272, 263.7 + (Math.round(dip / man.q) * man.q)]), shoulderL: scr(ap.SL), shoulderR: scr(ap.SR), elbowL: scr(ap.EL), elbowR: scr(ap.ER), hand: scr(ap.WL), handR: scr(ap.WR), hip: scr([ap.hx, 485]), phone: scr([hx, hyM]) }; }
 /* the line ends his arms leave set for what follows */
 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 /* the head's size, for where the captions' lines end */

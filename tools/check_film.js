@@ -4167,8 +4167,8 @@ async function morningOpening(browser, url, ok) {
 //      screen in CSS px (film._manNow.roof and .attic: his joints, `at` his own origin and `k` px a unit of his).
 //      (1) At the clock's start, held, he stands where he stood before the rig was made (pinned below, measured on
 //      that film at the same clock, 0.5 px at most): on the roof every joint, in the attic the top of his head, the
-//      raised hand and the phone, which the captions' lines end at. (2) Over 6 s of the stepped clock at rest only
-//      his breath moves him: measured in his own frame (so the camera's breath is taken out), at most 1.5 px on the
+//      raised hand and the phone, which the captions' lines end at. (2) Over 6 s of the stepped clock at rest, his
+//      work on the roof and his weight in the attic held (film._manWork, film._manSway), only his breath moves him: measured in his own frame (so the camera's breath is taken out), at most 1.5 px on the
 //      roof and 3 px in the attic. In the attic the raised hand, its elbow and the phone are left out: the scene
 //      places them (the hand's wander), not he. (3) With motion reduced he is a still over the same 6 s.
 const MAN_TODAY = {
@@ -4243,6 +4243,80 @@ async function inspectorActs(browser, url, ok) {
   ok('the inspector acts on the roof: a fly-past at eight screens a second through the call plays no act (his work never drops under 0.95, no nod) (393x852)',
     F.n > 100 && F.workMin >= 0.95 && F.dips === 0 && F.nodMin > -0.02 && F.errs === 0,
     JSON.stringify({ workMin: F.workMin, nodMin: F.nodMin, acts: F.acts, errs: F.errs }));
+  // (d) In the attic, in his units (film._manNow.attic: `hip`, his belt's middle; `top`, his cap's top; `hand`, the
+  // raised hand) and film._actNow (attic, the act; dip; hold; kick; stand, how much of his standing shows). `take`:
+  // a thumb into "Take it." (the third moment), resting 10 s, a touch every 3 s. `rest`: resting between the
+  // moments 12 s, a touch every 3 s. `fly`: eight screens a second through the whole conversation. `held`, `still`:
+  // a held clock, and motion reduced.
+  const A = {};
+  for (const kind of ['take', 'rest', 'fly', 'held', 'still']) {
+    const b = await open(kind === 'held' ? HELD : STEPPED, undefined, Object.assign({ viewport: { width: 393, height: 852 } }, kind === 'still' ? { reducedMotion: 'reduce' } : {}));
+    A[kind] = await b.page.evaluate(async (kind) => {
+      const f = window.__inspyxFilm, { frame } = window.__t;
+      const u = (k) => { const m = f._manNow.attic; return m && m[k] ? [(m[k][0] - m.at[0]) / m.k, (m[k][1] - m.at[1]) / m.k] : null; };
+      const q = { n: 0, f: [] };
+      let i = 0;
+      const tick = async (y) => {
+        if (kind !== 'held') window.__clk += 1000 / 60;
+        if (i % 180 === 0) window.dispatchEvent(new Event('pointerdown'));
+        window.scrollTo(0, Math.round(y)); await frame(); i++;
+        const a = f._actNow || {}, hip = u('hip'), top = u('top'), hand = u('hand');
+        if (!hip || a.stand == null) return;
+        q.n++; q.q = f._manNow.attic.q; q.f.push([a.attic || '', a.dip, a.hold, a.kick, a.stand, hip[0], top[1], hand[0], hand[1]]);
+      };
+      if (kind === 'held' || kind === 'still') { window.scrollTo(0, f.talkScroll(0.2)); await frame(); for (let k = 0; k < 4; k++) await tick(f.talkScroll(0.2)); return q; }
+      if (kind === 'fly') { const y0 = f.talkScroll(0), y1 = f.talkScroll(1), per = 8 * innerHeight / 60; window.scrollTo(0, y0 - innerHeight); await frame(); for (let y = y0 - innerHeight; y < y1; y += per) await tick(y); for (let k = 0; k < 120; k++) await tick(y1); return q; }
+      const y0 = f.talkScroll(kind === 'take' ? 0.3 : 0.45), y1 = f.talkScroll(kind === 'take' ? 0.36 : 0.5);
+      window.scrollTo(0, y0); await frame(); f.settle();
+      for (let k = 0; k < 30; k++) await tick(y0);
+      for (let k = 1; k <= 30; k++) { const t = k / 30; await tick(y0 + (y1 - y0) * t * t * (3 - 2 * t)); }
+      q.from = q.f.length;
+      for (let k = 0; k < (kind === 'take' ? 600 : 720); k++) await tick(y1);
+      return q;
+    }, kind);
+    A[kind].errs = b.errs.length;
+    await b.ctx.close();
+  }
+  const r2 = (v) => Math.round(v * 100) / 100, col = (q, j, a, b) => q.f.slice(a || 0, b == null ? q.f.length : b).map((x) => x[j]);
+  const span = (v) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
+  const TODAY = 272 + 1.8 * Math.sin(0.7);
+  // his weight: the reach it had (1.8 units each way, a round of 9.5 s), from today's place under a held clock. His
+  // pose is drawn in whole steps of `q` (the smallest move worth drawing, about 0.19 units at this size), so 9.5 s
+  // later his hips may stand one such step away from where they were, never more.
+  const R = A.rest, rh = col(R, 5, R.from), qs = R.q || 0;
+  let again = 0;
+  for (let j = 570; j < rh.length; j++) again = Math.max(again, Math.abs(rh[j] - rh[j - 570]));
+  ok('the inspector acts in the attic: between acts his weight shifts from foot to foot (his hips go at least 3.2 and at most 3.7 of his units, 1.8 each way, one round 9.5 s: the same place 9.5 s later, to one step of his drawing), and nothing plays then (393x852)',
+    R.n > 700 && span(rh) >= 3.2 && span(rh) <= 3.7 && qs > 0 && qs < 0.3 && again <= qs + 0.01 && col(R, 0, R.from).every((x) => x === '') && R.errs === 0,
+    JSON.stringify({ span: r2(span(rh)), again: r2(again), step: r2(qs), acts: [...new Set(col(R, 0))], errs: R.errs }));
+  ok('the inspector acts in the attic: under a held clock and with motion reduced his weight stands where it stood before (his hips at ' + TODAY.toFixed(2) + ' of his units, to 0.2), and nothing plays',
+    ['held', 'still'].every((k) => A[k].n > 2 && col(A[k], 5).every((x) => Math.abs(x - TODAY) <= 0.2) && col(A[k], 1).every((x) => x === 0) && A[k].errs === 0),
+    JSON.stringify({ held: col(A.held, 5).map(r2), still: col(A.still, 5).map(r2), errs: [A.held.errs, A.still.errs] }));
+  // "Take it.": the flash's frame is the kick's first
+  const T = A.take, tf = T.f, fl = tf.findIndex((x) => x[3] > 0);
+  const held = fl > 12 ? tf.slice(fl - 12, fl) : [], before = fl > 60 ? tf.slice(fl - 60, fl - 24) : [];
+  const handGo = (v) => span(v.map((x) => x[7])) + span(v.map((x) => x[8]));
+  const kickUp = fl > 0 ? tf[fl - 1][8] - Math.min(...tf.slice(fl, fl + 18).map((x) => x[8])) : 0;
+  const freeAt = fl > 0 ? tf.slice(fl).findIndex((x) => x[2] === 0 && x[3] === 0) : -1;
+  ok('the inspector acts in the attic: at "Take it." his hand stops wandering for the shot (the last 0.2 s before the flash it holds to 0.05 of his units, held fully), the shutter kicks it up at least 1.5 units, and he lets the hold go within 0.9 s of the flash (393x852)',
+    fl > 60 && held.every((x) => x[2] >= 0.99) && handGo(held) <= 0.05 && kickUp >= 1.5 && freeAt >= 0 && freeAt <= 54 && T.errs === 0,
+    JSON.stringify({ flash: fl, held: r2(handGo(held)), wanderBefore: r2(handGo(before)), kickUp: r2(kickUp), free: freeAt < 0 ? null : r2(freeAt / 60), errs: T.errs }));
+  // his cap dips as he speaks: once in that moment (his line; not Spex's answer), and the captions' line ends at it
+  // (a dip counts once as it passes 1.2 units, and another only after the cap came back under 0.3)
+  let dips = 0, up = true, honest = 0, dipMax = 0;
+  for (const x of tf) { if (x[1] > 1.2 && up) { dips++; up = false; } else if (x[1] < 0.3) up = true; dipMax = Math.max(dipMax, x[1]); honest = Math.max(honest, Math.abs(x[6] - 263.7 - x[1])); }
+  ok('the inspector acts in the attic: as he says "Take it." his cap dips (by at least 1.8 of his units) and comes up again, once in the moment (not on Spex\'s answer), and his head\'s top as the captions read it goes with it (to 0.35) (393x852)',
+    dipMax >= 1.8 && dips === 1 && honest <= 0.35 && tf[tf.length - 1][1] < 0.05 && T.errs === 0,
+    JSON.stringify({ dipMax: r2(dipMax), dips, honest: r2(honest), errs: T.errs }));
+  // while a moment plays his standing stands (stand under 0.01: his hips still to 0.02), and comes back after it
+  const st = tf.filter((x) => x[4] <= 0.01);
+  ok('the inspector acts in the attic: while a moment of the conversation plays his weight stands (his hips still, to 0.02 of his units) and it shifts again once the moment is over (393x852)',
+    st.length > 60 && span(st.map((x) => x[5])) <= 0.02 && tf[tf.length - 1][4] === 1 && T.errs === 0,
+    JSON.stringify({ frames: st.length, hips: r2(span(st.map((x) => x[5]))), last: tf[tf.length - 1][4], errs: T.errs }));
+  const Fa = A.fly;
+  ok('the inspector acts in the attic: a fly-past at eight screens a second through the conversation plays no act of his (no kick, no hold, his cap does not dip) (393x852)',
+    Fa.n > 30 && col(Fa, 3).every((x) => x === 0) && col(Fa, 2).every((x) => x === 0) && col(Fa, 1).every((x) => x <= 0.05) && Fa.errs === 0,
+    JSON.stringify({ n: Fa.n, kick: Math.max(0, ...col(Fa, 3)), hold: Math.max(0, ...col(Fa, 2)), dip: r2(Math.max(0, ...col(Fa, 1))), errs: Fa.errs }));
 }
 // his work round on the roof (MAN.WORK) and how far each joint goes in it, in his units (see inspectorRig): measured
 // on the bytes of MAN.WORK that this file is committed with, after the last change to his work round, by stepping
@@ -4315,12 +4389,12 @@ async function inspectorRig(browser, url, ok) {
         };
         await frame();
         const loop = still ? null : await work();
-        if (!still) f._manWork = 0;
+        if (!still) { f._manWork = 0; f._manSway = Math.sin(0.7); }
         const roof = await span('roof', []);
         window.scrollTo(0, f.talkScroll(0.2)); await frame();
         for (let i = 0; i < 240; i++) { window.__clk += 1000 / 30; await frame(); }
         const attic = await span('attic', ['hand', 'elbowL', 'phone']);
-        f._manWork = null;
+        f._manWork = null; f._manSway = null;
         return { roof, attic, loop };
       }, still);
       await b.ctx.close();
@@ -4328,7 +4402,7 @@ async function inspectorRig(browser, url, ok) {
       const loop = r.loop;
       delete r.loop;
       ok(still ? 'the inspector (' + L + '): with motion reduced he is a still (on the roof and in the attic, over 6 s of the clock)'
-        : 'the inspector (' + L + '): over 6 s of the clock at rest, with his work on the roof held (film._manWork), only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
+        : 'the inspector (' + L + '): over 6 s of the clock at rest, with his work on the roof and his weight in the attic held (film._manWork, film._manSway), only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
         r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && b.errs.length === 0,
         JSON.stringify(Object.assign(r, { errs: b.errs.slice(0, 3) })));
       if (still) continue;

@@ -775,6 +775,16 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     to its measured reach, `WORK_REACH`, one round is 5 s, his arms keep their bones), part `acts` (he stops for
     the ring, nods once, the act ends in time, also when the visitor leaves half-way, and a fly-past plays no act), part
     `camerawait` (his head clears the page card over a whole round at each of the call's rests).
+    In the attic (`_shotD`, `ATTIC_ACT`) his weight shifts from foot to foot again, a round of 9.5 s, handed to
+    `MAN.atticPose` as `o.move.sway`; it runs on the film's `_swayT`, which goes with the life time (so it rests
+    with the attic's picture), stands at 0 under a held clock and with motion off, and stops while a moment of the
+    conversation plays or he climbs in or out (`talk.stand`, `_swayRate`: a rate, not a thing drawn, so its spring
+    coming back after a moment does not keep the film on its way); a tool may hold it with `_manSway`.
+    While his own lines are said his cap dips (`talk.dip`, `o.dip`: the head, ears and cap are drawn moved by it,
+    and the captions' line ends at the moved top). At "Take it." his hand stops wandering just before the flash,
+    the shutter kicks it up a little, and he lets the hold go after. `_actNow` reports `attic` (the act), `dip`,
+    `hold`, `kick` and `stand`; `_manNow.attic.hip` is his belt's middle, `.q` the step his pose is drawn in. Checks:
+    part `acts` (attic).
     On the roof he takes his light from the street's (`_roofO` builds his `o` each frame): `o.light`, the way
     toward the sun in his units, from the sun's side (`_sun.side`) a little from above while the sun is up, giving
     way to the sun's place on the screen below half its strength; his vest, head and arm are lit from that side,
