@@ -3896,27 +3896,35 @@ async function morningOpening(browser, url, ok) {
     ok('the opening (' + L + '): 5 s after the load it is over (the camera\'s settle gone, the words standing)', !at5.opening && at5.settle === 0 && at5.running === 0 && at5.words > 15, JSON.stringify(at5));
   }
 
-  // ---- (4) a held clock: nothing of the opening plays (the Try button's ring, which turns for ever, put at its start)
+  // ---- (4) a held clock: nothing of the opening plays (the Try button's ring, which turns for ever, left out: see
+  //      below)
   {
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await ctx.addInitScript(HELD);
+    // The Try button's ring (.try-btn::after, try-ring) turns for ever on the browser's own clock, not the film's: no
+    // held clock stops it, so it is no part of what this check proves. It is kept from being an animation at all,
+    // from the page's first head on (a style put in as soon as there is a head; at an init script's time there is
+    // none yet), as the page itself does for a visitor with motion reduced. The context is not given reduced motion:
+    // that would make this check the next one. Paused after the load instead, the ring once differed in the crowd of
+    // a whole run: one row of its edge, 166 pixels by at most 3 levels, nothing else on the page; by all signs the
+    // browser had not yet painted the just-stopped ring again 0.7 s after the load. Pairs taken while a round of the
+    // runner went beside them: paused after the load, 0 of 12 differed (the crowd's fault did not come back on
+    // purpose); kept out from the first head, 0 of 24. Only this ring is left out: anything else of the opening that
+    // moves still fails the check.
+    await ctx.addInitScript(() => {
+      const put = () => { if (!document.head) return false; const st = document.createElement('style'); st.textContent = '.try-btn::after{animation:none !important}'; document.head.appendChild(st); return true; };
+      if (!put()) { const mo = new MutationObserver(() => { if (put()) mo.disconnect(); }); mo.observe(document, { childList: true, subtree: true }); }
+    });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.goto(url + CARDS_Q, { waitUntil: 'load' });
     // Both times are counted from the load, not from the start of the request: on a busy machine the load itself can
-    // take most of 0.7 s, and then the first picture came within some 100 ms of the ring being stopped. The ring is
-    // then at the same place of its turn in both pictures, but its edge differs by a shade (3832 pixels, at most 14
-    // levels, nothing else on the page): by all signs the browser has not yet painted the just-stopped ring again.
-    // Measured with the processor slowed six times: timed from the request, 4 of 14 pairs differed (each with its
-    // first picture 0.1 to 0.25 s after the load); timed from the load, 0 of 12.
+    // take most of 0.7 s.
     const t0 = Date.now();
-    const ring = () => { for (const a of document.getAnimations()) if (a.animationName === 'try-ring') { a.pause(); a.currentTime = 0; } };
-    await page.evaluate(ring);
     await page.waitForTimeout(Math.max(0, 700 - (Date.now() - t0)));
     const a = await page.screenshot();
     const s = await page.evaluate((S) => ({ off: document.documentElement.hasAttribute('data-no-opening'), entrance: document.getAnimations().filter((x) => /^open-/.test(x.animationName || '')).length, opening: !!window.__inspyxFilm._opening }), MORNING_WORDS);
     await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - t0)));
-    await page.evaluate(ring);
     const b = await page.screenshot();
     await ctx.close();
     // two pictures that differ are kept (in $FILM_NOTES, else the system's temporary folder), so that a failure can be looked at
@@ -3925,7 +3933,7 @@ async function morningOpening(browser, url, ok) {
       const fs = require('fs'), path = require('path'), d = process.env.FILM_NOTES || require('os').tmpdir(), n = 'held-opening-' + eng + '-' + process.pid + '-' + Date.now();
       try { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, n + '-at0.7s.png'), a); fs.writeFileSync(path.join(d, n + '-at5s.png'), b); kept = path.join(d, n + '-*.png'); } catch (e) { kept = 'not kept: ' + e.message; }
     }
-    ok('the opening under a held clock: none of it plays, and the page 0.7 s after the load is the page 5 s after it, pixel for pixel', a.equals(b) && s.off && s.entrance === 0 && !s.opening && errs.length === 0, JSON.stringify(Object.assign(s, { same: a.equals(b), kept, errs })));
+    ok('the opening under a held clock: none of it plays, and the page 0.7 s after the load is the page 5 s after it, pixel for pixel (the Try button\'s ring, which turns on the browser\'s clock, kept still from the first paint)', a.equals(b) && s.off && s.entrance === 0 && !s.opening && errs.length === 0, JSON.stringify(Object.assign(s, { same: a.equals(b), kept, errs })));
   }
 
   // ---- (5) motion reduced, (6) #waitlist: a visitor's own clock
