@@ -4270,6 +4270,26 @@ async function inspectorRig(browser, url, ok) {
       !!r.cast && Math.abs(r.cast.moved[0] - 8) < 0.01 && Math.abs(r.cast.moved[1]) < 0.01 && r.cast.n[0] >= 6 && r.cast.back && r.cast.him[0] > 1 && a.errs.length === 0,
       JSON.stringify({ cast: r.cast, errs: a.errs.slice(0, 3) }));
   }
+  // (6) In the attic his rim is the light that reaches him (film._manNow.attic.light): faint and cold in the dark
+  //     before Spex's light, stronger once the work light is on, and at its strongest and white in the flash, the
+  //     brightest of these moments, falling back in the frames after it.
+  {
+    const seen = [];
+    for (const [name, at, pose] of [['the dark', 0.159, null], ['the work light', 0.319, null], ['the flash', 0.401, { flash: 0.08 }], ['after the flash', 0.401, { flash: 0.4 }]]) {
+      const c = await open((p) => { window.__inspyxClock = { now: () => 5000, mode: 'hold', pose: p || undefined }; }, pose);
+      const l = await c.page.evaluate(async (at) => {
+        const f = window.__inspyxFilm, { frame } = window.__t;
+        window.scrollTo(0, f.talkScroll(at)); await frame(); await frame();
+        return f._manNow.attic ? f._manNow.attic.light || null : null;
+      }, at);
+      seen.push({ name, l, errs: c.errs.slice(0, 3) });
+      await c.ctx.close();
+    }
+    const [dk, wk, fl, af] = seen.map((q) => q.l);
+    ok('the inspector in the attic: his rim follows the light that reaches him (stronger once the work light is on than in the dark before it; strongest and white in the flash, and less in the frames after it)',
+      !!(dk && wk && fl && af) && dk.torch === 0 && wk.torch === 1 && wk.rim > dk.rim + 0.15 && fl.flash > 0.5 && fl.white >= 250 && fl.rim > wk.rim && fl.rim > af.rim && seen.every((q) => q.errs.length === 0),
+      JSON.stringify(seen));
+  }
 }
 
 module.exports = film;

@@ -774,6 +774,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     at the first screen and the call's last moment the lighter of those two points on the canvas is on the side
     the sun stands; at the golden hour the light he is handed points the sun's way; a test offset of 8 units
     moves his shadow's points by exactly 8 units of the ground, and it comes back).
+    In the attic `_manNow.attic.light` reports the light on him as the film works it out (`rim` his rim's
+    strength, `white` the least of its three colours, `torch`, `flash`). Check: part `inspector` (his rim is
+    stronger once the work light is on than in the dark before it, and strongest and white in the flash, less in
+    the frames after it).
     In the attic each of his three parts is kept as a picture (`_kept`): a canvas the size of its box on the
     screen, drawn again only when what it shows changes (his breath moves on in steps of a fifth of a
     pixel, `o.q`; the light on him; the camera's zoom), laid on at whole pixels with nothing scaled. Sixteen

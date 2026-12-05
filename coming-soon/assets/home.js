@@ -6478,6 +6478,8 @@ const rimV = 0.3 * eye * (1 - 0.6 * torch), rimT = 0.62 * torch * eyeO, rimS = M
 man.rim = { col: [0, 1, 2].map((i) => { const v = (VENT_RGB[i] * rimV + TORCH_RGB[i] * rimT) / rimS; return v + (255 - v) * flash; }), a: Math.min(1, rimS) * (1 - flash) + 0.95 * flash, w: 1.4 + 0.9 * torch * (1 - flash) + 0.5 * flash };
 /* the vent's own cold edge, from above: kept while the torch is on (the warm light comes from the side) */
 man.rimC = { col: VENT_RGB, a: 0.55 * eye * (1 - flash) };
+/* (the light on him, for the page's self-checks: read, not drawn) */
+if (this._manNow.attic) this._manNow.attic.light = { rim: Math.round(man.rim.a * 1000) / 1000, white: Math.round(Math.min(man.rim.col[0], man.rim.col[1], man.rim.col[2])), torch: Math.round(torch * 1000) / 1000, flash: Math.round(flash * 1000) / 1000 };
 /* The flash is in front of him and points away from him: he gets only what the room bounces back, so he is a dark,
    slightly warm figure against the lit room (his kept body under a warm dark, a trace of his own colours left so he
    is not a flat cut-out), with a crisp white edge on the side toward the phone (his rim, below) and his hand and the
