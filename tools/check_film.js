@@ -4655,6 +4655,7 @@ async function evening(browser, url, ok) {
   await eveSun(browser, url, ok);
   await eveLights(browser, url, ok);
   await eveNight(browser, url, ok);
+  await eveRows(browser, url, ok);
 }
 // (1) the evening changes nothing before it: at six daytime places, up to the camera's way out of the attic at film time
 //     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
@@ -4797,6 +4798,37 @@ async function eveNight(browser, url, ok) {
     n.stars > 0 && n.stars <= 60 && r.starsEnd <= 60 && r.starsEnd > n.stars && n.across >= 1.5 && n.moon && n.moon[1] - n.moon[2] >= 12 && n.moonPx.every((v) => v >= 170) &&
     r.diff >= 1000 && r.darker > 0.05 && r.darker <= DEEP_MAX && errs.length === 0,
     JSON.stringify({ r, errs: errs.slice(0, 2) }));
+}
+
+// (5) the two colours the page takes from the film's edges stay true through the evening: at film times 4.60, 4.70,
+//     4.86 and 5.00 and 400 px under the rising sheet, on an iPhone of 393 x 852 and one of 393 x 659 (clock held),
+//     the lid's colour (this._topCol) is within 6 levels of the film's top row (the middle of its five points, as the
+//     part lid reads it) and the page's ground (this._groundCol) within 16 of the film's last rows at the right-hand
+//     end (the five points it is reckoned at, as the planes' part reads them)
+async function eveRows(browser, url, ok) {
+  const out = [];
+  let errAll = [];
+  for (const [w, h] of [[393, 852], [393, 659]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h }, userAgent: IPHONE });
+    out.push(...await page.evaluate(async (L) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, cv = f._cv, g = cv.getContext('2d');
+      const yAt = (T) => { for (let s = 0; s < document.documentElement.scrollHeight; s += 2) if (f._filmTime(s, false) >= T) return s; return 0; };
+      const nums = (s) => (s.match(/\d+/g) || []).map(Number), r = [];
+      for (const [name, y] of [['4.60', yAt(4.6)], ['4.70', yAt(4.7)], ['4.86', yAt(4.86)], ['5.00', yAt(5)], ['under the sheet', yAt(5) + 400]]) {
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame();
+        const d = g.getImageData(0, 0, cv.width, 1).data, mid = (i) => [0.04, 0.27, 0.5, 0.73, 0.96].map((x) => d[Math.min(cv.width - 1, Math.round(cv.width * x)) * 4 + i]).sort((a, b) => a - b)[2];
+        const top = [mid(0), mid(1), mid(2)], low = [0, 0, 0];
+        for (let j = 0; j < 5; j++) { const q = g.getImageData(cv.width - 11, cv.height - (4 + 8 * j), 1, 1).data; for (let k = 0; k < 3; k++) low[k] += q[k] / 5; }
+        const lid = nums(f._topCol), ground = nums(f._groundCol);
+        r.push({ at: L + ' ' + name, lidOff: Math.max(...top.map((v, i) => Math.abs(v - lid[i]))), groundOff: Math.round(Math.max(...low.map((v, i) => Math.abs(v - ground[i])))) });
+      }
+      return r;
+    }, w + 'x' + h));
+    errAll = errAll.concat(errs);
+    await ctx.close();
+  }
+  ok('the evening keeps the page\'s two colours true: the lid within 6 levels of the film\'s top row and the page\'s ground within 16 of its last rows, at 4.60, 4.70, 4.86, 5.00 and under the rising sheet (iPhone, 393x852 and 393x659, clock held)',
+    out.length === 10 && out.every((q) => q.lidOff <= 6 && q.groundOff <= 16) && errAll.length === 0, JSON.stringify({ out, errs: errAll.slice(0, 2) }));
 }
 
 module.exports = film;

@@ -756,6 +756,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       4.80 the truck's glass is bluer than the house's; the far panes are lit one by one (seven by 4.90, all by
       4.99); at 4.95 there are 1 to 60 stars, each at least 1.5 px across, and the moon is in the sky; under the sheet
       more stars come, the picture changes, and the road darkens by more than 5% and at most 25%.
+      On iPhones of 393 x 852 and 393 x 659, at 4.60, 4.70, 4.86, 5.00 and 400 px under the rising sheet, the lid's
+      colour stays within 6 levels of the film's top row and the page's ground within 16 of its last rows.
+      For that the page's ground counts the sun's wash, laid over the street after its shadows (`_washAt`), from
+      the cut to the street at 4.46: at night the dark street lets its warm light be a good share of the bottom
+      rows; before 4.46 the ground keeps the colours it always had.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

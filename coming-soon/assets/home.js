@@ -3984,6 +3984,12 @@ if (!col) {
 const got = this._groundAt(pt[0], pt[1]);
 col = got[0];
 m = !got[2] && this._shadowsNow.some((q) => (got[1] || q.near) && this._inPoly(q.poly, pt)) ? this._sun.mul : null;
+/* (and the sun's wash laid over it after the shadows (see _fx): from the evening on, where the street darkens
+   under it, its warm light is a good share of what these rows show; in the day it is a small share of a bright
+   street and the page's ground keeps the colours it has always had, so it is counted from the cut to the street,
+   4.46, in full by 4.55) */
+const wk = ease(ramp(4.46, 4.55, T));
+if (wk > 0) { const wa = this._washAt(pt[0], pt[1]); col = col.map((v, i) => v * (m ? m[i] / 255 : 1) + wa[i] * wk); m = null; }
 }
 for (let i = 0; i < 3; i++) low[i] += col[i] * (m ? m[i] / 255 : 1) / 5;
 }
@@ -5342,6 +5348,15 @@ this._tabLit = lit;
 ctx.fillStyle = 'rgba(214,234,255,' + lit.toFixed(3) + ')'; this._poly(ctx, [[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]]); ctx.fill();
 this._tabDraw(ctx, T, lit);
 ctx.restore();
+}
+
+/* What the sun's wash (laid on by _fx: centred on the sun, W * 1.3 across, 0.22 of the hour's glow) adds at the
+   screen point (x, y), as [r, g, b]: its bitmap's strength at that distance, in the colour the bitmap is made in
+   (taken in steps of 4, see _lightBmp), as _streetTopAt takes it for the lid. For the page's ground (see _groundCol). */
+_washAt(x, y) {
+const L = this._L, s = this._sunXY(), q = (v) => Math.max(0, Math.min(255, Math.round(v / 4) * 4));
+const k = Math.min(1, 0.22 * L.glow * (this._glowK || 1)) * LightBuf.shape(this._lightBmp('wash', 256, [[0, 1], [0.5, 0.07 / 0.22], [1, 0]], L.sun), 128 + 128 * Math.hypot(x - s[0], y - s[1]) / (this._W * 1.3), 128);
+return L.sun.map((v) => q(v) * k);
 }
 
 _fx(ctx, W, H, t, T) {
