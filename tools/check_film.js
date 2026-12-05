@@ -3898,8 +3898,14 @@ async function morningOpening(browser, url, ok) {
     await ctx.addInitScript(HELD);
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-    const t0 = Date.now();
     await page.goto(url + CARDS_Q, { waitUntil: 'load' });
+    // Both times are counted from the load, not from the start of the request: on a busy machine the load itself can
+    // take most of 0.7 s, and then the first picture came within some 100 ms of the ring being stopped. The ring is
+    // then at the same place of its turn in both pictures, but its edge differs by a shade (3832 pixels, at most 14
+    // levels, nothing else on the page): by all signs the browser has not yet painted the just-stopped ring again.
+    // Measured with the processor slowed six times: timed from the request, 4 of 14 pairs differed (each with its
+    // first picture 0.1 to 0.25 s after the load); timed from the load, 0 of 12.
+    const t0 = Date.now();
     const ring = () => { for (const a of document.getAnimations()) if (a.animationName === 'try-ring') { a.pause(); a.currentTime = 0; } };
     await page.evaluate(ring);
     await page.waitForTimeout(Math.max(0, 700 - (Date.now() - t0)));
@@ -3909,7 +3915,13 @@ async function morningOpening(browser, url, ok) {
     await page.evaluate(ring);
     const b = await page.screenshot();
     await ctx.close();
-    ok('the opening under a held clock: none of it plays, and the page 0.7 s after the load is the page 5 s after it, pixel for pixel', a.equals(b) && s.off && s.entrance === 0 && !s.opening && errs.length === 0, JSON.stringify(Object.assign(s, { same: a.equals(b), errs })));
+    // two pictures that differ are kept (in $FILM_NOTES, else the system's temporary folder), so that a failure can be looked at
+    let kept = null;
+    if (!a.equals(b)) {
+      const fs = require('fs'), path = require('path'), d = process.env.FILM_NOTES || require('os').tmpdir(), n = 'held-opening-' + eng + '-' + process.pid + '-' + Date.now();
+      try { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, n + '-at0.7s.png'), a); fs.writeFileSync(path.join(d, n + '-at5s.png'), b); kept = path.join(d, n + '-*.png'); } catch (e) { kept = 'not kept: ' + e.message; }
+    }
+    ok('the opening under a held clock: none of it plays, and the page 0.7 s after the load is the page 5 s after it, pixel for pixel', a.equals(b) && s.off && s.entrance === 0 && !s.opening && errs.length === 0, JSON.stringify(Object.assign(s, { same: a.equals(b), kept, errs })));
   }
 
   // ---- (5) motion reduced, (6) #waitlist: a visitor's own clock
@@ -4138,6 +4150,7 @@ async function morningOpening(browser, url, ok) {
       JSON.stringify({ early: early.slice(0, 4), worst: Math.round(worst * 1000) / 1000, worstAt, two, dark: Math.round(dark * 10) / 10, last: tLast, next: tNext, frames: A.out.length, errs: A.errs.concat(B.errs, scout.errs).slice(0, 3) }));
   }
 }
+
 
 module.exports = film;
 module.exports.attic = atticStage;
