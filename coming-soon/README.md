@@ -497,7 +497,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       call's or the office's rests, nor over the beltline, the tablet, the dash phone or the bead on a thumb's
       passes; the page's ground under the post (where the post's soft edge lies on the five points, the browser's
       scaling of the small bitmap lays that edge up to a quarter of its width off the page's reckoning, and the
-      check allows that share of the step); the bitmaps made once; four places one picture both ways; nothing
+      check allows that share of the step); the bitmaps made once, at most one a thing at each of the planes' own
+      keys (`_pkeys`); four places one picture both ways; nothing
       in the attic; from the way out to the end the mailbox in the left 16% and the near plane out of the middle 60%;
       the same street at dusk and at night in its hour's light; the stills still with motion reduced; the report
       stage's boxes and styles as measured before the planes (`DEPTH_STAGE`: measure them again only when the stage
@@ -675,8 +676,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       with `clip()`; from the circle's moment at 250 and 1000 px a second, the
       photo lands before the light goes out, he steps down after it, and the camera moves only once he is out of
       sight and the cards have gone; the night glass is off whenever the house is seen; at the evening's pose the
-      sun is above the trees, whole, clear of the card and seen, brighter than the sky beside it by 70 levels and
-      warm (393x852, 375x667); with motion off and `in=cut`,
+      sun is above the trees, whole, clear of the card and seen: its disc's middle and lower edge brighter than the
+      sky beside it by 70 levels in all (red, green and blue summed) and at most 235 in blue (393x852, 375x667). That
+      is what the check holds of its colour, not more. From film time 4.0 the sun's place is the evening's own
+      (`_sunAt`), so in a cut that is still playing when a visitor scrolls fast across the attic the street can show
+      the evening's sun for a quarter of a second. With motion off and `in=cut`,
       the cut. While the camera waits in the empty attic (e4 110, 300, 458, 393 x 852, clock running) it is the whole
       evening, two pictures half a second apart differ in at least 300 pixels by more than 6 levels, and left alone
       it comes to rest. A thumb resting at e4 208: the whole evening within 2 s of the light going out, half of it
@@ -685,7 +689,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     - The hours: three more light keys after the golden hour (0.84): sunset at 0.90 (an ember-orange horizon, pink
       under the clouds, violet above), the blue hour at 0.95 (cool, the first stars) and night at 1.00, and a deeper
       night at 1.12. Film time 4.70 is sunset, 4.86 the blue hour, 5 night; up to 4.46, as the camera leaves the
-      attic, the hours are what they always were (`tab` in `_draw`). `win`, the warm look of glass, is now only the
+      attic, the hours are what they always were (`tab` in `_draw`), to the last bit: the stretch up to 4.46 is worked
+      out on the day's own line toward (4.62, 0.86), which that row names as its third entry. `win`, the warm look of glass, is now only the
       sky the glass gives back, never a light inside.
     - Past film time 5, while the page's white sheet rises over the film (`_underSheet`, 0 to 1 from where the film's
       time ends to the sheet's top at the screen's top), the night goes on deepening toward 1.12, so the street under
@@ -711,7 +716,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       the tablet) into the film's last rows at the right, so the page's ground knows them (`_groundAt0`, the screen
       at its mean colour as drawn).
     - The lights (`_lights`, each frame): each of the report's pages leaves from a place in the house (`_pagesE`,
-      starting at `_pageStart(i)`), and the light there comes on as its page goes: the big window (page 0, from
+      starting at `_pageStart(i)`), and the light there comes on as its page goes. The pages' times stand once, in
+      `PAGES_OUT` (the first leaves at 4.58, all are on their way by 4.97, each 0.115 of that stretch after the one
+      before), and only `_pageStart` turns them into a page's start: the pages and the lights both read it, so to
+      move the pages is to move their lights. A new light is a new switch in `_lights` read from `_pageStart(i)`,
+      and its pool a new row of `_pools`. The big window (page 0, from
       4.58), the door's glass and its lantern (1), the garage's window row and both its lanterns (2), the attic vent
       (4, the fifth page now leaves from the vent, `VENT.aim`; a faint warm glow in its recess between the boards).
       The small window's light is no page's: the night's first lamp, on by the hour alone (4.86 to 4.90). The switch
@@ -739,22 +748,30 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       side: a crescent made once on a 64 px canvas (`_moonBmp`) with a faint cool glow round it, from `_dNow` 0.92
       to 0.97, none where the sky's band under the card is 44 px or less (`_moonAt`). The far houses' panes light
       one by one from 4.875, one every 0.015, in an order that is no order (`PANES_ON`, `this._panes`), drawn live
-      over the skyline art so none is baked into the planes' bitmaps. The road takes a pool of its own, as strong as
-      the brightest of the house's first three lights (`_pools`).
+      over the skyline art so none is baked into the planes' bitmaps. The road takes a pool of its own, two fifths as
+      strong as the brightest of the house's first three lights (`_pools`).
+    - All glass has one arithmetic (`_glassDark`, the sky in dark glass; `_glassAt`, warmed by the hour and a light
+      behind it): the house's panes (`_glass`) and the truck's read it alike.
     - The truck's glass (and the overlay on the cab's inside while he sits in it) has one tint (`_cabTint`): the
       house's glass until the blue hour (`_dNow` 0.84), then turning by 0.90 to the sky of the hour, so at night the
       truck's windows give back the blue sky and only the house's windows are warm.
     - Under the sheet the night goes on deepening to the last key (1.12): the road at most a quarter darker than when
       the sheet starts to rise, so the street stays a street.
-    - The checks (part `evening`, `tools/check_film.js`): six daytime places up to 4.40 on the way out of the attic
-      are pixel for pixel what the film drew before the evening was made (393x852, clock held; the numbers taken by
-      running the part with that film served in place of today's, for each engine). The sun sets where it can be
-      watched: at 4.70 its centre within 2 px of the crown's top under it, warm, flattened to 0.8; at 4.80 no disc;
+    - The checks (part `evening`, `tools/check_film.js`): six daytime places (the first screen, the call, the way to
+      the tailgate, the office, the attic, and one on the way out of the attic whose film time must lie between 4.35
+      and 4.46, at 4.40 on 393x852) are pixel for pixel what the film drew before the evening was made (393x852,
+      clock held; the numbers taken by running the part with that film served in place of today's, for each engine);
+      no frame between them is compared. The sun sets where it can be watched: at 4.70 its centre within 2 px of the
+      crown's top under it, under 200 in blue, flattened to 0.8; at the first whole pixel of scroll at or past 4.80
+      no disc;
       at least 90 px of sky over the trees under the card (393x852, 393x659, 375x667). The lights come on place by
       place as their pages leave (none at 4.55, the big window alone at 4.60, all at 4.95 with its pane warm, a pool
-      on the lawn and the first star bright) and are all off again scrolled back up, the pane the same colour. At
+      on the lawn and the first star bright) and are all off again scrolled back up, the pane the same colour; a value
+      of a light that is not a finite number fails it. For each of the six places, at the last pixel of scroll before
+      its page's start the page has not moved and its light is off, and 0.002 of film time past it both have begun. At
       4.80 the truck's glass is bluer than the house's; the far panes are lit one by one (seven by 4.90, all by
-      4.99); at 4.95 there are 1 to 60 stars, each at least 1.5 px across, and the moon is in the sky; under the sheet
+      4.99); at 4.95 there are 1 to 60 stars, the smallest drawn in that frame (`_starR`, taken in the stars' own loop)
+      at least 1.5 px across, and the moon is in the sky; under the sheet
       more stars come, the picture changes, and the road darkens by more than 5% and at most 25%.
       On iPhones of 393 x 852 and 393 x 659, at 4.60, 4.70, 4.86, 5.00 and 400 px under the rising sheet, the lid's
       colour stays within 6 levels of the film's top row and the page's ground within 16 of its last rows.

@@ -3641,13 +3641,15 @@ async function depthPlanes(browser, url, ok) {
     const made1 = f._planeMade || 0, end = document.documentElement.scrollHeight;
     for (let y = 0; y < end; y += 300) await go(y);
     for (let y = end; y >= 0; y -= 300) await go(y);
-    return { tr, two, attic, day, dusk, late, dayLine, made: [made0, made1, f._planeMade || 0], keys: f._keys.length };
+    return { tr, two, attic, day, dusk, late, dayLine, made: [made0, made1, f._planeMade || 0], keys: f._pkeys.length };
   });
   await a.ctx.close();
   const t = r.tr;
   ok('planes of depth: along the travel the post moves across the screen further than the truck, the truck than the house, the house than the skyline, which moves (393x852: ' + [t.post, t.truck, t.house, t.sky].join(' > ') + ' px over ' + t.n + ' steps)',
     t.n >= 5 && t.post > t.truck * 1.2 && t.truck > t.house && t.house > t.sky && t.sky > 0 && a.errs.length === 0, JSON.stringify(t));
-  ok('planes of depth: their small bitmaps are made once, at most one for each thing and light key, and none again on a second pass down and up the whole page',
+  // (the bound is what the code can make: one bitmap for each of the three things at each of the planes' own keys,
+  // _pkeys, not at every light key of the film)
+  ok('planes of depth: their small bitmaps are made once, at most one for each thing and each of the planes\' own light keys, and none again on a second pass down and up the whole page',
     r.made[0] > 0 && r.made[1] === r.made[2] && r.made[2] <= 3 * r.keys, JSON.stringify({ made: r.made, keys: r.keys }));
   ok('planes of depth: with the clock held, the first screen, the travel along the truck, the office and the evening\'s pose are each one picture, with the near plane where it was, reached from above or from below',
     r.two.every((q) => q.same) && JSON.parse(r.two[0].near).mail && JSON.parse(r.two[1].near).post, JSON.stringify(r.two));
@@ -4822,6 +4824,7 @@ async function evening(browser, url, ok) {
   await eveDay(browser, url, ok);
   await eveSun(browser, url, ok);
   await eveLights(browser, url, ok);
+  await evePages(browser, url, ok);
   await eveNight(browser, url, ok);
   await eveRows(browser, url, ok);
 }
@@ -4855,8 +4858,10 @@ async function eveDay(browser, url, ok) {
 }
 // (2) the sun sets where it can be watched: on the far trees' layer, its centre on the top of the crown under it at film
 //     time 4.70 (within 2 px), its disc in the hour's colour (warm, not the day's white) and flattened to 0.8 of its
-//     width; from 4.80 it is behind the trees and no disc is drawn; and on a short window the evening's pose leaves at
-//     least 90 px of sky between the page's card and the trees under the sun (393x852, 393x659, 375x667, clock held)
+//     width; from 4.80 it is behind the trees and no disc is drawn (asked at the first whole pixel of scroll whose film
+//     time is 4.80 or more, so that no layout can land a hair before it); and on a short window the evening's pose
+//     leaves at least 90 px of sky between the page's card and the trees under the sun (393x852, 393x659, 375x667,
+//     clock held)
 async function eveSun(browser, url, ok) {
   const out = [];
   for (const [w, h] of [[393, 852], [393, 659], [375, 667]]) {
@@ -4869,14 +4874,18 @@ async function eveSun(browser, url, ok) {
       const T1 = await at(4.7), D = f._sunDisc;
       const set = D && { off: Math.round((D.y - tree()) * 10) / 10, flat: Math.round((D.ry / D.r) * 100) / 100, col: D.col };
       const sky = Math.round(tree() - card());
-      const T2 = await at(4.8);
-      return { T: [T1, T2], set, sky, gone: !f._sunDisc && !!f._sunAt };
+      let y2 = Math.round(s4.top - f._V + 0.79 * s4.h);
+      while (f._filmTime(y2, false) < 4.8) y2++;
+      while (y2 > 0 && f._filmTime(y2 - 1, false) >= 4.8) y2--;
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y2); await frame(); f.settle(); await frame();
+      const T2 = f._lastT;
+      return { T: [T1, Math.round(T2 * 1000) / 1000], T2, set, sky, gone: !f._sunDisc && !!f._sunAt };
     });
     await ctx.close();
     out.push(Object.assign({ layout: w + 'x' + h, errs: errs.length }, r));
   }
-  ok('the sun sets where it can be watched: at 4.70 its centre on the crown under it, its disc warm and flattened to 0.8; from 4.80 behind the trees, no disc drawn; and at least 90 px of sky over the trees under the page\'s card on a short window (393x852, 393x659, 375x667)',
-    out.every((x) => x.set && Math.abs(x.set.off) <= 2 && x.set.flat >= 0.78 && x.set.flat <= 0.82 && x.set.col[2] < 200 && x.gone && x.sky >= 90 && Math.abs(x.T[0] - 4.7) < 0.01 && Math.abs(x.T[1] - 4.8) < 0.01 && x.errs === 0), JSON.stringify(out));
+  ok('the sun sets where it can be watched: at 4.70 its centre on the crown under it, its disc warm and flattened to 0.8; from 4.80 (the first whole pixel of scroll at or past it) behind the trees, no disc drawn; and at least 90 px of sky over the trees under the page\'s card on a short window (393x852, 393x659, 375x667)',
+    out.every((x) => x.set && Math.abs(x.set.off) <= 2 && x.set.flat >= 0.78 && x.set.flat <= 0.82 && x.set.col[2] < 200 && x.gone && x.sky >= 90 && Math.abs(x.T[0] - 4.7) < 0.01 && x.T2 >= 4.8 && x.T2 < 4.81 && x.errs === 0), JSON.stringify(out));
 }
 
 // (3) the lights come on place by place, each as its page leaves the house, not with the hour: at 4.55 none is on; at
@@ -4897,7 +4906,8 @@ async function eveLights(browser, url, ok) {
     const at = async (T) => {
       window.scrollTo(0, Math.round(s4.top - f._V + (T - 4) * s4.h)); await frame(); f.settle(); await frame();
       const Q = f._lite || {};
-      return { T: Math.round(f._lastT * 1000) / 1000, on: [Q[0], Q[1], Q[2], Q[4], Q.small].map((v) => Math.round((+v || 0) * 100) / 100), pane: px(f._pt(1, 95, -88)),
+      // (a value that is not a finite number stays in the list as words, so that it fails every "on" and every "off")
+      return { T: Math.round(f._lastT * 1000) / 1000, on: [Q[0], Q[1], Q[2], Q[4], Q.small].map((v) => Number.isFinite(v) ? Math.round(v * 100) / 100 : 'not a number: ' + v), pane: px(f._pt(1, 95, -88)),
         pool: px(f._gp(115, 34, 0)), lawn: px(f._gp(230, 34, 0)), star: f._starAt ? px(f._starAt) : null };
     };
     window.scrollTo(0, 0); await frame();
@@ -4926,6 +4936,37 @@ async function eveLights(browser, url, ok) {
     sum(c.pool) - sum(c.lawn) >= POOL_UP && c.star && c.star.every((v) => v >= 190) && e.on.every((v) => v === 0) && e.pane.join() === a.pane.join() && errs.length === 0 &&
     live.frames === 18 && live.on >= 0.95 && live.pane[1] >= 215 && live.caught >= 2 && s2.errs.length === 0,
     JSON.stringify({ r, live, errs: errs.concat(s2.errs).slice(0, 2) }));
+}
+
+// (3b) each light and its page start together, read from the film's state: for each of the six places, at the last
+//      whole pixel of scroll before its page's start (_pageStart(i)) its page has not moved and its light is off, and
+//      at the first whole pixel 0.002 of film time past the start both have begun; the starts come one after another
+//      (393x852, clock held). A light that took its moment from anywhere but its page's start would drift from it here.
+async function evePages(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4);
+    const first = (T) => {
+      let y = Math.round(s4.top - f._V + (T - 4.01) * s4.h);
+      while (f._filmTime(y, false) < T) y++;
+      while (y > 0 && f._filmTime(y - 1, false) >= T) y--;
+      return y;
+    };
+    const at = async (y, i) => {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await frame();
+      return { T: f._lastT, light: (f._lite || {})[i], page: (f._pageU || [])[i] };
+    };
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      const s = f._pageStart(i);
+      out.push({ i, s, before: await at(first(s) - 1, i), after: await at(first(s + 0.002), i) });
+    }
+    return out;
+  });
+  await ctx.close();
+  ok('each of the six lights comes on with its own page and not apart from it: just before the page\'s start the page has not moved and its light is off, just after it both have begun, the six one after another (393x852, clock held)',
+    r.length === 6 && r.every((q, i) => q.before.T < q.s && q.before.page === 0 && q.before.light === 0 && q.after.T >= q.s && q.after.page > 0 && q.after.light > 0 && (i === 0 || q.s > r[i - 1].s)) && errs.length === 0,
+    JSON.stringify({ r, errs: errs.slice(0, 2) }));
 }
 
 // (4) night arrives (393x852 at 2x, clock held): at 4.80 the truck's glass gives back the sky of the hour (bluer than
@@ -4963,7 +5004,7 @@ async function eveNight(browser, url, ok) {
   const n = r.night, gl = r.glass;
   ok('night arrives: the truck\'s glass gives back the sky of the hour, the neighbours\' lamps light one by one, round stars (at most 60) and a moon lit on its right, and under the rising white sheet the night goes on deepening, the road at most a quarter darker (393x852 at 2x, clock held)',
     gl.cab[2] >= gl.house[2] + 6 && gl.cab[0] <= gl.house[0] - 8 && r.panes49 >= 1 && r.panes49 <= 7 && r.panes497 === 8 &&
-    n.stars > 0 && n.stars <= 60 && r.starsEnd <= 60 && r.starsEnd > n.stars && n.across >= 1.5 && n.moon && n.moon[1] - n.moon[2] >= 12 && n.moonPx.every((v) => v >= 170) &&
+    n.stars > 0 && n.stars <= 60 && r.starsEnd <= 60 && r.starsEnd > n.stars && Number.isFinite(n.across) && n.across >= 1.5 && n.moon && n.moon[1] - n.moon[2] >= 12 && n.moonPx.every((v) => v >= 170) &&
     r.diff >= 1000 && r.darker > 0.05 && r.darker <= DEEP_MAX && errs.length === 0,
     JSON.stringify({ r, errs: errs.slice(0, 2) }));
 }

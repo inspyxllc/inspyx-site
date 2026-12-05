@@ -319,6 +319,10 @@ var SUN_ABOVE = 55;
 var SUN_X = 0.905;
 /* The far houses' lamps at night (see _lights): for each roof of SKYLINE.roofs, its place in the order they light. */
 var PANES_ON = [4, 2, 6, 0, 3, 7, 1, 5];
+/* The report's six pages leaving the house in the evening (see _pageStart, the one place that turns these into a
+   page's start, read by the pages and by the house's lights alike): the first leaves at film time `from`, they are
+   all on their way by `to`, and each leaves `step` of that stretch after the one before. */
+var PAGES_OUT = { from: 4.58, to: 4.97, step: 0.115 };
 var SUN_SET = [4.5, 4.7, 4.8];
 /* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
    house's wall to the back of the sidewalk; beyond it the street's layer has ROW of its rows to a unit of depth.
@@ -3227,12 +3231,22 @@ _rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) 
 
 /* Glass: dark, with the sky's colour in it and as warm as the hour's `win`; `on` (0 to 1) a light on behind it, the
    pane then the lamp's warm colour whatever the hour (see _lights). */
-_glass(on) {
+_glass(on) { return this._rgba(this._glassAt(on), 1); }
+
+/* The glass's colour as three numbers (the one arithmetic of every glass: the house's panes and the truck's, see
+   _cabTint): its dark, then warmed as far as the hour's `win` and a light behind it say. */
+_glassAt(on) {
+const L = this._L, g = this._glassDark();
+const w = L.win + (1 - L.win) * (on || 0);
+return [g[0] + (255 - g[0]) * w, g[1] + (214 - g[1]) * w, g[2] + (140 - g[2]) * w];
+}
+
+/* The glass's dark: the sky's middle colour in dark glass, as shaded as the hour. */
+_glassDark() {
 const L = this._L;
 const d = [34 + (L.mid[0] - 34) * 0.38, 46 + (L.mid[1] - 46) * 0.38, 60 + (L.mid[2] - 60) * 0.38];
 const k = 0.55 + 0.45 * L.shade;
-const w = L.win + (1 - L.win) * (on || 0);
-return this._rgba([d[0] * k + (255 - d[0] * k) * w, d[1] * k + (214 - d[1] * k) * w, d[2] * k + (140 - d[2] * k) * w], 1);
+return [d[0] * k, d[1] * k, d[2] * k];
 }
 
 /* The truck's glass, and the one tint for anything drawn behind it (laid over it at 0.55): the house's glass by day
@@ -3241,8 +3255,7 @@ return this._rgba([d[0] * k + (255 - d[0] * k) * w, d[1] * k + (214 - d[1] * k) 
 _cabTint() {
 const L = this._L, e = this._ease(this._ramp(0.84, 0.90, this._dNow || 0));
 if (!(e > 0)) return this._glass();
-const d = [34 + (L.mid[0] - 34) * 0.38, 46 + (L.mid[1] - 46) * 0.38, 60 + (L.mid[2] - 60) * 0.38], k = 0.55 + 0.45 * L.shade;
-const warm = d.map((v, i) => v * k + ([255, 214, 140][i] - v * k) * L.win), sky = d.map((v, i) => v * k + (L.mid[i] - v * k) * 0.3);
+const g = this._glassDark(), warm = this._glassAt(0), sky = g.map((v, i) => v + (L.mid[i] - v) * 0.3);
 return this._rgba(warm.map((v, i) => v + (sky[i] - v) * e), 1);
 }
 
@@ -3289,9 +3302,9 @@ this._moonC = c;
 return c;
 }
 
-/* When the report's page i starts out of the house, in film time (the pages go out from 4.58, each 0.115 of their
-   stretch after the one before, see _pagesE). */
-_pageStart(i) { return 4.58 + 0.39 * 0.115 * i; }
+/* When the report's page i starts out of the house, in film time (PAGES_OUT). The pages (_pagesE) and the house's
+   lights (_lights) both read it, so a light can never come on apart from its page. */
+_pageStart(i) { const P = PAGES_OUT; return P.from + (P.to - P.from) * P.step * i; }
 
 /* A lantern's lamp lit (`on` 0 to 1): a warm core inside its frame at (x, y), 6 by 11. */
 _lamp(ctx, x, y, on) {
@@ -3761,9 +3774,12 @@ this._ramp = ramp; this._ease = ease;
 
 /* The hour at each film time: the day's light keys, then the evening's (see _initFilm) at the film times that show
    them: the sun touches the far trees at 4.70 (sunset), it is gone by 4.86 (the blue hour), and the report's pages
-   are up at 5 (night). Up to 4.46, as the camera leaves the attic, the same hours as ever. */
-const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.46, 0.82], [4.70, 0.90], [4.86, 0.95], [5, 1]];
-const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ramp(tab[i][0], tab[i + 1][0], T); return 1; };
+   are up at 5 (night). Up to 4.46, as the camera leaves the attic, the same hours as ever, to the last bit: the
+   stretch up to 4.46 is worked out on the day's own line, which ran on to 0.86 at 4.62 (a row's third entry names
+   the end of the line its stretch lies on, when that is not the row itself), so no colour of the day can turn on a
+   rounding. */
+const tab = [[1, 0], [1.6, 0.08], [2.55, 0.33], [3.5, 0.62], [4.3, 0.78], [4.46, 0.82, [4.62, 0.86]], [4.70, 0.90], [4.86, 0.95], [5, 1]];
+const dOf = (T) => { for (let i = 0; i < tab.length - 1; i++) if (T <= tab[i + 1][0]) { const e = tab[i + 1][2] || tab[i + 1]; return tab[i][1] + (e[1] - tab[i][1]) * ramp(tab[i][0], e[0], T); } return 1; };
 /* (the hour as a place among the light keys, for the planes' bitmaps, one per key, see _planeLay); past the film's
    end, while the page's white sheet rises over it, the night goes on deepening (_underSheet) */
 this._q5 = T >= 5 ? this._underSheet() : 0;
@@ -3965,7 +3981,7 @@ ctx.restore();
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
-if (T > 4.5) this._pagesE(ctx, W, H, t, T);
+if (T > 4.5) this._pagesE(ctx, W, H, t, T); else if (this._pageU) this._pageU.fill(0);
 }
 /* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
 if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
@@ -4055,14 +4071,17 @@ ctx.fillStyle = h; ctx.fillRect(0, 40, W, hw);
    phone's top bar its colour (see _streetTopAt) */
 if (L.stars > 0.02) {
 const dot = this._lightBmp('star', 16, [[0, 1], [0.55, 1], [1, 0]], [255, 255, 255]), n = 46 + Math.ceil(10 * (this._q5 || 0)), y0 = 14, y1 = Math.max(y0 + 1, (this._sunLine || hy * 0.62) - 14);
-/* (how many, and the smallest one's radius, for the page's self-checks) */
-this._starN = n; this._starR = 0.9;
+/* (how many, and the smallest radius drawn in this frame, for the page's self-checks: read from the stars as they are
+   drawn, so a star drawn smaller shows there) */
+let rMin = Infinity;
 for (let i = 0; i < n; i++) {
 const rx = Math.abs((Math.sin(i * 127.1) * 43758.5453) % 1), ry = Math.abs((Math.sin(i * 311.7) * 43758.5453) % 1);
 const tw = 0.65 + 0.35 * Math.sin(t * 0.9 + i * 1.7), late = i < 46 ? 1 : Math.max(0, Math.min(1, 10 * (this._q5 || 0) - (i - 46)));
-const r = i % 7 === 0 ? 1.6 : i % 3 === 0 ? 1.2 : 0.9;
-this._glow(ctx, dot, rx * W, y0 + ry * (y1 - y0), r, L.stars * tw * late * (1 - ry * 0.5));
+const r = i % 7 === 0 ? 1.6 : i % 3 === 0 ? 1.2 : 0.9, a = L.stars * tw * late * (1 - ry * 0.5);
+this._glow(ctx, dot, rx * W, y0 + ry * (y1 - y0), r, a);
+if (a > 0 && r < rMin) rMin = r;
 }
+this._starN = n; this._starR = rMin;
 }
 /* the moon: a thin crescent at the upper left of the sky between the page's card and the far trees, lit on its
    right, the side the sun went down on (SUN_X), the rest of its disc faintly there; it comes up with the blue hour */
@@ -8069,7 +8088,10 @@ const ramp = this._ramp, ease = this._ease, G = this._G;
 const d = this._dpr;
 const top = this._tops[4];
 const s = Math.min(W / 390, (H - top) / 492);
-const a = ramp(this._pageStart(0), 4.97, T);
+const a = ramp(this._pageStart(0), PAGES_OUT.to, T);
+/* (how far each page is on its way, 0 to 1, for the page's self-checks: a page and its light must start together) */
+const U = this._pageU || (this._pageU = [0, 0, 0, 0, 0, 0]);
+U.fill(0);
 if (a <= 0) return;
 this._screen(ctx);
 /* (where they gather: lower by as much as the evening's pose stands its ground line lower on a short window) */
@@ -8077,7 +8099,8 @@ const ex = W / 2, ey = top + (H - top) * 0.56 + ((this._ayE || 0.82) - 0.82) * H
 const from = [this._pt(1, 115, -73), this._pt(1, -37, -60), this._pt(1, -245, -55), this._pt(G.k, G.xF + 118, G.yG - 75), this._pt(1, VENT.aim[0], VENT.aim[1]), this._pt(1, 70, -175)];
 const w = 122 * s, h = 158 * s;
 for (let i = 0; i < 6; i++) {
-const u = ease(ramp(i * 0.115, i * 0.115 + 0.42, a));
+const u = ease(ramp(i * PAGES_OUT.step, i * PAGES_OUT.step + 0.42, a));
+U[i] = u;
 if (u <= 0) continue;
 const f = from[i];
 const x = f[0] + (ex + (i - 2.5) * 2.2 * s - f[0]) * u, y = f[1] + (ey - i * 2.4 * s - f[1]) * u - Math.sin(Math.PI * u) * 46 * s;
