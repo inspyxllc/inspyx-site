@@ -2446,7 +2446,7 @@ async function cameraWait(browser, url, ok) {
     out.push(Object.assign(r, { errs: b.errs.length }));
   }
   ok('the camera waits for the call: on an even 250 px a second and on a thumb\'s pass into the office, no card of the call is above 0.05 while the phone is outside the picture or the camera has set off for the tailgate; it waited, never passed the thumb, and reached it in the office (393x852)',
-    out.filter((q) => q.kind !== 'rests').every((q) => q.bad === 0 && q.passed === 0 && q.end === 0 && q.errs === 0) && out.some((q) => q.waited > 0), JSON.stringify(out.filter((q) => q.kind !== 'rests').map((q) => ({ kind: q.kind, frames: q.frames, bad: q.bad, passed: q.passed, waited: q.waited, end: q.end }))));
+    out.filter((q) => q.kind !== 'rests').every((q) => q.bad === 0 && q.passed === 0 && q.end === 0 && q.errs === 0) && out.filter((q) => q.kind !== 'rests').some((q) => q.waited > 0), JSON.stringify(out.filter((q) => q.kind !== 'rests').map((q) => ({ kind: q.kind, frames: q.frames, bad: q.bad, passed: q.passed, waited: q.waited, end: q.end }))));
   ok('the push on the beat: the picture leans in when Mia picks up and again when the job is booked, 1.25% each, never over 3% in all (393x852, a sweep and a thumb\'s pass)',
     out.filter((q) => q.kind !== 'rests').every((q) => q.beat >= 0.024 && q.beat <= 0.03), JSON.stringify(out.filter((q) => q.kind !== 'rests').map((q) => ({ kind: q.kind, beat: +q.beat.toFixed(4) }))));
   ok('the man on the roof stays clear of the page\'s card: wherever his head is in the picture through the call and into the office, it is at least 10 px under the card above it (393x852, a sweep, a thumb\'s pass, and 9.5 s at the rest of each of the call\'s moments: the moment, then a whole round of his work)',
