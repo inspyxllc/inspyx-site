@@ -346,7 +346,8 @@ async function film(browser, url, ok) {
     // The first screen's words growing late (a stylesheet or a font arriving 400 ms late) move the promise line about
     // 40 px down, and the street with it: it must follow within a few frames and glide there, never hop (one frame of
     // 15 px without this). The page itself has nothing late any more, so the check makes the growth itself: the
-    // promise starts 40 px higher and comes down to its own place (growing past that place would only push the street
+    // promise (and the row of buttons under it, where the words end) starts 40 px higher and comes down to its own
+    // place (growing past that place would only push the street
     // against the scroll hint, where it stops).
     // The clock moves on one 60th of a second at every frame, so the motion does not hang on this machine's speed.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -3849,7 +3850,7 @@ async function depthPlanes(browser, url, ok) {
 //      one heading with one text for a screen reader; (11) the sky's top row comes up out of the page's own sky colour
 //      and ends as it was before the opening; (12) the mailbox is in the picture from its first frame; (13) at the
 //      first screen's rest the mailbox stands at full strength through the whole of the camera's breath
-const MORNING_WORDS = '.bar, .eyebrow, .hero h1 > span, .sub > span, .hero-in > .btn, .hero-in > .try-btn, .hero-in > .promise';
+const MORNING_WORDS = '.bar, .eyebrow, .hero h1 > span, .sub > span, .hero-in > .promise, .cta > .btn, .cta > .try-btn';
 // the top row of the sky at rest before the opening was made, mean RGB (393 x 852 and 375 x 667, held clock)
 const MORNING_TOP = { chromium: { 393: [149.6, 179.6, 205], 375: [150, 179.9, 205.2] }, webkit: { 393: [149.2, 179.3, 204.9], 375: [149.7, 179.7, 205] } };
 async function morningOpening(browser, url, ok) {
@@ -4040,6 +4041,33 @@ async function morningOpening(browser, url, ok) {
     const was = (MORNING_TOP[eng] || {})[w];
     ok('the opening (' + L + '): the sky\'s top row is the page\'s own sky colour at 0.6 s, at 2.2 s within 3 of its rest, and at rest within 3 of before the opening was made',
       near(r['0.6'].top, [148, 178, 203]) && near(r['2.2'].top, r.rest.top) && was != null && near(r.rest.top, was), JSON.stringify({ at06: r['0.6'].top, at22: r['2.2'].top, rest: r.rest.top, was }));
+  }
+
+  // ---- (9b) where the words end just under the trees' tops (a phone's first screen in Safari), the morning mist's veil
+  //      lies behind the words and is gone before the man on the roof: its strength at the top of him is at most 4%
+  //      at 0.3, 1.2 and 2.2 s and at rest (a long fade below the words laid a fifth of white over him)
+  for (const [w, h] of [[393, 659], [360, 640]]) {
+    const L = w + 'x' + h;
+    const open = opener(browser, url);
+    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, { viewport: { width: w, height: h } });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t;
+      const look = () => {
+        const v = f._veilNow, m = f._manNow || {}, top = m.roof && m.roof.top;
+        if (!v || typeof top !== 'number') return { veil: v, top };
+        const k = top <= v[0] ? v[2] : top >= v[1] ? 0 : v[2] * (v[1] - top) / (v[1] - v[0]);
+        return { at: Math.round(k * 1000) / 1000, full: Math.round(v[2] * 100) / 100, top: Math.round(top * 10) / 10, gone: Math.round(v[1] * 10) / 10 };
+      };
+      const out = {};
+      for (const T of [0.3, 1.2, 2.2]) { while (f._opening && f._O < T - 0.001) { window.__clk += 1000 / 60; await frame(); } out[T] = look(); }
+      for (let i = 0; i < 300 && (f._opening || i < 60); i++) { window.__clk += 1000 / 60; await frame(); }
+      out.rest = look();
+      return out;
+    });
+    await ctx.close();
+    const ks = ['0.3', '1.2', '2.2', 'rest'];
+    ok('the opening (' + L + '): the morning mist lies behind the words and is gone before the man on the roof (at most 4% at the top of him at 0.3, 1.2 and 2.2 s and at rest)',
+      ks.every((k) => r[k] && r[k].full > 0.1 && r[k].at <= 0.04) && errs.length === 0, JSON.stringify({ r, errs }));
   }
 
   // ---- (10) the headline: one heading, one text, for a screen reader

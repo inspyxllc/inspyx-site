@@ -5016,11 +5016,11 @@ MAN.roof(ctx, o);
 const p = pose || MAN.roofPose(o);
 /* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn; `chest` and `back` two points of
    his vest below his elbow, in front and behind, clear of his arms; `light` the way toward his light; `band` how
-   strong the sun on his cloth is) */
+   strong the sun on his cloth is; `top` his cap's top) */
 const M = ctx.getTransform(), d = this._dpr || 1, at = (s, q) => [p.Pv[0] + p.ux * s + p.fx * q, p.Pv[1] + p.uy * s + p.fy * q];
 const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
 const r = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G),
-chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0 };
+chest: scr(at(0.2, 3.6)), back: scr(at(0.2, -4.6)), light: o.light.map((v) => Math.round(v * 1e3) / 1e3), band: o.band ? Math.round(o.band.a * 1e3) / 1e3 : 0, top: scr(MAN.capTop(p))[1] };
 if (!pose) this._manNow.roof = r;
 else {
 /* (every joint drawn, and the same joints of the film's own pose, a = this frame's aim) */
@@ -5813,6 +5813,7 @@ this._screen(ctx);
    first screen's words over the trees, and as much as it does (the veil's own rule), so the scroll lifts it as before. */
 _bank(ctx, W, H, t, T, j) {
 const hy = this._heroY;
+if (j === 2) this._veilNow = null;
 if (T >= 1.8 || !(hy > 40)) return;
 const tt = this._pt(FAR_K, 0, -290)[1], over = hy + 14 - tt;
 if (over <= 0) return;
@@ -5901,7 +5902,9 @@ ctx.restore();
 ctx.globalCompositeOperation = 'source-over';
 }
 
-/* The morning mist's even veil (see _bank): over the trees' tops down to just below the words. */
+/* The morning mist's even veil (see _bank): over the trees' tops down to just below the words. Below the words it
+   fades out over as far as the words reach down into the trees (58 px at most): where they end just under the trees'
+   tops, a long fade would lay the veil over the roof and the man on it, which the words do not need. */
 _mist(ctx, W, H) {
 const hy = this._heroY;
 if (!(hy > 40)) return;
@@ -5911,13 +5914,15 @@ if (over <= 0) return;
 const L = this._L;
 const al = Math.min(1, over / 36) * 0.84;
 const col = [(L.hor[0] + 510) / 3, (L.hor[1] + 510) / 3, (L.hor[2] + 510) / 3];
-const y0 = Math.max(0, tt - 50), y1 = hy + 60;
+const y0 = Math.max(0, tt - 50), y1 = hy + 2 + Math.min(58, over);
 const p1 = Math.min(0.97, Math.max(0.01, (tt - 6 - y0) / (y1 - y0)));
 const p2 = Math.min(0.99, Math.max(p1 + 0.01, (hy + 2 - y0) / (y1 - y0)));
 this._screen(ctx);
 const g = ctx.createLinearGradient(0, y0, 0, y1);
 g.addColorStop(0, this._rgba(col, 0)); g.addColorStop(p1, this._rgba(col, al)); g.addColorStop(p2, this._rgba(col, al)); g.addColorStop(1, this._rgba(col, 0));
 ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
+/* (where its full strength ends, where it is gone, and that strength, for the page's self-checks) */
+this._veilNow = [hy + 2, y1, al];
 }
 
 /* ---- small interface pieces laid over the film ---- */

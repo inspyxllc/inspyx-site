@@ -267,13 +267,20 @@ a.logo{min-height:44px}
 .film.off{visibility:hidden}
 .story-text{position:relative; z-index:1}
 
-/* First screen */
-.hero{min-height:100vh; min-height:100svh; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 18px max(24px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; align-items:flex-start}
-.eyebrow{font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase}
-.hero h1{margin-top:12px; font-size:min(34px, 8.1vw); line-height:1.08; letter-spacing:-.022em; font-weight:700; text-wrap:balance}
-.sub{margin-top:14px; font-size:18px; line-height:1.42; color:var(--ink-soft)}
-.hero .btn{margin-top:22px}
-.promise{margin-top:12px; font-size:15px; color:var(--ink-soft)}
+/* First screen. On a phone the words must end above the film's trees, so that the house, the ladder and the man on
+   the roof are seen and the morning mist the film lays below the words stays thin. So the words are set tighter on a
+   short screen: each size is a straight line between a screen 659 px high (the first view Safari gives an iPhone)
+   and one 852 px high (the sizes at their fullest), held between those two ends, in svh, so that nothing moves while
+   Safari's bars fold away. The promise stands above the two buttons, which share one row; the row's box carries
+   the film's mark for where the words end (data-hero-end). Floors: headline 26 px, lines 15 px, eyebrow and promise
+   12 px, the words at least 10 px under the bar, the buttons at least 44 px high. */
+.hero{min-height:100vh; min-height:100svh; padding:calc(clamp(78px, calc(7.254svh + 30.2px), 92px) + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 18px max(24px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; align-items:flex-start}
+.hero-in{display:flex; flex-direction:column; width:100%}
+.eyebrow{font-size:clamp(12px, calc(.518svh + 8.59px), 13px); font-weight:700; letter-spacing:.14em; text-transform:uppercase}
+.hero h1{margin-top:clamp(6px, calc(3.109svh - 14.49px), 12px); font-size:clamp(26px, min(8.1vw, calc(4.145svh - 1.32px)), 34px); line-height:1.08; letter-spacing:-.022em; font-weight:700; text-wrap:balance}
+.sub{margin-top:clamp(8px, calc(3.109svh - 12.49px), 14px); font-size:clamp(15px, calc(1.554svh + 4.76px), 18px); line-height:1.42; color:var(--ink-soft)}
+.promise{margin-top:clamp(6px, calc(3.109svh - 14.49px), 12px); font-size:clamp(13px, calc(1.036svh + 6.17px), 15px); color:var(--ink-soft)}
+.cta{display:flex; flex-wrap:wrap; gap:10px; margin-top:clamp(10px, calc(6.218svh - 30.97px), 22px)}
 .hint{margin-top:auto; align-self:center; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border-radius:999px; background:rgba(255,255,255,.88); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 24px -12px rgba(0,0,0,.35); font-size:14px; font-weight:600}
 .hint svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 /* The hint fades over the first 140 px of scroll (the film sets its opacity in its frame, so it has no blur of what
@@ -480,12 +487,14 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .film{position:sticky; top:calc((100vh - var(--sh)) / 2 + 30px); left:auto; grid-column:2; grid-row:1; width:var(--sw); height:var(--sh); z-index:1; border-radius:44px; overflow:hidden; box-shadow:0 44px 90px -44px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.06)}
   .film.off{visibility:visible}
   .hero{min-height:100vh; padding:112px 0 28px}
-  .hero-in{margin:auto 0; max-width:600px}
+  .hero-in{width:auto; margin:auto 0; max-width:600px}
+  /* (here the buttons stand on a line of their own, the promise under them) */
+  .cta{display:block; margin-top:0}
   .eyebrow{font-size:14px}
   .hero h1{margin-top:16px; font-size:clamp(40px, 4vw, 56px); line-height:1.05; letter-spacing:-.026em}
   .sub{margin-top:20px; font-size:22px}
   .hero .btn{margin-top:30px; height:60px; padding:0 34px; font-size:19px}
-  .promise{margin-top:16px; font-size:16px}
+  .promise{order:1; margin-top:16px; font-size:16px}
   .hint{margin-top:0; align-self:flex-start; background:#fff; border-color:rgba(0,0,0,.06)}
   .scene{padding:0 0 16px}
   .scene-last{padding-bottom:240px}
@@ -563,6 +572,22 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .try-btn i::before{content:""; width:9px; height:15px; border-radius:6px; background:#fff; box-shadow:0 0 0 0 #fff}
 .try-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.85; margin-top:-2px}
 @media (prefers-reduced-motion:reduce){ .try-btn::after{animation:none} }
+/* On a phone and in a narrow window the two buttons share one row, each growing to fill it, as tall as the words'
+   scale (46 to 54 px). Under 380 px wide the Try button's small line goes and the letters and padding shrink, so that
+   the row still holds both buttons at 320 px. */
+@media not all and (min-width:860px) and (min-height:520px){
+  .cta > .btn, .cta > .try-btn{flex:1 1 auto; margin:0; height:clamp(46px, calc(4.145svh + 18.68px), 54px); white-space:nowrap; font-size:min(17px, 4.1vw)}
+  .cta > .btn{padding:0 16px}
+  .cta > .try-btn{justify-content:center; gap:8px; padding:0 16px 0 10px}
+  .cta > .try-btn i{flex:none; width:26px; height:26px}
+  .cta > .try-btn small{font-size:11px}
+}
+@media (max-width:379px){
+  .cta > .btn{padding:0 10px}
+  .cta > .try-btn{gap:6px; padding:0 10px 0 6px}
+  .cta > .try-btn i{width:24px; height:24px}
+  .cta > .try-btn small{display:none}
+}
 
 /* The opening: the first screen's words arrive within 0.9 s of the first paint, each already in place give or take
    a few px and fully drawn from the first paint (they only move, never fade or grow): the header settles down, the
@@ -576,7 +601,7 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 @media (prefers-reduced-motion:no-preference){
   html:not([data-no-opening]) .bar{animation:open-down .6s cubic-bezier(.2,.7,.25,1) backwards}
   html:not([data-no-opening]) .eyebrow, html:not([data-no-opening]) .hero h1 > span{animation:open-rise .46s cubic-bezier(.2,.7,.25,1) backwards}
-  html:not([data-no-opening]) .sub > span, html:not([data-no-opening]) .hero-in > .btn, html:not([data-no-opening]) .hero-in > .try-btn, html:not([data-no-opening]) .hero-in > .promise{animation:open-rise .3s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .sub > span, html:not([data-no-opening]) .hero-in > .promise, html:not([data-no-opening]) .cta > .btn, html:not([data-no-opening]) .cta > .try-btn{animation:open-rise .3s cubic-bezier(.2,.7,.25,1) backwards}
   html:not([data-no-opening]) .hero h1 > span:nth-child(1){animation-delay:28ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(2){animation-delay:56ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(3){animation-delay:84ms}
@@ -587,8 +612,13 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   html:not([data-no-opening]) .hero h1 > span:nth-child(8){animation-delay:224ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(9){animation-delay:252ms}
   html:not([data-no-opening]) .sub > span:nth-of-type(1){animation-delay:300ms} html:not([data-no-opening]) .sub > span:nth-of-type(2){animation-delay:360ms}
-  html:not([data-no-opening]) .sub > span:nth-of-type(3){animation-delay:420ms} html:not([data-no-opening]) .hero-in > .btn{animation-delay:480ms}
-  html:not([data-no-opening]) .hero-in > .try-btn{animation-delay:540ms} html:not([data-no-opening]) .hero-in > .promise{animation-delay:600ms}
+  html:not([data-no-opening]) .sub > span:nth-of-type(3){animation-delay:420ms}
+  /* (in the order the eye reads them: on a phone the promise, then the row; on a wide screen the row, then the
+     promise) */
+  html:not([data-no-opening]) .hero-in > .promise{animation-delay:480ms} html:not([data-no-opening]) .cta > .btn{animation-delay:540ms} html:not([data-no-opening]) .cta > .try-btn{animation-delay:600ms}
+  @media (min-width:860px) and (min-height:520px){
+    html:not([data-no-opening]) .cta > .btn{animation-delay:480ms} html:not([data-no-opening]) .cta > .try-btn{animation-delay:540ms} html:not([data-no-opening]) .hero-in > .promise{animation-delay:600ms}
+  }
 }
 
 /* After Stripe's checkout (?billing=done, back or canceled): the message alone */
@@ -642,8 +672,11 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <p class="eyebrow">For home inspectors</p>
 <h1><span>Run</span> <span>a</span> <span>fully</span> <span>staffed</span> <span>inspection</span> <span>business</span> <span>without</span> <span>hiring</span> <span>anyone.</span></h1>
 <p class="sub"><span>Mia answers your phone.</span><br><span>Spex Business runs your office.</span><br><span>Spex writes your reports.</span></p>
-<a class="btn" href="#waitlist">Join the waitlist</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button>
-<p class="promise" data-hero-end>Faster reports, or three months free.</p>
+<!-- The promise stands before the buttons so that on a phone the words end with the one row of two buttons, the
+     lowest the words can end, and the film's house and the man on its roof stay clear below them. It is not a
+     control, so the keyboard's order is the same; a wide screen still shows it under the buttons (its rules). -->
+<p class="promise">Faster reports, or three months free.</p>
+<div class="cta" data-hero-end><a class="btn" href="#waitlist">Join the waitlist</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button></div>
 </div>
 <div class="hint">
 <span>Scroll to follow one job</span>

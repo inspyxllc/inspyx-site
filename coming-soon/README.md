@@ -560,6 +560,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       12 px down; the headline's nine words (each a `span` inside the one `h1`, so a screen reader hears one heading
       with one text) rise 14 px, 28 ms apart; the three lines, the two buttons and the promise follow 60 ms apart.
       All stand by 0.9 s. The hint's chevron dips at 1.7, 3.2 and 6.4 s and fades over the first 140 px of scroll.
+    - **The words on a phone** (`index.html`, "First screen"): they end above the film's trees, so the house, the
+      ladder and the man on the roof are seen. The promise stands above the two buttons, which share one row
+      (`.cta`, carrying `data-hero-end`, where the film reads the words' end); each size and gap is a straight line
+      in `svh` between a screen 659 px high and one 852 px high, held at those two ends (`clamp`), so nothing moves
+      as Safari's bars fold. Floors: headline 26 px, lines 15 px, eyebrow and promise 12 px, 10 px under the bar,
+      buttons 44 px high. Under 380 px wide the Try button's small line goes so the row holds both at 320 px. A
+      wide screen keeps its own layout (the buttons on their line, the promise under them). On screens under about
+      620 px high the row still ends below the trees' tops and the Try button lies over the man on the roof
+      during his climb and kneel (375 x 553, 320 x 568).
     - **The film** (`OPEN` in `home.js`, on the film's own clock from its first frame): the picture comes up out of
       the page's sky colour over 0.3 s (the film box's ground laid over the finished picture, thinning); the camera
       settles over 1.4 s from 5% wider and 14 units left, laid on wherever the scroll puts it (a thumb that scrolls
@@ -567,7 +576,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       to 2.2 s: the sun on the far trees' line at 0.2 of the width (`DAWN`), its glow swelling from 55% to 90%, six
       rays (`RAYS`), three mist banks at depths 0.78, 0.95 and 1.10 lit from the sun's side (`BANKS`), a glint on
       the cab's glass and dew on the shrubs (`DEW`), all from the light kit's bitmaps. By 2.4 s nothing of it is
-      left. The near plane's mailbox is in the picture from the first frame and slides with its plane over the
+      left. Where the words reach down into the trees, the mist's even veil (`_mist`) lies over the trees' tops down
+      to just below the words, so they stay readable; below them it fades out over as far as they reach into the
+      trees (58 px at most), so it never lies over the roof or the man on it (`film._veilNow` says where it ends). The near plane's mailbox is in the picture from the first frame and slides with its plane over the
       settle (about 19 px across and 22 up at 393 x 852): its fade at the left of the picture (`MAIL_LEFT`, made for
       the way back out of the attic) judges its place as the camera would stand without the settle (`_camRest`).
       Only where its box at the settle's start stays below the promise and left of the hint; on a screen too short
@@ -587,7 +598,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       play none of it; 8 px of scroll moves the truck; a drag begun at 0.4 s never moves the truck 12 px a frame;
       the picture behind each word at least 200 bright; one heading; the sky's top row; the mailbox in the picture
       from 0.35 s wherever it is without the opening, moving under 12 px a frame; the mailbox at full strength
-      through a whole breath at rest at 393 x 852 and 1440 x 900), with undo entries named
+      through a whole breath at rest at 393 x 852 and 1440 x 900; at 393 x 659 and 360 x 640 the mist's veil lies
+      behind the words and adds at most 4% at the top of the man on the roof, at 0.3, 1.2 and 2.2 s and at rest), with
+      undo entries named
       "the morning:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
