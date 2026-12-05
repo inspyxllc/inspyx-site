@@ -369,6 +369,16 @@ var MAN = (function () {
 const TAU = 6.2832, PI = Math.PI;
 const NAVY_LIT = [72, 92, 124], STRIPE = [238, 238, 226], BELT = [62, 50, 42], POUCH = [92, 78, 58], PHONE = [28, 30, 36];
 
+/* ---- ONE RIG: the man's build, the same in both scenes. Lengths are in heads (the attic's head with its cap, 67 of
+   its units), so each scene only says how many of its units a head is (HEAD: on the roof, what gives his arms the
+   length they had); the poses below are joints as numbers
+   in those units, and the arms are solved from the hand with bones that keep their length. He breathes (BREATH s
+   a breath) and does nothing else by himself: a look, a nod, a step or a climb is for a scene to hand in as o.move
+   (see roofPose and atticPose), so that each act is written once, on the joints, and drawn by the same body. ---- */
+const RIG = { arm: [88 / 67, 72 / 67], breath: { roof: 4.6, attic: 4.8 } };
+const HEAD = { roof: 17.3 / RIG.arm[0], attic: 67 };
+const bones = (scene) => [RIG.arm[0] * HEAD[scene], RIG.arm[1] * HEAD[scene]];
+
 /* ---- shared drawing helpers ---- */
 
 /* a tapered capsule from a (radius ra) to b (radius rb): starts a path, or adds to the current one (cont) */
@@ -446,38 +456,49 @@ const ease = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v
 /* =========================================================================================================
    ON THE ROOF. House units, origin at his kneeling place, facing left, y down. Rest line y = -1.
    He sits back on his heels, leans toward the eave, the phone in his near hand, the far hand braced on the
-   roof. Head (crown to chin) 12.6 units; the arm bones 17.3 and 14.2, the same shares of a head as in the attic.
+   roof. Head (crown to chin) 12.6 units; the arm bones from the rig (17.3 and 14.16).
    ========================================================================================================= */
+/* ON THE ROOF, kneeling, side view: his joints (house units, origin where he kneels, facing left, y down) at the
+   time o.t, with what the scene hands in: o.call.ring (he looks toward his ringing phone and drops the hand with it
+   toward his knee) and o.move, a later act's offsets: look (radians, + down), nod (radians), lean (units forward
+   at the neck), hand ([x, y] units, where the phone hand goes), at ([x, y] units, the whole of him). His hand
+   and his look stand where they stood at the first frame; only his breath moves him. */
+function roofPose(o) {
+const t = o.still ? 0 : o.t, m = o.move || {};
+const br = Math.sin(t * TAU / RIG.breath.roof);         /* breath */
+const ring = ease((o.call && o.call.ring) || 0);
+const [U, F] = bones('roof');
+const Pv = [12.5, -13.5];                                /* pelvis */
+const Nb = [-4.6 - 2.6 * ring - (m.lean || 0), -36.2 - 0.35 * br + 1.4 * ring];   /* base of the neck; leans out over the edge to look */
+const ux = Nb[0] - Pv[0], uy = Nb[1] - Pv[1], ul = Math.hypot(ux, uy);
+const fx = uy / ul, fy = -ux / ul;                       /* toward his front (left, a little down) */
+const Kn = [-6, -5.2], An = [15.5, -3.9], Hp = [11.5, -11.6];   /* knee, ankle, hip */
+const S = [Pv[0] + ux * 0.83 - fx * 0.8, Pv[1] + uy * 0.83 - fy * 0.8], Sf = [S[0] + 1.6, S[1] - 0.5];   /* near and far shoulder */
+const look = -0.36 - 0.5 * ring + (m.look || 0) + (m.nod || 0);
+const Np = [Nb[0] - 2.1 - 0.9 * ring, Nb[1] - 2.7 + 0.6 * ring];   /* the neck's top */
+const hc = [Np[0] + Math.cos(look) * -1.6 - Math.sin(look) * -5.2, Np[1] + Math.sin(look) * -1.6 + Math.cos(look) * -5.2];   /* skull centre */
+const mh = m.hand || [0, 0];
+const G = [-20.5 + 2.5 * ring + mh[0], -18.6 + 0.5 * Math.sin(1) + 4 * ring + mh[1]];   /* the fist round the phone */
+const W = [G[0] + 2.3, G[1] + 0.9];                      /* wrist */
+const E = ik2(S, W, U, F, -1);                           /* elbow */
+const Wf = [-12.8, -4.4], Ef = ik2(Sf, Wf, U, F, -1);   /* the far arm, braced on the roof */
+return { t, br, ring, Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef, at: m.at || [0, 0] };
+}
+
 function roof(ctx, o) {
-const c = o.c, P = o.P, t = o.still ? 0 : o.t;
-const br = Math.sin(t * TAU / 4.6);                     /* breath */
-const ring = ease((o.call && o.call.ring) || 0);         /* he looks toward his ringing phone */
+const c = o.c, P = o.P, p = roofPose(o), ring = p.ring;
 
 /* the light: from his middle toward the sun */
 let lx = o.sun[0], ly = o.sun[1] + 25; const ll = Math.hypot(lx, ly) || 1; lx /= ll; ly /= ll;
 const L = [lx, ly];
 const tri = (base, add) => [c(base, add), c(base, add + 0.2), c(base, add + 0.52)];
 
-/* joints */
-const Pv = [12.5, -13.5];                                /* pelvis */
-const Nb = [-4.6 - 2.6 * ring, -36.2 - 0.35 * br + 1.4 * ring];   /* base of the neck; leans out over the edge to look */
-const ux = Nb[0] - Pv[0], uy = Nb[1] - Pv[1], ul = Math.hypot(ux, uy);
-const fx = uy / ul, fy = -ux / ul;                       /* toward his front (left, a little down) */
+const { Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef } = p;
 const at = (s, q) => [Pv[0] + ux * s + fx * q, Pv[1] + uy * s + fy * q];
-const Kn = [-6, -5.2], An = [15.5, -3.9], Hp = [11.5, -11.6];
-const S = at(0.83, -0.8), Sf = [S[0] + 1.6, S[1] - 0.5];
+if (p.at[0] || p.at[1]) ctx.translate(p.at[0], p.at[1]);
 
 /* --- his cast shadow: his own silhouette laid on the roof behind him, moved the way the ladder's shadow
 falls, and a dark contact line where his shin and boot rest --- */
-const look = -0.36 - 0.5 * ring + 0.03 * Math.sin(t * TAU / 5.3);
-const Np = [Nb[0] - 2.1 - 0.9 * ring, Nb[1] - 2.7 + 0.6 * ring];
-const hc = [Np[0] + Math.cos(look) * -1.6 - Math.sin(look) * -5.2, Np[1] + Math.sin(look) * -1.6 + Math.cos(look) * -5.2];
-/* when his phone rings, the hand with the phone drops off the work toward his knee */
-const G = [-20.5 + 0.3 * Math.sin(t * TAU / 3.7) + 2.5 * ring, -18.6 + 0.5 * Math.sin(t * TAU / 3.7 + 1) + 4 * ring];
-const W = [G[0] + 2.3, G[1] + 0.9];
-const E = ik2(S, W, 17.3, 14.2, -1);
-const Wf = [-12.8, -4.4];
-const Ef = ik2(Sf, Wf, 17.3, 14.2, -1);
 const shA = o.L.shA || 0.2, sdir = o.L.shDir || 0;
 const sdx = o.cast != null ? o.cast : Math.max(-4, Math.min(4, 1.4 + 0.9 * sdir)), sdy = -0.8;
 ctx.save();
@@ -655,10 +676,11 @@ const LIGHT = [-0.85, -0.5];                                     /* toward the l
 const HAIR_LIT = [112, 90, 72];
 
 function atticPose(o) {
-const t = o.still ? 0 : o.t;
-/* his breath and his sway, moved on only by whole steps of o.q (in scene units: the smallest move worth drawing),
-   so a picture of him can be kept until he has visibly moved */
-let br = Math.sin(t * TAU / 4.8), sw = Math.sin(t * TAU / 9.5 + 0.7);
+const t = o.still ? 0 : o.t, m = o.move || {};
+/* his breath, moved on only by whole steps of o.q (in scene units: the smallest move worth drawing), so a picture
+   of him can be kept until he has visibly moved; his weight stands where it stood at the first frame (sw), and a
+   later act hands in o.move: sway (his weight, -1 to 1) */
+let br = Math.sin(t * TAU / RIG.breath.attic), sw = m.sway != null ? m.sway : Math.sin(0.7);
 if (o.q) { br = Math.round(br * 1.3 / o.q) * o.q / 1.3; sw = Math.round(sw * 1.8 / o.q) * o.q / 1.8; }
 const lift = 1.3 * br, hx = 272 + 1.8 * sw;
 const SL = [210 + 1.5 * o.raise, 368 - lift - 4 * o.raise];
@@ -666,10 +688,11 @@ const SR = [334, 368 - lift];
 const WL = o.wrist;
 const d2 = Math.hypot(WL[0] - SL[0], WL[1] - SL[1]);
 const d3 = 70 + 50 * o.raise;
-const EL = ik3([SL[0], SL[1], 0], [WL[0], WL[1], Math.sqrt(Math.max(0, d3 * d3 - d2 * d2))], 88, 72, [-0.15, 1, 0.05]);
+const [U, F] = bones('attic');
+const EL = ik3([SL[0], SL[1], 0], [WL[0], WL[1], Math.sqrt(Math.max(0, d3 * d3 - d2 * d2))], U, F, [-0.15, 1, 0.05]);
 /* the hanging arm: a relaxed bend, the elbow back toward us and a little out */
 const WR = [337 + 1.2 * sw, 514 - 0.6 * lift];
-const ER = ik3([SR[0], SR[1], 0], [WR[0], WR[1], 30], 88, 72, [0.75, 0.1, -1]);
+const ER = ik3([SR[0], SR[1], 0], [WR[0], WR[1], 30], U, F, [0.75, 0.1, -1]);
 return { t, br, sw, lift, hx, SL, SR, WL, EL, WR, ER };
 }
 
@@ -1030,7 +1053,7 @@ for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i]
 /* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
-return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey };
+return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
 })();
 
 /* ------------------------------------------------------------------
@@ -3107,6 +3130,8 @@ this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
    by itself in the picture says so in this._life (see LIFE) */
 this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false; this._nearHeld = false;
+/* (where the man is drawn this frame, on the screen, for the page's self-checks: see _roofGuy and the attic) */
+this._manNow = {};
 /* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
 this._callUpWas = !!this._callUp; this._callUp = false;
 this._deskUpWas = !!this._deskUp; this._deskUp = false; this._spexWait = false;
@@ -3990,13 +4015,18 @@ const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z
 const cc = this._callCue(T);
 ctx.save();
 ctx.translate(70, -150);
-MAN.roof(ctx, {
+const o = {
 c: (b, sh, dp, a) => me._c(b, sh, dp, a), sd: (a) => me._shadow(a), rr: (cx, x, y, w, h, r) => me._rr(cx, x, y, w, h, r), poly: (cx, pts) => me._poly(cx, pts),
 P: this._P, L: L, t: t, still: this._still(),
 /* his light comes from the sun's place on the screen, and his shadow on the roof falls the way the street's do */
 sun: here(this._sunXY()), cast: this._sun.q > 0 ? this._sun.q * Math.max(-5, Math.min(5, 3 * this._sun.dir[0] * this._sun.len)) + (1 - this._sun.q) * Math.max(-4, Math.min(4, 1.4 + 0.9 * (L.shDir || 0))) : null,
 call: { ring: cc ? cc.look : 0 }
-});
+};
+MAN.roof(ctx, o);
+/* (his joints on the screen, CSS px, for the page's self-checks: read, not drawn) */
+const p = MAN.roofPose(o), M = ctx.getTransform(), d = this._dpr || 1;
+const scr = (q) => [Math.round((M.a * q[0] + M.c * q[1] + M.e) / d * 100) / 100, Math.round((M.b * q[0] + M.d * q[1] + M.f) / d * 100) / 100];
+this._manNow.roof = { at: scr([0, 0]), k: Math.round(Math.hypot(M.a, M.b) / d * 1e4) / 1e4, head: scr(p.hc), neck: scr(p.Nb), pelvis: scr(p.Pv), knee: scr(p.Kn), ankle: scr(p.An), shoulder: scr(p.S), elbow: scr(p.E), hand: scr(p.G) };
 ctx.restore();
 }
 
@@ -6221,6 +6251,9 @@ x.lineCap = cap; x.lineJoin = cap === 'round' ? 'round' : 'miter'; x.lineWidth =
 MAN[part](x, man);
 });
 const body = manDraw('atticBack', [150, 255, 382, man.floor + 2], pose, 'butt');
+/* (his head's top, his joints and the phone on the screen, CSS px, for the page's self-checks: read, not drawn) */
+{ const ap = MAN.atticPose(man), scr = (q) => [Math.round((m[0] * q[0] + m[1]) / d * 100) / 100, Math.round((m[0] * q[1] + m[2]) / d * 100) / 100];
+this._manNow.attic = { at: scr([0, 0]), k: Math.round(m[0] / d * 1e4) / 1e4, top: scr([272, 263.7]), shoulderL: scr(ap.SL), shoulderR: scr(ap.SR), elbowL: scr(ap.EL), elbowR: scr(ap.ER), hand: scr(ap.WL), handR: scr(ap.WR), phone: scr([hx, hyM]) }; }
 /* the line ends his arms leave set for what follows */
 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 /* the head's size, for where the captions' lines end */

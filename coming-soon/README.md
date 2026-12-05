@@ -749,8 +749,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     pictures at the samples' moments match the samples to 1 level on the roof; in the attic only the rim's
     colour differs (the samples had an orange of their own). He costs about 0.4 ms a frame on the roof and 1 ms
     in the attic (Chromium, phone at 2x).
+    His rig (`RIG`, `HEAD`, `roofPose`, `atticPose` in `MAN`): his build is counted in heads (the attic's head
+    with its cap is 67 of its units; `HEAD` says how many units a head is in each scene), his joints are numbers,
+    and both arms are solved from the hand with bones that keep their length (`ik2` on the roof, `ik3` in the
+    attic). By himself he only breathes: his raised hand and his look on the roof, and his weight in the attic,
+    stand where they stood at the clock's start, so at the clock's start, held or with motion off, he stands
+    exactly where he stood before the rig. A later act hands its offsets in as `o.move` (on the roof `look`,
+    `nod`, `lean`, `hand`, `at`; in the attic `sway`), so a walk, a climb, a look down or a nod is written once,
+    on the joints. Each frame the film reports where it drew him, in CSS px of the screen: `_manNow.roof` (`at`
+    his origin, `k` px a unit, `head`, `neck`, `pelvis`, `knee`, `ankle`, `shoulder`, `elbow`, `hand`) and
+    `_manNow.attic` (`at`, `k`, `top` of his cap, `shoulderL`/`R`, `elbowL`/`R`, `hand` the raised one, `handR`,
+    `phone`). Check: `check_film.js` part `inspector` (at the clock's start, held, his joints stand where they
+    stood before the rig to 0.5 px at 393x852, 375x667 and 1440x900; over 6 s at rest only his breath moves him,
+    in his own frame at most 1.5 px on the roof and 3 px in the attic; with motion off he is a still).
     In the attic each of his three parts is kept as a picture (`_kept`): a canvas the size of its box on the
-    screen, drawn again only when what it shows changes (his breath and sway move on in steps of a fifth of a
+    screen, drawn again only when what it shows changes (his breath moves on in steps of a fifth of a
     pixel, `o.q`; the light on him; the camera's zoom), laid on at whole pixels with nothing scaled. Sixteen
     fresh WebKit browsers give the same pictures at the check's places. Never give these canvases
     `willReadFrequently` (drawn on the processor): drawing one again then cost 15 to 20 ms in WebKit, which ate

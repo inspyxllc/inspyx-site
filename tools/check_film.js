@@ -772,6 +772,7 @@ async function film(browser, url, ok) {
   await pageCards(browser, url, ok);
   await depthPlanes(browser, url, ok);
   await morningOpening(browser, url, ok);
+  await inspectorRig(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -4151,6 +4152,77 @@ async function morningOpening(browser, url, ok) {
   }
 }
 
+// ---- the inspector (MAN in home.js: one rig, two poses). The film reports where it drew him this frame, on the
+//      screen in CSS px (film._manNow.roof and .attic: his joints, `at` his own origin and `k` px a unit of his).
+//      (1) At the clock's start, held, he stands where he stood before the rig was made (pinned below, measured on
+//      that film at the same clock, 0.5 px at most): on the roof every joint, in the attic the top of his head, the
+//      raised hand and the phone, which the captions' lines end at. (2) Over 6 s of the stepped clock at rest only
+//      his breath moves him: measured in his own frame (so the camera's breath is taken out), at most 1.5 px on the
+//      roof and 3 px in the attic. In the attic the raised hand, its elbow and the phone are left out: the scene
+//      places them (the hand's wander), not he. (3) With motion reduced he is a still over the same 6 s.
+const MAN_TODAY = {
+  '393x852': { roof: { head: [259.84, 573.29], neck: [263.31, 577.71], pelvis: [274.15, 592.21], knee: [262.42, 597.48], ankle: [276.05, 598.3], shoulder: [265.56, 579.87], elbow: [263.77, 590.69], hand: [253.38, 588.96] }, attic: { top: [276.13, 622.63], hand: [178.78, 697.95], phone: [169.48, 670.07] } },
+  '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
+  '1440x900': { roof: { head: [342.49, 433.44], neck: [347.06, 439.26], pelvis: [361.35, 458.38], knee: [345.89, 465.32], ankle: [363.85, 466.4], shoulder: [350.02, 442.11], elbow: [347.66, 456.37], hand: [333.98, 454.09] }, attic: { top: [364.27, 447.68], hand: [235.96, 546.95], phone: [223.71, 510.21] } },
+};
+async function inspectorRig(browser, url, ok) {
+  const open = opener(browser, url);
+  const sized = (w, h) => (w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const [w, h] of [[393, 852], [375, 667], [1440, 900]]) {
+    const L = w + 'x' + h, T = MAN_TODAY[L];
+    // (1)
+    const a = await open(HELD, undefined, sized(w, h));
+    const now = await a.page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t;
+      await frame(); const roof = JSON.parse(JSON.stringify(f._manNow.roof || null));
+      window.scrollTo(0, f.talkScroll(0.2)); await frame(); await frame();
+      return { roof, attic: JSON.parse(JSON.stringify(f._manNow.attic || null)) };
+    });
+    await a.ctx.close();
+    const off = [];
+    let most = 0;
+    if (now.roof) for (const k in T.roof) { const d = dist(now.roof[k], T.roof[k]); most = Math.max(most, d); if (d > 0.5) off.push('roof ' + k + ' ' + d.toFixed(2)); }
+    if (now.attic && T.attic) for (const k in T.attic) { const d = dist(now.attic[k], T.attic[k]); most = Math.max(most, d); if (d > 0.5) off.push('attic ' + k + ' ' + d.toFixed(2)); }
+    ok('the inspector (' + L + '): at the clock\'s start he stands where he stood before his rig, to 0.5 px (on the roof every joint; in the attic his head\'s top, the raised hand and the phone)',
+      !!now.roof && !!now.attic && !!T.attic && off.length === 0 && a.errs.length === 0,
+      JSON.stringify({ most: Math.round(most * 100) / 100, off: off.slice(0, 6), roof: now.roof, attic: now.attic && { top: now.attic.top, hand: now.attic.hand, phone: now.attic.phone }, errs: a.errs.slice(0, 3) }));
+    // (2), (3)
+    for (const still of [false, true]) {
+      const b = await open(STEPPED, undefined, Object.assign(sized(w, h), still ? { reducedMotion: 'reduce' } : {}));
+      const r = await b.page.evaluate(async () => {
+        const f = window.__inspyxFilm, { frame } = window.__t;
+        const span = async (key, skip) => {
+          let first = null, most = 0, at = null, n = 0;
+          for (let i = 0; i <= 180; i++) {
+            if (i) { window.__clk += 1000 / 30; await frame(); }
+            const q = f._manNow[key]; if (!q) continue;
+            if (!first) { first = JSON.parse(JSON.stringify(q)); continue; }
+            n++;
+            for (const k in first) {
+              if (k === 'at' || k === 'k' || skip.indexOf(k) >= 0) continue;
+              const d = first.k * Math.hypot((q[k][0] - q.at[0]) / q.k - (first[k][0] - first.at[0]) / first.k, (q[k][1] - q.at[1]) / q.k - (first[k][1] - first.at[1]) / first.k);
+              if (d > most) { most = d; at = k; }
+            }
+          }
+          return { most: Math.round(most * 100) / 100, at, n };
+        };
+        await frame();
+        const roof = await span('roof', []);
+        window.scrollTo(0, f.talkScroll(0.2)); await frame();
+        for (let i = 0; i < 240; i++) { window.__clk += 1000 / 30; await frame(); }
+        const attic = await span('attic', ['hand', 'elbowL', 'phone']);
+        return { roof, attic };
+      });
+      await b.ctx.close();
+      const lim = still ? [0, 0] : [1.5, 3];
+      ok(still ? 'the inspector (' + L + '): with motion reduced he is a still (on the roof and in the attic, over 6 s of the clock)'
+        : 'the inspector (' + L + '): over 6 s of the clock at rest only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
+        r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && b.errs.length === 0,
+        JSON.stringify(Object.assign(r, { errs: b.errs.slice(0, 3) })));
+    }
+  }
+}
 
 module.exports = film;
 module.exports.attic = atticStage;
@@ -4192,6 +4264,7 @@ module.exports.flick = flickPast;
 module.exports.desksmall = deskSmall;
 module.exports.depth = depthPlanes;
 module.exports.morning = morningOpening;
+module.exports.inspector = inspectorRig;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
