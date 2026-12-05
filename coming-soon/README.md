@@ -762,6 +762,19 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `phone`). Check: `check_film.js` part `inspector` (at the clock's start, held, his joints stand where they
     stood before the rig to 0.5 px at 393x852, 375x667 and 1440x900; over 6 s at rest only his breath moves him,
     in his own frame at most 1.5 px on the roof and 3 px in the attic; with motion off he is a still).
+    His work on the roof (`MAN.WORK`, `MAN.roofWork`): a round of 5 s, over and over, between acts: he leans in,
+    knocks twice on the roof with his free hand, sits back, looks along the ridge and settles. Its keys are offsets
+    of `o.move` (`lean`, `dip`, `look`, `hand`, `far`, the free hand's place); between two keys each eases. It runs
+    on the film's `_workT`, which goes with the clock (also once the page is left alone: the street never rests),
+    stands at 0 under a held clock and with motion off (so every held picture shows him as he kneeled before),
+    and slows to a stop while he acts (`_workRate`). A tool may hold it at a second of its round with `_manWork`.
+    His act in the call (`_roofO`): while the phone rings he stops his work (`roof.act` springs to 1) and looks
+    toward the truck (`call.ring`, as before), and works on once Mia answers. `_actNow` reports the act playing
+    (`roof`) and how much of his work shows (`work`). `_headAt` is now his cap's top as he moves (`MAN.capTop`).
+    Checks: part `inspector` (with his work held his breath alone moves him; at the first screen his work keeps
+    to its measured reach, `WORK_REACH`, one round is 5 s, his arms keep their bones), part `acts` (he stops for
+    the ring, the act ends in time, also when the visitor leaves half-way, and a fly-past plays no act), part
+    `camerawait` (his head clears the page card over a whole round at each of the call's rests).
     On the roof he takes his light from the street's (`_roofO` builds his `o` each frame): `o.light`, the way
     toward the sun in his units, from the sun's side (`_sun.side`) a little from above while the sun is up, giving
     way to the sun's place on the screen below half its strength; his vest, head and arm are lit from that side,

@@ -465,16 +465,17 @@ const ease = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v
    ========================================================================================================= */
 /* ON THE ROOF, kneeling, side view: his joints (house units, origin where he kneels, facing left, y down) at the
    time o.t, with what the scene hands in: o.call.ring (he looks toward his ringing phone and drops the hand with it
-   toward his knee) and o.move, a later act's offsets: look (radians, + down), nod (radians), lean (units forward
-   at the neck), hand ([x, y] units, where the phone hand goes), at ([x, y] units, the whole of him). His hand
-   and his look stand where they stood at the first frame; only his breath moves him. */
+   toward his knee) and o.move, a scene's offsets for what he does: look (radians, + up), nod (radians), lean
+   (units forward at the neck), dip (units down at the neck), hand ([x, y] units, where the phone hand goes), far
+   ([x, y] units, where the far hand goes), at ([x, y] units, the whole of him). With no offsets he kneels as he
+   always has, and only his breath moves him. */
 function roofPose(o) {
 const t = o.still ? 0 : o.t, m = o.move || {};
 const br = Math.sin(t * TAU / RIG.breath.roof);         /* breath */
 const ring = ease((o.call && o.call.ring) || 0);
 const [U, F] = bones('roof');
 const Pv = [12.5, -13.5];                                /* pelvis */
-const Nb = [-4.6 - 2.6 * ring - (m.lean || 0), -36.2 - 0.35 * br + 1.4 * ring];   /* base of the neck; leans out over the edge to look */
+const Nb = [-4.6 - 2.6 * ring - (m.lean || 0), -36.2 - 0.35 * br + 1.4 * ring + (m.dip || 0)];   /* base of the neck; leans out over the edge to look */
 const ux = Nb[0] - Pv[0], uy = Nb[1] - Pv[1], ul = Math.hypot(ux, uy);
 const fx = uy / ul, fy = -ux / ul;                       /* toward his front (left, a little down) */
 const Kn = [-6, -5.2], An = [15.5, -3.9], Hp = [11.5, -11.6];   /* knee, ankle, hip */
@@ -486,8 +487,45 @@ const mh = m.hand || [0, 0];
 const G = [-20.5 + 2.5 * ring + mh[0], -18.6 + 0.5 * Math.sin(1) + 4 * ring + mh[1]];   /* the fist round the phone */
 const W = [G[0] + 2.3, G[1] + 0.9];                      /* wrist */
 const E = ik2(S, W, U, F, -1);                           /* elbow */
-const Wf = [-12.8, -4.4], Ef = ik2(Sf, Wf, U, F, -1);   /* the far arm, braced on the roof */
+const mf = m.far || [0, 0], Wf = [-12.8 + mf[0], -4.4 + mf[1]], Ef = ik2(Sf, Wf, U, F, -1);   /* the far arm, braced on the roof */
 return { t, br, ring, Pv, Nb, ux, uy, fx, fy, Kn, An, Hp, S, Sf, look, Np, hc, G, W, E, Wf, Ef, at: m.at || [0, 0] };
+}
+
+/* the top of his cap, in his units, for pose p: where it is in his plain kneeling pose ([-8, -49]), carried with his
+   skull as it moves and turns */
+const CAP_REST = (() => { const p = roofPose({ t: 0 }); return [-8 - p.hc[0], -49 - p.hc[1], p.look]; })();
+function capTop(p) {
+const a = p.look - CAP_REST[2], c = Math.cos(a), s = Math.sin(a);
+return [p.at[0] + p.hc[0] + c * CAP_REST[0] - s * CAP_REST[1], p.at[1] + p.hc[1] + s * CAP_REST[0] + c * CAP_REST[1]];
+}
+
+/* His work on the roof between acts (WORK.s seconds a round, the same round over and over): he leans in to the
+   shingles in front of him, knocks on one twice with his free hand, sits back up, looks along the ridge and settles
+   back to how he kneels. A few large, slow motions, one after another, so that at 30 px it reads as a man at work and
+   never as a twitch. Keys: [seconds into the round, lean, dip, look, hand x, hand y, far x, far y] (see roofPose);
+   between two keys each offset eases out of one and into the next. The round begins and ends on his plain kneeling
+   pose, all offsets 0. */
+const WORK = { s: 5, keys: [
+[0, 0, 0, 0, 0, 0, 0, 0],
+[0.3, 0, 0, 0, 0, 0, 0, 0],
+[1.25, 5.6, 3.6, -0.3, -0.8, 3.4, 0, 0],
+[1.55, 5.6, 3.6, -0.3, -0.8, 3.4, -1.6, -6.5],
+[1.85, 5.7, 3.7, -0.31, -0.8, 3.4, 0, 0],
+[2.15, 5.6, 3.6, -0.3, -0.8, 3.4, -1.6, -6.5],
+[2.45, 5.7, 3.7, -0.31, -0.8, 3.4, 0, 0],
+[2.6, 5.6, 3.6, -0.3, -0.8, 3.4, 0, 0],
+[3.45, -1.6, -0.9, 0.08, 0.8, -0.6, 2.6, -0.2],
+[3.85, -1.6, -0.9, 0.36, 0.8, -0.6, 2.6, -0.2],
+[4.4, -1.6, -0.9, 0.36, 0.8, -0.6, 2.6, -0.2],
+[5, 0, 0, 0, 0, 0, 0, 0]] };
+/* his work's offsets (o.move) at s seconds into a round, times k (0 to 1: how much of it shows) */
+function roofWork(s, k) {
+const K = WORK.keys;
+s = ((s % WORK.s) + WORK.s) % WORK.s;
+let i = 1;
+while (i < K.length - 1 && K[i][0] <= s) i++;
+const a = K[i - 1], b = K[i], e = ease((s - a[0]) / (b[0] - a[0])), v = (j) => k * (a[j] + (b[j] - a[j]) * e);
+return { lean: v(1), dip: v(2), look: v(3), hand: [v(4), v(5)], far: [v(6), v(7)] };
 }
 
 /* his torso's profile along his back-to-neck line: [share of the way from pelvis to neck, half-width to the front,
@@ -601,8 +639,11 @@ ctx.beginPath(); ctx.ellipse(9 + 0.3 * sdx, -0.7, 19.5, 1.6, 0, 0, TAU); ctx.fil
 /* --- far arm, braced on the roof in front of his knees (behind everything, a tone darker) --- */
 limb(ctx, Ef, Wf, 2.3, 1.9, L, tri(P.cap, 0.3));
 limb(ctx, Sf, Ef, 2.9, 2.4, L, tri(P.cap, 0.3));
+/* (the hand goes where his wrist goes: drawn for the wrist at [-12.8, -4.4], where it rests on the roof) */
+ctx.save(); ctx.translate(Wf[0] + 12.8, Wf[1] + 4.4);
 ctx.fillStyle = lin(ctx, -17, -4, -11, -1, [c(P.skin, 0.25), c(P.skin, 0.55)]);
 smooth(ctx, [[-12, -5.2], [-11, -2.6], [-12.6, -1.2], [-17.6, -1.1], [-18.2, -1.9], [-15, -3.2]], true); ctx.fill();
+ctx.restore();
 
 /* --- far leg (offset back and up, darker) --- */
 const off = (p) => [p[0] + 2.2, p[1] - 0.7];
@@ -1145,7 +1186,7 @@ for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-13.4, ys[i] - 0.4, rs[i]
 /* what his pose is made of, after the steps of o.q (for knowing when a kept picture of him is out of date) */
 function atticPoseKey(o) { const p = atticPose(o); return p.br.toFixed(4) + ',' + p.sw.toFixed(4); }
 
-return { roof: roof, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
+return { roof: roof, roofWork: roofWork, WORK: WORK, capTop: capTop, atticBack: atticBack, atticMid: atticMid, atticFront: atticFront, atticPoseKey: atticPoseKey, roofPose: roofPose, roofOutline: roofOutline, atticPose: atticPose, RIG: RIG, HEAD: HEAD };
 })();
 
 /* ------------------------------------------------------------------
@@ -2235,6 +2276,10 @@ const idle = (now - this._stirAt) / 1000;
 const ebb = Math.min(1, Math.max(0, (idle - 8) / 2));
 this._lifeA = this._still() ? 0 : 1 - ebb * ebb * (3 - 2 * ebb);
 this._lifeT = (this._lifeT || 0) + this._lifeA * this._dt;
+/* The man's own time (s): his work on the roof runs on it (see _roofO). It goes with the clock, also once the page has
+   been left alone (the street never rests), stands at 0 while the clock is held and with motion off, so that every
+   held picture shows him as he kneels, and slows to a stop while he acts (_workRate). */
+this._workT = this._still() ? 0 : (this._workT || 0) + this._dt * (this._workRate == null ? 1 : this._workRate);
 this._now = now; this._lastSt = st;
 this._layout(y0, st, now);
 /* nothing to draw once the story has scrolled away: the loop stops here, and wake starts it again */
@@ -4086,7 +4131,7 @@ ctx.beginPath();
 for (let y = -8; y > -160; y -= 12.5) { ctx.moveTo(20, y); ctx.lineTo(33, y); }
 ctx.stroke();
 /* (where the top of his cap is on the screen, for the page's self-checks) */
-this._headAt = T < 3.6 && down < 1 ? this._pt(1, 62, -199 + 64 * down * down) : null;
+this._headAt = this._roofNow ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
 if (T < 3.6 && down < 1) {
 ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
 ctx.translate(0, 64 * down * down);
@@ -4107,8 +4152,20 @@ _roofO(t, T) {
 const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, S = this._sun;
 /* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
 const here = (p) => [(p[0] - W / 2) / cam.z + cam.x - 70, (p[1] - H / 2) / cam.z + cam.y + 150];
-/* he looks toward his phone while it rings, until Mia answers (see _callCue) */
+/* his act in the call (see _callCue): he stops his work and looks toward his phone while it rings, until Mia
+   answers, and goes back to work. Not when the call's first moment was begun at a flick or while the page flew
+   past (its `fast`): it is over before an act could be seen, and he only twitches */
 const cc = this._callCue(T);
+const x0 = cc && cc.x[0];
+const acting = !!cc && !cc.M[0].fast && x0 != null && !cc.answered;
+const act = this._to('roof.act', acting ? 1 : 0, 12, 1);
+this._workRate = 1 - act;
+/* his work between acts (MAN.roofWork) on his own time (_workT), or at the round's second a tool asks for (_manWork);
+   the page's self-checks' test offsets (_manMove) take the place of his own */
+const mv = MAN.roofWork(this._manWork != null ? this._manWork : this._workT || 0, 1 - act);
+if (this._manMove) Object.assign(mv, this._manMove);
+/* (for the page's self-checks: which act plays on the roof, and how much of his work shows) */
+this._actNow = Object.assign(this._actNow || {}, { roof: acting || act > 0.01 ? 'call' : null, work: Math.round((1 - act) * 1000) / 1000 });
 /* his light: from the sun's side as the street's rims take it (S.side: the edges that face it are lit), a little
    from above, so his lit side is the one the shadows fall away from and it turns with the day. Not from the sun's
    height: he leans forward, and a high sun would light his back while the street's edges on the sun's side are
@@ -4122,8 +4179,8 @@ P: this._P, L: L, t: t, still: this._still(), light: [lx / ll, ly / ll],
 /* his shadow on the roof falls the way the street's do */
 cast: S.q > 0 ? S.q * Math.max(-5, Math.min(5, 3 * S.dir[0] * S.len)) + (1 - S.q) * Math.max(-4, Math.min(4, 1.4 + 0.9 * (L.shDir || 0))) : null,
 call: { ring: cc ? cc.look : 0 },
-/* a later act's offsets (see MAN.roofPose); the page's self-checks set it to see that his shadow follows him */
-move: this._manMove || null
+/* what he does (see MAN.roofPose) */
+move: mv
 };
 }
 

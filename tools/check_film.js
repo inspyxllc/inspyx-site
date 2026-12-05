@@ -773,6 +773,7 @@ async function film(browser, url, ok) {
   await depthPlanes(browser, url, ok);
   await morningOpening(browser, url, ok);
   await inspectorRig(browser, url, ok);
+  await inspectorActs(browser, url, ok);
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -2402,7 +2403,7 @@ async function cameraBoth(browser, url, ok) {
 async function cameraWait(browser, url, ok) {
   const open = opener(browser, url);
   const out = [];
-  for (const kind of ['sweep', 'thumb']) {
+  for (const kind of ['sweep', 'thumb', 'rests']) {
     const b = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
     const r = await b.page.evaluate(async (kind) => {
       const f = window.__inspyxFilm, { frame } = window.__t, born = new WeakMap(), go = f._ckAt.go;
@@ -2433,6 +2434,8 @@ async function cameraWait(browser, url, ok) {
       window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
       for (let i = 0; i < 30; i++) await tick(y0);
       if (kind === 'sweep') { const n = Math.round((y1 - y0) / 250 * 60); for (let k = 1; k <= n; k++) await tick(y0 + (y1 - y0) * k / n); }
+      // (his work never stops at a moment's rest: there his head is followed through a whole round of it after the moment has played)
+      else if (kind === 'rests') { let y = y0; for (let m = 0; m <= 3; m++) { const to = f.callMoment(m); for (let k = 1; k <= 30; k++) { const t = k / 30; await tick(y + (to - y) * t * t * (3 - 2 * t)); } for (let k = 0; k < 570; k++) await tick(to); y = to; } for (let k = 1; k <= 30; k++) await tick(y + (y1 - y) * k / 30); }
       else { let y = y0; while (y < y1) { const to = Math.min(y1, y + 250); for (let k = 1; k <= 30; k++) { const t = k / 30; await tick(y + (to - y) * t * t * (3 - 2 * t)); } for (let k = 0; k < 90; k++) await tick(to); y = to; } }
       for (let k = 0; k < 240; k++) await tick(y1);
       q.end = Math.round(f._camS.thumb - f._camS.lead);
@@ -2442,11 +2445,11 @@ async function cameraWait(browser, url, ok) {
     out.push(Object.assign(r, { errs: b.errs.length }));
   }
   ok('the camera waits for the call: on an even 250 px a second and on a thumb\'s pass into the office, no card of the call is above 0.05 while the phone is outside the picture or the camera has set off for the tailgate; it waited, never passed the thumb, and reached it in the office (393x852)',
-    out.every((q) => q.bad === 0 && q.passed === 0 && q.end === 0 && q.errs === 0) && out.some((q) => q.waited > 0), JSON.stringify(out.map((q) => ({ kind: q.kind, frames: q.frames, bad: q.bad, passed: q.passed, waited: q.waited, end: q.end }))));
+    out.filter((q) => q.kind !== 'rests').every((q) => q.bad === 0 && q.passed === 0 && q.end === 0 && q.errs === 0) && out.some((q) => q.waited > 0), JSON.stringify(out.filter((q) => q.kind !== 'rests').map((q) => ({ kind: q.kind, frames: q.frames, bad: q.bad, passed: q.passed, waited: q.waited, end: q.end }))));
   ok('the push on the beat: the picture leans in when Mia picks up and again when the job is booked, 1.25% each, never over 3% in all (393x852, a sweep and a thumb\'s pass)',
-    out.every((q) => q.beat >= 0.024 && q.beat <= 0.03), JSON.stringify(out.map((q) => ({ kind: q.kind, beat: +q.beat.toFixed(4) }))));
-  ok('the man on the roof stays clear of the page\'s card: wherever his head is in the picture through the call and into the office, it is at least 10 px under the card above it (393x852, a sweep and a thumb\'s pass)',
-    out.every((q) => q.headSeen > 30 && q.headMin >= 10), JSON.stringify(out.map((q) => ({ kind: q.kind, seen: q.headSeen, min: q.headMin }))));
+    out.filter((q) => q.kind !== 'rests').every((q) => q.beat >= 0.024 && q.beat <= 0.03), JSON.stringify(out.filter((q) => q.kind !== 'rests').map((q) => ({ kind: q.kind, beat: +q.beat.toFixed(4) }))));
+  ok('the man on the roof stays clear of the page\'s card: wherever his head is in the picture through the call and into the office, it is at least 10 px under the card above it (393x852, a sweep, a thumb\'s pass, and 9.5 s at the rest of each of the call\'s moments: the moment, then a whole round of his work)',
+    out.every((q) => q.headSeen > 30 && q.headMin >= 10 && q.errs === 0), JSON.stringify(out.map((q) => ({ kind: q.kind, seen: q.headSeen, min: q.headMin }))));
 }
 // ---- the phone on the dash as an object (a part of its own: `phone`): its screen's three states come in order, each
 // long enough to be seen, at reading pace (resting 3 s past each of the call's marks) and on a thumb's pass; at the
@@ -4165,6 +4168,79 @@ const MAN_TODAY = {
   '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
   '1440x900': { roof: { head: [342.49, 433.44], neck: [347.06, 439.26], pelvis: [361.35, 458.38], knee: [345.89, 465.32], ankle: [363.85, 466.4], shoulder: [350.02, 442.11], elbow: [347.66, 456.37], hand: [333.98, 454.09] }, attic: { top: [364.27, 447.68], hand: [235.96, 546.95], phone: [223.71, 510.21] } },
 };
+// ---- the inspector acts (a part of its own: `acts`), 393 x 852, the clock stepped at 60 fps. On the roof his act is
+// the call's: from the ring he stops his work and looks toward the truck (film._callNow.look), and when Mia picks up
+// he works on (film._actNow: roof, the act that plays; work, how much of his work shows). (a) At a thumb's pace into
+// the first moment, resting 6 s: while he looks (film._callNow.look over 0.95, and not yet
+// turning back) his work is stopped (at most 0.05 of it shows), and the act is over
+// within its length + 0.2 s of its start (CALL_ACT: the answer at 1.24 s, back to work 0.55 s). (b) Stopped half-way (scrolled back up 0.6 s into the ring):
+// within 0.5 s his work shows again (at least 0.95 of it), and the act is over within its length + 0.2 s. (c) A
+// fly-past at eight screens a second from before the call into the office: no act plays (his work never drops under
+// 0.95).
+const CALL_ACT = 1.24 + 0.55;
+async function inspectorActs(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = {};
+  for (const kind of ['play', 'half', 'fly']) {
+    const b = await open(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
+    out[kind] = await b.page.evaluate(async (kind) => {
+      const f = window.__inspyxFilm, { frame } = window.__t;
+      const q = { n: 0, workLook: 0, nodMin: 0, dips: 0, start: null, end: null, back: null, workMin: 1, acts: [] };
+      let i = 0, below = false, leftAt = null, lookWas = 0;
+      const tick = async (y) => {
+        window.__clk += 1000 / 60; window.scrollTo(0, Math.round(y)); await frame(); i++;
+        const a = f._actNow || {}, c = f._callNow || {};
+        if (a.work == null) return;
+        q.n++;
+        if ((c.look || 0) > 0.95 && (c.look || 0) >= lookWas) q.workLook = Math.max(q.workLook, a.work);
+        lookWas = c.look || 0;
+        q.nodMin = Math.min(q.nodMin, a.nod || 0); q.workMin = Math.min(q.workMin, a.work);
+        if ((a.nod || 0) < -0.1 && !below) q.dips++;
+        below = (a.nod || 0) < -0.1;
+        if (a.roof && q.start == null) q.start = i;
+        if (a.roof) q.end = i;
+        if (a.roof && q.acts.indexOf(a.roof) < 0) q.acts.push(a.roof);
+        if (leftAt != null && q.back == null && a.work >= 0.95) q.back = i - leftAt;
+      };
+      const m0 = f.callMoment(0), y0 = m0 - 200, ease = (t) => t * t * (3 - 2 * t);
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y0); await frame(); f.settle();
+      for (let k = 0; k < 30; k++) await tick(y0);
+      if (kind === 'fly') {
+        const y1 = f.seqScroll(2, 0.05), per = 8 * innerHeight / 60;
+        for (let y = y0; y < y1; y += per) await tick(y);
+        for (let k = 0; k < 180; k++) await tick(y1);
+        return q;
+      }
+      for (let k = 1; k <= 30; k++) await tick(y0 + (m0 - y0) * ease(k / 30));
+      if (kind === 'play') { for (let k = 0; k < 360; k++) await tick(m0); return q; }
+      while (q.start == null || i - q.start < 36) await tick(m0);
+      const y2 = m0 - 300;
+      for (let k = 1; k <= 15; k++) await tick(m0 + (y2 - m0) * ease(k / 15));
+      leftAt = i;
+      for (let k = 0; k < 240; k++) await tick(y2);
+      return q;
+    }, kind);
+    out[kind].errs = b.errs.length;
+    await b.ctx.close();
+  }
+  const len = (q) => (q.start == null ? null : Math.round((q.end - q.start + 1) / 60 * 100) / 100);
+  const P = out.play, H = out.half, F = out.fly;
+  ok('the inspector acts on the roof: at a thumb\'s pace into the call\'s first moment he stops his work while he looks toward the ringing phone (at most 0.05 of it shows), and the act is over within ' + CALL_ACT.toFixed(2) + ' + 0.2 s (393x852)',
+    P.n > 300 && P.start != null && P.workLook <= 0.05 && len(P) <= CALL_ACT + 0.2 && P.acts.join() === 'call' && P.errs === 0,
+    JSON.stringify({ workLook: +P.workLook.toFixed(3), dips: P.dips, nodMin: +P.nodMin.toFixed(3), len: len(P), acts: P.acts, errs: P.errs }));
+  ok('the inspector acts on the roof: stopped half-way (scrolled back up 0.6 s into the ring) his work shows again within 0.5 s, and the act is over within ' + CALL_ACT.toFixed(2) + ' + 0.2 s (393x852)',
+    H.start != null && H.back != null && H.back <= 30 && len(H) <= CALL_ACT + 0.2 && H.errs === 0,
+    JSON.stringify({ back: H.back == null ? null : +(H.back / 60).toFixed(2), len: len(H), errs: H.errs }));
+  ok('the inspector acts on the roof: a fly-past at eight screens a second through the call plays no act (his work never drops under 0.95) (393x852)',
+    F.n > 100 && F.workMin >= 0.95 && F.errs === 0,
+    JSON.stringify({ workMin: F.workMin, nodMin: F.nodMin, acts: F.acts, errs: F.errs }));
+}
+// his work round on the roof (MAN.WORK) and how far each joint goes in it, in his units (see inspectorRig): measured
+// on the bytes of MAN.WORK that this file is committed with, after the last change to his work round, by stepping
+// MAN.roofPose through one round with and without the work and taking his breath out (the head once stood here at
+// 5.12, a number older than the round's last change)
+const WORK_S = 5;
+const WORK_REACH = { head: 8.44, neck: 6.8, pelvis: 0, knee: 0, ankle: 0, shoulder: 5.68, elbow: 3.28, hand: 3.49, chest: 1.46, back: 1.87 };
 async function inspectorRig(browser, url, ok) {
   const open = opener(browser, url);
   const sized = (w, h) => (w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
@@ -4190,7 +4266,7 @@ async function inspectorRig(browser, url, ok) {
     // (2), (3)
     for (const still of [false, true]) {
       const b = await open(STEPPED, undefined, Object.assign(sized(w, h), still ? { reducedMotion: 'reduce' } : {}));
-      const r = await b.page.evaluate(async () => {
+      const r = await b.page.evaluate(async (still) => {
         const f = window.__inspyxFilm, { frame } = window.__t;
         const span = async (key, skip) => {
           let first = null, most = 0, at = null, n = 0;
@@ -4207,19 +4283,55 @@ async function inspectorRig(browser, url, ok) {
           }
           return { most: Math.round(most * 100) / 100, at, n };
         };
+        // (the work at the first screen, unheld: each joint's farthest from where it began, in his units, two rounds;
+        //  where he is at the same second of the next round; his arms' lengths at every frame)
+        const work = async () => {
+          const q = { far: {}, again: 0, n: 0, limb: [99, 0, 99, 0, 99, 0] }, seen = [];
+          const his = () => { const m = f._manNow.roof, o = {}; if (m) for (const k in m) if (Array.isArray(m[k]) && k !== 'at' && k !== 'light') o[k] = [(m[k][0] - m.at[0]) / m.k, (m[k][1] - m.at[1]) / m.k]; return m ? o : null; };
+          // (where it began: his plain pose, the round held at its start for one frame)
+          f._manWork = 0; window.__clk += 1000 / 30; await frame();
+          const ref = his(); f._manWork = null;
+          for (let i = 0; i <= 300; i++) {
+            if (i) { window.__clk += 1000 / 30; await frame(); }
+            const o = his(), p = f._roofNow; if (!o || !p || !ref) continue;
+            seen[i] = o; q.n++;
+            for (const k in o) { const d = Math.hypot(o[k][0] - ref[k][0], o[k][1] - ref[k][1]); q.far[k] = Math.max(q.far[k] || 0, d); }
+            if (i >= 150 && seen[i - 150]) for (const k in o) q.again = Math.max(q.again, Math.hypot(o[k][0] - seen[i - 150][k][0], o[k][1] - seen[i - 150][k][1]));
+            const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), l = [len(p.S, p.E) + len(p.Sf, p.Ef), len(p.E, p.W), len(p.Ef, p.Wf)];
+            for (let j = 0; j < 3; j++) { q.limb[2 * j] = Math.min(q.limb[2 * j], l[j]); q.limb[2 * j + 1] = Math.max(q.limb[2 * j + 1], l[j]); }
+          }
+          for (const k in q.far) q.far[k] = Math.round(q.far[k] * 100) / 100;
+          q.again = Math.round(q.again * 100) / 100; q.limb = q.limb.map((v) => Math.round(v * 1000) / 1000);
+          return q;
+        };
         await frame();
+        const loop = still ? null : await work();
+        if (!still) f._manWork = 0;
         const roof = await span('roof', []);
         window.scrollTo(0, f.talkScroll(0.2)); await frame();
         for (let i = 0; i < 240; i++) { window.__clk += 1000 / 30; await frame(); }
         const attic = await span('attic', ['hand', 'elbowL', 'phone']);
-        return { roof, attic };
-      });
+        f._manWork = null;
+        return { roof, attic, loop };
+      }, still);
       await b.ctx.close();
       const lim = still ? [0, 0] : [1.5, 3];
+      const loop = r.loop;
+      delete r.loop;
       ok(still ? 'the inspector (' + L + '): with motion reduced he is a still (on the roof and in the attic, over 6 s of the clock)'
-        : 'the inspector (' + L + '): over 6 s of the clock at rest only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
+        : 'the inspector (' + L + '): over 6 s of the clock at rest, with his work on the roof held (film._manWork), only his breath moves him (in his own frame, at most 1.5 px on the roof and 3 px in the attic, and he does breathe)',
         r.roof.n > 100 && r.attic.n > 100 && r.roof.most <= lim[0] && r.attic.most <= lim[1] && (still || r.roof.most > 0.1) && b.errs.length === 0,
         JSON.stringify(Object.assign(r, { errs: b.errs.slice(0, 3) })));
+      if (still) continue;
+      // His work's reach, measured on MAN (notes/build/inspector-acts/tools/reach.js): each joint's farthest from his
+      // plain pose at the same instant over one round, in his units; his breath swings a joint at most 0.7. The far forearm of
+      // his plain pose already reaches 14.824 units with his breath (its bone is 14.155): his work may stretch it no
+      // further than that.
+      const far = Object.keys(WORK_REACH).filter((k) => !(loop.far[k] <= WORK_REACH[k] + 0.75));
+      ok('the inspector (' + L + '): his work on the roof at the first screen keeps to its measured reach (each joint at most its reach + 0.75 of his units, his breath\'s whole swing, from his plain pose, the knee, ankle and pelvis still), he does work (his head goes at least 0.8 of its reach), one round is ' + WORK_S + ' s (the same pose 5 s later, to 0.4 units), and his arms keep their bones (upper arms 17.3, the near forearm 14.155, the far one at most 14.83)',
+        loop.n > 290 && far.length === 0 && loop.far.head >= 0.8 * WORK_REACH.head && loop.again <= 0.4
+          && Math.abs(loop.limb[0] - 34.6) < 0.05 && Math.abs(loop.limb[1] - 34.6) < 0.05 && Math.abs(loop.limb[2] - 14.155) < 0.05 && Math.abs(loop.limb[3] - 14.155) < 0.05 && loop.limb[4] > 13.65 && loop.limb[5] <= 14.83,
+        JSON.stringify({ far, reach: loop.far, again: loop.again, limb: loop.limb, n: loop.n }));
     }
   }
   // (4) On the roof his lit side is the sun's: of two points of his vest, in front of his back line and behind it,
@@ -4299,6 +4411,7 @@ async function inspectorRig(browser, url, ok) {
 
 module.exports = film;
 module.exports.attic = atticStage;
+module.exports.acts = inspectorActs;
 module.exports.pace = photoPace;
 module.exports.flypast = flyPast;
 module.exports.marks = cameraMarks;
