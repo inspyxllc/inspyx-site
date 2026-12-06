@@ -416,3 +416,9 @@
 .insp-send-l input, .insp-send-l textarea{width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #C9C9D0; border-radius:10px; font:15px/1.45 var(--font); color:var(--ink); background:#fff}
 .insp-send-said{margin:0; padding:10px 12px; border-radius:12px; font-size:15px; background:#FBEDEC; color:#8C1D18}
 .insp-send-said.ok{background:#E3F4EA; color:var(--ink)}
+/* Unconverted web bookings in the inspections list and detail card (W-05). */
+.insp-booked-tag{justify-self:start; margin-top:4px; padding:2px 8px; border-radius:999px; background:#EEF3FA; color:#1F3A60; font-style:normal; font-size:12px; font-weight:600}
+.insp-booking{display:grid; gap:14px; padding:20px; border-radius:18px; background:#FFFFFF; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.insp-booking[hidden], .insp-booking [hidden]{display:none}
+.insp-booking h2{font-size:22px; margin:0}
+.insp-booking-badge{justify-self:start; margin:0; padding:3px 10px; border-radius:999px; background:#EEF3FA; color:#1F3A60; font-size:13px; font-weight:600}

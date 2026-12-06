@@ -75,14 +75,17 @@
 
   // ---- bookings (read only): a booked inspection's length, and bookings not yet on the phone ----------------
   var rows = Object.create(null), point = null, pulling = null;
+  var bookingsLoaded = false, bookingsFailed = false;
   // The archive (archived_inspections), from the same feed: an archived inspection frees its time and leaves the
   // calendar, as on the phone (the rehearsal, round 2).
   var shelf = Object.create(null);
+  function isOffice() { return document.documentElement.getAttribute('data-role') === 'office'; }
   function pullBookings() {
     if (pulling) return pulling;
     var loop = function () {
       return auth.ask('sync', { push: [], after: point, limit: 500 }, 20000).then(function (r) {
-        if (!r || r.status !== 200 || !r.json || !Array.isArray(r.json.rows)) return null;
+        if (r === null) { window.location.replace('/signin'); return null; }
+        if (r.status !== 200 || !r.json || !Array.isArray(r.json.rows)) throw new Error('sync');
         r.json.rows.forEach(function (row) {
           if (row && row.kind === 'archived_inspections' && typeof row.id === 'string') {
             var was = shelf[row.id];
@@ -97,7 +100,15 @@
         return r.json.more ? loop() : null;
       });
     };
-    pulling = loop().then(function () { pulling = null; draw(); }, function () { pulling = null; });
+    pulling = loop().then(function () {
+      pulling = null; bookingsLoaded = true; bookingsFailed = false;
+      if (isOffice()) last = { live: 'live', loaded: true };
+      draw();
+    }, function () {
+      pulling = null; bookingsFailed = true;
+      if (isOffice()) last = { live: 'failed', loaded: bookingsLoaded };
+      draw();
+    });
     return pulling;
   }
   var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
@@ -134,7 +145,8 @@
       if (b.startsAt < from || b.startsAt >= to) return;
       var p = b.property && typeof b.property === 'object' ? b.property : {};
       var street = [text(p.street).trim(), text(p.unit).trim()].filter(Boolean).join(', ');
-      out.push({ id: 'b:' + text(b.id), booking: true, at: b.startsAt, timed: true, len: Math.round((b.endsAt - b.startsAt) / 60000),
+      out.push({ id: 'b:' + text(b.id), booking: true, linked: typeof b.inspectionId === 'string' && b.inspectionId !== '',
+        at: b.startsAt, timed: true, len: Math.round((b.endsAt - b.startsAt) / 60000),
         title: street, address: [text(p.city).trim(), text(p.state).trim()].filter(Boolean).join(', ') });
     });
     return out.sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); });
@@ -155,6 +167,14 @@
     }
     job.querySelector('[data-v="title"]').textContent = j.booking ? j.title : text(data.val('inspection', j.id, 'title'));
     job.querySelector('[data-v="address"]').textContent = j.booking ? j.address : text(data.val('inspection', j.id, 'address'));
+    if (j.booking) {
+      var syncNote = job.querySelector('[data-booked-note="sync"]'), schedNote = job.querySelector('[data-booked-note="scheduled"]');
+      if (syncNote && schedNote) {
+        var plain = isOffice() || j.linked;
+        if (plain) { syncNote.remove(); schedNote.hidden = false; }
+        else { schedNote.remove(); syncNote.hidden = false; }
+      }
+    }
     return job;
   }
 
@@ -314,7 +334,18 @@
   if (!auth.who()) { window.location.replace('/signin'); return; }
   main.hidden = false;
   draw();
-  data.start(draw);
+  // Office staff don't read inspection-sync (403); their calendar is driven by company bookings from sync (W-01).
+  var startedInsp = false;
+  if (!isOffice()) { startedInsp = true; data.start(draw); }
+  document.addEventListener('inspyx:role', function () {
+    if (isOffice()) {
+      last = bookingsLoaded ? { live: 'live', loaded: true } : { live: bookingsFailed ? 'failed' : 'connecting', loaded: false };
+      draw();
+    } else if (!startedInsp) {
+      startedInsp = true;
+      data.start(draw);
+    }
+  });
   pullBookings();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pullBookings(); });
   setInterval(function () { if (document.visibilityState === 'visible') pullBookings(); }, 60000);

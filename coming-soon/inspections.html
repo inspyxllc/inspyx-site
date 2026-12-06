@@ -52,6 +52,23 @@
 <section class="insp-one" data-one>
 <p data-pick>Pick an inspection to see it here.</p>
 <p data-one-loading hidden>Loading this inspection…</p>
+<div class="insp-booking" data-booking-detail hidden>
+<h2 data-bv="title"></h2>
+<p class="insp-booking-badge">Booked · syncs to your phone</p>
+<dl class="insp-job-list">
+<div><dt>When</dt><dd data-bv="when"></dd></div>
+<div data-bv-row="address"><dt>Address</dt><dd data-bv="address"></dd></div>
+<div data-bv-row="client"><dt>Client</dt><dd data-bv="client"></dd></div>
+<div data-bv-row="agent" hidden><dt>Buyer’s agent</dt><dd data-bv="agent"></dd></div>
+<div data-bv-row="listing" hidden><dt>Listing agent</dt><dd data-bv="listing"></dd></div>
+<div data-bv-row="services" hidden><dt>Services</dt><dd data-bv="services"></dd></div>
+<div data-bv-row="fee" data-money-only hidden><dt>Fee</dt><dd data-bv="fee"></dd></div>
+<div data-bv-row="notes" hidden><dt>Notes</dt><dd data-bv="notes"></dd></div>
+</dl>
+<p class="insp-job-hint">This booking appears on your phone at its next sync, where you can start the inspection.</p>
+<div class="insp-acts-buttons"><button type="button" class="insp-act" data-booking-cancel>Cancel this booking</button></div>
+<p class="insp-act-said ok" data-booking-cancelled hidden>Booking cancelled. <b data-v="client"></b> gets an email, and the time opens on your page again.</p>
+</div>
 <div data-detail hidden>
 <section class="insp-search" data-search-box aria-label="Search this report">
 <label class="insp-search-l">Search this report <input type="search" data-search autocomplete="off" placeholder="gfci, roof, leak…"></label>
@@ -267,6 +284,7 @@ Please read it in full, and let me know if you have any questions.</span><span d
 </form>
 </dialog>
 <template data-t="row"><li><a href="#"><strong data-v="title"></strong><span data-v="address"></span><time data-v="day"></time></a></li></template>
+<template data-t="row-booked"><li><a class="insp-booked" href="#"><strong data-v="title"></strong><span data-v="address"></span><time data-v="day"></time><em class="insp-booked-tag">Booked · syncs to phone</em></a></li></template>
 
 <template data-t="stop">
 <section class="insp-stop">

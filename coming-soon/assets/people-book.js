@@ -16,7 +16,7 @@
   // person tidy).
   var CAPS = { name: 200, phone: 100, email: 254, company: 200, note: 10000 };
 
-  var me = null, rows = Object.create(null), point = null, loaded = false, failing = false, listeners = [];
+  var me = null, rows = Object.create(null), bookingRows = Object.create(null), point = null, loaded = false, failing = false, listeners = [];
 
   /* Dart's String.trim, which the phone uses (agreements.js has the same). */
   var SPACE = [0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005,
@@ -30,7 +30,13 @@
   var characters = function (s) { return Array.from(s).length; };
 
   function take(r) {
-    if (!r || r.kind !== KIND || typeof r.id !== 'string' || !r.data || r.data.ownerAccountId !== me) return;
+    if (!r || typeof r.id !== 'string' || !r.data) return;
+    if (KIND === 'inspector_contacts' && r.kind === 'bookings') {
+      var hb = bookingRows[r.id];
+      if (!hb || r.updated_at >= hb.updated_at) bookingRows[r.id] = r;
+      return;
+    }
+    if (r.kind !== KIND || r.data.ownerAccountId !== me) return;
     var held = rows[r.id];
     if (!held || r.updated_at >= held.updated_at) rows[r.id] = r;
   }
@@ -147,6 +153,11 @@
       setInterval(function () { if (document.visibilityState === 'visible') pull(); }, 30000);
     },
     people: people,
+    bookings: function () {
+      return Object.keys(bookingRows).map(function (k) { return bookingRows[k]; }).filter(function (r) {
+        return r.deleted_at === null && r.data && (r.data.status === 'booked' || r.data.status === 'confirmed');
+      }).map(function (r) { return r.data; });
+    },
     loaded: function () { return loaded; },
     failing: function () { return failing; },
     personOf: personOf,

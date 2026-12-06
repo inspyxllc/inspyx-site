@@ -14,7 +14,7 @@
 
   /* The pages each role or money setting doesn't reach, by path. */
   var NOT_WITHOUT_MONEY = ['/prices', '/payments', '/numbers', '/plan'];
-  var NOT_FOR_OFFICE = ['/inspections', '/new', '/reports', '/templates', '/template', '/bring-business'];
+  var NOT_FOR_OFFICE = ['/inspections', '/reports', '/templates', '/template', '/bring-business'];
   var NOT_FOR_MEMBERS = ['/team'];
 
   function path() { return root.location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/'; }

@@ -31,6 +31,17 @@
     return function (key) { var w = t && t.content.querySelector('[data-w="' + key + '"]'); return w ? w.textContent : ''; };
   })();
   var small = $('[data-setup-small]'), undo = $('[data-setup-undo]'), say = $('[data-say="setup-save"]');
+  // The business setup checklist belongs to the company owner only: office staff and field inspectors never see it (W-09).
+  function isOwner() {
+    var role = document.documentElement.getAttribute('data-role');
+    return !role || role === 'owner';
+  }
+  function hideForMember() {
+    box.hidden = true;
+    if (small) small.hidden = true;
+    if (undo) undo.hidden = true;
+  }
+  if (!isOwner()) { hideForMember(); return; }
 
   // ---- the rows ---------------------------------------------------------------------------------------------------
 
@@ -98,6 +109,7 @@
   var read = false;       // the choice was asked for and answered (or failed)
 
   function render() {
+    if (!isOwner()) { hideForMember(); return; }
     var done = 0, total = 0;
     all('[data-step]', box).forEach(function (tile) {
       var step = tile.getAttribute('data-step'), status = $('[data-status]', tile);
@@ -147,7 +159,8 @@
     .then(function () { read = true; render(); });
   pull();
   askCards();
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { pull(); askCards(); } });
+  document.addEventListener('inspyx:role', function () { if (!isOwner()) hideForMember(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && isOwner()) { pull(); askCards(); } });
 
   // ---- never again, and back ---------------------------------------------------------------------------------------
 

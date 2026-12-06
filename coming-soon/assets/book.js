@@ -24,7 +24,20 @@
   })();
   var setAll = function (name, text) { all('[data-v="' + name + '"]').forEach(function (el) { el.textContent = text; }); };
   var state = function (which) { all('[data-state]', main).forEach(function (el) { el.hidden = el.getAttribute('data-state') !== which; }); };
-  var say = function (which) { all('[data-say]', main).forEach(function (el) { el.hidden = el.getAttribute('data-say') !== which; }); };
+  var say = function (which) {
+    var shown = null;
+    all('[data-say]', main).forEach(function (el) {
+      var on = el.getAttribute('data-say') === which;
+      el.hidden = !on;
+      if (on) shown = el;
+    });
+    all('[data-book-say]', main).forEach(function (el) {
+      el.hidden = el.getAttribute('data-book-say') !== which;
+    });
+    if (shown && typeof shown.scrollIntoView === 'function') {
+      try { shown.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { shown.scrollIntoView(); }
+    }
+  };
 
   // The texting consent step's own page (a reserved name: no inspector can have it), or the same as ?preview.
   var preview = /^\/book\/sms-consent\/?$/.test(location.pathname) || /(?:^|[?&])preview=sms-consent(?:&|$)/.test(location.search);
@@ -268,7 +281,7 @@
     });
     pending = thisOne;
     var from = (page.days && page.days[0] && page.days[0].date) || null;
-    if (!from) return;
+    if (!from) { saveSoon(); return pending; }
     call({ action: 'times', slug: slug, serviceIds: ids, from: from, days: 14, facts: f }).then(function (r) {
       if (mine !== asked || r.status !== 200 || !r.body.days) return;
       fitting = r.body.days;
@@ -468,13 +481,13 @@
   // A payment not yet settled is kept for this tab until the server says booked or not paid, so a reload goes on
   // waiting for it instead of offering the form (and a second payment).
   var PENDING = 'bk-paying-' + slug;
-  var pending = function (v) {
+  var pendingPay = function (v) {
     try { if (v) sessionStorage.setItem(PENDING, v); else sessionStorage.removeItem(PENDING); return !v || sessionStorage.getItem(PENDING) === v; } catch (e) { return false; }
   };
   // Kept nowhere else (the browser refuses storage): the address keeps ?paid= instead, so a reload still finds it.
   var held = true;
-  if (paidSession) held = pending(paidSession);
-  else if (/[?&]unpaid=1(?:&|$)/.test(location.search)) pending(null);
+  if (paidSession) held = pendingPay(paidSession);
+  else if (/[?&]unpaid=1(?:&|$)/.test(location.search)) pendingPay(null);
   else { try { var kept = sessionStorage.getItem(PENDING); if (kept && /^cs_[A-Za-z0-9_]{1,250}$/.test(kept)) paidSession = kept; } catch (e) { /* none */ } }
   var unpaid = /[?&]unpaid=1(?:&|$)/.test(location.search);
   if ((paidSession && held) || unpaid) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* an old browser keeps it */ } }
@@ -482,7 +495,7 @@
   function paidBack(tries) {
     call({ action: 'paid', slug: slug, session: paidSession }).then(function (r) {
       if (r.status === 200 && r.body.state === 'booked') {
-        pending(null);
+        pendingPay(null);
         setAll('when', fullLabel(r.body.startsAt));
         var email = null;
         try { email = sessionStorage.getItem('bk-email'); } catch (e) { /* none */ }
@@ -494,7 +507,7 @@
       }
       // Only Stripe's own "not paid" reopens the form. Still paying, or no clear answer (a timeout, the server or
       // Stripe down): the money may still land, so the form, and a second payment, is never offered on a guess.
-      if (r.status === 200 && r.body.state === 'unpaid') { pending(null); state('open'); say('unpaid'); return; }
+      if (r.status === 200 && r.body.state === 'unpaid') { pendingPay(null); state('open'); say('unpaid'); return; }
       if (tries > 0) { state('paying'); setTimeout(function () { paidBack(tries - 1); }, 3000); return; }
       $('[data-check-again]', main).disabled = false;
       state('still-paying');
