@@ -29,8 +29,8 @@
     credits: 'Photos: Zach Miller, Robin Joshua and Canada\u2019s Restoration Services on Unsplash; Wikimedia Commons contributors (CC0, CC BY, CC BY-SA).',
     credits_link: 'Photo credits',
     close: 'Close the demo',
-    sw_spex: 'Spex \u00b7 Field Companion',
-    sw_mia: 'Mia \u00b7 Voice Receptionist',
+    sw_spex: 'Spex',
+    sw_mia: 'Mia',
     cta_plan: 'Start your plan',
     cta_mia: 'Try Mia next \u2192',
     talk: 'Talk to Spex', connecting: 'Connecting to Spex\u2026', listening: 'Spex is listening', stop: 'Tap to stop',
@@ -42,7 +42,7 @@
     hint_finding: 'Try: \u201cRust flakes in the burner, call it a repair\u201d',
     hint_report: 'Tap Report to see your live report with marked photos',
     photo_n: 'Photo {n}', photo_of: 'Photo {i} of {n}', photo_close: 'Close', photo_prev: 'Previous photo', photo_next: 'Next photo',
-    no_mic: 'The microphone is off \u2014 you can still tap any prompt chip or type a command on the right.',
+    no_mic: 'The microphone is off \u2014 you can still tap around or open Commands & Feed.',
     busy_title: 'Spex is busy right now', busy_text: 'A lot of inspectors are trying Spex at the moment. Try again in a few minutes, or tap around the phone right now.',
     busy_again: 'Try again',
     done_title: 'That\u2019s Spex.', done_text: 'You talk. Spex runs the camera, marks photos, and writes the report while you walk.', done_cta: 'Start your plan', done_mia: 'Try Mia next', done_again: 'Keep looking around',
@@ -988,7 +988,12 @@
     var swMia = el('button', null, null, { type: 'button', 'data-ty-sw': 'mia' });
     add(swMia, el('i', 'sw-dot sw-dot-mia'), el('span', null, W.sw_mia));
     swMia.addEventListener('click', switchToMia);
-    add(topBar, add(sw, swSpex, swMia));
+    var mobDesk = el('button', 'mob-desk-btn', 'Commands', { type: 'button', 'data-ty-mob-desk': '' });
+    mobDesk.addEventListener('click', function () {
+      var on = root.classList.toggle('ty-side-open');
+      mobDesk.textContent = on ? 'Phone' : 'Commands';
+    });
+    add(topBar, add(sw, swSpex, swMia), mobDesk);
 
     var x = el('button', 'try-x', '\u00d7', { type: 'button', 'aria-label': W.close });
     x.addEventListener('click', close);
@@ -1035,7 +1040,13 @@
       var li = el('li');
       var chip = el('button', 'prompt-chip', null, { type: 'button', 'data-ty-prompt': pObj.id });
       add(chip, el('b', null, '\u201c' + pObj.text + '\u201d'), el('span', 'chip-badge', pObj.tag));
-      chip.addEventListener('click', function () { runPromptChip(pObj); });
+      chip.addEventListener('click', function () {
+        if (root && root.classList.contains('ty-side-open')) {
+          root.classList.remove('ty-side-open');
+          var mb = root.querySelector('[data-ty-mob-desk]'); if (mb) mb.textContent = 'Commands';
+        }
+        runPromptChip(pObj);
+      });
       ul.appendChild(add(li, chip));
     });
 

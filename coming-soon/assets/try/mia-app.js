@@ -13,8 +13,8 @@
   var COMPANY = 'Saltmeadow Home Inspections';
   var W = {
     kicker: 'LIVE AI RECEPTIONIST + AUTOMATIONS',
-    sw_spex: 'Spex \u00b7 Field Companion',
-    sw_mia: 'Mia \u00b7 Voice Receptionist',
+    sw_spex: 'Spex',
+    sw_mia: 'Mia',
     close: 'Close the Mia demo',
     side_title: 'While you stay on the roof, Mia runs the office.',
     side_text: 'Tap \u201cCall Mia\u201d to speak live, or click any caller prompt below to watch Mia quote a home, check your calendar, book the job, and fire off the agreement, payment link, and confirmation text automatically.',
@@ -36,7 +36,7 @@
     unmute: 'Unmute',
     end: 'End',
     left: '{t} left',
-    no_mic: 'Microphone is off \u2014 click any caller prompt on the right to watch Mia run every automation live.',
+    no_mic: 'Microphone is off \u2014 open Prompts & Desk to watch Mia run every automation live.',
     busy_title: 'Mia\u2019s demo line is busy',
     busy_text: 'A lot of inspectors are calling Mia right now. Try again in a few minutes, or click the caller prompts on the right for an instant walkthrough.',
     busy_again: 'Try again',
@@ -128,16 +128,17 @@
     }
     var seen = {};
     var addList = Array.isArray(args.add_ons) ? args.add_ons : [];
-    var addNames = [];
+    var addNames = [], addKeys = [];
     addList.forEach(function (k) {
       if (ADDONS[k] && !seen[k]) {
         seen[k] = true;
         lines.push({ label: ADDONS[k].name, amount: ADDONS[k].price });
         total += ADDONS[k].price; mins += ADDONS[k].mins;
         addNames.push(ADDONS[k].name);
+        addKeys.push(k);
       }
     });
-    return { serviceKey: svcKey, serviceName: svc.name, addOnNames: addNames, lines: lines, total: total, mins: mins, sqft: sqft, yearBuilt: yr, foundation: found };
+    return { serviceKey: svcKey, serviceName: svc.name, addOnNames: addNames, addOnKeys: addKeys, lines: lines, total: total, mins: mins, sqft: sqft, yearBuilt: yr, foundation: found };
   }
 
   var S = null;
@@ -324,8 +325,8 @@
     }
     if (name === 'calculate_quote') {
       var merged = Object.assign({}, S.property || {}, args);
-      if (S.quote && !args.add_ons && S.quote.addOnNames.length) {
-        // Keep previously selected add-ons if only size changed
+      if (!Array.isArray(args.add_ons) && S.quote && S.quote.addOnKeys && S.quote.addOnKeys.length) {
+        merged.add_ons = S.quote.addOnKeys.slice();
       }
       var q = computeQuote(merged);
       S.quote = q;
@@ -677,7 +678,12 @@
     swSpex.addEventListener('click', switchToSpex);
     var swMia = el('button', 'sw-on', null, { type: 'button', 'data-ty-sw': 'mia' });
     add(swMia, el('i', 'sw-dot sw-dot-mia'), el('span', null, W.sw_mia));
-    add(topBar, add(sw, swSpex, swMia));
+    var mobDesk = el('button', 'mob-desk-btn', 'Desk & Prompts', { type: 'button', 'data-ty-mob-desk': '' });
+    mobDesk.addEventListener('click', function () {
+      var on = root.classList.toggle('ty-side-open');
+      mobDesk.textContent = on ? 'Back to Call' : 'Desk & Prompts';
+    });
+    add(topBar, add(sw, swSpex, swMia), mobDesk);
 
     var x = el('button', 'try-x', '\u00d7', { type: 'button', 'aria-label': W.close });
     x.addEventListener('click', close);
