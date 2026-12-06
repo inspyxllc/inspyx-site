@@ -822,11 +822,11 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     });
     ok('want=both is remembered in this tab before leaving for Stripe', await b.page.evaluate(() => window.InspyxAuth.planWant()) === 'both');
     planActive = true;
-    await b.page.goto(base + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
     await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
     ok('returning to /plan?billing=done after starting the plan prompts step 2 for Mia', await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')));
     miaActive = true;
-    await b.page.goto(base + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
     await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
     ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt and stored intent', !(await b.page.isVisible('[data-mia-next]')) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
     await b.ctx.close();
