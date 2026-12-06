@@ -374,18 +374,18 @@
       }
       picked.booked = true;
       S.slotsShown = true;
-      var qTotal = Number(args.total_dollars) || (S.quote ? S.quote.total : 445);
+      var qTotal = S.quote ? S.quote.total : Math.max(50, Math.round(Number(args.total_dollars) || 445));
       S.booking = {
         slotId: picked.id,
-        dayLabel: clip(args.day_label, 40) || picked.dayLabel,
-        timeLabel: clip(args.time_label, 24) || picked.timeLabel,
-        address: clip(args.address, 90) || (S.property ? S.property.address + ', ' + S.property.city : '418 Bayshore Blvd, Tampa'),
+        dayLabel: picked.dayLabel,
+        timeLabel: picked.timeLabel,
+        address: (S.property ? S.property.address + ', ' + S.property.city : '') || clip(args.address, 90) || '418 Bayshore Blvd, Tampa',
         clientName: clip(args.client_name, 50) || 'Alex Rivera',
         clientEmail: clip(args.client_email, 70) || 'alex@example.com',
         clientPhone: clip(args.client_phone, 30) || '(813) 555-0194',
         agentName: clip(args.agent_name, 50) || '',
-        service: clip(args.service, 60) || (S.quote ? S.quote.serviceName : 'Standard Home Inspection'),
-        addOns: Array.isArray(args.add_ons) ? args.add_ons.map(function (a) { return clip(a, 30); }) : (S.quote ? S.quote.addOnNames : []),
+        service: S.quote ? S.quote.serviceName : (clip(args.service, 60) || 'Standard Home Inspection'),
+        addOns: S.quote ? S.quote.addOnNames.slice() : (Array.isArray(args.add_ons) ? args.add_ons.map(function (a) { return clip(a, 30); }) : []),
         total: Math.max(50, Math.round(qTotal))
       };
       markPromptDone('book');
@@ -393,6 +393,10 @@
       return {
         ok: true,
         booked: true,
+        slot_id: picked.id,
+        day_label: picked.dayLabel,
+        time_label: picked.timeLabel,
+        total_dollars: S.booking.total,
         confirmation_code: 'SM-' + String(Math.floor(1000 + Math.random() * 9000)),
         automations_sent: ['calendar_booked', 'pre_inspection_agreement_emailed', 'stripe_pay_link_sent', 'sms_confirmation_sent', 'inspector_push_sent']
       };

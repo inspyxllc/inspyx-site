@@ -805,11 +805,11 @@
     }
     // Start a text-assisted live session (no mic needed!) or match a local quick command
     var low = text.toLowerCase();
-    var namedPlace = /panel|breaker/.test(low) ? 'breaker panel' : (/roof|shingle/.test(low) ? 'roof' : (/sink|kitchen/.test(low) ? 'kitchen sink' : (/\bac\b|hvac|air cond/.test(low) ? 'ac unit' : (/water heater|garage/.test(low) ? 'water heater' : ''))));
+    var namedPlace = /panel|breaker|electrical/.test(low) ? 'electrical panel' : (/roof|shingle|tile/.test(low) ? 'roof' : (/kitchen|sink|counter/.test(low) ? 'kitchen' : (/attic|insulation/.test(low) ? 'attic' : (/exterior|stucco|siding/.test(low) ? 'exterior' : (/water heater|garage/.test(low) ? 'water heater' : '')))));
     if (/\b(not inspected|not present|inspected|satisfactory)\b/.test(low)) {
       if (namedPlace) openPlace(namedPlace); else if (!S.at) openPlace('water heater');
       var st = /not present/.test(low) ? 'not_present' : (/not inspected/.test(low) ? 'not_inspected' : 'inspected');
-      return runTool('mark_item', { status: st, item: S.at ? place(S.at).name : 'water heater' });
+      return runTool('mark_item', { status: st, item: S.at ? place(S.at).title : 'Water heater' });
     }
     if (/arrow|circle|box|annotate|draw|highlight/.test(low) || (/\bmark\b/.test(low) && /photo|picture|image/.test(low))) return runPromptChip(W.side_prompts[2]);
     if (/camera|zoom|\b(flashlight|flash|torch)\b|turn on.*light|\blight on\b|take a photo|take photo|snap|shoot/.test(low)) return runPromptChip(W.side_prompts[1]);
