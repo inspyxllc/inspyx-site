@@ -826,7 +826,6 @@
         if (!owner || S !== owner) throw new Error('closed');
         return new Promise(function (resolve, reject) {
           var w = new Worker('/assets/try/pow-worker.js');
-          if (owner.worker) { try { owner.worker.terminate(); } catch (e) { /* done */ } }
           owner.worker = w;
           w.onmessage = function (e) {
             w.terminate();
@@ -874,16 +873,16 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
       v.stream = stream;
-      var curPow = S.pow;
-      S.pow = solveChallenge(); S.pow.catch(function () {});
-      return curPow;
+      if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); }
+      return S.pow;
     }, function () { if (S && S.voice === v) noMic(); throw null; }).then(function (pow) {
       if (!pow || !S || S.voice !== v) return;
+      S.pow = null;
       var ws = v.ws = new WebSocket('wss://' + RELAY + '/');
       ws.onopen = function () { ws.send(JSON.stringify({ hello: { mode: 'demo', client: 'inspyx-web-demo', pow: pow } })); };
       ws.onmessage = function (e) { if (typeof e.data === 'string' && S && S.voice === v) heard(v, e.data); };
       ws.onclose = function () { if (S && S.voice === v && !S.ended) { stopVoice(); } };
-    }).catch(function (e) { if (e !== null && S && S.voice === v) { stopVoice(); showBusy(); } });
+    }).catch(function (e) { if (e !== null && S && S.voice === v) { S.pow = null; stopVoice(); showBusy(); } });
   }
 
   function heard(v, text) {
@@ -1014,7 +1013,7 @@
 
     busy = el('div', 'busy', null, { 'data-ty-busy': '' });
     var again = el('button', null, W.busy_again, { type: 'button' });
-    again.addEventListener('click', function () { cl(busy, 'remove', 'show'); S.pow = solveChallenge(); S.pow.catch(function () {}); });
+    again.addEventListener('click', function () { cl(busy, 'remove', 'show'); if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); } });
     add(busy, add(el('div'), el('b', null, W.busy_title), el('p', null, W.busy_text), again));
 
     doneCard = el('div', 'done-card', null, { 'data-ty-done': '' });

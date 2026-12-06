@@ -478,7 +478,6 @@
         if (!owner || S !== owner) throw new Error('closed');
         return new Promise(function (resolve, reject) {
           var w = new Worker('/assets/try/pow-worker.js');
-          if (owner.worker) { try { owner.worker.terminate(); } catch (e) { /* done */ } }
           owner.worker = w;
           w.onmessage = function (e) {
             w.terminate();
@@ -524,9 +523,8 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
       v.stream = stream;
-      var curPow = S.pow;
-      S.pow = solveChallenge(); S.pow.catch(function () {});
-      return curPow;
+      if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); }
+      return S.pow;
     }, function () {
       if (S && S.voice === v) {
         endCall(false);
@@ -535,11 +533,12 @@
       throw null;
     }).then(function (pow) {
       if (!pow || !S || S.voice !== v) return;
+      S.pow = null;
       var ws = v.ws = new WebSocket('wss://' + RELAY + '/');
       ws.onopen = function () { ws.send(JSON.stringify({ hello: { mode: 'mia_demo', client: 'inspyx-web-mia-demo', pow: pow } })); };
       ws.onmessage = function (e) { if (typeof e.data === 'string' && S && S.voice === v) onMessage(v, e.data); };
       ws.onclose = function () { if (S && S.voice === v && !S.ended) endCall(false); };
-    }).catch(function (e) { if (e !== null && S && S.voice === v) { endCall(false); cl(busyEl, 'add', 'show'); } });
+    }).catch(function (e) { if (e !== null && S && S.voice === v) { S.pow = null; endCall(false); cl(busyEl, 'add', 'show'); } });
   }
 
   function onMessage(v, text) {
@@ -716,7 +715,7 @@
 
     busyEl = el('div', 'busy', null, { 'data-mia-busy': '' });
     var again = el('button', null, W.busy_again, { type: 'button' });
-    again.addEventListener('click', function () { cl(busyEl, 'remove', 'show'); S.pow = solveChallenge(); S.pow.catch(function () {}); });
+    again.addEventListener('click', function () { cl(busyEl, 'remove', 'show'); if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); } });
     add(busyEl, add(el('div'), el('b', null, W.busy_title), el('p', null, W.busy_text), again));
 
     doneEl = el('div', 'done-card', null, { 'data-mia-done': '' });

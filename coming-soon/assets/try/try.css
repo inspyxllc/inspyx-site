@@ -308,8 +308,14 @@
 
 /* Narrow desktop / tablet */
 @media (max-width: 960px){
-  .ty-stage{gap:20px}
-  .ty-try-side{padding:18px; max-width:420px}
+  .ty-stage{gap:18px}
+  .ty-try-side{padding:18px; min-width:260px; max-width:420px}
+}
+/* Intermediate narrow viewports (601px–780px): stack cleanly and allow overlay scroll so nothing clips */
+@media (max-width: 780px) and (min-width: 601px){
+  .ty-try-veil{justify-content:flex-start; overflow-y:auto; padding:66px 16px 28px}
+  .ty-stage{flex-direction:column; height:auto; gap:20px}
+  .ty-try-side{min-width:0; width:100%; max-width:460px; max-height:none; overflow:visible}
 }
 /* Phone-sized visitor: full-screen native experience */
 @media (max-width: 600px){
