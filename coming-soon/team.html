@@ -43,8 +43,10 @@
 <p data-say="member" hidden>They’re already on your team.</p>
 <p data-say="full" hidden>Your team can’t take anyone else right now.</p>
 <p data-say="seat-noplan" hidden>Start your plan first: an inspector seat is added to it.</p>
+<p data-say="cancelled-inspector" hidden>Invite cancelled. The seat stays open until your next billing date and won’t renew if unused.</p>
 </div>
 <p class="team-seats" data-seats hidden></p>
+<p class="team-seats-note" data-seats-note hidden></p>
 <div class="team-seats-needed" data-seats-needed hidden>
 <p data-seats-needed-line></p>
 <button class="btn btn-ghost" type="button" data-seats-needed-add>Add a seat</button>
@@ -117,6 +119,7 @@
 <div data-seat-one hidden>
 <ul class="team-seat-lines"><li data-seat-price></li><li data-seat-rest></li><li data-seat-credit hidden></li><li data-seat-then></li></ul>
 <p>Office staff are always free.</p>
+<p data-seat-end-note>If you cancel the invite or it expires after 7 days, this seat stays open until your next billing date for someone else and won’t renew if unused.</p>
 </div>
 <div data-seat-choice hidden>
 <fieldset class="team-roles"><legend class="team-seat-legend">Pay for the seat</legend>
@@ -125,6 +128,7 @@
 </fieldset>
 <p>You pay yearly for your own plan; each inspector’s seat can be monthly or yearly. You can switch a seat later.</p>
 <p data-seat-today-both></p>
+<p data-seat-end-note-choice>If you cancel the invite or it expires after 7 days, this seat stays open until your next billing date for someone else and won’t renew if unused.</p>
 </div>
 <p class="team-seat-say" data-seat-say="changed" hidden>The amount changed since it was shown. Check it, then add the seat.</p>
 <p class="team-seat-say" data-seat-say="card" hidden>Your card couldn’t be charged, so no seat was added. Update your card in Your plan, then try again.</p>
@@ -157,12 +161,17 @@
 <span hidden data-word-seat-for-member>For an inspector already on your team who has no seat.</span>
 <span hidden data-word-seat-choice-title-member>How do you want to pay for this seat?</span>
 <span hidden data-word-seat-add-member>Add the seat</span>
+<span hidden data-word-seats-line-1>1 inspector seat: {people}. Office staff free.</span>
 <span hidden data-word-seats-line>{n} inspector seats: {people}. Office staff free.</span>
 <span hidden data-word-seats-you>you</span>
 <span hidden data-word-seats-monthly>monthly</span>
 <span hidden data-word-seats-yearly>yearly</span>
 <span hidden data-word-seats-open-1>1 more seat is paid for and open.</span>
 <span hidden data-word-seats-open>{n} more seats are paid for and open.</span>
+<span hidden data-word-seats-note-free-1>That open seat stays available through {day} and won’t renew if unused.</span>
+<span hidden data-word-seats-note-free-n>Open seats stay available through their paid date (earliest {day}) and won’t renew if unused.</span>
+<span hidden data-word-seats-note-free>Open seats stay available through your current billing period and won’t renew if unused.</span>
+<span hidden data-word-seats-note-reserved>If an invite is cancelled or expires after 7 days, its seat stays open until your next billing date for someone else and won’t renew if unused.</span>
 </main>
 <noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
 
