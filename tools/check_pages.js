@@ -154,12 +154,24 @@ async function open(browser, name, opts) {
     ok('pricing, phone: the card is whole inside the window', r.cardR > 0 && r.cardR <= PHONE && r.cardL >= 0, r.cardL + ' to ' + r.cardR + ' in ' + PHONE);
     await ctx.close();
   });
-  await group('pricing, the plan\'s button', async () => {
+  await group('pricing, the plan\'s button and three-step ladder + Mia', async () => {
     const { ctx, page } = await open(browser, 'pricing');
-    await Promise.all([page.waitForURL('**/#waitlist'), page.click('.plan .btn')]);
+    const seen = await page.evaluate(() => {
+      const txt = document.body.innerText;
+      return {
+        has54: txt.includes('$54.95'),
+        has64: txt.includes('$64.95'),
+        has74: txt.includes('$74.95'),
+        hasMia: txt.includes('$24.95') && txt.includes('100 minutes') && txt.includes('$0.15'),
+        miaBoth: !!document.querySelector('a[href="/signup?want=both"]'),
+        miaSolo: !!document.querySelector('a[href="/signup?want=mia"]'),
+      };
+    });
+    ok('pricing: shows the three-step price ladder ($54.95 / $64.95 / $74.95) and Mia ($24.95/mo, with plan or standalone)', seen.has54 && seen.has64 && seen.has74 && seen.hasMia && seen.miaBoth && seen.miaSolo, JSON.stringify(seen));
+    await Promise.all([page.waitForURL('**/signup?want=plan&tier=founder'), page.click('.plan .btn')]);
     await page.waitForLoadState('load');
-    const r = await page.evaluate(() => { const s = document.querySelector('#waitlist'); const i = s && s.querySelector('input'); return { at: location.pathname + location.hash, top: s ? Math.round(s.getBoundingClientRect().top) : null, input: i ? Math.round(i.getBoundingClientRect().bottom) : null, ih: window.innerHeight }; });
-    ok('pricing: the plan\'s button opens the home page at its waitlist, with the form in the window', r.at === '/#waitlist' && r.top !== null && Math.abs(r.top) <= 4 && r.input > 0 && r.input < r.ih, JSON.stringify(r));
+    const r = await page.evaluate(() => ({ at: location.pathname + location.search, metricsChecked: !!document.querySelector('[data-create] [name=metrics]:checked') }));
+    ok('pricing: the plan\'s button opens /signup for a Founding plan with the metrics tick pre-selected', r.at === '/signup?want=plan&tier=founder' && r.metricsChecked, JSON.stringify(r));
     await ctx.close();
   });
   await group('pricing, wide', async () => {

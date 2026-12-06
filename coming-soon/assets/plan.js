@@ -26,6 +26,9 @@
   var all = function (sel) { return [].slice.call(main.querySelectorAll(sel)); };
   var levels = all('.badge[data-level], .name[data-level]');
   var lines = all('[data-stands]'), says = all('[data-say]'), backs = all('[data-back]'), buttons = all('[data-do]'), names = all('[data-email]');
+  var miaCard = main.querySelector('[data-mia-section]');
+  var miaNext = main.querySelector('[data-mia-next]');
+  var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
   var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), sheet = main.querySelector('[data-sheet]');
   var signoutButton = main.querySelector('[data-signout]');
   var asks = sheet ? [].slice.call(sheet.querySelectorAll('[data-ask]')) : [], sheetButtons = sheet ? [].slice.call(sheet.querySelectorAll('[data-sheet-do]')) : [];
@@ -34,12 +37,20 @@
   var quoted = null;  // what the sheet offers to give back: { cents, last4 }
   var refunded = null;   // what was just given back, in cents: said until the page is looked at afresh
 
-  /* Stripe sent the inspector back: which way they left it. The word is read once and taken out of the address,
-     so loading the page again does not say it again. */
-  var back = null;
-  try { back = new URLSearchParams(window.location.search).get('billing'); } catch (e) { back = null; }
+  /* Stripe sent the inspector back: which way they left it. Also read ?mia= and ?want= from /signup. */
+  var back = null, miaBack = null, want = null;
+  try {
+    var sp = new URLSearchParams(window.location.search);
+    back = sp.get('billing');
+    miaBack = sp.get('mia');
+    want = sp.get('want');
+  } catch (e) { back = null; miaBack = null; want = null; }
   if (back !== 'done' && back !== 'canceled' && back !== 'back') back = null;
-  if (back) { try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* the address stays as it is */ } }
+  if (miaBack !== 'done' && miaBack !== 'canceled') miaBack = null;
+  if (want !== 'plan' && want !== 'both' && want !== 'mia') want = null;
+  if (back || miaBack) {
+    try { window.history.replaceState(null, '', window.location.pathname + (want ? '?want=' + want : '')); } catch (e) { /* the address stays as it is */ }
+  }
 
   function when(v) {
     var t = typeof v === 'string' ? Date.parse(v) : NaN;
@@ -78,8 +89,33 @@
       // The payment lock: the company's plan payment failed (or its plan ended), so every other page is on hold
       // until it's paid. canFix: the person whose card it is (the owner, or someone on their own).
       locked: json.locked === true,
-      canFix: json.can_fix !== false
+      canFix: json.can_fix !== false,
+      mia: miaOf(json.mia)
     };
+  }
+  function miaOf(m) {
+    if (!m || typeof m !== 'object' || typeof m.status !== 'string') {
+      return { status: 'none', hasPlan: false, periodEnd: null, ending: false };
+    }
+    return {
+      status: m.status,
+      hasPlan: m.has_plan === true,
+      periodEnd: when(m.current_period_end),
+      ending: m.cancel_at_period_end === true
+    };
+  }
+  function miaStanding(plan) {
+    if (!plan) return { line: 'checking', button: '' };
+    if (plan.locked || (plan.level === null && !plan.mia.hasPlan)) return { line: '', button: '', hideCard: true };
+    var m = plan.mia, s = m.status;
+    if (s === 'trialing' || s === 'active') {
+      if (m.ending) return { line: 'ending', date: m.periodEnd, button: 'manage' };
+      return { line: 'active', date: m.periodEnd, button: 'manage' };
+    }
+    if (s === 'past_due') return { line: 'problem', button: 'card' };
+    if (s === 'incomplete' || s === 'unpaid' || s === 'paused') return { line: 'attention', button: 'manage' };
+    if (s === 'canceled') return { line: 'ended', button: 'start' };
+    return { line: 'offer', button: 'start' };
   }
   /* Sign-up's finish step: its Terms and metrics ticks give an account its level. */
   function toSignup() { window.location.assign('/signup'); }
@@ -166,6 +202,25 @@
     unders.forEach(function (p) { p.hidden = p.getAttribute('data-under') !== (why === 'already' ? 'money-used' : 'money-over'); });
   }
   function say(kind) { says.forEach(function (p) { p.hidden = p.getAttribute('data-say') !== kind; }); }
+  function miaSay(kind) { miaSays.forEach(function (p) { p.hidden = p.getAttribute('data-mia-say') !== kind; }); }
+  function showMia(what, plan) {
+    if (!miaCard) return;
+    if (what.hideCard) { miaCard.hidden = true; return; }
+    miaCard.hidden = false;
+    var need = what.date ? 'date' : '';
+    miaLines.forEach(function (p) {
+      var on = p.getAttribute('data-mia-stands') === what.line && (p.getAttribute('data-with') || '') === need;
+      p.hidden = !on;
+      if (on && what.date) fill(p, 'date', longDate(what.date));
+    });
+    miaButtons.forEach(function (b) { b.hidden = b.getAttribute('data-mia-do') !== what.button; b.disabled = busy; });
+    var miaSaid = plan && miaBack === 'done' && plan.mia.hasPlan ? 'done' : plan && miaBack === 'canceled' && !plan.mia.hasPlan ? 'canceled' : '';
+    miaBacks.forEach(function (p) { p.hidden = p.getAttribute('data-mia-back') !== miaSaid; });
+    var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan);
+    if (miaNext) miaNext.hidden = !needsStep2;
+    miaCard.classList.toggle('highlight', needsStep2 || (!!plan && want === 'mia' && !plan.mia.hasPlan));
+    if (plan && plan.mia.hasPlan && want) want = null;
+  }
 
   /* One ask of Inspyx's billing server, as the signed-in inspector (auth.js holds the sign-in; this file is
      never handed it: it asks who is signed in and gets an address and an id). gone: nobody is signed in any more. trouble: why there is no answer to show. */
@@ -188,29 +243,41 @@
 
   /* Where the plan stands now. Back from a checkout, a plan not there yet is looked for a few more times before
      the page says so: Stripe tells Inspyx's server a moment after it tells the inspector. */
-  function check(settle) {
-    var mine = ++asked, left = settle ? MORE : 0;
+  function check(settleMode) {
+    var mine = ++asked, left = settleMode ? MORE : 0;
     say('');
+    miaSay('');
     show({ line: 'checking' });
+    showMia({ line: 'checking', button: '' });
     var look = function () {
       return billing('status').then(function (a) {
         if (mine !== asked) return;
         if (a.gone) { signedOut(); return; }
         var plan = a.trouble ? null : planOf(a.json);
-        if (plan && !plan.hasPlan && left > 0) { left -= 1; return wait(SETTLE).then(function () { if (mine === asked) return look(); }); }
-        if (plan) show(standing(plan), plan);
-        else show({ line: a.trouble === 'not-set-up' ? 'not-set-up' : 'failed', button: a.trouble === 'not-set-up' ? '' : 'again' });
+        var waitPlan = settleMode === 'plan' && plan && !plan.hasPlan;
+        var waitMia = settleMode === 'mia' && plan && !plan.mia.hasPlan;
+        if ((waitPlan || waitMia) && left > 0) { left -= 1; return wait(SETTLE).then(function () { if (mine === asked) return look(); }); }
+        if (plan) {
+          show(standing(plan), plan);
+          showMia(miaStanding(plan), plan);
+        } else {
+          var errLine = a.trouble === 'not-set-up' ? 'not-set-up' : 'failed';
+          show({ line: errLine, button: a.trouble === 'not-set-up' ? '' : 'again' });
+          showMia({ line: errLine, button: '' });
+        }
       });
     };
     return look();
   }
 
   /* One of Stripe's pages: asked for, checked to be Stripe's own, then gone to. */
-  function open(action) {
+  function open(action, isMia) {
     if (busy) return;
     busy = true;
     say('');
+    miaSay('');
     buttons.forEach(function (b) { b.disabled = true; });
+    miaButtons.forEach(function (b) { b.disabled = true; });
     billing(action).then(function (a) {
       if (a.gone) { signedOut(); return; }
       var to = null;
@@ -218,12 +285,14 @@
       if (to && to.protocol === 'https:' && STRIPE.indexOf(to.host) >= 0 && !to.username && !to.password) { window.location.assign(to.href); return; }
       busy = false;
       buttons.forEach(function (b) { b.disabled = false; });
+      miaButtons.forEach(function (b) { b.disabled = false; });
       // A start the server refuses for a reason the inspector can act on (2026-11-19, the founder's own first try):
       // an account that never finished sign-up goes to sign-up's finish step (the Terms tick gives it its level);
       // a founder whose app invite isn't sent yet sees the plan as it stands ("waits"), never "Couldn't open".
-      if (action === 'start' && a.trouble === 'refused' && a.why === 'needs_signup') { toSignup(); return; }
+      if ((action === 'start' || action === 'mia_start') && a.trouble === 'refused' && a.why === 'needs_signup') { toSignup(); return; }
       if (action === 'start' && a.trouble === 'refused' && a.why === 'not_invited') { check(false); return; }
-      say(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
+      if (isMia) miaSay(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
+      else say(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
     });
   }
 
@@ -232,6 +301,7 @@
   function settle(on) {
     busy = !on;
     buttons.forEach(function (b) { b.disabled = !on; });
+    miaButtons.forEach(function (b) { b.disabled = !on; });
     sheetButtons.forEach(function (b) { b.disabled = !on; });
     if (moneyButton) moneyButton.disabled = !on;
   }
@@ -329,6 +399,14 @@
     });
   });
 
+  miaButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var what = b.getAttribute('data-mia-do');
+      if (what === 'finish') { toSignup(); return; }
+      open(what === 'start' ? 'mia_start' : 'portal', true);
+    });
+  });
+
   // Somebody else signed in from another tab, or the Back button brought this page back from Stripe: the plan is
   // looked at again, for whoever is signed in now. (With nobody signed in, auth.js has already sent this tab to
   // the sign-in page.)
@@ -338,6 +416,7 @@
     name(now);
     busy = false;
     back = null;
+    miaBack = null;
     refunded = null;
     closeSheet();
     check(false);
@@ -345,5 +424,5 @@
   window.addEventListener('storage', function (e) { if (e.key === 'inspyx.signin') again(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) again(); });
 
-  check(back === 'done');
+  check(miaBack === 'done' ? 'mia' : back === 'done' ? 'plan' : false);
 })();

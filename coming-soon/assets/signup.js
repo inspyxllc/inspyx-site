@@ -8,15 +8,55 @@
    sentence is a line of the page. */
 (function () {
   'use strict';
-  // A new account made to join a company goes back to joining; any other, to Account.
-  function afterSignup() { var next = window.InspyxAuth.landing(); return next === '/today' ? '/account' : next; }
+  var WANT_VALUES = ['plan', 'both', 'mia'];
+  function cleanWant(v) { return WANT_VALUES.indexOf(v) >= 0 ? v : 'plan'; }
+  var qs = null;
+  try { qs = new URLSearchParams(window.location.search); } catch (e) { qs = null; }
+  var urlWant = qs ? cleanWant(qs.get('want')) : 'plan';
+  var urlFounder = !!(qs && qs.get('tier') === 'founder');
+  var PENDING = 'inspyx.signup.ticks';
+  function savedWant() {
+    try { var p = JSON.parse(localStorage.getItem(PENDING)); return p && p.want ? cleanWant(p.want) : urlWant; } catch (e) { return urlWant; }
+  }
+  // A new account made to join a company goes back to joining; any other goes straight to Your plan to complete checkout.
+  function afterSignup(want) {
+    var next = window.InspyxAuth.landing();
+    if (next !== '/today') return next;
+    var w = cleanWant(want || savedWant());
+    return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
+  }
   var A = window.InspyxAuth;
   if (!A || !A.signUp) return;
   var TERMS_VERSION = '2026-11-13';
-  var PENDING = 'inspyx.signup.ticks';
   var q = function (s) { return document.querySelector(s); };
   var start = q('[data-start]'), create = q('[data-create]'), check = q('[data-check]'), finish = q('[data-finish]'), pass = q('[data-password]'), trouble = q('[data-trouble]');
   var google = q('[data-google]');
+
+  function pickedWant(form) {
+    var el = form && form.querySelector('[name="want"]:checked');
+    return cleanWant(el ? el.value : urlWant);
+  }
+  function setWant(form, val) {
+    if (!form) return;
+    var w = cleanWant(val);
+    [].slice.call(form.querySelectorAll('[name="want"]')).forEach(function (r) { r.checked = r.value === w; });
+  }
+  // Pre-select the plan / Mia choice from the link that brought the visitor here (e.g. /pricing).
+  setWant(create, urlWant);
+  if (urlFounder && urlWant !== 'mia') {
+    var m0 = create && create.querySelector('[name="metrics"]');
+    if (m0) m0.checked = true;
+  }
+  // Switching to Mia-only clears the Founding metrics tick so a Mia-only buyer doesn't claim a Founding Inspyx spot.
+  [create, finish].forEach(function (form) {
+    if (!form) return;
+    form.addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'want' && e.target.value === 'mia') {
+        var m = form.querySelector('[name="metrics"]');
+        if (m) m.checked = false;
+      }
+    });
+  });
 
   function only(el) { [start, check, finish, pass].forEach(function (x) { x.hidden = x !== el; }); }
   function say(box, kind) { [].slice.call(box.querySelectorAll('[data-say]')).forEach(function (p) { p.hidden = p.getAttribute('data-say') !== kind; }); if (box === trouble) trouble.hidden = !kind; }
@@ -27,7 +67,7 @@
     form.setAttribute('aria-busy', on ? 'true' : 'false');
   }
   function kindOf(why, known) { var k = why && why.kind; return known.indexOf(k) >= 0 ? k : 'server'; }
-  function remember(email, metrics) { try { localStorage.setItem(PENDING, JSON.stringify({ email: email.toLowerCase(), terms: true, metrics: !!metrics })); } catch (e) { /* nothing kept; the finish step asks again */ } }
+  function remember(email, metrics, want) { try { localStorage.setItem(PENDING, JSON.stringify({ email: email.toLowerCase(), terms: true, metrics: !!metrics, want: cleanWant(want) })); } catch (e) { /* nothing kept; the finish step asks again */ } }
   function remembered(email) { try { var p = JSON.parse(localStorage.getItem(PENDING)); return p && p.email === String(email || '').toLowerCase() ? p : null; } catch (e) { return null; } }
   function forget() { try { localStorage.removeItem(PENDING); } catch (e) { /* nothing kept */ } }
 
@@ -43,12 +83,14 @@
         var p = remembered(me.email);
         finish.querySelector('[name="terms"]').checked = !!(p && p.terms);
         finish.querySelector('[name="metrics"]').checked = !!(p && p.metrics);
+        setWant(finish, p && p.want ? p.want : urlWant);
         only(finish);
       } else if (!r.json.has_password) {
         only(pass);
       } else {
+        var dest = afterSignup();
         forget();
-        window.location.replace(afterSignup());
+        window.location.replace(dest);
       }
     }, function () { only(finish); say(finish, 'network'); });
   }
@@ -59,7 +101,8 @@
     if (create.reportValidity && !create.reportValidity()) return;
     say(create, '');
     var email = create.querySelector('[name="email"]').value.trim(), password = create.querySelector('[name="password"]');
-    remember(email, create.querySelector('[name="metrics"]').checked);
+    var want = pickedWant(create);
+    remember(email, want === 'mia' ? false : create.querySelector('[name="metrics"]').checked, want);
     working(create, true);
     A.signUp(email, password.value).then(function (how) {
       password.value = '';
@@ -76,8 +119,12 @@
     if (finish.getAttribute('aria-busy') === 'true') return;
     if (finish.reportValidity && !finish.reportValidity()) return;
     say(finish, '');
+    var want = pickedWant(finish);
+    var metrics = want === 'mia' ? false : finish.querySelector('[name="metrics"]').checked;
+    var me = A.who();
+    if (me) remember(me.email, metrics, want);
     working(finish, true);
-    A.ask('signup', { action: 'record', terms: true, terms_version: TERMS_VERSION, metrics: finish.querySelector('[name="metrics"]').checked }).then(function (r) {
+    A.ask('signup', { action: 'record', terms: true, terms_version: TERMS_VERSION, metrics: metrics }).then(function (r) {
       working(finish, false);
       if (!r) { only(start); return; }
       if (r.status !== 200) { say(finish, 'server'); return; }
@@ -92,7 +139,7 @@
     say(pass, '');
     working(pass, true);
     var pw = pass.querySelector('[name="password"]');
-    A.setPassword(pw.value).then(function () { pw.value = ''; forget(); window.location.replace(afterSignup()); }, function (why) {
+    A.setPassword(pw.value).then(function () { pw.value = ''; var dest = afterSignup(); forget(); window.location.replace(dest); }, function (why) {
       working(pass, false);
       var k = kindOf(why, ['weak', 'network', 'server', 'rejected']);
       if (k === 'rejected') { only(start); return; }
@@ -106,7 +153,8 @@
       // The Terms tick is needed before any account is made, Google's way too.
       var terms = create.querySelector('[name="terms"]');
       if (!terms.checked) { terms.reportValidity ? terms.reportValidity() : terms.focus(); return; }
-      remember('', create.querySelector('[name="metrics"]').checked);
+      var want = pickedWant(create);
+      remember('', want === 'mia' ? false : create.querySelector('[name="metrics"]').checked, want);
       say(create, '');
       google.disabled = true;
       A.googleStart('/signup').then(function () {}, function () { google.disabled = false; say(create, 'google'); });
@@ -121,7 +169,7 @@
     return A.googleBack().then(function (g) {
       if (g) {
         // Google's address is the one remembered for the ticks.
-        try { var p = JSON.parse(localStorage.getItem(PENDING)); if (p && !p.email) remember(g.email, p.metrics); } catch (e) { /* asked again */ }
+        try { var p = JSON.parse(localStorage.getItem(PENDING)); if (p && !p.email) remember(g.email, p.metrics, p.want); } catch (e) { /* asked again */ }
         next();
       } else if (!returning) next();
     }, function (why) {

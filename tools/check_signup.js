@@ -108,10 +108,10 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     ok('the link\'s sign-in is taken out of the address at once', !where.includes(TOKEN) && !where.includes('#'), where);
     ok('it asks who the sign-in belongs to, keeps it, and shows the finish step with the remembered ticks', calls[0] && calls[0].path === '/auth/v1/user' && calls[0].headers.authorization === 'Bearer ' + TOKEN && JSON.stringify(await step(page)) === '["finish"]' && await page.isChecked('[data-finish] [name=terms]') && await page.isChecked('[data-finish] [name=metrics]') && (await page.textContent('[data-email]')) === WHO);
     await page.click('[data-finish] button');
-    await page.waitForURL('**/account', { timeout: 5000 }).catch(() => {});
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
     const rec = calls.find((c) => c.path === '/functions/v1/signup' && JSON.parse(c.body).action === 'record');
     ok('Finish records the Terms tick (this wording) and the metrics tick, as the signed-in account', !!rec && JSON.parse(rec.body).terms === true && JSON.parse(rec.body).terms_version === '2026-11-13' && JSON.parse(rec.body).metrics === true && rec.headers.authorization === 'Bearer ' + TOKEN, rec && rec.body);
-    ok('then, with a password already, it goes to the account page and forgets the remembered ticks', (await page.evaluate(() => location.pathname)) === '/account' && (await page.evaluate(() => localStorage.getItem('inspyx.signup.ticks'))) === null);
+    ok('then, with a password already, it goes to the plan page and forgets the remembered ticks', (await page.evaluate(() => location.pathname)) === '/plan' && (await page.evaluate(() => localStorage.getItem('inspyx.signup.ticks'))) === null);
     await ctx.close();
   });
 
@@ -124,9 +124,9 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     ok('shows the password step', JSON.stringify(await step(page)) === '["password"]');
     await page.fill('#signup-new', 'new-pass-12345');
     await page.click('[data-password] button');
-    await page.waitForURL('**/account', { timeout: 5000 }).catch(() => {});
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
     const put = calls.find((c) => c.method === 'PUT');
-    ok('sets the password with its own sign-in, then goes to the account page', !!put && put.path === '/auth/v1/user' && JSON.parse(put.body).password === 'new-pass-12345' && put.headers.authorization === 'Bearer test-access-1' && (await page.evaluate(() => location.pathname)) === '/account');
+    ok('sets the password with its own sign-in, then goes to the plan page', !!put && put.path === '/auth/v1/user' && JSON.parse(put.body).password === 'new-pass-12345' && put.headers.authorization === 'Bearer test-access-1' && (await page.evaluate(() => location.pathname)) === '/plan');
     await ctx.close();
   });
 
