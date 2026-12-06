@@ -15,18 +15,23 @@
   var qs = null;
   try { qs = new URLSearchParams(window.location.search); } catch (e) { qs = null; }
   var rawUrlWant = qs ? qs.get('want') : null;
+  var explicitUrlWant = WANT_VALUES.indexOf(rawUrlWant) >= 0 ? rawUrlWant : null;
+  if (explicitUrlWant && A.planWant) A.planWant(explicitUrlWant);
   var tabWant = A.planWant ? A.planWant() : null;
-  var urlWant = cleanWant(WANT_VALUES.indexOf(rawUrlWant) >= 0 ? rawUrlWant : tabWant);
+  var urlWant = cleanWant(explicitUrlWant || tabWant);
   var urlFounder = !!(qs && qs.get('tier') === 'founder');
   var PENDING = 'inspyx.signup.ticks';
-  function savedWant() {
-    try { var p = JSON.parse(localStorage.getItem(PENDING)); return p && p.want ? cleanWant(p.want) : urlWant; } catch (e) { return urlWant; }
+  function savedWant(email) {
+    if (explicitUrlWant) return explicitUrlWant;
+    var p = email ? remembered(email) : null;
+    return p && p.want ? cleanWant(p.want) : urlWant;
   }
   // A new account made to join a company goes back to joining; any other goes straight to Your plan to complete checkout.
-  function afterSignup(want) {
+  function afterSignup(want, email) {
     var next = A.landing();
-    if (next !== '/today') return next;
-    var w = cleanWant(want || savedWant());
+    if (next.indexOf('/join#') === 0) return next;
+    var me = email || (A.who() && A.who().email) || '';
+    var w = cleanWant(want || savedWant(me));
     if (A.planWant) A.planWant(w === 'both' || w === 'mia' ? w : null);
     return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
   }
@@ -51,12 +56,17 @@
     if (m0) m0.checked = true;
   }
   // Switching to Mia-only clears the Founding metrics tick so a Mia-only buyer doesn't claim a Founding Inspyx spot.
+  // Keeping the choice in the tab also preserves it if an existing customer clicks "Sign in" instead of creating a new account.
   [create, finish].forEach(function (form) {
     if (!form) return;
     form.addEventListener('change', function (e) {
-      if (e.target && e.target.name === 'want' && e.target.value === 'mia') {
-        var m = form.querySelector('[name="metrics"]');
-        if (m) m.checked = false;
+      if (e.target && e.target.name === 'want') {
+        explicitUrlWant = null;
+        if (A.planWant) A.planWant(cleanWant(e.target.value));
+        if (e.target.value === 'mia') {
+          var m = form.querySelector('[name="metrics"]');
+          if (m) m.checked = false;
+        }
       }
     });
   });
@@ -86,12 +96,12 @@
         var p = remembered(me.email);
         finish.querySelector('[name="terms"]').checked = !!(p && p.terms);
         finish.querySelector('[name="metrics"]').checked = !!(p && p.metrics);
-        setWant(finish, p && p.want ? p.want : urlWant);
+        setWant(finish, explicitUrlWant || (p && p.want) || urlWant);
         only(finish);
       } else if (!r.json.has_password) {
         only(pass);
       } else {
-        var dest = afterSignup();
+        var dest = afterSignup(null, me.email);
         forget();
         window.location.replace(dest);
       }
@@ -123,6 +133,8 @@
     if (finish.reportValidity && !finish.reportValidity()) return;
     say(finish, '');
     var want = pickedWant(finish);
+    explicitUrlWant = null;
+    if (A.planWant) A.planWant(want);
     var metrics = want === 'mia' ? false : finish.querySelector('[name="metrics"]').checked;
     var me = A.who();
     if (me) remember(me.email, metrics, want);

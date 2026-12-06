@@ -106,7 +106,8 @@
   function keep(s) {
     var prev = stored();
     try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
-    if (!prev || prev.id !== s.id) { hold(false); planWant(null); }
+    if (!prev || prev.id !== s.id) hold(false);
+    if (prev && prev.id !== s.id) planWant(null);
     return true;
   }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
@@ -334,8 +335,14 @@
     try { k = joinFresh(root.localStorage.getItem(JOIN)); } catch (e) { /* none */ }
     return k;
   }
-  /* Where a fresh sign-in goes: back to joining, when that is what it was for; else What needs you. */
-  function landing() { var k = joinKept(); return k ? '/join#' + k : '/today'; }
+  /* Where a fresh sign-in goes: back to joining, when that is what it was for; to /plan when a purchase CTA brought them here; else What needs you. */
+  function landing() {
+    var k = joinKept();
+    if (k) return '/join#' + k;
+    var w = planWant();
+    if (w) return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
+    return '/today';
+  }
   function invitation(key) {
     if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
     return send('POST', FUNCTIONS + 'team', null, { action: 'invitation', key: key }, 15000);
