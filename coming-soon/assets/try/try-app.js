@@ -722,7 +722,7 @@
       var confirmed = args.confirmed === true || args.confirmed === 'true';
       var asked = S.removesAsked[r.f.id];
       var curTurn = S.voice ? (S.voice.turnSeq || 0) : null;
-      var heardLow = S.voice ? cleanSpeech(S.voice.heard).toLowerCase() : '';
+      var heardLow = S.voice ? cleanSpeech(S.voice.heard).toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'") : '';
       if (S.voice && asked && !S.voice.turnDone && curTurn === asked.turnSeq + 1 && REMOVE_NO_WORD.test(heardLow)) {
         delete S.removesAsked[r.f.id];
         return { ok: false, cancelled: true, note: 'They said not to remove it. Nothing was removed; keep the finding and confirm briefly.' };
@@ -791,7 +791,7 @@
   var MARK_WORD = /\b(inspected|not present|satisfactory|fine|good|ok|okay|checked|all set|no (issues?|problems?)|nothing wrong|pass(es|ed)?|acceptable|serviceable|couldn'?t|could not|can'?t|cannot|didn'?t|did not|unable|blocked|inaccessible|no access|locked|skip(ped)?|there'?s no|there is no|doesn'?t have|does not have|isn'?t (one|any|there)|none|missing|no (?!wait\b|sorry\b|actually\b|i\b|no\b|yes\b)[a-z]+)\b/;
   function markWordSaid(heard) { return MARK_WORD.test(String(heard || '').toLowerCase()); }
   /* Two-step voice confirmation words for remove_finding (mirrors spex_online.dart + guards against same-turn/negative deletion). */
-  var REMOVE_NO_WORD = /\b(no|nope|nah|don'?t|do\s+not|never|keep|cancel|stop|leave\s+it|never\s*mind|changed\s+my\s+mind)\b/;
+  var REMOVE_NO_WORD = /\b(no|nope|nah|not|never|keep|cancel|stop|hold\s+off|forget\s+it|leave\s+it|never\s*mind|changed\s+my\s+mind|[a-z]+n't)\b/;
   var REMOVE_YES_WORD = /\b(yes|yeah|yep|yup|sure|do\s+it|go\s+ahead|remove|delete|scratch|confirm|ok|okay|please|affirmative|right|correct|absolutely|definitely|sounds\s+good|that'?s\s+right|mm[\s-]?hmm|uh[\s-]?huh|take\s+it\s+off|get\s+rid\s+of)\b/;
   function listAll() {
     var out = [];

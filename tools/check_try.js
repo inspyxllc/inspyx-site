@@ -280,6 +280,20 @@ const turnDone = { serverContent: { turnComplete: true } };
       said("Wait, actually no, don't remove it, keep it"),
       call('rf6', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
       spexSays('Got it, keeping Loose flue pipe.'), turnDone,
+      // Turn 2b: "I'd rather not remove it" (standalone "not") -> must cancel without deleting!
+      said('Scratch that loose flue pipe finding'),
+      call('rf6a', 'remove_finding', { finding_id: 'F2' }), { wait: 'tool_response' },
+      spexSays('Remove Loose flue pipe?'), turnDone,
+      said("I'd rather not remove it"),
+      call('rf6b', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Keeping it.'), turnDone,
+      // Turn 2c: "Yes, don\u2019t remove it" (typographic curly apostrophe!) -> must cancel without deleting!
+      said('Scratch that loose flue pipe finding'),
+      call('rf6c', 'remove_finding', { finding_id: 'F2' }), { wait: 'tool_response' },
+      spexSays('Remove Loose flue pipe?'), turnDone,
+      said('Yes, don\u2019t remove it'),
+      call('rf6d', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Keeping it.'), turnDone,
       // Turn 3: user changes mind and asks again -> even with confirmed=true on turn 3, must ask fresh!
       said('Okay actually scratch that loose flue pipe finding'),
       call('rf7', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
@@ -301,8 +315,10 @@ const turnDone = { serverContent: { turnComplete: true } };
     ok('first remove_finding call asks without removing', rs(3).ok === false && rs(3).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(3)));
     ok('same-turn confirmed=true is blocked until the user replies', rs(4).ok === false && rs(4).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(4)));
     ok('"No, don\'t remove it" cancels cleanly without deleting', rs(5).ok === false && rs(5).cancelled === true, JSON.stringify(rs(5)));
-    ok('a later removal request after cancellation must ask fresh', rs(6).ok === false && rs(6).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(6)));
-    ok('barge-in "Yes, remove it" confirms and removes the finding', rs(7).ok === true && rs(7).removed === 'F2', JSON.stringify(rs(7)));
+    ok('"I\'d rather not remove it" cancels cleanly without deleting', rs(6).ok === false && rs(6).ask === 'Remove Loose flue pipe?' && rs(7).ok === false && rs(7).cancelled === true, JSON.stringify([rs(6), rs(7)]));
+    ok('"Yes, don\u2019t remove it" (curly apostrophe) cancels cleanly without deleting', rs(8).ok === false && rs(8).ask === 'Remove Loose flue pipe?' && rs(9).ok === false && rs(9).cancelled === true, JSON.stringify([rs(8), rs(9)]));
+    ok('a later removal request after cancellation must ask fresh', rs(10).ok === false && rs(10).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(10)));
+    ok('barge-in "Yes, remove it" confirms and removes the finding', rs(11).ok === true && rs(11).removed === 'F2', JSON.stringify(rs(11)));
     const afterRemove = await page.locator('[data-ty-finds]').innerText();
     ok('after confirmation, F2 is gone from the screen and F1 remains', afterRemove.includes('Rust flakes in burner') && !afterRemove.includes('Loose flue pipe'));
     await page.click('.ty-toast button');
