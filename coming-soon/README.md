@@ -1019,7 +1019,8 @@ The card goes to Stripe, on Stripe's page. It never passes through Inspyx.
   no other site (originally inspyxllc/inspyx-mobile PR 329, merged on 2026-11-13 as 256f9ae; updated with
   `mia_start`, `status.mia`, Mia overage billing via `invoice.created`, immediate website Founding checkout,
   and the `$54.95 / $64.95 / $74.95` ladder in inspyxllc/inspyx-mobile PR 1043, merged on 2026-12-05 as
-  `8c21401c` and deployed & byte-checked live on `inspyx-prod` at `2026-12-06T03:21:32Z`). From the website it
+  `8c21401c` and deployed & byte-checked live on `inspyx-prod` at `2026-12-06T03:21:32Z`; `signup` updated to
+  accept `terms_version: "2026-12-05"` in inspyxllc/inspyx-mobile PR 1045 and deployed live on `inspyx-prod`). From the website it
   sends Stripe's pages back to `/plan`; from the app, to the home page's message, as before.
 - **The sign-in never reaches the page's script.** `plan.js` says what it wants; `auth.js` adds the sign-in
   and sends the request. `plan.js` reads no storage and sends no request of its own, and when it asks who is

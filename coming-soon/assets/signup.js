@@ -35,7 +35,7 @@
     if (A.planWant) A.planWant(w === 'both' || w === 'mia' ? w : null);
     return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
   }
-  var TERMS_VERSION = '2026-11-13';
+  var TERMS_VERSION = '2026-12-05';
   var q = function (s) { return document.querySelector(s); };
   var start = q('[data-start]'), create = q('[data-create]'), check = q('[data-check]'), finish = q('[data-finish]'), pass = q('[data-password]'), trouble = q('[data-trouble]');
   var google = q('[data-google]');

@@ -110,7 +110,7 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     await page.click('[data-finish] button');
     await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
     const rec = calls.find((c) => c.path === '/functions/v1/signup' && JSON.parse(c.body).action === 'record');
-    ok('Finish records the Terms tick (this wording) and the metrics tick, as the signed-in account', !!rec && JSON.parse(rec.body).terms === true && JSON.parse(rec.body).terms_version === '2026-11-13' && JSON.parse(rec.body).metrics === true && rec.headers.authorization === 'Bearer ' + TOKEN, rec && rec.body);
+    ok('Finish records the Terms tick (this wording) and the metrics tick, as the signed-in account', !!rec && JSON.parse(rec.body).terms === true && JSON.parse(rec.body).terms_version === '2026-12-05' && JSON.parse(rec.body).metrics === true && rec.headers.authorization === 'Bearer ' + TOKEN, rec && rec.body);
     ok('then, with a password already, it goes to the plan page and forgets the remembered ticks', (await page.evaluate(() => location.pathname)) === '/plan' && (await page.evaluate(() => localStorage.getItem('inspyx.signup.ticks'))) === null);
     await ctx.close();
   });
