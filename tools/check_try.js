@@ -264,6 +264,82 @@ const turnDone = { serverContent: { turnComplete: true } };
     await ctx.close();
   });
 
+  await group('remove_finding asks first, honors No, confirms on Yes (including barge-in), and supports Undo', async () => {
+    const r = relay({ plan: [
+      said('Go to the water heater'),
+      call('rf1', 'open_place', { stop: 'Garage', item: 'Water heater' }), { wait: 'tool_response' },
+      call('rf2', 'record_finding', { title: 'Rust flakes in burner', report_text: 'Rust in burner.', severity: 'recommendation', said: 'Rust flakes in burner' }), { wait: 'tool_response' },
+      call('rf3', 'record_finding', { title: 'Loose flue pipe', report_text: 'Flue pipe is loose.', severity: 'maintenance', said: 'Loose flue pipe' }), { wait: 'tool_response' },
+      spexSays('Filed both findings.'), turnDone,
+      // Turn 1: user asks to scratch F2 -> first call asks, same-turn confirmed=true is still blocked.
+      said('Scratch that loose flue pipe finding'),
+      call('rf4', 'remove_finding', { finding_id: 'F2' }), { wait: 'tool_response' },
+      call('rf5', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Remove Loose flue pipe?'), turnDone,
+      // Turn 2: user says No -> cancelled, finding stays intact.
+      said("Wait, actually no, don't remove it, keep it"),
+      call('rf6', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Got it, keeping Loose flue pipe.'), turnDone,
+      // Turn 2b: "I'd rather not remove it" (standalone "not") -> must cancel without deleting!
+      said('Scratch that loose flue pipe finding'),
+      call('rf6a', 'remove_finding', { finding_id: 'F2' }), { wait: 'tool_response' },
+      spexSays('Remove Loose flue pipe?'), turnDone,
+      said("I'd rather not remove it"),
+      call('rf6b', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Keeping it.'), turnDone,
+      // Turn 2c: "Yes, don\u2019t remove it" (typographic curly apostrophe!) -> must cancel without deleting!
+      said('Scratch that loose flue pipe finding'),
+      call('rf6c', 'remove_finding', { finding_id: 'F2' }), { wait: 'tool_response' },
+      spexSays('Remove Loose flue pipe?'), turnDone,
+      said('Yes, don\u2019t remove it'),
+      call('rf6d', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Keeping it.'), turnDone,
+      // Turn 3: user changes mind and asks again -> even with confirmed=true on turn 3, must ask fresh!
+      said('Okay actually scratch that loose flue pipe finding'),
+      call('rf7', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      // Spex starts asking, and user barges in BEFORE turnDone!
+      spexSays('Remove Loose flue pipe?'),
+      said('Yes, remove it'), { serverContent: { interrupted: true } },
+      call('rf8', 'remove_finding', { finding_id: 'F2', confirmed: true }), { wait: 'tool_response' },
+      spexSays('Removed Loose flue pipe.'), turnDone,
+      { sleep: 60000 },
+    ] });
+    const { ctx, page } = await open(browser, r);
+    await page.waitForSelector('[data-try]');
+    await page.evaluate(() => document.querySelector('[data-try]').click());
+    await page.waitForSelector('.ty-try-veil');
+    await page.click('[data-ty-talk]');
+    await page.waitForFunction(() => document.querySelectorAll('.ty-toast button').length === 1, { timeout: 15000 });
+    const res = r.responses.map((t) => t.function_responses[0]);
+    const rs = (i) => res[i].response;
+    ok('first remove_finding call asks without removing', rs(3).ok === false && rs(3).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(3)));
+    ok('same-turn confirmed=true is blocked until the user replies', rs(4).ok === false && rs(4).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(4)));
+    ok('"No, don\'t remove it" cancels cleanly without deleting', rs(5).ok === false && rs(5).cancelled === true, JSON.stringify(rs(5)));
+    ok('"I\'d rather not remove it" cancels cleanly without deleting', rs(6).ok === false && rs(6).ask === 'Remove Loose flue pipe?' && rs(7).ok === false && rs(7).cancelled === true, JSON.stringify([rs(6), rs(7)]));
+    ok('"Yes, don\u2019t remove it" (curly apostrophe) cancels cleanly without deleting', rs(8).ok === false && rs(8).ask === 'Remove Loose flue pipe?' && rs(9).ok === false && rs(9).cancelled === true, JSON.stringify([rs(8), rs(9)]));
+    ok('a later removal request after cancellation must ask fresh', rs(10).ok === false && rs(10).ask === 'Remove Loose flue pipe?', JSON.stringify(rs(10)));
+    ok('barge-in "Yes, remove it" confirms and removes the finding', rs(11).ok === true && rs(11).removed === 'F2', JSON.stringify(rs(11)));
+    const afterRemove = await page.locator('[data-ty-finds]').innerText();
+    ok('after confirmation, F2 is gone from the screen and F1 remains', afterRemove.includes('Rust flakes in burner') && !afterRemove.includes('Loose flue pipe'));
+    await page.click('.ty-toast button');
+    const afterUndo = await page.locator('[data-ty-finds]').innerText();
+    ok('tapping Undo restores the removed finding cleanly', afterUndo.includes('Loose flue pipe') && afterUndo.includes('Rust flakes in burner'));
+    // Stop live voice and verify offline/non-voice 2-step remove_finding gate too.
+    await page.click('[data-ty-live]');
+    const offSteps = await page.evaluate(() => [
+      TrySpex._run('remove_finding', { finding_id: 'F2', confirmed: true }),
+      TrySpex._run('list_findings', {}),
+      TrySpex._run('remove_finding', { finding_id: 'F2', confirmed: true }),
+      TrySpex._run('list_findings', {}),
+    ]);
+    ok('outside live voice, remove_finding still requires two calls (ask then confirm)',
+      offSteps[0].ok === false && offSteps[0].ask === 'Remove Loose flue pipe?' && offSteps[1].count === 2
+      && offSteps[2].ok === true && offSteps[2].removed === 'F2' && offSteps[3].count === 1,
+      JSON.stringify(offSteps));
+    ok('no console/page errors during remove_finding confirmation flow', page.outside.length === 0 && page.errors.length === 0, page.outside.concat(page.errors).join(' | '));
+    await ctx.close();
+  });
+
   await group('a goodbye ends only its own session', async () => {
     const r = relay({ plan: [{ sleep: 60000 }] });
     const { ctx, page } = await open(browser, r);

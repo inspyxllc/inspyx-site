@@ -110,7 +110,7 @@
       screen: 'walk', at: null, camera: false, camZoom: 1, camLight: false, camFlash: 'auto',
       rates: {}, photos: {}, marks: {}, savedMarks: {}, finds: {}, details: details, freshDetail: null,
       seq: 0, markSeq: 0, view: -1, voice: null, ended: false, opener: null,
-      donePrompts: {}, feed: [], toastTimer: 0
+      donePrompts: {}, feed: [], toastTimer: 0, removesAsked: {}
     };
   }
 
@@ -719,10 +719,39 @@
     if (name === 'remove_finding') {
       var r = findingById(args.finding_id);
       if (!r) return { error: 'no finding called "' + clip(args.finding_id, 12) + '"', findings: listAll().map(summary) };
-      r.list.splice(r.list.indexOf(r.f), 1);
-      if (S.screen === 'item' || S.screen === 'report') show(S.screen);
+      var confirmed = args.confirmed === true || args.confirmed === 'true';
+      var asked = S.removesAsked[r.f.id];
+      var curTurn = S.voice ? (S.voice.turnSeq || 0) : null;
+      var heardLow = S.voice ? cleanSpeech(S.voice.heard).toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'") : '';
+      if (S.voice && asked && !S.voice.turnDone && curTurn === asked.turnSeq + 1 && REMOVE_NO_WORD.test(heardLow)) {
+        delete S.removesAsked[r.f.id];
+        return { ok: false, cancelled: true, note: 'They said not to remove it. Nothing was removed; keep the finding and confirm briefly.' };
+      }
+      var voiceOk = !S.voice || (
+        asked && !S.voice.turnDone && curTurn === asked.turnSeq + 1
+        && REMOVE_YES_WORD.test(heardLow) && !REMOVE_NO_WORD.test(heardLow)
+      );
+      if (!confirmed || !asked || !voiceOk) {
+        S.removesAsked[r.f.id] = { turnSeq: curTurn };
+        return {
+          ok: false,
+          ask: 'Remove ' + r.f.title + '?',
+          note: 'Nothing is removed yet. Ask it once, in those words; only after their yes, call remove_finding again with confirmed=true.'
+        };
+      }
+      delete S.removesAsked[r.f.id];
+      var rmIdx = r.list.indexOf(r.f);
+      r.list.splice(rmIdx, 1);
+      if (S.screen === 'item' || S.screen === 'report' || S.screen === 'walk') show(S.screen);
       logActivity('Removed ' + r.f.id, r.f.title);
-      return { ok: true, removed: r.f.id };
+      showToast('Removed ' + r.f.title, function () {
+        if (!S) return;
+        var list = S.finds[r.p.id] = S.finds[r.p.id] || [];
+        if (list.indexOf(r.f) < 0) list.splice(Math.min(rmIdx, list.length), 0, r.f);
+        logActivity('Restored ' + r.f.id, r.f.title);
+        if (S.screen === 'item' || S.screen === 'report' || S.screen === 'walk') show(S.screen);
+      });
+      return { ok: true, removed: r.f.id, title: r.f.title };
     }
     if (name === 'mark_item' && !MARKS_ON) return { ok: false, say: FULL_APP };
     if (name === 'mark_item') {
@@ -761,6 +790,9 @@
   /* Exact app voice-mark gate (spex_online.dart / spex_mark_cases.json). */
   var MARK_WORD = /\b(inspected|not present|satisfactory|fine|good|ok|okay|checked|all set|no (issues?|problems?)|nothing wrong|pass(es|ed)?|acceptable|serviceable|couldn'?t|could not|can'?t|cannot|didn'?t|did not|unable|blocked|inaccessible|no access|locked|skip(ped)?|there'?s no|there is no|doesn'?t have|does not have|isn'?t (one|any|there)|none|missing|no (?!wait\b|sorry\b|actually\b|i\b|no\b|yes\b)[a-z]+)\b/;
   function markWordSaid(heard) { return MARK_WORD.test(String(heard || '').toLowerCase()); }
+  /* Two-step voice confirmation words for remove_finding (mirrors spex_online.dart + guards against same-turn/negative deletion). */
+  var REMOVE_NO_WORD = /\b(no|nope|nah|not|never|keep|cancel|stop|hold\s+off|forget\s+it|leave\s+it|never\s*mind|changed\s+my\s+mind|[a-z]+n't)\b/;
+  var REMOVE_YES_WORD = /\b(yes|yeah|yep|yup|sure|do\s+it|go\s+ahead|remove|delete|scratch|confirm|ok|okay|please|affirmative|right|correct|absolutely|definitely|sounds\s+good|that'?s\s+right|mm[\s-]?hmm|uh[\s-]?huh|take\s+it\s+off|get\s+rid\s+of)\b/;
   function listAll() {
     var out = [];
     PLACES.forEach(function (q) { (S.finds[q.id] || []).forEach(function (f) { out.push({ p: q, f: f }); }); });
@@ -774,7 +806,7 @@
     if (!S) return;
     if (S.voice && S.voice.ws && S.voice.ws.readyState === 1) {
       // Live voice is connected — send directly as a user turn to real Spex!
-      S.voice.heard = pObj.text; S.voice.said = ''; S.voice.turnDone = false;
+      S.voice.heard = pObj.text; S.voice.said = ''; S.voice.turnDone = false; S.voice.modelSpoke = false; S.voice.turnSeq = (S.voice.turnSeq || 0) + 1;
       you.textContent = pObj.text; say.textContent = '';
       S.voice.ws.send(JSON.stringify({ client_content: { turns: [{ role: 'user', parts: [{ text: pObj.text }] }], turn_complete: true } }));
       return;
@@ -812,7 +844,7 @@
     text = clip(text, 240);
     if (!text || !S) return;
     if (S.voice && S.voice.ws && S.voice.ws.readyState === 1) {
-      S.voice.heard = text; S.voice.said = ''; S.voice.turnDone = false;
+      S.voice.heard = text; S.voice.said = ''; S.voice.turnDone = false; S.voice.modelSpoke = false; S.voice.turnSeq = (S.voice.turnSeq || 0) + 1;
       you.textContent = text; say.textContent = '';
       S.voice.ws.send(JSON.stringify({ client_content: { turns: [{ role: 'user', parts: [{ text: text }] }], turn_complete: true } }));
       return;
@@ -899,7 +931,8 @@
   function talk() {
     if (S.voice) { stopVoice(); return; }
     S.ended = false;
-    var v = S.voice = { ws: null, stream: null, mic: null, micAn: null, out: null, outAn: null, playAt: 0, sources: [], seconds: 0, tick: 0, raf: 0, heard: '', said: '', turnDone: true };
+    S.removesAsked = {};
+    var v = S.voice = { ws: null, stream: null, mic: null, micAn: null, out: null, outAn: null, playAt: 0, sources: [], seconds: 0, tick: 0, raf: 0, heard: '', said: '', turnDone: true, modelSpoke: false, turnSeq: 0 };
     cl(spex, 'add', 'wait'); spex.querySelector('.ty-spex-talk span').textContent = W.connecting;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
@@ -926,25 +959,34 @@
     }
     var c = m.serverContent || m.server_content;
     if (c) {
-      if (c.interrupted) stopPlayback(v);
+      if (c.interrupted) {
+        stopPlayback(v);
+        if (v.modelSpoke) { v.turnDone = true; v.modelSpoke = false; }
+      }
       var turn = c.modelTurn || c.model_turn;
-      ((turn && turn.parts) || []).forEach(function (part) {
+      var parts = (turn && turn.parts) || [];
+      if (parts.length) v.modelSpoke = true;
+      parts.forEach(function (part) {
         var d = part.inlineData || part.inline_data;
         if (d && /audio\/pcm/.test(d.mimeType || d.mime_type || '')) play(v, unb64(d.data));
       });
       var ti = c.inputTranscription || c.input_transcription, to = c.outputTranscription || c.output_transcription;
       if (ti && ti.text) {
-        if (v.turnDone) { v.heard = ''; v.said = ''; v.turnDone = false; }
-        v.heard += ti.text;
+        var tiClean = cleanSpeech(ti.text);
+        if (tiClean && (v.turnDone || v.modelSpoke)) {
+          v.heard = ''; v.said = ''; v.turnDone = false; v.modelSpoke = false; v.turnSeq += 1;
+        }
+        if (tiClean || !v.turnDone) v.heard += ti.text;
         var hc = cleanSpeech(v.heard);
         if (hc) { you.textContent = clip(hc, 140); say.textContent = ''; }
       }
       if (to && to.text) {
+        v.modelSpoke = true;
         v.said += to.text;
         var sc = cleanSpeech(v.said);
         if (sc) say.textContent = clip(sc, 200);
       }
-      if (c.turnComplete || c.turn_complete) v.turnDone = true;
+      if (c.turnComplete || c.turn_complete) { v.turnDone = true; v.modelSpoke = false; }
     }
     var tc = m.toolCall || m.tool_call;
     if (tc) {
@@ -1000,6 +1042,7 @@
   function stopVoice() {
     var v = S && S.voice; if (!v) return;
     S.voice = null;
+    S.removesAsked = {};
     clearInterval(v.tick);
     if (v.raf) cancelAnimationFrame(v.raf);
     if (v.ws) { try { v.ws.close(); } catch (e) { /* closed */ } }
