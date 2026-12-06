@@ -94,9 +94,10 @@
       if (!r.json.recorded) {
         q('[data-email]').textContent = me.email;
         var p = remembered(me.email);
+        var finishWant = explicitUrlWant || (p && p.want) || urlWant;
         finish.querySelector('[name="terms"]').checked = !!(p && p.terms);
-        finish.querySelector('[name="metrics"]').checked = !!(p && p.metrics);
-        setWant(finish, explicitUrlWant || (p && p.want) || urlWant);
+        finish.querySelector('[name="metrics"]').checked = finishWant !== 'mia' && !!((p && p.metrics) || urlFounder);
+        setWant(finish, finishWant);
         only(finish);
       } else if (!r.json.has_password) {
         only(pass);
