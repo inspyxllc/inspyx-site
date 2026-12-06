@@ -32,6 +32,8 @@
   var appInstallModes = all('[data-app-mode]');
   var miaCard = main.querySelector('[data-mia-section]');
   var miaLineEls = all('[data-mia-line]');
+  var miaAreaBox = main.querySelector('[data-mia-area]');
+  var miaAreaInput = main.querySelector('#mia-area-code');
   var miaNext = main.querySelector('[data-mia-next]');
   var planNext = main.querySelector('[data-plan-next]');
   var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
@@ -240,6 +242,8 @@
       if (on && what.date) fill(p, 'date', longDate(what.date));
     });
     miaButtons.forEach(function (b) { b.hidden = b.getAttribute('data-mia-do') !== what.button; b.disabled = busy; });
+    if (miaAreaBox) miaAreaBox.hidden = what.button !== 'start';
+    if (miaAreaInput) miaAreaInput.disabled = busy;
     var miaSaid = plan && miaBack === 'done' && plan.mia.hasPlan ? 'done' : plan && miaBack === 'canceled' && !plan.mia.hasPlan ? 'canceled' : '';
     miaBacks.forEach(function (p) { p.hidden = p.getAttribute('data-mia-back') !== miaSaid; });
     var lineKind = plan && plan.mia.hasPlan ? (plan.mia.number ? 'ready' : 'pending') : '';
@@ -267,6 +271,7 @@
       if (r.status === 200) return { json: r.json };
       // 404: the function is not there. not_configured: it has no Stripe key yet.
       if (r.status === 404 || (r.json && r.json.error === 'not_configured')) return { trouble: 'not-set-up' };
+      if (r.status === 400 && r.json && r.json.error === 'area_code') return { trouble: 'area' };
       // The money back's refusals (409): the reason, and a changed amount's new quote.
       if (r.status === 409 && r.json && typeof r.json.error === 'string') return { trouble: 'refused', why: r.json.error, json: r.json };
       return { trouble: 'failed' };
@@ -307,14 +312,15 @@
   }
 
   /* One of Stripe's pages: asked for, checked to be Stripe's own, then gone to. */
-  function open(action, isMia) {
+  function open(action, isMia, more) {
     if (busy) return;
     busy = true;
     say('');
     miaSay('');
     buttons.forEach(function (b) { b.disabled = true; });
     miaButtons.forEach(function (b) { b.disabled = true; });
-    billing(action).then(function (a) {
+    if (miaAreaInput) miaAreaInput.disabled = true;
+    billing(action, more).then(function (a) {
       if (a.gone) { signedOut(); return; }
       var to = null;
       try { to = a.json && typeof a.json.url === 'string' ? new URL(a.json.url) : null; } catch (e) { to = null; }
@@ -322,12 +328,13 @@
       busy = false;
       buttons.forEach(function (b) { b.disabled = false; });
       miaButtons.forEach(function (b) { b.disabled = false; });
+      if (miaAreaInput) miaAreaInput.disabled = false;
       // A start the server refuses for a reason the inspector can act on (2026-11-19, the founder's own first try):
       // an account that never finished sign-up goes to sign-up's finish step (the Terms tick gives it its level);
       // a founder whose app invite isn't sent yet sees the plan as it stands ("waits"), never "Couldn't open".
       if ((action === 'start' || action === 'mia_start') && a.trouble === 'refused' && a.why === 'needs_signup') { toSignup(action === 'mia_start' ? 'mia' : null); return; }
       if (action === 'start' && a.trouble === 'refused' && a.why === 'not_invited') { check(false); return; }
-      if (isMia) miaSay(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
+      if (isMia) miaSay(a.trouble === 'not-set-up' ? 'not-set-up' : a.trouble === 'area' ? 'area' : 'page');
       else say(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
     });
   }
@@ -339,6 +346,7 @@
     buttons.forEach(function (b) { b.disabled = !on; });
     miaButtons.forEach(function (b) { b.disabled = !on; });
     sheetButtons.forEach(function (b) { b.disabled = !on; });
+    if (miaAreaInput) miaAreaInput.disabled = !on;
     if (moneyButton) moneyButton.disabled = !on;
   }
   function fillSheet(q) {
@@ -448,9 +456,20 @@
         });
         return;
       }
-      open(what === 'start' ? 'mia_start' : 'portal', true);
+      if (what === 'start') {
+        var rawArea = miaAreaInput ? miaAreaInput.value.trim() : '';
+        if (rawArea && !/^[2-9]\d{2}$/.test(rawArea)) {
+          miaSay('area');
+          if (miaAreaInput) miaAreaInput.focus();
+          return;
+        }
+        open('mia_start', true, rawArea ? { area_code: Number(rawArea) } : undefined);
+        return;
+      }
+      open('portal', true);
     });
   });
+  if (miaAreaInput) miaAreaInput.addEventListener('input', function () { miaSay(''); });
 
   // Somebody else signed in from another tab, or the Back button brought this page back from Stripe: the plan is
   // looked at again, for whoever is signed in now. (With nobody signed in, auth.js has already sent this tab to
