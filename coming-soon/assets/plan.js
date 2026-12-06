@@ -20,13 +20,18 @@
   // minute.", 2026-11-16); it was off from 2026-11-15 until then. Off, whatever the server says, no button, sheet or
   // line about it shows, as with the app's INSPYX_PLAN_MONEY_BACK. The free days (items 1 to 3) follow the server either way.
   var MONEY_BACK_ON = true;
+  // Flip to true the moment Apple approves Inspyx 1.0 to switch the install card from TestFlight to the App Store.
+  var APP_STORE_LIVE = false;
   var SETTLE = 2000, MORE = 3;   // after a checkout Stripe's notice can take a moment: three more looks, two seconds apart
   var STRIPE = ['checkout.stripe.com', 'billing.stripe.com'];   // the only places this page ever sends anyone
 
   var all = function (sel) { return [].slice.call(main.querySelectorAll(sel)); };
   var levels = all('.badge[data-level], .name[data-level]');
   var lines = all('[data-stands]'), says = all('[data-say]'), backs = all('[data-back]'), buttons = all('[data-do]'), names = all('[data-email]');
+  var appInstallCard = main.querySelector('[data-app-install]');
+  var appInstallModes = all('[data-app-mode]');
   var miaCard = main.querySelector('[data-mia-section]');
+  var miaLineEls = all('[data-mia-line]');
   var miaNext = main.querySelector('[data-mia-next]');
   var planNext = main.querySelector('[data-plan-next]');
   var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
@@ -97,15 +102,20 @@
       mia: miaOf(json.mia)
     };
   }
+  function formatPhone(e164) {
+    if (typeof e164 !== 'string' || !/^\+1\d{10}$/.test(e164)) return null;
+    return '(' + e164.slice(2, 5) + ') ' + e164.slice(5, 8) + '-' + e164.slice(8, 12);
+  }
   function miaOf(m) {
     if (!m || typeof m !== 'object' || typeof m.status !== 'string') {
-      return { status: 'none', hasPlan: false, periodEnd: null, ending: false };
+      return { status: 'none', hasPlan: false, periodEnd: null, ending: false, number: null };
     }
     return {
       status: m.status,
       hasPlan: m.has_plan === true,
       periodEnd: when(m.current_period_end),
-      ending: m.cancel_at_period_end === true
+      ending: m.cancel_at_period_end === true,
+      number: formatPhone(m.number)
     };
   }
   function miaStanding(plan) {
@@ -203,6 +213,14 @@
       p.hidden = p.getAttribute('data-back') !== said;
       if (!p.hidden) fill(p, 'amount', refunded !== null ? money(refunded) : '');
     });
+    if (appInstallCard) {
+      var showApp = !!(plan && (plan.hasPlan || plan.mia.hasPlan) && !plan.locked);
+      appInstallCard.hidden = !showApp;
+      if (showApp) {
+        var mode = APP_STORE_LIVE ? 'appstore' : 'testflight';
+        appInstallModes.forEach(function (el) { el.hidden = el.getAttribute('data-app-mode') !== mode; });
+      }
+    }
   }
   // The money-back lines alone, from an answer to the quote or the press: no longer offered, and why.
   function moneyGone(why) {
@@ -224,6 +242,12 @@
     miaButtons.forEach(function (b) { b.hidden = b.getAttribute('data-mia-do') !== what.button; b.disabled = busy; });
     var miaSaid = plan && miaBack === 'done' && plan.mia.hasPlan ? 'done' : plan && miaBack === 'canceled' && !plan.mia.hasPlan ? 'canceled' : '';
     miaBacks.forEach(function (p) { p.hidden = p.getAttribute('data-mia-back') !== miaSaid; });
+    var lineKind = plan && plan.mia.hasPlan ? (plan.mia.number ? 'ready' : 'pending') : '';
+    miaLineEls.forEach(function (p) {
+      var on = p.getAttribute('data-mia-line') === lineKind;
+      p.hidden = !on;
+      if (on && plan.mia.number) fill(p, 'phone', plan.mia.number);
+    });
     var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan);
     var needsPlanStep2 = !!(plan && want === 'both' && !plan.hasPlan && plan.mia.hasPlan);
     if (miaNext) miaNext.hidden = !needsStep2;
