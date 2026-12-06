@@ -513,6 +513,17 @@
     v.raf = requestAnimationFrame(function () { animateWave(v); });
   }
 
+  function ensurePow() {
+    if (!S) return Promise.reject(new Error('closed'));
+    if (!S.pow) {
+      var owner = S;
+      var p = solveChallenge();
+      S.pow = p;
+      p.catch(function () { if (S === owner && S.pow === p) S.pow = null; });
+    }
+    return S.pow;
+  }
+
   function startCall() {
     if (S.voice) return;
     S.ended = false; S.muted = false;
@@ -524,8 +535,7 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
       v.stream = stream;
-      if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); }
-      return S.pow;
+      return ensurePow();
     }, function () {
       if (S && S.voice === v) {
         endCall(false);
@@ -721,7 +731,7 @@
 
     busyEl = el('div', 'busy', null, { 'data-mia-busy': '' });
     var again = el('button', null, W.busy_again, { type: 'button' });
-    again.addEventListener('click', function () { cl(busyEl, 'remove', 'show'); if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); } });
+    again.addEventListener('click', function () { cl(busyEl, 'remove', 'show'); ensurePow(); });
     add(busyEl, add(el('div'), el('b', null, W.busy_title), el('p', null, W.busy_text), again));
 
     doneEl = el('div', 'done-card', null, { 'data-mia-done': '' });
@@ -807,7 +817,7 @@
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', fit); fit();
     root.querySelector('.ty-try-x').focus();
-    S.pow = solveChallenge(); S.pow.catch(function () {});
+    ensurePow();
   }
 
   function close() {

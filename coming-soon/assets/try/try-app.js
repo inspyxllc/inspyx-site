@@ -871,6 +871,17 @@
     v.raf = requestAnimationFrame(function () { animateWave(v); });
   }
 
+  function ensurePow() {
+    if (!S) return Promise.reject(new Error('closed'));
+    if (!S.pow) {
+      var owner = S;
+      var p = solveChallenge();
+      S.pow = p;
+      p.catch(function () { if (S === owner && S.pow === p) S.pow = null; });
+    }
+    return S.pow;
+  }
+
   function talk() {
     if (S.voice) { stopVoice(); return; }
     S.ended = false;
@@ -879,8 +890,7 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
       v.stream = stream;
-      if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); }
-      return S.pow;
+      return ensurePow();
     }, function () { if (S && S.voice === v) noMic(); throw null; }).then(function (pow) {
       if (!pow || !S || S.voice !== v) return;
       S.pow = null;
@@ -1024,7 +1034,7 @@
 
     busy = el('div', 'busy', null, { 'data-ty-busy': '' });
     var again = el('button', null, W.busy_again, { type: 'button' });
-    again.addEventListener('click', function () { cl(busy, 'remove', 'show'); if (!S.pow) { S.pow = solveChallenge(); S.pow.catch(function () {}); } });
+    again.addEventListener('click', function () { cl(busy, 'remove', 'show'); ensurePow(); });
     add(busy, add(el('div'), el('b', null, W.busy_title), el('p', null, W.busy_text), again));
 
     doneCard = el('div', 'done-card', null, { 'data-ty-done': '' });
@@ -1103,7 +1113,7 @@
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', fit); fit();
     root.querySelector('.ty-try-x').focus();
-    S.pow = solveChallenge(); S.pow.catch(function () {});
+    ensurePow();
   }
 
   function close() {
