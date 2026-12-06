@@ -349,14 +349,36 @@
     }
     if (name === 'book_inspection') {
       var slotId = clip(args.slot_id, 24);
-      var picked = S.slots.filter(function (sl) { return sl.id === slotId; })[0] || S.slots.filter(function (sl) { return !sl.booked; })[0];
-      if (picked) picked.booked = true;
+      var openSlots = S.slots.filter(function (sl) { return !sl.booked; });
+      var exact = slotId ? S.slots.filter(function (sl) { return sl.id === slotId; })[0] : null;
+      if (exact && exact.booked) {
+        S.slotsShown = true;
+        renderDesk();
+        return {
+          ok: false,
+          booked: false,
+          error: 'That time slot is already booked.',
+          open_slots: openSlots.slice(0, 4).map(function (sl) { return { slot_id: sl.id, day: sl.dayLabel, time: sl.timeLabel }; })
+        };
+      }
+      var picked = (exact && !exact.booked) ? exact : (!slotId ? openSlots[0] : null);
+      if (!picked) {
+        S.slotsShown = true;
+        renderDesk();
+        return {
+          ok: false,
+          booked: false,
+          error: slotId ? 'That time slot is not available.' : 'No open slots remain.',
+          open_slots: openSlots.slice(0, 4).map(function (sl) { return { slot_id: sl.id, day: sl.dayLabel, time: sl.timeLabel }; })
+        };
+      }
+      picked.booked = true;
       S.slotsShown = true;
       var qTotal = Number(args.total_dollars) || (S.quote ? S.quote.total : 445);
       S.booking = {
-        slotId: picked ? picked.id : 'slot_1_0',
-        dayLabel: clip(args.day_label, 40) || (picked ? picked.dayLabel : 'Tomorrow'),
-        timeLabel: clip(args.time_label, 24) || (picked ? picked.timeLabel : '9:00 AM'),
+        slotId: picked.id,
+        dayLabel: clip(args.day_label, 40) || picked.dayLabel,
+        timeLabel: clip(args.time_label, 24) || picked.timeLabel,
         address: clip(args.address, 90) || (S.property ? S.property.address + ', ' + S.property.city : '418 Bayshore Blvd, Tampa'),
         clientName: clip(args.client_name, 50) || 'Alex Rivera',
         clientEmail: clip(args.client_email, 70) || 'alex@example.com',
@@ -437,16 +459,23 @@
     } else if (pObj.id === 'times') {
       var av = runTool('check_availability', { preferred_day: 'tomorrow' });
       var s0 = av.open_slots[0], s1 = av.open_slots[1];
-      addBubble('mia', 'We have ' + s0.day + ' at ' + s0.time + ' or ' + s1.time + ' open. Would you like me to lock one of those in?');
+      if (s0 && s1) addBubble('mia', 'We have ' + s0.day + ' at ' + s0.time + ' or ' + s1.day + ' at ' + s1.time + ' open. Would you like me to lock one of those in?');
+      else if (s0) addBubble('mia', 'We have ' + s0.day + ' at ' + s0.time + ' open. Would you like me to lock that in?');
+      else addBubble('mia', 'Every demo time slot is already booked! You can still test messages or review your confirmation packet.');
     } else if (pObj.id === 'book') {
       if (!S.property) runTool('lookup_property', { address: '418 Bayshore Blvd', city: 'Tampa', zip: '33606', square_feet: 2400, year_built: 1998, foundation: 'slab' });
       if (!S.quote) runTool('calculate_quote', { service: 'home_inspection', add_ons: ['four_point', 'wind_mitigation'], square_feet: 2400, year_built: 1998 });
-      runTool('book_inspection', {
-        slot_id: S.slots[0].id, day_label: S.slots[0].dayLabel, time_label: S.slots[0].timeLabel,
-        address: '418 Bayshore Blvd, Tampa', client_name: 'Alex Rivera', client_email: 'alex@example.com',
-        service: S.quote.serviceName, add_ons: S.quote.addOnNames, total_dollars: S.quote.total
-      });
-      addBubble('mia', 'You\u2019re all booked for ' + S.slots[0].dayLabel + ' at ' + S.slots[0].timeLabel + '! Your pre-inspection agreement, Stripe payment link, and confirmation text just went out automatically.');
+      var nextOpen = S.slots.filter(function (sl) { return !sl.booked; })[0];
+      if (!nextOpen) {
+        addBubble('mia', 'All demo time slots are already booked — your inspection is locked in for ' + (S.booking ? S.booking.dayLabel + ' at ' + S.booking.timeLabel : 'your selected time') + '.');
+      } else {
+        runTool('book_inspection', {
+          slot_id: nextOpen.id, day_label: nextOpen.dayLabel, time_label: nextOpen.timeLabel,
+          address: '418 Bayshore Blvd, Tampa', client_name: 'Alex Rivera', client_email: 'alex@example.com',
+          service: S.quote.serviceName, add_ons: S.quote.addOnNames, total_dollars: S.quote.total
+        });
+        addBubble('mia', 'You\u2019re all booked for ' + nextOpen.dayLabel + ' at ' + nextOpen.timeLabel + '! Your pre-inspection agreement, Stripe payment link, and confirmation text just went out automatically.');
+      }
     } else if (pObj.id === 'msg') {
       runTool('take_message', { caller_name: 'Alex Rivera', topic: 'Gate code', urgency: 'normal', summary: 'Gate code for 418 Bayshore Blvd is 4482.' });
       addBubble('mia', 'Got it — I logged gate code 4482 straight onto the inspector\u2019s Today screen.');
