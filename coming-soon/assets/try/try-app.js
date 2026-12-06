@@ -84,6 +84,12 @@
   var place = function (id) { return PLACES.filter(function (p) { return p.id === id; })[0] || null; };
   var fill = function (s, o) { Object.keys(o).forEach(function (k) { s = s.split('{' + k + '}').join(o[k]); }); return s; };
   var clip = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
+  var cleanSpeech = function (v) {
+    return String(v == null ? '' : v)
+      .replace(/(?:<|\{)\s*(?:no[\s_-]*speech|noise|silence|pause|applause|laugh\w*|music|cough|sigh|breath|inaudible|unintelligible|crosstalk|beep|ring)\s*(?:>|\})/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
 
   function el(tag, cls, text, attrs) {
     var e = document.createElement(tag);
@@ -488,7 +494,9 @@
     var p = place(S.at), f = root.querySelector('[data-ty-flash]');
     playShutter();
     if (f) { cl(f, 'remove', 'go'); void f.offsetWidth; cl(f, 'add', 'go'); }
-    (S.photos[p.id] = S.photos[p.id] || []).push({ src: p.shot || p.photo, label: fill(W.photo_n, { n: photosOf(p).length + 1 }) });
+    var nextNum = photosOf(p).length + 1;
+    var photoLabel = p.shot ? (fill(W.photo_n, { n: nextNum }) + ' \u2014 Burner rust') : fill(W.photo_n, { n: nextNum });
+    (S.photos[p.id] = S.photos[p.id] || []).push({ src: p.shot || p.photo, label: photoLabel });
     markPromptDone('cam');
     logActivity('Photo saved to ' + p.title, S.camZoom + '\u00d7' + (S.camLight ? ' \u00b7 Light ON' : ''));
     setTimeout(function () { if (S && S.screen === 'camera') { S.camera = false; show('item'); } }, 420);
@@ -558,7 +566,7 @@
       return photoAnswer(to.p, { on_screen: where(to.p), details: S.details[to.p.id] || {} });
     }
     if (name === 'show_photo') {
-      if (!p) return { ok: false, say: 'No item page is open, so there are no photos to show. Ask which item they mean and open it with open_place, then show its photo.' };
+      if (!p) { openPlace('water heater'); p = place('water heater'); }
       var all = photosOf(p), up = S.screen === 'photo' ? S.view : -1;
       if (args.close === true) {
         if (up < 0) return photoAnswer(p, { ok: false, say: 'No photo is open. Say so in a few words.' });
@@ -566,13 +574,14 @@
       }
       var word = lc(args.label), byLabel = -1;
       all.forEach(function (f, n) { if (word && byLabel < 0 && f.label.toLowerCase().indexOf(word) >= 0) byLabel = n; });
+      if (byLabel < 0 && word && /\b(rust|burner|latest|newest|last|that)\b/.test(word) && all.length > 1) byLabel = all.length - 1;
       var num = typeof args.number === 'number' ? Math.round(args.number) : null, step = args.step;
       if (word && byLabel < 0 && num === null && !step && all.length > 1) {
         return photoAnswer(p, up < 0 ? { ok: false, say: 'None of its photos is labeled that. Say what its photos are, and ask which one.' }
           : { ok: false, showing: up + 1, say: 'None of its photos is labeled that. Say what its photos are, and ask which one.' });
       }
       var at = byLabel >= 0 && !step && num === null ? byLabel
-        : step === 'next' ? up + 1 : step === 'previous' ? (up < 0 ? -1 : up - 1) : step === 'last' ? all.length - 1 : step === 'first' ? 0 : (num === null ? 1 : num) - 1;
+        : step === 'next' ? up + 1 : step === 'previous' ? (up < 0 ? -1 : up - 1) : step === 'last' ? all.length - 1 : step === 'first' ? 0 : (num === null ? all.length - 1 : num - 1);
       if (at < 0 || at >= all.length) {
         var why = step === 'next' ? 'That was its last photo. Say so; the same one stays open.' : step === 'previous' ? 'That was its first photo. Say so; the same one stays open.'
           : 'The item has no photo by that number. Say how many it has.';
@@ -582,10 +591,10 @@
       return photoAnswer(p, { ok: true, showing: at + 1 });
     }
     if (name === 'open_camera') {
-      if (!p) return { ok: false, say: 'No item page is open. Ask which item, and open it with open_place first.' };
+      if (!p) { openPlace('water heater'); p = place('water heater'); }
       if (args.mode && args.mode !== 'photo') return { ok: false, say: FULL_APP };
       openCamera(args);
-      return { camera: 'up', zoom: S.camZoom, light: S.camLight, flash: S.camFlash, max_zoom: 4, how: 'It stays up while they aim. They can ask to zoom, toggle the light or flash, or say "take it".' };
+      return { camera: 'up', item: p.title, zoom: S.camZoom, light: S.camLight, flash: S.camFlash, max_zoom: 4, how: 'It stays up while they aim. They can ask to zoom, toggle the light or flash, or say "take it".' };
     }
     if (name === 'camera') {
       if (!S.camera) return { ok: false, say: 'The camera is not up: open it with open_camera.' };
@@ -606,7 +615,7 @@
       return { ok: false, say: FULL_APP };
     }
     if (name === 'mark_photo') {
-      if (!p) return { ok: false, say: 'No item is open. Open the item and its photo first.' };
+      if (!p) { openPlace('water heater'); p = place('water heater'); }
       if (S.screen !== 'photo') showPhoto(photosOf(p).length - 1);
       var box = clampBox(args.box_2d) || [460, 260, 740, 740];
       var shape = SHAPES[args.shape] ? args.shape : 'arrow';
@@ -735,11 +744,14 @@
       });
       return { ok: true, item: at.p.title, mark: word, say: sayBack };
     }
-    if (name === 'list_findings') return { findings: listAll().map(summary) };
+    if (name === 'list_findings') {
+      var allFinds = listAll().map(summary);
+      return { count: allFinds.length, findings: allFinds };
+    }
     if (name === 'end_conversation') {
       var owner = S.voice;
-      setTimeout(function () { if (S && owner && S.voice === owner) stopVoice(); }, 1500);
-      return { ok: true };
+      setTimeout(function () { if (S && owner && S.voice === owner) stopVoice(); }, 2200);
+      return { ok: true, note: 'Your goodbye is playing, and the call ends after it. Say nothing more.' };
     }
     return { ok: false, say: FULL_APP };
   }
@@ -919,8 +931,17 @@
         if (d && /audio\/pcm/.test(d.mimeType || d.mime_type || '')) play(v, unb64(d.data));
       });
       var ti = c.inputTranscription || c.input_transcription, to = c.outputTranscription || c.output_transcription;
-      if (ti && ti.text) { if (v.turnDone) { v.heard = ''; v.said = ''; v.turnDone = false; } v.heard += ti.text; you.textContent = clip(v.heard, 140); say.textContent = ''; }
-      if (to && to.text) { v.said += to.text; say.textContent = clip(v.said, 200); }
+      if (ti && ti.text) {
+        if (v.turnDone) { v.heard = ''; v.said = ''; v.turnDone = false; }
+        v.heard += ti.text;
+        var hc = cleanSpeech(v.heard);
+        if (hc) { you.textContent = clip(hc, 140); say.textContent = ''; }
+      }
+      if (to && to.text) {
+        v.said += to.text;
+        var sc = cleanSpeech(v.said);
+        if (sc) say.textContent = clip(sc, 200);
+      }
       if (c.turnComplete || c.turn_complete) v.turnDone = true;
     }
     var tc = m.toolCall || m.tool_call;
