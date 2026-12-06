@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" media="(max-width: 520px)" content="#94B2CB">
 <title>Inspyx — The home inspection app with a voice companion</title>
-<meta name="description" content="Inspyx is the home inspection app with a voice companion. Mia answers your phone, Spex Business runs your office and Spex writes your reports. Join the waitlist for the pilot.">
+<meta name="description" content="Inspyx is the home inspection app with a voice companion. Start your plan online: $54.95/mo for the first 10 founding inspectors, $64.95/mo for the next 100, $74.95/mo regular, plus Mia AI phone receptionist for $24.95/mo.">
 <link rel="canonical" href="https://inspyx.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Inspyx">
 <meta property="og:url" content="https://inspyx.com/">
 <meta property="og:title" content="A full office staff in your pocket.">
-<meta property="og:description" content="Inspyx is the home inspection app with a voice companion. Join the waitlist for the pilot.">
+<meta property="og:description" content="Inspyx is the home inspection app with a voice companion. Start your plan or add Mia on inspyx.com.">
 <meta property="og:image" content="https://inspyx.com/assets/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -258,6 +258,11 @@ a.logo{min-height:44px}
 .wait-in{display:flex; flex-direction:column; gap:16px}
 .wait h2{font-size:32px; line-height:1.08; letter-spacing:-.02em; font-weight:700}
 .wait-sub{font-size:17px; line-height:1.45; color:rgba(255,255,255,.8)}
+.wait-acts{display:flex; flex-wrap:wrap; gap:10px; margin-top:4px}
+.wait-acts .btn{flex:1 1 170px}
+.btn-outline{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.46); box-shadow:none}
+.btn-outline:hover{opacity:1; border-color:#fff; background:rgba(255,255,255,.1)}
+.wait-or{margin-top:16px; padding-top:18px; border-top:1px solid rgba(255,255,255,.18); font-size:15px; color:rgba(255,255,255,.72)}
 .join{display:flex; flex-direction:column; gap:18px; margin-top:4px}
 .field{display:flex; flex-direction:column; gap:8px}
 .field label,.lab{font-size:14px; font-weight:600; color:rgba(255,255,255,.86)}
@@ -417,7 +422,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <div class="bar-r">
 <a class="bar-link" href="/pricing">Pricing</a>
 <a class="bar-link bar-in" href="/signin">Sign in</a>
-<a class="btn btn-sm" href="#waitlist">Join the waitlist</a>
+<a class="btn btn-sm" href="/signup">Get started</a>
 </div>
 </header>
 </div>
@@ -432,7 +437,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <p class="eyebrow">For home inspectors</p>
 <h1>Run a fully staffed inspection business without hiring anyone.</h1>
 <p class="sub">Mia answers your phone.<br>Spex Business runs your office.<br>Spex writes your reports.</p>
-<a class="btn" href="#waitlist">Join the waitlist</a>
+<a class="btn" href="/pricing">Start your plan</a>
 <p class="promise" data-hero-end>Faster reports, or three months free.</p>
 </div>
 <div class="hint">
@@ -615,7 +620,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 </div>
 </div>
 <p class="est">An estimate from your own numbers. The dollar figure counts every missed call as a booked job. Real time savings will come from the pilot.</p>
-<a class="btn btn-wide" href="#waitlist">Join the waitlist</a>
+<a class="btn btn-wide" href="/pricing">Start your plan</a>
 </div>
 </div>
 </div>
@@ -623,8 +628,14 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 
 <section class="wait" id="waitlist" aria-labelledby="wait-h">
 <div class="wait-in">
-<h2 id="wait-h">Join the waitlist.</h2>
-<p class="wait-sub">The first 10 inspectors get the pilot and the founding price.</p>
+<h2 id="wait-h">Start your plan today.</h2>
+<p class="wait-sub">First 10 founding inspectors: $54.95/mo (30 days free). Next 100 early inspectors: $64.95/mo. Everyone else: $74.95/mo. Add Mia, your AI phone receptionist, for $24.95/mo &mdash; or get Mia on her own.</p>
+<div class="wait-acts">
+<a class="btn btn-white" href="/signup?want=plan">Start Inspyx plan</a>
+<a class="btn btn-outline" href="/signup?want=both">Start plan + Mia</a>
+<a class="btn btn-outline" href="/signup?want=mia">Get Mia only ($24.95/mo)</a>
+</div>
+<p class="wait-or">Not ready to start yet? Leave your email for updates.</p>
 <form class="join" data-join novalidate data-label-busy="Joining…" data-msg-busy="A lot of people are joining right now. Try again in a few minutes, or write to support@inspyx.com." data-msg-fail="That didn't go through. Check your connection and try again, or write to support@inspyx.com.">
 <div class="field">
 <label for="ix-email">Email</label>

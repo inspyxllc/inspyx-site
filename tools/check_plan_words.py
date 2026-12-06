@@ -5,7 +5,7 @@
 import re, sys
 app_repo, site = sys.argv[1:3]
 dart = open(app_repo + '/lib/src/shell/plan_billing.dart', encoding='utf-8').read()
-html = open(site + '/coming-soon/plan.html', encoding='utf-8').read()
+html = open(site + '/coming-soon/plan.html', encoding='utf-8').read().split('<section class="mia-plan-card"')[0]
 flat = lambda t: re.sub(r'\s+', ' ', t).strip()
 problems = []
 

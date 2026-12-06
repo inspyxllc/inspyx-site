@@ -74,13 +74,12 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- header button takes you to the waitlist
+  // ---- header button takes you to sign-up
   {
     const { ctx, page } = await open(browser);
-    await page.click('.bar .btn');
-    await page.waitForTimeout(400);
-    const at = await page.evaluate(() => Math.round(document.getElementById('waitlist').getBoundingClientRect().top));
-    ok('"Join the waitlist" in the header jumps to the form', Math.abs(at) < 4, 'top ' + at);
+    await Promise.all([page.waitForURL('**/signup'), page.click('.bar .btn')]);
+    const at = await page.evaluate(() => location.pathname);
+    ok('"Get started" in the header opens /signup', at === '/signup', at);
     await ctx.close();
   }
 
@@ -104,7 +103,7 @@ async function open(browser, opts) {
   {
     const shown = async (o) => { const { ctx, page } = await open(browser, o); const r = await page.evaluate(() => [...document.querySelectorAll('.bar a')].filter((a) => a.getClientRects().length > 0).map((a) => (a.getAttribute('aria-label') || a.textContent.trim()) + ' > ' + a.getAttribute('href'))); await ctx.close(); return r; };
     const phone = await shown({}), wide = await shown({ w: 1280, h: 800, desktop: true });
-    ok('the header: the logo, Sign in and the waitlist button on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Inspyx, home > /', 'Sign in > /signin', 'Join the waitlist > #waitlist']) && JSON.stringify(wide) === JSON.stringify(['Inspyx, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Join the waitlist > #waitlist']), JSON.stringify([phone, wide]));
+    ok('the header: the logo, Sign in and Get started on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Inspyx, home > /', 'Sign in > /signin', 'Get started > /signup']) && JSON.stringify(wide) === JSON.stringify(['Inspyx, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Get started > /signup']), JSON.stringify([phone, wide]));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
@@ -119,7 +118,7 @@ async function open(browser, opts) {
     });
     const p = r.parts, inside = p.every((x) => x.l >= r.bar.l && x.r <= r.bar.r), apart = p.every((x, i) => i === 0 || x.l >= p[i - 1].r + 2);
     const whole = p.every((x) => x.h >= 44 && x.w >= 44 && x.lines === 1 && x.sw <= x.cw + 1);
-    ok(w + ' px: the header holds the logo, Sign in and the waitlist button, whole, side by side, inside the bar, each at least 44 px', p.map((x) => x.t).join(' | ') === 'Inspyx, home | Sign in | Join the waitlist' && inside && apart && whole && r.sw <= w && r.name === (w >= 390) && errs.length === 0, JSON.stringify(r));
+    ok(w + ' px: the header holds the logo, Sign in and Get started, whole, side by side, inside the bar, each at least 44 px', p.map((x) => x.t).join(' | ') === 'Inspyx, home | Sign in | Get started' && inside && apart && whole && r.sw <= w && r.name === (w >= 390) && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -300,7 +299,7 @@ async function open(browser, opts) {
     // Safari's Tab key stops at the boxes only, and Option+Tab stops at everything (its own long-standing way), as in
     // check_signin.js: the full round is walked with the key that makes it.
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 48; i++) {
       await page.keyboard.press(tab);
       const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
       if (!a) break;
@@ -308,7 +307,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Inspyx, home', 'Pricing', 'Sign in', 'Join the waitlist', 'Join the waitlist', 'Try Spex now Talk to the app, ', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Join the waitlist', 'email', 'Solo inspector', 'Team owner', 'Agent', 'Investor', 'Spectora', 'Another app', 'Nothing yet', 'Join the waitlist', 'Pricing', 'About', 'Support', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@inspyx.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Inspyx, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Inspyx plan', 'Start plan + Mia', 'Get Mia only ($24.95/mo)', 'email', 'Solo inspector', 'Team owner', 'Agent', 'Investor', 'Spectora', 'Another app', 'Nothing yet', 'Join the waitlist', 'Pricing', 'About', 'Support', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@inspyx.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);

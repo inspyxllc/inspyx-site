@@ -107,6 +107,7 @@
     var prev = stored();
     try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
     if (!prev || prev.id !== s.id) hold(false);
+    if (prev && prev.id !== s.id) planWant(null);
     return true;
   }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
@@ -114,6 +115,7 @@
     try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ }
     // The payment hold belongs to the session that saw it: the next person to sign in this tab starts without it.
     try { root.sessionStorage.removeItem('inspyx.on-hold'); } catch (e) { /* no storage */ }
+    planWant(null);
     forgetKept();
   }
 
@@ -258,6 +260,18 @@
      then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
      plan is no longer locked. */
   var HOLD = 'inspyx.on-hold';
+  var PLAN_WANT = 'inspyx.plan.want';
+  function planWant(v) {
+    if (arguments.length > 0) {
+      var ok = v === 'plan' || v === 'both' || v === 'mia' ? v : null;
+      try { if (ok) root.sessionStorage.setItem(PLAN_WANT, ok); else root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      return ok;
+    }
+    try {
+      var cur = root.sessionStorage.getItem(PLAN_WANT);
+      return cur === 'plan' || cur === 'both' || cur === 'mia' ? cur : null;
+    } catch (e) { return null; }
+  }
   function hold(on) {
     try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }
   }
@@ -321,8 +335,14 @@
     try { k = joinFresh(root.localStorage.getItem(JOIN)); } catch (e) { /* none */ }
     return k;
   }
-  /* Where a fresh sign-in goes: back to joining, when that is what it was for; else What needs you. */
-  function landing() { var k = joinKept(); return k ? '/join#' + k : '/today'; }
+  /* Where a fresh sign-in goes: back to joining, when that is what it was for; to /plan when a purchase CTA brought them here; else What needs you. */
+  function landing() {
+    var k = joinKept();
+    if (k) return '/join#' + k;
+    var w = planWant();
+    if (w) return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
+    return '/today';
+  }
   function invitation(key) {
     if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
     return send('POST', FUNCTIONS + 'team', null, { action: 'invitation', key: key }, 15000);
@@ -772,7 +792,7 @@
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { onHold: onHoldNow, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:

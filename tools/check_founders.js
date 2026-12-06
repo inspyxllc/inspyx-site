@@ -8,11 +8,13 @@ const WORDS = [
   'h1: Founding inspectors',
   'p: The first 10 inspectors who help us measure Inspyx become founders.',
   'h2: What you get',
-  'li: 30 days free, starting the day the app is ready to download.',
-  'li: The founding price: $54.95 a month, or $593 a year, instead of $79.95 a month. It stays yours for as long as your plan continues.',
+  'li: 30 days free, starting when you start your plan.',
+  'li: The founding price: $54.95 a month, or $593 a year, instead of $64.95 a month for the next 100 early inspectors or $74.95 a month after that. It stays yours for as long as your plan continues.',
   'h2: What we ask',
   'li: Share your app numbers: how many inspections you do, how long you’re on site, and how long each report takes. Never your clients’ names, addresses or reports.',
   'li: If a founder stops sharing, the founding price ends at the next renewal. We’ll email you before that happens, and the place goes to the next inspector who ticks the box.',
+  'p: Start Founding plan',
+  'p: See all three price steps and Mia ($24.95 a month)',
 ];
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };

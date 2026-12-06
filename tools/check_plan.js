@@ -54,7 +54,7 @@ const REFUND_FAILED = 'Couldn\'t finish your refund. Try again in a minute.';   
 const OFFER = '$54.95 a month or $593 a year, first charged when you start.';
 // The next 100 after the founders and everyone after them (Moises, 2026-11-14: "Yes, use them").
 const OFFER_EARLY = '$64.95 a month or $701 a year, first charged when you start.';
-const OFFER_REGULAR = '$79.95 a month or $863 a year, first charged when you start.';
+const OFFER_REGULAR = '$74.95 a month or $809 a year, first charged when you start.';
 // The payment lock (Moises, 2026-12-02: no grace period; the lead's order: plain lock words are Claude's to write).
 const LOCKED = 'Your plan payment didn\'t go through, so your Inspyx account is on hold. Update your card and everything comes back right away. Nothing has been deleted.';
 const LOCKED_ENDED = 'Your plan has ended, so your Inspyx account is on hold. Start your plan again and everything comes back right away. Nothing has been deleted.';
@@ -63,7 +63,7 @@ const PROBLEM = 'Your last payment didn\'t go through. Update your card to keep 
 const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
 // 2026-11-14: "Yes, keep it").
-const ENDED = 'Your plan has ended. Start it again anytime: $79.95 a month.';
+const ENDED = 'Your plan has ended. Start it again anytime: $74.95 a month.';
 const NOT_SET_UP = 'Billing isn\'t set up yet.';
 // No level (sign-up never finished, or a level this page doesn't know): no price, and the way to finish (2026-11-23;
 // draft words, the lead's OK).
@@ -85,7 +85,7 @@ const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No cha
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
-  main.querySelectorAll('noscript, [data-email]').forEach((e) => e.remove());
+  main.querySelectorAll('noscript, [data-email], [data-mia-section]').forEach((e) => e.remove());
   main.querySelectorAll('[data-fill]').forEach((e) => { e.textContent = '{' + e.getAttribute('data-fill') + '}'; });
   const SEL = 'h1, h2, label, p, button, .badge, .face-plan .name';
   return [...main.querySelectorAll(SEL)].filter((e) => !e.parentElement.closest(SEL)).map((e) => e.tagName.toLowerCase() + ': ' + flat(e.textContent));
@@ -736,8 +736,8 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';   // Safari's plain Tab key stops at text boxes only
     const here = () => k.page.evaluate(() => { const e = document.activeElement; return e ? (e.getAttribute('aria-label') || e.textContent.replace(/\s+/g, ' ').trim()) : ''; });
     const order = [];
-    for (let i = 0; i < 4; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
-    ok('the Tab key goes: logo, the plan\'s button, the account link, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'support@inspyx.com']), order.join(' > '));
+    for (let i = 0; i < 5; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
+    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s button, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'Start Mia', 'support@inspyx.com']), order.join(' > '));
     await k.page.focus('[data-do="start"]'); await k.page.keyboard.press('Enter'); await k.page.waitForURL(CHECKOUT, { timeout: 5000 });
     ok('the button works from the keyboard', same(k.arrived, [CHECKOUT]));
     await k.ctx.close();
@@ -776,12 +776,89 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);
     // The dashboard's pages (/today, /numbers, /reports, 2026-11-14) share the same rule. The every-page rule (/(.*),
     // 2026-11-17: nosniff and no frames for the public pages) is not this one and is left out.
-    ok('one server rule covers the signed-in pages, the reset page and the sign-up page, and it is the one the plan page was served with', rule.length === 1 && /^\/\((?:[a-z]+\|)*[a-z]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store', 'rules that cover all five: ' + rule.length);
+    ok('one server rule covers the signed-in pages, the reset page and the sign-up page, and it is the one the plan page was served with', rule.length === 1 && /^\/\((?:[a-z-]+\|)*[a-z-]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store', 'rules that cover all five: ' + rule.length);
     const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'plan.html');
     const linked = pages.filter((f) => /href="\/plan["?#]/.test(text(f)));
-    ok('only the account page links to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
+    ok('only the account, pricing and terms pages link to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html', 'pricing.html', 'terms.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
     ok('the page holds no script or style of its own, and loads the site\'s files only', !/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son[a-z]+=/.test(text('plan.html')) && (text('plan.html').match(/(?:src|href)="(?!\/|mailto:|tel:)[^"]*"/g) || []).length === 0);
   }
+
+  // ---- Mia receptionist checkout ($24.95/mo): standalone or alongside an Inspyx plan (2026-12-05)
+  await group('Mia receptionist checkout on /plan', async () => {
+    const o = await open(browser, 'plan?want=mia', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return { status: 200, json: Object.assign(plan({ status: 'none', has_plan: false, tier: 'early' }), { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }) };
+        if (a === 'mia_start') return { status: 200, json: { url: CHECKOUT, page: 'checkout' } };
+        return { status: 500, json: {} };
+      }
+    });
+    const miaText = await o.page.evaluate(() => document.querySelector('[data-mia-section]').innerText);
+    ok('Mia card shows $24.95 a month, 100 minutes, $0.15 a minute, and Start Mia', miaText.includes('$24.95 a month') && miaText.includes('100 minutes') && miaText.includes('$0.15 a minute') && await o.page.isVisible('[data-mia-do="start"]'), miaText.slice(0, 120));
+    await Promise.all([o.page.waitForURL(CHECKOUT), o.page.click('[data-mia-do="start"]')]);
+    ok('Start Mia asks billing mia_start and goes to Stripe Checkout', o.calls.some((c) => isBilling(c) && action(c) === 'mia_start') && o.arrived.includes(CHECKOUT), JSON.stringify(o.arrived));
+    await o.ctx.close();
+
+    // Combined checkout (want=both): Stripe's return to /plan?billing=done drops ?want=both, so the tab remembers it
+    // and prompts step 2 ("finish starting Mia below"), then clears it once Mia is active.
+    let planActive = false, miaActive = false;
+    const b = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive ? 'active' : 'none', has_plan: planActive, tier: 'early', current_period_end: planActive ? '2027-01-05T00:00:00Z' : null }),
+              { mia: { status: miaActive ? 'active' : 'none', has_plan: miaActive, current_period_end: miaActive ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        if (a === 'start' || a === 'mia_start') return { status: 200, json: { url: CHECKOUT, page: 'checkout' } };
+        return { status: 500, json: {} };
+      }
+    });
+    ok('want=both is remembered in this tab before leaving for Stripe', await b.page.evaluate(() => window.InspyxAuth.planWant()) === 'both');
+    planActive = true;
+    await b.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    ok('returning to /plan?billing=done after starting the plan prompts step 2 for Mia', await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')));
+    miaActive = true;
+    await b.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt and stored intent', !(await b.page.isVisible('[data-mia-next]')) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b.ctx.close();
+
+    // Reverse order (want=both, Mia purchased first): preserves want=both until the Inspyx plan is also active.
+    let planActive2 = false, miaActive2 = false;
+    const b2 = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive2 ? 'active' : 'none', has_plan: planActive2, tier: 'early', current_period_end: planActive2 ? '2027-01-05T00:00:00Z' : null }),
+              { mia: { status: miaActive2 ? 'active' : 'none', has_plan: miaActive2, current_period_end: miaActive2 ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        return { status: 500, json: {} };
+      }
+    });
+    miaActive2 = true;
+    await b2.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-plan-next]:not([hidden])', { timeout: 5000 });
+    ok('starting Mia first under want=both keeps the combined intent and prompts to finish the Inspyx plan', await b2.page.isVisible('[data-plan-next]') && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === 'both');
+    planActive2 = true;
+    await b2.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('finishing the Inspyx plan clears the combined intent once both are active', !(await b2.page.isVisible('[data-plan-next]')) && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b2.ctx.close();
+  });
 
   await browser.close();
   console.log(failed ? '\n' + failed + ' CHECK(S) FAILED' : '\nall checks passed');
