@@ -69,6 +69,7 @@
   var cleanSpeech = function (v) {
     return String(v == null ? '' : v)
       .replace(/(?:<|\{)\s*(?:no[\s_-]*speech|noise|silence|pause|applause|laugh\w*|music|cough|sigh|breath|inaudible|unintelligible|crosstalk|beep|ring)\s*(?:>|\})/gi, ' ')
+      .replace(/(?:<|\{)[a-z\s_-]*$/i, '')
       .replace(/\s+/g, ' ')
       .trim();
   };
@@ -406,6 +407,7 @@
         total: Math.max(50, Math.round(qTotal))
       };
       markPromptDone('book');
+      S.lastBookedAt = Date.now();
       renderDesk();
       focusDeskCard(autoCard);
       return {
@@ -434,6 +436,10 @@
       return { ok: true, logged: true, delivered_to: 'Inspector Today screen' };
     }
     if (name === 'end_call') {
+      var saidBye = /\b(bye|goodbye|good\s*bye|that'?s\s+(?:all|it)|all\s+done|have\s+a\s+(?:good|great|nice|wonderful)|see\s+you)\b/i.test((S.voice && S.voice.heard) || '');
+      if (S.lastBookedAt && (Date.now() - S.lastBookedAt) < 4000 && !saidBye) {
+        return { ok: false, note: 'Do not hang up yet — the caller just booked and did not say goodbye. Stay on the line and ask if they have any other questions or want to leave a note for the inspector.' };
+      }
       var owner = S.voice;
       setTimeout(function () { if (S && owner && S.voice === owner) endCall(true); }, 2400);
       return { ok: true, note: 'Your goodbye is playing, and the call ends after it. Say nothing more.' };
@@ -640,6 +646,9 @@
           if (!v.curMia) v.curMia = addBubble('mia', '');
           v.curMia.textContent = clip(saidClean, 320);
           transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        } else if (v.curMia) {
+          v.curMia.remove();
+          v.curMia = null;
         }
       }
       if (c.turnComplete || c.turn_complete) { v.turnDone = true; v.curYou = null; v.curMia = null; v.said = ''; }

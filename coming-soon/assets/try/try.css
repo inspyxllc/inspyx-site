@@ -65,7 +65,7 @@
   background:rgba(16,22,36,.78); border:1px solid rgba(255,255,255,.12); box-shadow:0 30px 70px -25px rgba(0,0,0,.65); color:#fff; box-sizing:border-box}
 .ty-try-side h2{margin:0; font-size:26px; letter-spacing:-.02em; line-height:1.12; font-weight:700}
 .ty-try-side p{margin:10px 0 0; font-size:14.5px; line-height:1.5; color:rgba(255,255,255,.78)}
-.ty-try-kicker{display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#9CC2FF; margin-bottom:8px}
+.ty-try-kicker{display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px 7px; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#9CC2FF; margin-bottom:8px}
 .ty-try-kicker-mia{color:#6EE7B7}
 .ty-try-kicker i{width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block}
 
@@ -327,7 +327,7 @@
   .ty-switcher button{padding:7px 9px; font-size:11.5px}
   .ty-mob-desk-btn{display:inline-flex; align-items:center}
   .ty-try-side{display:none}
-  .ty-try-veil.ty-side-open .ty-try-side{display:block; position:fixed; inset:0; z-index:40; min-width:0; max-width:none; max-height:none; border-radius:0; padding:64px 16px 28px; overflow-y:auto; background:rgba(10,16,28,.98)}
+  .ty-try-veil.ty-side-open .ty-try-side{display:block; position:fixed; inset:0; z-index:40; min-width:0; max-width:none; max-height:none; border-radius:0; padding:64px 16px 28px; overflow-y:auto; background:#0A101C}
   .ty-stage{display:block; width:100%; height:100%}
   .ty-iph-slot{position:fixed; inset:0; width:auto; height:auto}
   .ty-iph{position:fixed; inset:0; width:auto; height:auto; border-radius:0; padding:0; background:none; box-shadow:none; transform:none; animation:none}
@@ -335,6 +335,8 @@
   .ty-iph-screen{border-radius:0}
   .ty-scr{padding-top:82px}
   .ty-mia-call{padding-top:86px}
+  .ty-cam-hud, .ty-cam .ty-close, .ty-mark-saved{top:86px}
+  .ty-toast{top:128px}
   .ty-try-x{top:10px; right:10px; z-index:60; background:rgba(14,20,32,.85); width:42px; height:42px}
   .ty-timer{top:56px; left:50%; right:auto; transform:translateX(-50%); background:rgba(14,20,32,.78); color:#fff; padding:2px 9px; border-radius:999px; font-size:11px; z-index:22}
 }

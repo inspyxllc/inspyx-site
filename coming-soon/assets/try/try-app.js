@@ -87,6 +87,7 @@
   var cleanSpeech = function (v) {
     return String(v == null ? '' : v)
       .replace(/(?:<|\{)\s*(?:no[\s_-]*speech|noise|silence|pause|applause|laugh\w*|music|cough|sigh|breath|inaudible|unintelligible|crosstalk|beep|ring)\s*(?:>|\})/gi, ' ')
+      .replace(/(?:<|\{)[a-z\s_-]*$/i, '')
       .replace(/\s+/g, ' ')
       .trim();
   };
@@ -462,6 +463,7 @@
     if (name !== 'camera') S.camera = false;
     var p = S.at && place(S.at);
     if (name !== 'photo') S.view = -1;
+    if (name === 'report') setHint(null);
     var next = name === 'item' && p ? itemScreen(p) : name === 'camera' && p ? cameraScreen(p) : name === 'photo' && p ? photoScreen(p)
       : name === 'report' ? reportScreen() : walkScreen();
     if (screen) screen.replaceWith(next); else root.querySelector('.ty-iph-screen').insertBefore(next, timer);
@@ -610,7 +612,7 @@
       }
       if (args.look === true) return { view: 'sent', zoom: S.camZoom, light: S.camLight, max_zoom: 4 };
       if (Array.isArray(args.focus)) return { focused: true, zoom: S.camZoom, light: S.camLight, max_zoom: 4 };
-      if (args.take === true) { takePhoto(); return { taken: true, zoom: S.camZoom, light: S.camLight, flash: S.camFlash, how: 'The photo is on the item now. Ask what it shows.' }; }
+      if (args.take === true) { takePhoto(); return { ok: true, taken: true, camera: 'closed', zoom: S.camZoom, light: S.camLight, flash: S.camFlash, how: 'The photo is saved on the item and the camera is closed. Confirm in a few words and ask what it shows.' }; }
       if (changed) return { ok: true, zoom: S.camZoom, light: S.camLight, flash: S.camFlash, max_zoom: 4 };
       return { ok: false, say: FULL_APP };
     }
@@ -750,7 +752,7 @@
     }
     if (name === 'end_conversation') {
       var owner = S.voice;
-      setTimeout(function () { if (S && owner && S.voice === owner) stopVoice(); }, 2200);
+      setTimeout(function () { if (S && owner && S.voice === owner) { stopVoice(); cl(doneCard, 'add', 'show'); } }, 2200);
       return { ok: true, note: 'Your goodbye is playing, and the call ends after it. Say nothing more.' };
     }
     return { ok: false, say: FULL_APP };
