@@ -471,14 +471,25 @@
 
   // ---- Live Voice Connection (mode: "mia_demo") ---------------------------------------------------------------------
   function solveChallenge() {
+    var owner = S;
     return fetch('https://' + RELAY + '/demo-challenge', { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then(function (r) { if (!r.ok) throw new Error('challenge'); return r.json(); })
       .then(function (ch) {
+        if (!owner || S !== owner) throw new Error('closed');
         return new Promise(function (resolve, reject) {
           var w = new Worker('/assets/try/pow-worker.js');
-          S.worker = w;
-          w.onmessage = function (e) { w.terminate(); if (e.data) resolve(e.data); else reject(new Error('unsolved')); };
-          w.onerror = function () { w.terminate(); reject(new Error('worker')); };
+          if (owner.worker) { try { owner.worker.terminate(); } catch (e) { /* done */ } }
+          owner.worker = w;
+          w.onmessage = function (e) {
+            w.terminate();
+            if (owner.worker === w) owner.worker = null;
+            if (S === owner && e.data) resolve(e.data); else reject(new Error('unsolved'));
+          };
+          w.onerror = function () {
+            w.terminate();
+            if (owner.worker === w) owner.worker = null;
+            reject(new Error('worker'));
+          };
           w.postMessage(ch);
         });
       });
@@ -513,7 +524,9 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!S || S.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return null; }
       v.stream = stream;
-      return S.pow;
+      var curPow = S.pow;
+      S.pow = solveChallenge(); S.pow.catch(function () {});
+      return curPow;
     }, function () {
       if (S && S.voice === v) {
         endCall(false);
@@ -647,7 +660,7 @@
     if (timerEl) timerEl.hidden = true;
     if (statusEl) statusEl.textContent = W.ready_sub;
     if (showDone && doneEl) cl(doneEl, 'add', 'show');
-    if (S) { S.pow = solveChallenge(); S.pow.catch(function () {}); renderDesk(); }
+    if (S) renderDesk();
   }
 
   function switchToSpex() {
