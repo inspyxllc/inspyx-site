@@ -805,15 +805,21 @@
     }
     // Start a text-assisted live session (no mic needed!) or match a local quick command
     var low = text.toLowerCase();
-    if (/water heater|garage/.test(low)) return runPromptChip(W.side_prompts[0]);
-    if (/camera|zoom|light|take/.test(low)) return runPromptChip(W.side_prompts[1]);
-    if (/arrow|circle|mark|photo/.test(low)) return runPromptChip(W.side_prompts[2]);
-    if (/rust|repair|safety|finding|leak|crack/.test(low)) {
-      if (!S.at) openPlace('water heater');
-      return runTool('record_finding', { title: clip(text, 44), report_text: text, severity: /safety/.test(low) ? 'safety_hazard' : 'recommendation', said: text });
+    var namedPlace = /panel|breaker/.test(low) ? 'breaker panel' : (/roof|shingle/.test(low) ? 'roof' : (/sink|kitchen/.test(low) ? 'kitchen sink' : (/\bac\b|hvac|air cond/.test(low) ? 'ac unit' : (/water heater|garage/.test(low) ? 'water heater' : ''))));
+    if (/\b(not inspected|not present|inspected|satisfactory)\b/.test(low)) {
+      if (namedPlace) openPlace(namedPlace); else if (!S.at) openPlace('water heater');
+      var st = /not present/.test(low) ? 'not_present' : (/not inspected/.test(low) ? 'not_inspected' : 'inspected');
+      return runTool('mark_item', { status: st, item: S.at ? place(S.at).name : 'water heater' });
     }
-    if (/inspected|satisfactory|mark/.test(low)) return runPromptChip(W.side_prompts[4]);
+    if (/arrow|circle|box|annotate|draw|highlight/.test(low) || (/\bmark\b/.test(low) && /photo|picture|image/.test(low))) return runPromptChip(W.side_prompts[2]);
+    if (/camera|zoom|\b(flashlight|flash|torch)\b|turn on.*light|\blight on\b|take a photo|take photo|snap|shoot/.test(low)) return runPromptChip(W.side_prompts[1]);
+    if (/rust|repair|safety|finding|leak|crack|defect|hazard|corros|note|record|flag/.test(low)) {
+      if (namedPlace) openPlace(namedPlace); else if (!S.at) openPlace('water heater');
+      return runTool('record_finding', { title: clip(text, 44), report_text: text, severity: /safety|hazard/.test(low) ? 'safety_hazard' : 'recommendation', said: text });
+    }
     if (/report/.test(low)) { show('report'); return; }
+    if (namedPlace) { openPlace(namedPlace); return; }
+    if (/photo/.test(low)) return runPromptChip(W.side_prompts[2]);
     talk();
   }
 

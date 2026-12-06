@@ -463,10 +463,10 @@
       return;
     }
     var low = text.toLowerCase();
+    if (/gate|lockbox|(access|entry|door)\s*code|reschedule|message|call back/.test(low)) return sendOrSimulatePrompt(W.prompts[4]);
+    if (/\b(book|confirm|reserve)\b|lock it in|\byes\b/.test(low)) return sendOrSimulatePrompt(W.prompts[3]);
     if (/4.?point|wind|sewer|radon|termite|pool/.test(low)) return sendOrSimulatePrompt(W.prompts[1]);
     if (/open|time|avail|tomorrow|thursday|friday|schedule/.test(low)) return sendOrSimulatePrompt(W.prompts[2]);
-    if (/book|yes|lock|confirm/.test(low)) return sendOrSimulatePrompt(W.prompts[3]);
-    if (/gate|lockbox|code|reschedule|message|call back/.test(low)) return sendOrSimulatePrompt(W.prompts[4]);
     sendOrSimulatePrompt(W.prompts[0]);
   }
 
