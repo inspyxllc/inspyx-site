@@ -830,6 +830,34 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
     ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt and stored intent', !(await b.page.isVisible('[data-mia-next]')) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
     await b.ctx.close();
+
+    // Reverse order (want=both, Mia purchased first): preserves want=both until the Inspyx plan is also active.
+    let planActive2 = false, miaActive2 = false;
+    const b2 = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive2 ? 'active' : 'none', has_plan: planActive2, tier: 'early', current_period_end: planActive2 ? '2027-01-05T00:00:00Z' : null }),
+              { mia: { status: miaActive2 ? 'active' : 'none', has_plan: miaActive2, current_period_end: miaActive2 ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        return { status: 500, json: {} };
+      }
+    });
+    miaActive2 = true;
+    await b2.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-plan-next]:not([hidden])', { timeout: 5000 });
+    ok('starting Mia first under want=both keeps the combined intent and prompts to finish the Inspyx plan', await b2.page.isVisible('[data-plan-next]') && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === 'both');
+    planActive2 = true;
+    await b2.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('finishing the Inspyx plan clears the combined intent once both are active', !(await b2.page.isVisible('[data-plan-next]')) && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b2.ctx.close();
   });
 
   await browser.close();

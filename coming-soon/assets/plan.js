@@ -28,6 +28,7 @@
   var lines = all('[data-stands]'), says = all('[data-say]'), backs = all('[data-back]'), buttons = all('[data-do]'), names = all('[data-email]');
   var miaCard = main.querySelector('[data-mia-section]');
   var miaNext = main.querySelector('[data-mia-next]');
+  var planNext = main.querySelector('[data-plan-next]');
   var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
   var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), sheet = main.querySelector('[data-sheet]');
   var signoutButton = main.querySelector('[data-signout]');
@@ -220,9 +221,12 @@
     var miaSaid = plan && miaBack === 'done' && plan.mia.hasPlan ? 'done' : plan && miaBack === 'canceled' && !plan.mia.hasPlan ? 'canceled' : '';
     miaBacks.forEach(function (p) { p.hidden = p.getAttribute('data-mia-back') !== miaSaid; });
     var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan);
+    var needsPlanStep2 = !!(plan && want === 'both' && !plan.hasPlan && plan.mia.hasPlan);
     if (miaNext) miaNext.hidden = !needsStep2;
+    if (planNext) planNext.hidden = !needsPlanStep2;
     miaCard.classList.toggle('highlight', needsStep2 || (!!plan && want === 'mia' && !plan.mia.hasPlan));
-    if (plan && plan.mia.hasPlan && want) { want = null; if (auth.planWant) auth.planWant(null); }
+    var doneWant = !!(plan && ((want === 'both' && plan.hasPlan && plan.mia.hasPlan) || (want === 'mia' && plan.mia.hasPlan) || (want === 'plan' && plan.hasPlan)));
+    if (doneWant) { want = null; if (auth.planWant) auth.planWant(null); }
   }
 
   /* One ask of Inspyx's billing server, as the signed-in inspector (auth.js holds the sign-in; this file is
