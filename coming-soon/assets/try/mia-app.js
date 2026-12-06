@@ -17,7 +17,7 @@
     sw_mia: 'Mia',
     close: 'Close the Mia demo',
     side_title: 'While you stay on the roof, Mia runs the office.',
-    side_text: 'Tap \u201cCall Mia\u201d to speak live, or click any caller prompt below to watch Mia quote a home, check your calendar, book the job, and fire off the agreement, payment link, and confirmation text automatically.',
+    side_text: 'Tap \u201cCall Mia live\u201d to speak live, or click any caller prompt below to watch Mia quote a home, check your calendar, book the job, and fire off the agreement, payment link, and confirmation text automatically.',
     prompts: [
       { id: 'quote', text: 'I need a home inspection on a 2,400 sq ft house built in 1998 at 418 Bayshore Blvd in Tampa', tag: 'Lookup + Quote' },
       { id: 'addons', text: 'Can you add a 4-point and wind mitigation inspection too?', tag: 'Add-ons' },
@@ -66,6 +66,12 @@
   };
 
   var clip = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
+  var cleanSpeech = function (v) {
+    return String(v == null ? '' : v)
+      .replace(/(?:<|\{)\s*(?:no[\s_-]*speech|noise|silence|pause|applause|laugh\w*|music|cough|sigh|breath|inaudible|unintelligible|crosstalk|beep|ring)\s*(?:>|\})/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
   var fill = function (s, o) { Object.keys(o).forEach(function (k) { s = s.split('{' + k + '}').join(o[k]); }); return s; };
   function el(tag, cls, text, attrs) {
     var e = document.createElement(tag);
@@ -307,6 +313,14 @@
     previewWrap.appendChild(box);
   }
 
+  function focusDeskCard(card) {
+    [propCard, quoteCard, calCard, autoCard, msgCard].forEach(function (c) { if (c) cl(c, 'remove', 'card-focus'); });
+    if (!card) return;
+    void card.offsetWidth;
+    cl(card, 'add', 'card-focus');
+    try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older browsers */ }
+  }
+
   // ---- Mia Tool Execution -------------------------------------------------------------------------------------------
   function runTool(name, args) {
     args = args || {};
@@ -321,6 +335,7 @@
       };
       markPromptDone('quote');
       renderDesk();
+      focusDeskCard(propCard);
       return { ok: true, property: S.property };
     }
     if (name === 'calculate_quote') {
@@ -336,12 +351,14 @@
       markPromptDone('quote');
       if (q.addOnNames.length) markPromptDone('addons');
       renderDesk();
+      focusDeskCard(quoteCard);
       return { ok: true, service: q.serviceName, add_ons: q.addOnNames, total_dollars: q.total, duration_minutes: q.mins, itemized: q.lines };
     }
     if (name === 'check_availability') {
       S.slotsShown = true;
       markPromptDone('times');
       renderDesk();
+      focusDeskCard(calCard);
       var openSlots = S.slots.filter(function (sl) { return !sl.booked; }).slice(0, 4).map(function (sl) {
         return { slot_id: sl.id, day: sl.dayLabel, time: sl.timeLabel };
       });
@@ -390,6 +407,7 @@
       };
       markPromptDone('book');
       renderDesk();
+      focusDeskCard(autoCard);
       return {
         ok: true,
         booked: true,
@@ -412,12 +430,13 @@
       S.messages.unshift(msg);
       markPromptDone('msg');
       renderDesk();
+      focusDeskCard(msgCard);
       return { ok: true, logged: true, delivered_to: 'Inspector Today screen' };
     }
     if (name === 'end_call') {
       var owner = S.voice;
-      setTimeout(function () { if (S && owner && S.voice === owner) endCall(true); }, 1500);
-      return { ok: true };
+      setTimeout(function () { if (S && owner && S.voice === owner) endCall(true); }, 2400);
+      return { ok: true, note: 'Your goodbye is playing, and the call ends after it. Say nothing more.' };
     }
     return { ok: false, error: 'Unknown tool' };
   }
@@ -604,18 +623,26 @@
       });
       var ti = c.inputTranscription || c.input_transcription, to = c.outputTranscription || c.output_transcription;
       if (ti && ti.text) {
-        if (v.turnDone || !v.curYou) { v.heard = ''; v.curMia = null; v.turnDone = false; v.curYou = addBubble('you', ''); }
+        if (v.turnDone || v.curMia) { v.heard = ''; v.curMia = null; v.curYou = null; v.turnDone = false; }
         v.heard += ti.text;
-        v.curYou.textContent = clip(v.heard, 220);
-        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        var heardClean = cleanSpeech(v.heard);
+        if (heardClean) {
+          if (!v.curYou) { v.curMia = null; v.curYou = addBubble('you', ''); }
+          v.curYou.textContent = clip(heardClean, 220);
+          transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        }
       }
       if (to && to.text) {
-        if (!v.curMia) { v.said = ''; v.curYou = null; v.curMia = addBubble('mia', ''); }
+        if (v.curYou) { v.said = ''; v.curYou = null; v.curMia = null; }
         v.said += to.text;
-        v.curMia.textContent = clip(v.said, 320);
-        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        var saidClean = cleanSpeech(v.said);
+        if (saidClean) {
+          if (!v.curMia) v.curMia = addBubble('mia', '');
+          v.curMia.textContent = clip(saidClean, 320);
+          transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        }
       }
-      if (c.turnComplete || c.turn_complete) { v.turnDone = true; v.curYou = null; v.curMia = null; }
+      if (c.turnComplete || c.turn_complete) { v.turnDone = true; v.curYou = null; v.curMia = null; v.said = ''; }
     }
     var tc = m.toolCall || m.tool_call;
     if (tc) {

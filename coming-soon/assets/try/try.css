@@ -230,10 +230,10 @@
 .ty-cap{margin:6px 0 0; font-size:14px; line-height:1.32; min-height:18px}
 .ty-cap.ty-you{color:#fff} .ty-cap.ty-spexsay{color:#9CC2FF}
 .ty-hint{position:absolute; left:14px; right:14px; bottom:86px; z-index:14; padding:9px 12px; border-radius:13px; background:var(--a-blueT); color:var(--a-blue); font-size:13px; font-weight:500; text-align:center; transition:opacity .35s}
-.ty-timer{position:absolute; top:58px; right:16px; z-index:16; font:600 12px -apple-system,sans-serif; color:var(--a-soft); background:var(--a-card); padding:3px 9px; border-radius:999px; box-shadow:0 1px 0 var(--a-hair)}
-.ty-busy, .ty-done-card{position:absolute; inset:0; z-index:40; display:none; place-items:center; padding:34px; text-align:center; background:rgba(242,243,245,.97)}
+.ty-timer{position:absolute; top:19px; left:50%; transform:translateX(-50%); z-index:22; font:600 11.5px -apple-system,sans-serif; color:rgba(255,255,255,.92); background:transparent; padding:0; pointer-events:none; letter-spacing:.01em}
+.ty-busy, .ty-done-card{position:absolute; inset:0; z-index:40; display:none; place-items:center; padding:34px; text-align:center; background:rgba(242,243,245,.97); color:var(--a-ink)}
 .ty-busy.ty-show, .ty-done-card.ty-show{display:grid}
-.ty-busy b, .ty-done-card b{font-size:21px}
+.ty-busy b, .ty-done-card b{font-size:21px; color:var(--a-ink)}
 .ty-busy p, .ty-done-card p{margin-top:10px; color:var(--a-soft); font-size:15px; line-height:1.45}
 .ty-done-card a, .ty-busy a{display:inline-block; margin-top:16px; padding:12px 22px; border-radius:999px; background:var(--a-ink); color:#fff; font-weight:600; text-decoration:none}
 .ty-busy button, .ty-done-card button{margin-top:10px; background:none; border:0; color:var(--a-blue); font-weight:600; font-size:14.5px; cursor:pointer}
@@ -259,7 +259,7 @@
 .ty-mia-ringing .ty-mia-ring, .ty-mia-live .ty-mia-ring{animation:try-ring 1.6s ease-out infinite; opacity:1}
 
 .ty-mia-wave{width:100%; max-width:290px; margin:4px 0 12px}
-.ty-mia-transcript{flex:1; width:100%; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:8px 2px; min-height:0}
+.ty-mia-transcript{flex:1; width:100%; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:12px 2px 8px; min-height:0; -webkit-mask-image:linear-gradient(transparent,#000 14px); mask-image:linear-gradient(transparent,#000 14px)}
 .ty-bubble{max-width:86%; padding:9px 12px; border-radius:16px; font-size:13.5px; line-height:1.38; animation:try-pop .3s ease}
 .ty-bubble-mia{align-self:flex-start; background:rgba(255,255,255,.12); color:#fff; border-bottom-left-radius:5px}
 .ty-bubble-you{align-self:flex-end; background:#10B981; color:#04241A; font-weight:500; border-bottom-right-radius:5px}
@@ -279,8 +279,9 @@
 
 /* Mia Live Automation Desk cards (right side) */
 .ty-desk-grid{display:grid; gap:10px; margin-top:14px}
-.ty-desk-card{padding:13px 15px; border-radius:16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.11); transition:border-color .3s, background .3s}
+.ty-desk-card{padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.11); transition:border-color .3s, background .3s, box-shadow .3s}
 .ty-desk-card.ty-card-lit{background:rgba(16,185,129,.11); border-color:rgba(110,231,183,.38); animation:try-pop .4s ease}
+.ty-desk-card.ty-card-focus{box-shadow:0 0 0 2px rgba(110,231,183,.65), 0 10px 28px -10px rgba(16,185,129,.55)}
 .ty-desk-card h3{margin:0; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:rgba(255,255,255,.64); display:flex; align-items:center; justify-content:space-between}
 .ty-desk-card.ty-card-lit h3{color:#6EE7B7}
 .ty-desk-body{margin-top:8px; font-size:13.5px; line-height:1.45; color:rgba(255,255,255,.88)}
@@ -332,8 +333,8 @@
   .ty-iph{position:fixed; inset:0; width:auto; height:auto; border-radius:0; padding:0; background:none; box-shadow:none; transform:none; animation:none}
   .ty-iph::before, .ty-iph::after, .ty-iph-island, .ty-iph-glare, .ty-iph-status{display:none}
   .ty-iph-screen{border-radius:0}
-  .ty-scr{padding-top:58px}
-  .ty-mia-call{padding-top:64px}
+  .ty-scr{padding-top:82px}
+  .ty-mia-call{padding-top:86px}
   .ty-try-x{top:10px; right:10px; z-index:60; background:rgba(14,20,32,.85); width:42px; height:42px}
-  .ty-timer{left:14px; right:auto; top:60px}
+  .ty-timer{top:56px; left:50%; right:auto; transform:translateX(-50%); background:rgba(14,20,32,.78); color:#fff; padding:2px 9px; border-radius:999px; font-size:11px; z-index:22}
 }
