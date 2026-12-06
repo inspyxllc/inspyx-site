@@ -799,6 +799,37 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     await Promise.all([o.page.waitForURL(CHECKOUT), o.page.click('[data-mia-do="start"]')]);
     ok('Start Mia asks billing mia_start and goes to Stripe Checkout', o.calls.some((c) => isBilling(c) && action(c) === 'mia_start') && o.arrived.includes(CHECKOUT), JSON.stringify(o.arrived));
     await o.ctx.close();
+
+    // Combined checkout (want=both): Stripe's return to /plan?billing=done drops ?want=both, so the tab remembers it
+    // and prompts step 2 ("finish starting Mia below"), then clears it once Mia is active.
+    let planActive = false, miaActive = false;
+    const b = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive ? 'active' : 'none', has_plan: planActive, tier: 'early', current_period_end: planActive ? '2027-01-05T00:00:00Z' : null }),
+              { mia: { status: miaActive ? 'active' : 'none', has_plan: miaActive, current_period_end: miaActive ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        if (a === 'start' || a === 'mia_start') return { status: 200, json: { url: CHECKOUT, page: 'checkout' } };
+        return { status: 500, json: {} };
+      }
+    });
+    ok('want=both is remembered in this tab before leaving for Stripe', await b.page.evaluate(() => window.InspyxAuth.planWant()) === 'both');
+    planActive = true;
+    await b.page.goto(base + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    ok('returning to /plan?billing=done after starting the plan prompts step 2 for Mia', await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')));
+    miaActive = true;
+    await b.page.goto(base + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt and stored intent', !(await b.page.isVisible('[data-mia-next]')) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b.ctx.close();
   });
 
   await browser.close();

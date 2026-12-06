@@ -48,6 +48,9 @@
   if (back !== 'done' && back !== 'canceled' && back !== 'back') back = null;
   if (miaBack !== 'done' && miaBack !== 'canceled') miaBack = null;
   if (want !== 'plan' && want !== 'both' && want !== 'mia') want = null;
+  if (want && auth.planWant) auth.planWant(want);
+  else if ((back || miaBack) && auth.planWant) want = auth.planWant();
+  else if (auth.planWant) auth.planWant(null);
   if (back || miaBack) {
     try { window.history.replaceState(null, '', window.location.pathname + (want ? '?want=' + want : '')); } catch (e) { /* the address stays as it is */ }
   }
@@ -219,7 +222,7 @@
     var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan);
     if (miaNext) miaNext.hidden = !needsStep2;
     miaCard.classList.toggle('highlight', needsStep2 || (!!plan && want === 'mia' && !plan.mia.hasPlan));
-    if (plan && plan.mia.hasPlan && want) want = null;
+    if (plan && plan.mia.hasPlan && want) { want = null; if (auth.planWant) auth.planWant(null); }
   }
 
   /* One ask of Inspyx's billing server, as the signed-in inspector (auth.js holds the sign-in; this file is
