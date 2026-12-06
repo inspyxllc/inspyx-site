@@ -273,8 +273,9 @@
           showMia(miaStanding(plan), plan);
         } else {
           var errLine = a.trouble === 'not-set-up' ? 'not-set-up' : 'failed';
-          show({ line: errLine, button: a.trouble === 'not-set-up' ? '' : 'again' });
-          showMia({ line: errLine, button: '' });
+          var errBtn = a.trouble === 'not-set-up' ? '' : 'again';
+          show({ line: errLine, button: errBtn });
+          showMia({ line: errLine, button: errBtn });
         }
       });
     };
@@ -414,6 +415,15 @@
     b.addEventListener('click', function () {
       var what = b.getAttribute('data-mia-do');
       if (what === 'finish') { toSignup('mia'); return; }
+      if (what === 'again') {
+        check(false).then(function () {
+          var here = document.activeElement;
+          if (here && here !== document.body && here !== b) return;
+          var next = miaButtons.filter(function (x) { return !x.hidden; })[0] || (miaCard && miaCard.querySelector('.stands'));
+          if (next) next.focus();
+        });
+        return;
+      }
       open(what === 'start' ? 'mia_start' : 'portal', true);
     });
   });
