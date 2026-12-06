@@ -84,7 +84,7 @@ async function open(browser, r, opts) {
         const solved = p.number === 5 && p.salt === salt && p.challenge === CHALLENGE.challenge;
         if (r.o.deny || !solved) { ws.send(JSON.stringify({ relay: { status: 'denied', reason: r.o.deny || 'demo-check' } })); return; }
         if (r.o.lateDenyFirst && r.hellos.length === 1) { setTimeout(() => { try { ws.send(JSON.stringify({ relay: { status: 'denied', reason: 'demo-busy' } })); } catch (e) { /* closed */ } }, 1500); return; }
-        ws.send(JSON.stringify({ relay: { status: 'admitted', mode: 'demo', seconds: r.o.seconds } }));
+        ws.send(JSON.stringify({ relay: { status: 'admitted', mode: m.hello.mode || 'demo', seconds: r.o.seconds } }));
         next();
       } else if (m.realtime_input) {
         r.audio++;
@@ -117,8 +117,8 @@ const turnDone = { serverContent: { turnComplete: true } };
   await group('the button and the overlay', async () => {
     const r = relay(); const { ctx, page } = await open(browser, r);
     await page.waitForSelector('[data-try]');
-    ok('"Try Spex now" sits in the hero, beside "Join the waitlist"', await page.evaluate(() => { const b = document.querySelector('[data-try]'); return b.previousElementSibling && /waitlist/.test(b.previousElementSibling.getAttribute('href')); }));
-    ok('the overlay\'s code waits for the click', !(await page.evaluate(() => !!window.TrySpex)));
+    ok('"Try Spex now" and "Try Mia now" sit in the hero, beside "Start your plan"', await page.evaluate(() => { const b = document.querySelector('[data-try]'), m = document.querySelector('[data-try-mia]'); return b.previousElementSibling && /pricing/.test(b.previousElementSibling.getAttribute('href')) && m && b.nextElementSibling === m; }));
+    ok('the overlay\'s code waits for the click', !(await page.evaluate(() => !!window.TrySpex || !!window.TryMia)));
     await page.mouse.wheel(0, 900); await page.waitForTimeout(400);
     const y = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => document.querySelector('[data-try]').click());
@@ -127,7 +127,7 @@ const turnDone = { serverContent: { turnComplete: true } };
     ok('the mic is not asked for on open', !(await page.evaluate(() => window.__micAsked)));
     await page.waitForTimeout(500);
     ok('the bot check started while the visitor looks around', r.challenges === 1);
-    ok('the first-time hint says what to try', (await page.locator('[data-ty-hint]').innerText()).includes('go to the water heater'));
+    ok('the first-time hint says what to try', (await page.locator('[data-ty-hint]').innerText()).toLowerCase().includes('go to the water heater'));
     ok('photo credits are on the page', (await page.locator('.ty-try-credits').innerText()).includes('CC BY-SA'));
     const rows = await page.evaluate(() => [...document.querySelectorAll('[data-ty-place]')].map((r) => ({ ring: !!r.querySelector('svg.ty-ring'), text: r.innerText })));
     ok('each walk row is the app\'s: its ring, "n of m done", no letter tile', rows.length === 6 && rows.every((r) => r.ring && / of \d+ done/.test(r.text) && !/^[A-Z]\n/.test(r.text)), JSON.stringify(rows.map((r) => r.text.split('\n').join(' / '))));
@@ -204,13 +204,16 @@ const turnDone = { serverContent: { turnComplete: true } };
       said('Rust flakes in the burner'), call('c7', 'record_finding', { title: injected, report_text: 'Rust flakes and scale in the burner compartment. Have a plumber service the water heater.', said: 'Rust flakes in the burner' }), { wait: 'tool_response' },
       call('c8', 'update_finding', { finding_id: 'F1', severity: 'recommendation' }), { wait: 'tool_response' },
       call('c9', 'open_place', { stop: 'the moon' }), { wait: 'tool_response' },
-      call('c10', 'mark_photo', { shape: 'circle', box_2d: [1, 2, 3, 4] }), { wait: 'tool_response' },
+      call('c10', 'add_room', { name: 'Sunroom' }), { wait: 'tool_response' },
       call('c11', 'show_photo', { number: 2 }), { wait: 'tool_response' },
-      call('c12', 'show_photo', { close: true }), { wait: 'tool_response' },
-      call('c13', 'open_camera', { zoom: 2 }), { wait: 'tool_response' },
-      said('Rate it'), call('c14', 'mark_item', { status: 'inspected' }), { wait: 'tool_response' },
-      turnDone, said('Rate this item satisfactory'), call('c15', 'mark_item', { status: 'inspected' }), { wait: 'tool_response' },
-      turnDone, call('c16', 'mark_item', { status: 'not_present', item: 'attic' }), { wait: 'tool_response' },
+      call('c12', 'mark_photo', { shape: 'arrow', box_2d: [460, 260, 740, 740], color: 'red', label: 'Rust' }), { wait: 'tool_response' },
+      call('c13', 'keep_marked_photo', {}), { wait: 'tool_response' },
+      call('c14', 'show_photo', { close: true }), { wait: 'tool_response' },
+      call('c15', 'open_camera', { zoom: 2, light: true }), { wait: 'tool_response' },
+      call('c16', 'open_camera', { mode: 'video' }), { wait: 'tool_response' },
+      said('Rate it'), call('c17', 'mark_item', { status: 'inspected' }), { wait: 'tool_response' },
+      turnDone, said('Rate this item satisfactory'), call('c18', 'mark_item', { status: 'inspected' }), { wait: 'tool_response' },
+      turnDone, call('c19', 'mark_item', { status: 'not_present', item: 'attic' }), { wait: 'tool_response' },
       { sleep: 300 }, { relay: { status: 'ended', reason: 'time-limit' } },
     ] });
     const { ctx, page } = await open(browser, r);
@@ -231,15 +234,14 @@ const turnDone = { serverContent: { turnComplete: true } };
     ok('its severity is set as the inspector says', rs(7).ok === true && rs(7).severity === 'recommendation');
     ok('a place the demo doesn\'t have is refused, not shown', rs(8).ok === false);
     ok('an app tool the demo doesn\'t have gets "in the full app", never another tool', rs(9).ok === false && /In the full app/.test(rs(9).say));
-    ok('"zoom in" opens nothing: the demo\'s camera has no zoom', rs(12).ok === false && /In the full app/.test(rs(12).say) && res[12].name === 'open_camera');
-    ok('in a voice visit, "rate it" marks nothing; "rate this item satisfactory" marks it, said back (the app\'s gate)', rs(13).ok === false && rs(14).ok === true && /Marked Water heater Inspected/.test(rs(14).say), JSON.stringify([rs(13), rs(14)]));
-    ok('a mark call after the turn ended, with no new words, marks nothing (Codex on #73)', rs(15).ok === false, JSON.stringify(rs(15)));
-    ok('the photo taken is the item\'s second', rs(10).showing === 2 && rs(10).photos.length === 2 && rs(11).ok === true);
+    ok('the photo taken is the item\'s second, mark_photo marks it, keep_marked_photo saves it, and close closes it', rs(10).showing === 2 && rs(10).photos.length === 2 && rs(11).ok === true && rs(11).mark_id === 'M1' && rs(12).saved === true && rs(13).ok === true);
+    ok('camera supports live zoom and light in the demo, while video mode still gets "in the full app"', rs(14).camera === 'up' && rs(14).zoom === 2 && rs(14).light === true && rs(15).ok === false && /In the full app/.test(rs(15).say));
+    ok('in a voice visit, "rate it" marks nothing; "rate this item satisfactory" marks it, said back (the app\'s gate)', rs(16).ok === false && rs(17).ok === true && /Marked Water heater Inspected/.test(rs(17).say), JSON.stringify([rs(16), rs(17)]));
+    ok('a mark call after the turn ended, with no new words, marks nothing (Codex on #73)', rs(18).ok === false, JSON.stringify(rs(18)));
     const item = await page.locator('[data-ty-scr="item"]').innerText();
     ok('the model\'s words are text, never markup', item.includes('<img src=x') && item.includes('Repair') && !(await page.evaluate(() => window.__pwned)) && (await page.locator('[data-ty-finds] img').count()) === 0);
     const marksOn = await page.evaluate(() => TrySpex._marksOn());
     if (!marksOn) {
-      // Voice marks are off in the demo for now (the lead, 2026-11-23): Spex is told the full app does it; nothing changes.
       const off = await page.evaluate(() => { const before = document.body.innerText; const r = TrySpex._run('mark_item', { status: 'inspected', item: 'attic' }); return [r.ok, /In the full app/.test(r.say), document.body.innerText === before]; });
       ok('with voice marks off, mark_item says "in the full app" and changes nothing', JSON.stringify(off) === JSON.stringify([false, true, true]), JSON.stringify(off));
     } else {
@@ -247,18 +249,16 @@ const turnDone = { serverContent: { turnComplete: true } };
     ok('"rate this item satisfactory" marks it Inspected, the app\'s word, said back; said again it stays set', marked[0].mark === 'Inspected' && /Marked Water heater Inspected/.test(marked[0].say) && marked[1].already === true);
     ok('an item named in the house is marked too, and a status the app lacks is refused', marked[2].item === 'Attic' && marked[2].mark === 'Not present' && !!marked[3].error);
     }
-    // The app's mark table, run here too (tools/fixtures/spex_mark_cases.json, a copy of inspyx-mobile's): the two
-    // can't drift.
     const table = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'spex_mark_cases.json'), 'utf8')).cases;
     const wrong = await page.evaluate((cases) => cases.filter((c) => TrySpex._markWordSaid(c.heard) !== c.said).map((c) => c.heard), table);
     ok('the app\'s mark table (' + table.length + ' phrasings, mark said yes/no) gives the same answers here', table.length >= 40 && wrong.length === 0, wrong.slice(0, 3).join(' | '));
-    // Opened, back to the walk, then marked by voice: it opens with its mark on (Codex on #72).
     if (marksOn) {
     const shown = await page.evaluate(() => { TrySpex._run('open_place', { stop: 'Kitchen' }); document.querySelector('[data-ty-scr="item"] .ty-bar .ty-back').click(); const r = TrySpex._run('mark_item', { status: 'not_present', item: 'kitchen' }); return [r.mark, document.querySelector('[data-ty-scr]').getAttribute('data-ty-scr'), (document.querySelector('[data-ty-rate].ty-on') || {}).textContent]; });
     ok('marked from the walk, the item opens with its mark on', JSON.stringify(shown) === JSON.stringify(['Not present', 'item', 'Not present']), JSON.stringify(shown));
     }
+    ok('set_item_info updates details live on screen', await page.evaluate(() => { const r = TrySpex._run('set_item_info', { field: 'Countertops', value: 'Granite' }); return r.ok === true && document.querySelector('[data-ty-details]').innerText.includes('Granite'); }));
     ok('a plain photo with its everyday settings opens the camera', await page.evaluate(() => TrySpex._run('open_camera', { zoom: 1, flash: 'auto', size: 'standard', mode: 'photo' }).camera === 'up'));
-    ok('the end is "That\u2019s Spex." with the waitlist', (await page.locator('[data-ty-done]').innerText()).includes('Join the waitlist'));
+    ok('the end is "That\u2019s Spex." with Start your plan', (await page.locator('[data-ty-done]').innerText()).includes('Start your plan'));
     ok('at the end the mic is off', await page.evaluate(() => window.__stream.getTracks().every((t) => t.readyState === 'ended')));
     ok('nothing left the site and no error showed', page.outside.length === 0 && page.errors.length === 0, page.outside.concat(page.errors).join(' | '));
     await ctx.close();
@@ -368,6 +368,39 @@ const turnDone = { serverContent: { turnComplete: true } };
     const fit = await page.evaluate(() => { const r = document.querySelector('.ty-iph').getBoundingClientRect(); return [Math.round(r.width), document.documentElement.scrollWidth]; });
     ok('no phone in a phone: the demo fills the screen', fit[0] === 390 && fit[1] <= 390, fit.join(','));
     ok('with a clear close button', await page.locator('.ty-try-x').isVisible());
+    await ctx.close();
+  });
+
+  await group('Try Mia live receptionist & automation desk', async () => {
+    const injected = '<img src=x onerror="window.__miaPwned=1">Alex Rivera';
+    const r = relay({ plan: [
+      spexSays('Thanks for calling Saltmeadow Home Inspections, this is Mia!'), turnDone,
+      said('I need a home inspection on a 2400 sq ft house at 418 Bayshore Blvd'),
+      call('m1', 'lookup_property', { address: '418 Bayshore Blvd', city: 'Tampa', zip: '33606', square_feet: 2400, year_built: 1998, foundation: 'slab' }), { wait: 'tool_response' },
+      call('m2', 'calculate_quote', { service: 'home_inspection', add_ons: ['four_point', 'wind_mitigation'], square_feet: 2400, year_built: 1998, foundation: 'slab' }), { wait: 'tool_response' },
+      call('m3', 'check_availability', { preferred_day: 'tomorrow' }), { wait: 'tool_response' },
+      call('m4', 'book_inspection', { slot_id: 'slot_1_0', day_label: 'Tomorrow', time_label: '9:00 AM', address: '418 Bayshore Blvd, Tampa', client_name: injected, client_email: 'alex@example.com', service: 'Standard Home Inspection', add_ons: ['4-Point Insurance', 'Wind Mitigation'], total_dollars: 625 }), { wait: 'tool_response' },
+      call('m5', 'take_message', { caller_name: 'Alex Rivera', topic: 'Gate code', urgency: 'normal', summary: 'Gate code is 4482' }), { wait: 'tool_response' },
+      { sleep: 300 }, { relay: { status: 'ended', reason: 'time-limit' } },
+    ] });
+    const { ctx, page } = await open(browser, r);
+    await page.waitForSelector('[data-try-mia]');
+    await page.evaluate(() => document.querySelector('[data-try-mia]').click());
+    await page.waitForSelector('[data-mia-veil]');
+    await page.click('[data-mia-start]');
+    await page.waitForSelector('[data-mia-done].ty-show', { timeout: 20000 });
+    ok('Try Mia sends mode=mia_demo with solved proof-of-work', r.hellos.length === 1 && r.hellos[0].mode === 'mia_demo' && r.hellos[0].client === 'inspyx-web-mia-demo' && r.hellos[0].pow.number === 5);
+    const deskText = await page.locator('[data-mia-desk]').innerText();
+    ok('Mia desk shows property, quote ($625), calendar booking, full automation cascade, and gate code message',
+      deskText.includes('418 Bayshore Blvd') && deskText.includes('$625') && deskText.includes('Pre-Inspection Agreement') && deskText.includes('Stripe Payment Link') && deskText.includes('Confirmation SMS') && deskText.includes('4482'),
+      deskText.slice(0, 180));
+    ok('Mia desk renders model values as text, never HTML', deskText.includes('<img src=x') && !(await page.evaluate(() => window.__miaPwned)));
+    await page.click('[data-mia-preview="agreement"]');
+    ok('Agreement preview opens cleanly inside the automation desk', (await page.locator('[data-mia-preview-box="agreement"]').innerText()).includes('Standard Pre-Inspection Agreement'));
+    await page.click('[data-mia-preview="pay"]');
+    ok('Stripe payment link preview opens cleanly inside the automation desk', (await page.locator('[data-mia-preview-box="pay"]').innerText()).includes('$625.00'));
+    ok('Mia end card links to Get Mia ($24.95/mo)', (await page.locator('[data-mia-done]').innerText()).includes('Get Mia ($24.95/mo)'));
+    ok('nothing left the site and no error showed in Mia demo', page.outside.length === 0 && page.errors.length === 0, page.outside.concat(page.errors).join(' | '));
     await ctx.close();
   });
 
