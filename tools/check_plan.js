@@ -736,8 +736,8 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';   // Safari's plain Tab key stops at text boxes only
     const here = () => k.page.evaluate(() => { const e = document.activeElement; return e ? (e.getAttribute('aria-label') || e.textContent.replace(/\s+/g, ' ').trim()) : ''; });
     const order = [];
-    for (let i = 0; i < 5; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
-    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s button, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'Start Mia', 'support@inspyx.com']), order.join(' > '));
+    for (let i = 0; i < 6; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
+    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s area code, Mia\'s button, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'Preferred local area code', 'Start Mia', 'support@inspyx.com']), order.join(' > '));
     await k.page.focus('[data-do="start"]'); await k.page.keyboard.press('Enter'); await k.page.waitForURL(CHECKOUT, { timeout: 5000 });
     ok('the button works from the keyboard', same(k.arrived, [CHECKOUT]));
     await k.ctx.close();
@@ -884,8 +884,48 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
         mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: null }
       }))
     });
-    ok('active Mia without a number yet shows the pending setup message', await d3.page.isVisible('[data-mia-line="pending"]') && !(await d3.page.isVisible('[data-mia-line="ready"]')));
+    ok('active Mia without a number yet shows the pending setup message and hides area-code picker', await d3.page.isVisible('[data-mia-line="pending"]') && !(await d3.page.isVisible('[data-mia-line="ready"]')) && !(await d3.page.isVisible('[data-mia-area]')));
     await d3.ctx.close();
+
+    // Preferred 3-digit US local area-code picker on Mia checkout: validates client-side and passes area_code to billing.
+    const miaStarts = [];
+    const ac1 = await open(browser, 'plan', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return bill(Object.assign(ACTIVE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        if (a === 'mia_start') { miaStarts.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
+        return { status: 500, json: {} };
+      }
+    });
+    ok('before starting Mia, the optional local area-code input is visible', await ac1.page.isVisible('[data-mia-area]'));
+    await ac1.page.fill('#mia-area-code', '123');
+    await ac1.page.click('[data-mia-do="start"]');
+    ok('invalid area code shows validation error without calling billing', await ac1.page.isVisible('[data-mia-say="area"]') && miaStarts.length === 0);
+    await ac1.page.fill('#mia-area-code', '305');
+    await Promise.all([
+      ac1.page.waitForURL(CHECKOUT, { timeout: 5000 }),
+      ac1.page.click('[data-mia-do="start"]')
+    ]);
+    ok('valid 3-digit area code sends numeric area_code to mia_start', miaStarts.length === 1 && miaStarts[0].area_code === 305, JSON.stringify(miaStarts));
+    await ac1.ctx.close();
+
+    const miaStartsBlank = [];
+    const ac2 = await open(browser, 'plan', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return bill(Object.assign(ACTIVE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        if (a === 'mia_start') { miaStartsBlank.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
+        return { status: 500, json: {} };
+      }
+    });
+    await Promise.all([
+      ac2.page.waitForURL(CHECKOUT, { timeout: 5000 }),
+      ac2.page.click('[data-mia-do="start"]')
+    ]);
+    ok('leaving area code blank omits area_code from mia_start', miaStartsBlank.length === 1 && !('area_code' in miaStartsBlank[0]), JSON.stringify(miaStartsBlank));
+    await ac2.ctx.close();
   });
 
   await browser.close();
