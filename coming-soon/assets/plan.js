@@ -122,7 +122,11 @@
     return { line: 'offer', button: 'start' };
   }
   /* Sign-up's finish step: its Terms and metrics ticks give an account its level. */
-  function toSignup() { window.location.assign('/signup'); }
+  function toSignup(fallbackWant) {
+    var keepWant = want || fallbackWant || null;
+    if (keepWant && auth.planWant) auth.planWant(keepWant);
+    window.location.assign('/signup');
+  }
   function whole(n) { return typeof n === 'number' && n >= 0 && Math.floor(n) === n; }
   // What the server says about money back: offered (for how much), or why not; null when it says nothing.
   function moneyBackOf(m) {
@@ -296,7 +300,7 @@
       // A start the server refuses for a reason the inspector can act on (2026-11-19, the founder's own first try):
       // an account that never finished sign-up goes to sign-up's finish step (the Terms tick gives it its level);
       // a founder whose app invite isn't sent yet sees the plan as it stands ("waits"), never "Couldn't open".
-      if ((action === 'start' || action === 'mia_start') && a.trouble === 'refused' && a.why === 'needs_signup') { toSignup(); return; }
+      if ((action === 'start' || action === 'mia_start') && a.trouble === 'refused' && a.why === 'needs_signup') { toSignup(action === 'mia_start' ? 'mia' : null); return; }
       if (action === 'start' && a.trouble === 'refused' && a.why === 'not_invited') { check(false); return; }
       if (isMia) miaSay(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
       else say(a.trouble === 'not-set-up' ? 'not-set-up' : 'page');
@@ -409,7 +413,7 @@
   miaButtons.forEach(function (b) {
     b.addEventListener('click', function () {
       var what = b.getAttribute('data-mia-do');
-      if (what === 'finish') { toSignup(); return; }
+      if (what === 'finish') { toSignup('mia'); return; }
       open(what === 'start' ? 'mia_start' : 'portal', true);
     });
   });

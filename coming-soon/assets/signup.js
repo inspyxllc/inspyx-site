@@ -8,11 +8,15 @@
    sentence is a line of the page. */
 (function () {
   'use strict';
+  var A = window.InspyxAuth;
+  if (!A || !A.signUp) return;
   var WANT_VALUES = ['plan', 'both', 'mia'];
   function cleanWant(v) { return WANT_VALUES.indexOf(v) >= 0 ? v : 'plan'; }
   var qs = null;
   try { qs = new URLSearchParams(window.location.search); } catch (e) { qs = null; }
-  var urlWant = qs ? cleanWant(qs.get('want')) : 'plan';
+  var rawUrlWant = qs ? qs.get('want') : null;
+  var tabWant = A.planWant ? A.planWant() : null;
+  var urlWant = cleanWant(WANT_VALUES.indexOf(rawUrlWant) >= 0 ? rawUrlWant : tabWant);
   var urlFounder = !!(qs && qs.get('tier') === 'founder');
   var PENDING = 'inspyx.signup.ticks';
   function savedWant() {
@@ -20,13 +24,12 @@
   }
   // A new account made to join a company goes back to joining; any other goes straight to Your plan to complete checkout.
   function afterSignup(want) {
-    var next = window.InspyxAuth.landing();
+    var next = A.landing();
     if (next !== '/today') return next;
     var w = cleanWant(want || savedWant());
+    if (A.planWant) A.planWant(w === 'both' || w === 'mia' ? w : null);
     return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
   }
-  var A = window.InspyxAuth;
-  if (!A || !A.signUp) return;
   var TERMS_VERSION = '2026-11-13';
   var q = function (s) { return document.querySelector(s); };
   var start = q('[data-start]'), create = q('[data-create]'), check = q('[data-check]'), finish = q('[data-finish]'), pass = q('[data-password]'), trouble = q('[data-trouble]');
