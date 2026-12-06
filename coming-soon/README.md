@@ -1011,11 +1011,16 @@ The card goes to Stripe, on Stripe's page. It never passes through Inspyx.
 **How it works.**
 
 - **The server.** The page asks the app's own billing function
-  (`backend/supabase/functions/billing` in the app's repo), with the same three requests as the app:
-  `{"action": "status"}`, `"start"`, `"portal"`. The function answers pages of `https://inspyx.com` and of
-  no other site (inspyxllc/inspyx-mobile PR 329, merged on 2026-11-13 as 256f9ae; live as billing version 8
-  since 02:22:29Z). From the website it sends Stripe's pages back to `/plan`; from the app, to the home
-  page's message, as before.
+  (`backend/supabase/functions/billing` in the app's repo):
+  `{"action": "status"}` (includes `mia` standing alongside the Inspyx plan), `"start"`, `"mia_start"`
+  (starts the Mia AI phone receptionist subscription at `$24.95/mo`, 100 minutes included + `$0.15/min` overage,
+  standalone or alongside an Inspyx plan, returning to `/plan?mia=done` or `/plan?mia=canceled`), `"portal"`,
+  `"money_back_quote"`, and `"money_back"`. The function answers pages of `https://inspyx.com` and of
+  no other site (originally inspyxllc/inspyx-mobile PR 329, merged on 2026-11-13 as 256f9ae; updated with
+  `mia_start`, `status.mia`, Mia overage billing via `invoice.created`, immediate website Founding checkout,
+  and the `$54.95 / $64.95 / $74.95` ladder in inspyxllc/inspyx-mobile PR 1043, merged on 2026-12-05 as
+  `8c21401c` and deployed & byte-checked live on `inspyx-prod` at `2026-12-06T03:21:32Z`). From the website it
+  sends Stripe's pages back to `/plan`; from the app, to the home page's message, as before.
 - **The sign-in never reaches the page's script.** `plan.js` says what it wants; `auth.js` adds the sign-in
   and sends the request. `plan.js` reads no storage and sends no request of its own, and when it asks who is
   signed in (`who()`), it is told their address and their id and nothing that could sign anyone in.
