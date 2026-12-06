@@ -85,7 +85,7 @@ const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No cha
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
-  main.querySelectorAll('noscript, [data-email], [data-mia-section]').forEach((e) => e.remove());
+  main.querySelectorAll('noscript, [data-email], [data-mia-section], [data-app-install]').forEach((e) => e.remove());
   main.querySelectorAll('[data-fill]').forEach((e) => { e.textContent = '{' + e.getAttribute('data-fill') + '}'; });
   const SEL = 'h1, h2, label, p, button, .badge, .face-plan .name';
   return [...main.querySelectorAll(SEL)].filter((e) => !e.parentElement.closest(SEL)).map((e) => e.tagName.toLowerCase() + ': ' + flat(e.textContent));
@@ -780,7 +780,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'plan.html');
     const linked = pages.filter((f) => /href="\/plan["?#]/.test(text(f)));
     ok('only the account, pricing and terms pages link to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html', 'pricing.html', 'terms.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
-    ok('the page holds no script or style of its own, and loads the site\'s files only', !/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son[a-z]+=/.test(text('plan.html')) && (text('plan.html').match(/(?:src|href)="(?!\/|mailto:|tel:)[^"]*"/g) || []).length === 0);
+    ok('the page holds no script or style of its own, and loads the site\'s files only (plus Apple install links)', !/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son[a-z]+=/.test(text('plan.html')) && (text('plan.html').match(/src="(?!\/)[^"]*"/g) || []).length === 0 && (text('plan.html').match(/href="(?!\/|mailto:|tel:|https:\/\/testflight\.apple\.com\/join\/hvjKtPqx"|https:\/\/apps\.apple\.com\/app\/id6834978525")[^"]*"/g) || []).length === 0);
   }
 
   // ---- Mia receptionist checkout ($24.95/mo): standalone or alongside an Inspyx plan (2026-12-05)
@@ -858,6 +858,34 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     await b2.page.waitForSelector('[data-stands="active"]:not([hidden])', { timeout: 5000 });
     ok('finishing the Inspyx plan clears the combined intent once both are active', !(await b2.page.isVisible('[data-plan-next]')) && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === null);
     await b2.ctx.close();
+
+    // Active plan shows the iPhone app install card, and active Mia displays either the provisioned phone number or pending setup.
+    const d1 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+13055550194' }
+      }))
+    });
+    const installHref = await d1.page.locator('[data-app-install] a:visible').getAttribute('href');
+    const miaLineText = await d1.page.locator('[data-mia-line="ready"]').innerText();
+    ok('active plan shows the iPhone install card with the TestFlight link', await d1.page.isVisible('[data-app-install]') && /testflight\.apple\.com\/join\/hvjKtPqx/.test(installHref || ''), installHref || '');
+    ok('active Mia with a provisioned number formats and shows the US phone number', await d1.page.isVisible('[data-mia-line="ready"]') && miaLineText.includes('(305) 555-0194'), miaLineText);
+    await d1.ctx.close();
+
+    const d2 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(plan({ status: 'past_due', has_plan: false, locked: true }), {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: null }
+      }))
+    });
+    ok('locked account hides the iPhone install card', !(await d2.page.isVisible('[data-app-install]')));
+    await d2.ctx.close();
+
+    const d3 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: null }
+      }))
+    });
+    ok('active Mia without a number yet shows the pending setup message', await d3.page.isVisible('[data-mia-line="pending"]') && !(await d3.page.isVisible('[data-mia-line="ready"]')));
+    await d3.ctx.close();
   });
 
   await browser.close();
