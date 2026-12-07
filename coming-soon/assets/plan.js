@@ -35,7 +35,13 @@
   var miaAreaBox = main.querySelector('[data-mia-area]');
   var miaAreaInput = main.querySelector('#mia-area-code');
   var miaNext = main.querySelector('[data-mia-next]');
+  var miaOnlyNote = main.querySelector('[data-mia-only-note]');
   var planNext = main.querySelector('[data-plan-next]');
+  var miaSkipButton = main.querySelector('[data-mia-skip]');
+  var bothCard = main.querySelector('[data-both-steps]');
+  var bothBadges = all('[data-both-badge]'), bothHeads = all('[data-both-head]'), bothCopies = all('[data-both-copy]');
+  var bothSkipButton = main.querySelector('[data-both-skip]');
+  var planSkipButton = main.querySelector('[data-plan-skip]');
   var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
   var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), sheet = main.querySelector('[data-sheet]');
   var signoutButton = main.querySelector('[data-signout]');
@@ -44,6 +50,7 @@
   var busy = false;   // one of Stripe's pages, or the money back, is being asked for
   var quoted = null;  // what the sheet offers to give back: { cents, last4 }
   var refunded = null;   // what was just given back, in cents: said until the page is looked at afresh
+  var lastPlan = null;   // the latest plan snapshot, so dismissing a pending step re-renders without an extra call
 
   /* Stripe sent the inspector back: which way they left it. Also read ?mia= and ?want= from /signup. */
   var back = null, miaBack = null, want = null;
@@ -57,8 +64,7 @@
   if (miaBack !== 'done' && miaBack !== 'canceled') miaBack = null;
   if (want !== 'plan' && want !== 'both' && want !== 'mia') want = null;
   if (want && auth.planWant) auth.planWant(want);
-  else if ((back || miaBack) && auth.planWant) want = auth.planWant();
-  else if (auth.planWant) auth.planWant(null);
+  else if (auth.planWant) want = auth.planWant();
   if (back || miaBack) {
     try { window.history.replaceState(null, '', window.location.pathname + (want ? '?want=' + want : '')); } catch (e) { /* the address stays as it is */ }
   }
@@ -209,8 +215,10 @@
     if (moneyButton) { moneyButton.hidden = !(mb && mb.eligible) || what.signout === true; moneyButton.disabled = busy; }
     if (signoutButton) signoutButton.hidden = what.signout !== true;
     // Stripe's last word is said only when the plan agrees with it: all set with a plan running, no charge with none.
+    // While Plan + Mia still awaits Step 2 (Mia), hold "You're all set." so the top Mia card leads without contradicting it.
     // A money back just made is said until the page is looked at afresh.
-    var said = refunded !== null ? 'refunded' : plan && back === 'done' && plan.hasPlan ? 'done' : plan && back === 'canceled' && !plan.hasPlan ? 'canceled' : '';
+    var waitingOnMia = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan && !plan.locked);
+    var said = refunded !== null ? 'refunded' : plan && back === 'done' && plan.hasPlan && !waitingOnMia ? 'done' : plan && back === 'canceled' && !plan.hasPlan ? 'canceled' : '';
     backs.forEach(function (p) {
       p.hidden = p.getAttribute('data-back') !== said;
       if (!p.hidden) fill(p, 'amount', refunded !== null ? money(refunded) : '');
@@ -233,7 +241,12 @@
   function miaSay(kind) { miaSays.forEach(function (p) { p.hidden = p.getAttribute('data-mia-say') !== kind; }); }
   function showMia(what, plan) {
     if (!miaCard) return;
-    if (what.hideCard) { miaCard.hidden = true; return; }
+    if (what.hideCard) {
+      miaCard.hidden = true;
+      miaCard.classList.remove('mia-first', 'highlight');
+      if (bothCard) bothCard.hidden = true;
+      return;
+    }
     miaCard.hidden = false;
     var need = what.date ? 'date' : '';
     miaLines.forEach(function (p) {
@@ -252,13 +265,31 @@
       p.hidden = !on;
       if (on && plan.mia.number) fill(p, 'phone', plan.mia.number);
     });
-    var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan);
-    var needsPlanStep2 = !!(plan && want === 'both' && !plan.hasPlan && plan.mia.hasPlan);
+    var needsStep1 = !!(plan && want === 'both' && !plan.hasPlan && !plan.mia.hasPlan && !plan.locked && plan.level !== null);
+    var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan && !plan.locked);
+    var needsPlanStep2 = !!(plan && want === 'both' && !plan.hasPlan && plan.mia.hasPlan && !plan.locked && plan.level !== null);
+    var needsMiaOnly = !!(plan && want === 'mia' && !plan.mia.hasPlan && !plan.locked && plan.level !== null);
     if (miaNext) miaNext.hidden = !needsStep2;
+    if (miaOnlyNote) miaOnlyNote.hidden = !needsMiaOnly;
     if (planNext) planNext.hidden = !needsPlanStep2;
-    miaCard.classList.toggle('highlight', needsStep2 || (!!plan && want === 'mia' && !plan.mia.hasPlan));
+    if (miaSkipButton) { miaSkipButton.hidden = !needsStep2; miaSkipButton.disabled = busy; }
+    miaCard.classList.toggle('highlight', needsStep2 || needsMiaOnly);
+    miaCard.classList.toggle('mia-first', needsStep2 || needsMiaOnly);
+    if (bothCard) {
+      var bothMode = needsStep1 ? 'step1' : needsPlanStep2 ? 'need-plan' : '';
+      bothCard.hidden = !bothMode;
+      bothBadges.forEach(function (e) { e.hidden = e.getAttribute('data-both-badge') !== bothMode; });
+      bothHeads.forEach(function (e) { e.hidden = e.getAttribute('data-both-head') !== bothMode; });
+      bothCopies.forEach(function (e) { e.hidden = e.getAttribute('data-both-copy') !== bothMode; });
+      if (bothSkipButton) { bothSkipButton.hidden = bothMode !== 'step1'; bothSkipButton.disabled = busy; }
+      if (planSkipButton) { planSkipButton.hidden = bothMode !== 'need-plan'; planSkipButton.disabled = busy; }
+    }
     var doneWant = !!(plan && ((want === 'both' && plan.hasPlan && plan.mia.hasPlan) || (want === 'mia' && plan.mia.hasPlan) || (want === 'plan' && plan.hasPlan)));
-    if (doneWant) { want = null; if (auth.planWant) auth.planWant(null); }
+    if (doneWant) {
+      want = null;
+      if (auth.planWant) auth.planWant(null);
+      try { if (window.location.search.indexOf('want=') >= 0) window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* keep url */ }
+    }
   }
 
   /* One ask of Inspyx's billing server, as the signed-in inspector (auth.js holds the sign-in; this file is
@@ -298,9 +329,11 @@
         var waitMia = settleMode === 'mia' && plan && !plan.mia.hasPlan;
         if ((waitPlan || waitMia) && left > 0) { left -= 1; return wait(SETTLE).then(function () { if (mine === asked) return look(); }); }
         if (plan) {
+          lastPlan = plan;
           show(standing(plan), plan);
           showMia(miaStanding(plan), plan);
         } else {
+          lastPlan = null;
           var errLine = a.trouble === 'not-set-up' ? 'not-set-up' : 'failed';
           var errBtn = a.trouble === 'not-set-up' ? '' : 'again';
           show({ line: errLine, button: errBtn });
@@ -311,6 +344,10 @@
     return look();
   }
 
+  function setSkipDisabled(off) {
+    [bothSkipButton, miaSkipButton, planSkipButton].forEach(function (b) { if (b) b.disabled = off; });
+  }
+
   /* One of Stripe's pages: asked for, checked to be Stripe's own, then gone to. */
   function open(action, isMia, more) {
     if (busy) return;
@@ -319,6 +356,7 @@
     miaSay('');
     buttons.forEach(function (b) { b.disabled = true; });
     miaButtons.forEach(function (b) { b.disabled = true; });
+    setSkipDisabled(true);
     if (miaAreaInput) miaAreaInput.disabled = true;
     billing(action, more).then(function (a) {
       if (a.gone) { signedOut(); return; }
@@ -328,6 +366,7 @@
       busy = false;
       buttons.forEach(function (b) { b.disabled = false; });
       miaButtons.forEach(function (b) { b.disabled = false; });
+      setSkipDisabled(false);
       if (miaAreaInput) miaAreaInput.disabled = false;
       // A start the server refuses for a reason the inspector can act on (2026-11-19, the founder's own first try):
       // an account that never finished sign-up goes to sign-up's finish step (the Terms tick gives it its level);
@@ -345,6 +384,7 @@
     busy = !on;
     buttons.forEach(function (b) { b.disabled = !on; });
     miaButtons.forEach(function (b) { b.disabled = !on; });
+    setSkipDisabled(!on);
     sheetButtons.forEach(function (b) { b.disabled = !on; });
     if (miaAreaInput) miaAreaInput.disabled = !on;
     if (moneyButton) moneyButton.disabled = !on;
@@ -430,7 +470,10 @@
     b.addEventListener('click', function () {
       var what = b.getAttribute('data-do');
       if (what === 'finish') { toSignup(); return; }
-      if (what !== 'again') { open(what === 'start' ? 'start' : 'portal'); return; }
+      if (what !== 'again') {
+        open(what === 'start' ? 'start' : 'portal', false, what === 'start' && want === 'both' ? { want: 'both' } : undefined);
+        return;
+      }
       // The button that was pressed goes away while the plan is looked at, and the keyboard's place with it:
       // the next Tab would start from the top of the page. When the look is over, whoever has not moved on is
       // put on the button that shows now, or on the sentence when there is none.
@@ -463,11 +506,27 @@
           if (miaAreaInput) miaAreaInput.focus();
           return;
         }
-        open('mia_start', true, rawArea ? { area_code: Number(rawArea) } : undefined);
+        var extra = {};
+        if (rawArea) extra.area_code = Number(rawArea);
+        if (want === 'both') extra.want = 'both';
+        open('mia_start', true, Object.keys(extra).length ? extra : undefined);
         return;
       }
       open('portal', true);
     });
+  });
+  function dismissWant() {
+    if (busy) return;
+    want = null;
+    if (auth.planWant) auth.planWant(null);
+    try { if (window.location.search.indexOf('want=') >= 0) window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* keep url */ }
+    if (lastPlan) {
+      show(standing(lastPlan), lastPlan);
+      showMia(miaStanding(lastPlan), lastPlan);
+    }
+  }
+  [bothSkipButton, miaSkipButton, planSkipButton].forEach(function (btn) {
+    if (btn) btn.addEventListener('click', dismissWant);
   });
   if (miaAreaInput) miaAreaInput.addEventListener('input', function () { miaSay(''); });
 
@@ -481,6 +540,7 @@
     busy = false;
     back = null;
     miaBack = null;
+    want = auth.planWant ? auth.planWant() : null;
     refunded = null;
     closeSheet();
     check(false);

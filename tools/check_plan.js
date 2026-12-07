@@ -85,7 +85,7 @@ const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No cha
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
-  main.querySelectorAll('noscript, [data-email], [data-mia-section], [data-app-install]').forEach((e) => e.remove());
+  main.querySelectorAll('noscript, [data-email], [data-mia-section], [data-app-install], [data-both-steps]').forEach((e) => e.remove());
   main.querySelectorAll('[data-fill]').forEach((e) => { e.textContent = '{' + e.getAttribute('data-fill') + '}'; });
   const SEL = 'h1, h2, label, p, button, .badge, .face-plan .name';
   return [...main.querySelectorAll(SEL)].filter((e) => !e.parentElement.closest(SEL)).map((e) => e.tagName.toLowerCase() + ': ' + flat(e.textContent));
@@ -795,14 +795,23 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       }
     });
     const miaText = await o.page.evaluate(() => document.querySelector('[data-mia-section]').innerText);
+    const miaOrder = await o.page.evaluate(() => ({
+      miaTop: Math.round(document.querySelector('[data-mia-section]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      miaFirst: document.querySelector('[data-mia-section]').classList.contains('mia-first'),
+      onlyNote: !document.querySelector('[data-mia-only-note]').hidden
+    }));
+    ok('Mia-only (/plan?want=mia) promotes the Mia card above the Inspyx plan hero with Mia-only note', miaOrder.miaFirst && miaOrder.onlyNote && miaOrder.miaTop < miaOrder.heroTop && miaOrder.miaTop < 200, JSON.stringify(miaOrder));
     ok('Mia card shows $24.95 a month, 100 minutes, $0.15 a minute, and Start Mia', miaText.includes('$24.95 a month') && miaText.includes('100 minutes') && miaText.includes('$0.15 a minute') && await o.page.isVisible('[data-mia-do="start"]'), miaText.slice(0, 120));
     await Promise.all([o.page.waitForURL(CHECKOUT), o.page.click('[data-mia-do="start"]')]);
     ok('Start Mia asks billing mia_start and goes to Stripe Checkout', o.calls.some((c) => isBilling(c) && action(c) === 'mia_start') && o.arrived.includes(CHECKOUT), JSON.stringify(o.arrived));
     await o.ctx.close();
 
-    // Combined checkout (want=both): Stripe's return to /plan?billing=done drops ?want=both, so the tab remembers it
-    // and prompts step 2 ("finish starting Mia below"), then clears it once Mia is active.
+    // Combined checkout (want=both): shows a top 2-step banner above the fold before Step 1, sends want=both to billing
+    // start, promotes the Mia card to the very top after Step 1 (and keeps want=both across plain /plan reloads until
+    // Mia is active or explicitly skipped).
     let planActive = false, miaActive = false;
+    const bothStarts = [];
     const b = await open(browser, 'plan?want=both', {
       stripe: true,
       answers: (c) => {
@@ -811,25 +820,57 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
           return {
             status: 200,
             json: Object.assign(
-              plan({ status: planActive ? 'active' : 'none', has_plan: planActive, tier: 'early', current_period_end: planActive ? '2027-01-05T00:00:00Z' : null }),
+              plan({ status: planActive ? 'trialing' : 'none', has_plan: planActive, tier: 'founder', trial_end: planActive ? DEC9 : null, current_period_end: planActive ? DEC9 : null, free_month: !planActive, plan_amount: planActive ? 5495 : null, plan_interval: planActive ? 'month' : null }),
               { mia: { status: miaActive ? 'active' : 'none', has_plan: miaActive, current_period_end: miaActive ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
             )
           };
         }
-        if (a === 'start' || a === 'mia_start') return { status: 200, json: { url: CHECKOUT, page: 'checkout' } };
+        if (a === 'start' || a === 'mia_start') { bothStarts.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
         return { status: 500, json: {} };
       }
     });
+    const step1Pos = await b.page.evaluate(() => ({
+      bothVis: !document.querySelector('[data-both-steps]').hidden,
+      bothTop: Math.round(document.querySelector('[data-both-steps]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      text: document.querySelector('[data-both-steps]').innerText
+    }));
+    ok('want=both before Step 1 shows the 2-step Plan + Mia banner above the Inspyx hero', step1Pos.bothVis && step1Pos.bothTop < step1Pos.heroTop && step1Pos.bothTop < 200 && step1Pos.text.includes('Step 1 of 2') && step1Pos.text.includes('Step 2 of 2') && step1Pos.text.includes('$24.95/mo'), JSON.stringify(step1Pos));
     ok('want=both is remembered in this tab before leaving for Stripe', await b.page.evaluate(() => window.InspyxAuth.planWant()) === 'both');
+    await Promise.all([b.page.waitForURL(CHECKOUT), b.page.click('[data-do="start"]')]);
+    ok('Start your plan under want=both sends want: "both" to billing so Stripe returns with want=both', bothStarts.length === 1 && bothStarts[0].action === 'start' && bothStarts[0].want === 'both', JSON.stringify(bothStarts));
     planActive = true;
-    await b.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b.page.goto(HOME + '/plan?billing=done&want=both', { waitUntil: 'domcontentloaded' });
     await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
-    ok('returning to /plan?billing=done after starting the plan prompts step 2 for Mia', await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')));
+    const step2Pos = await b.page.evaluate(() => ({
+      miaFirst: document.querySelector('[data-mia-section]').classList.contains('mia-first'),
+      miaTop: Math.round(document.querySelector('[data-mia-section]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      allSetVis: !document.querySelector('[data-back="done"]').hidden,
+      skipVis: !document.querySelector('[data-mia-skip]').hidden
+    }));
+    ok('returning after Step 1 promotes Mia to the top of /plan, shows Step 2 + Skip, and suppresses premature "You\'re all set."', step2Pos.miaFirst && step2Pos.miaTop < step2Pos.heroTop && step2Pos.miaTop < 200 && !step2Pos.allSetVis && step2Pos.skipVis && await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')), JSON.stringify(step2Pos));
+    // Re-opening plain /plan (e.g. after visiting Stripe billing portal or /account) keeps Step 2 Mia promoted until done or skipped.
+    await b.page.goto(HOME + '/plan', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    ok('revisiting plain /plan still remembers pending Mia Step 2 at top of page', await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first') && window.InspyxAuth.planWant() === 'both'));
     miaActive = true;
-    await b.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b.page.goto(HOME + '/plan?mia=done&want=both', { waitUntil: 'domcontentloaded' });
     await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
-    ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt and stored intent', !(await b.page.isVisible('[data-mia-next]')) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt, top promotion, and stored intent', !(await b.page.isVisible('[data-mia-next]')) && !(await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
     await b.ctx.close();
+
+    // Skipping Step 2 Mia clears want=both and restores standard plan-first layout.
+    const bSkip = await open(browser, 'plan?want=both', {
+      answers: (c) => {
+        if (action(c) === 'status') return bill(Object.assign(FREE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        return { status: 500, json: {} };
+      }
+    });
+    await bSkip.page.waitForSelector('[data-mia-skip]:not([hidden])', { timeout: 5000 });
+    await bSkip.page.click('[data-mia-skip]');
+    ok('clicking "Skip Mia for now" clears stored intent and returns the Inspyx plan to the top', (await bSkip.page.evaluate(() => window.InspyxAuth.planWant())) === null && !(await bSkip.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && !(await bSkip.page.isVisible('[data-mia-next]')));
+    await bSkip.ctx.close();
 
     // Reverse order (want=both, Mia purchased first): preserves want=both until the Inspyx plan is also active.
     let planActive2 = false, miaActive2 = false;

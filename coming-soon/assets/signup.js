@@ -53,6 +53,9 @@
         var m = form && form.querySelector('[name="metrics"]');
         if (m) m.checked = false;
       });
+    } else {
+      syncSummary(create);
+      syncSummary(finish);
     }
   }
   if (joiningInvite) {
@@ -88,13 +91,27 @@
     if (!form) return;
     var w = cleanWant(val);
     [].slice.call(form.querySelectorAll('[name="want"]')).forEach(function (r) { r.checked = r.value === w; });
+    syncSummary(form);
+  }
+  function syncSummary(form) {
+    if (!form) return;
+    var w = pickedWant(form);
+    var m = form.querySelector('[name="metrics"]');
+    var founder = !joiningInvite && w !== 'mia' && !!(m && m.checked);
+    var hideFounder = joiningInvite || w === 'mia';
+    [].slice.call(form.querySelectorAll('[data-founder-only]')).forEach(function (el) { el.hidden = hideFounder; });
+    var box = form.querySelector('[data-signup-summary]');
+    if (!box) return;
+    box.hidden = joiningInvite;
+    var key = w === 'mia' ? 'mia' : (w === 'both' ? (founder ? 'both-founder' : 'both-early') : (founder ? 'plan-founder' : 'plan-early'));
+    [].slice.call(box.querySelectorAll('[data-sum]')).forEach(function (p) { p.hidden = p.getAttribute('data-sum') !== key; });
   }
   // Pre-select the plan / Mia choice from the link that brought the visitor here (e.g. /pricing).
-  setWant(create, urlWant);
   if (urlFounder && urlWant !== 'mia') {
     var m0 = create && create.querySelector('[name="metrics"]');
     if (m0) m0.checked = true;
   }
+  setWant(create, urlWant);
   // Switching to Mia-only clears the Founding metrics tick so a Mia-only buyer doesn't claim a Founding Inspyx spot.
   // Keeping the choice in the tab also preserves it if an existing customer clicks "Sign in" instead of creating a new account.
   [create, finish].forEach(function (form) {
@@ -107,6 +124,9 @@
           var m = form.querySelector('[name="metrics"]');
           if (m) m.checked = false;
         }
+        syncSummary(form);
+      } else if (e.target && e.target.name === 'metrics') {
+        syncSummary(form);
       }
     });
   });

@@ -108,6 +108,17 @@
     try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
     if (!prev || prev.id !== s.id) hold(false);
     if (prev && prev.id !== s.id) planWant(null);
+    else if (!prev) {
+      var tab = null;
+      try { tab = validWant(root.sessionStorage.getItem(PLAN_WANT)); } catch (e) { tab = null; }
+      if (tab) planWant(tab);
+      else {
+        try {
+          var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+          if (kept && kept.id !== s.id) root.localStorage.removeItem(PLAN_WANT);
+        } catch (e) { /* no storage */ }
+      }
+    }
     return true;
   }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
@@ -261,16 +272,29 @@
      plan is no longer locked. */
   var HOLD = 'inspyx.on-hold';
   var PLAN_WANT = 'inspyx.plan.want';
+  function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' ? v : null; }
   function planWant(v) {
+    var s = stored();
     if (arguments.length > 0) {
-      var ok = v === 'plan' || v === 'both' || v === 'mia' ? v : null;
+      var ok = validWant(v);
       try { if (ok) root.sessionStorage.setItem(PLAN_WANT, ok); else root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      try {
+        if (ok && s && s.id) root.localStorage.setItem(PLAN_WANT, JSON.stringify({ id: s.id, want: ok }));
+        else root.localStorage.removeItem(PLAN_WANT);
+      } catch (e) { /* no storage */ }
       return ok;
     }
     try {
-      var cur = root.sessionStorage.getItem(PLAN_WANT);
-      return cur === 'plan' || cur === 'both' || cur === 'mia' ? cur : null;
-    } catch (e) { return null; }
+      var cur = validWant(root.sessionStorage.getItem(PLAN_WANT));
+      if (cur) return cur;
+    } catch (e) { /* no storage */ }
+    if (s && s.id) {
+      try {
+        var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+        if (kept && kept.id === s.id) return validWant(kept.want);
+      } catch (e) { /* no storage */ }
+    }
+    return null;
   }
   function hold(on) {
     try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }

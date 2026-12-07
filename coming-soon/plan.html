@@ -136,8 +136,9 @@
 <p class="mia-plan-sub">100 minutes included every month, then $0.15 a minute. Buy Mia with your Inspyx plan or on her own.</p>
 <p class="mia-line-num" data-mia-line="ready" hidden>Your Mia phone number: <strong data-fill="phone"></strong> &mdash; forward your business calls here or manage Mia in the Inspyx app.</p>
 <p class="mia-line-num mia-line-pending" data-mia-line="pending" hidden>Setting up your dedicated Mia phone number &mdash; we&rsquo;ll email you as soon as your line is ready.</p>
-<p class="mia-next" data-mia-next hidden>Your Inspyx plan is active &mdash; finish starting Mia below.</p>
-<p class="mia-next" data-plan-next hidden>Mia is active &mdash; finish starting your Inspyx plan above.</p>
+<p class="mia-next" data-mia-next hidden>Step 1 of 2 done &mdash; your Inspyx plan is active! Now finish Step 2: start Mia below.</p>
+<p class="mia-next" data-mia-only-note hidden>You chose Mia on her own &mdash; no Inspyx plan needed.</p>
+<p class="mia-next" data-plan-next hidden>Step 1 of 2 done &mdash; Mia is active! Now finish starting your Inspyx plan above.</p>
 <div class="back" role="status">
 <p data-mia-back="done" hidden>Mia is active.</p>
 <p data-mia-back="canceled" hidden>No charge was made for Mia.</p>
@@ -172,6 +173,25 @@
 <button class="btn" type="button" data-mia-do="manage" hidden>Manage Mia billing</button>
 <button class="btn" type="button" data-mia-do="card" hidden>Update card</button>
 <button class="btn" type="button" data-mia-do="again" hidden>Try again</button>
+<button class="btn quiet" type="button" data-mia-skip hidden>Skip Mia for now</button>
+</div>
+</section>
+
+<section class="mia-plan-card both-steps-card highlight" data-both-steps hidden>
+<span class="badge" data-both-badge="step1">2-step checkout &middot; Plan + Mia</span>
+<span class="badge" data-both-badge="need-plan" hidden>Step 2 of 2 &middot; Almost done</span>
+<h2 data-both-head="step1">Two quick steps: Inspyx plan + Mia</h2>
+<h2 data-both-head="need-plan" hidden>Mia is active &mdash; finish your Inspyx plan</h2>
+<div data-both-copy="step1">
+<p class="mia-plan-sub"><strong>Step 1 of 2 (below):</strong> Start your Inspyx plan on Stripe. That first checkout covers your Inspyx plan only.</p>
+<p class="mia-plan-sub"><strong>Step 2 of 2 (right after):</strong> You&rsquo;ll return right here to pick Mia&rsquo;s local area code and start Mia ($24.95/mo, 100 min included, $0.15/min after). Mia is billed separately from day one so any 30-day Founding free trial and cancel-anytime stay independent.</p>
+</div>
+<div data-both-copy="need-plan" hidden>
+<p class="mia-plan-sub">Step 1 (Mia) is complete. Click <strong>Start your plan</strong> below to finish setting up your Inspyx plan.</p>
+</div>
+<div class="acts">
+<button class="btn quiet" type="button" data-both-skip>Just the Inspyx plan</button>
+<button class="btn quiet" type="button" data-plan-skip hidden>Skip Inspyx plan for now</button>
 </div>
 </section>
 </main>
