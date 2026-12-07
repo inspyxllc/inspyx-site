@@ -50,6 +50,24 @@
       }
       if (!one.jobs.some(function (j) { return j.id === inspection; })) one.jobs.push({ id: inspection, at: at });
     });
+    // Clients and agents from active bookings (so office staff and pre-sync web bookings appear in People too, W-01).
+    (book && typeof book.bookings === 'function' ? book.bookings() : []).forEach(function (b) {
+      var at = typeof b.startsAt === 'number' && isFinite(b.startsAt) ? b.startsAt : 0;
+      [['client', b.client], ['buyer_agent', b.agent], ['listing_agent', b.listingAgent]].forEach(function (pair) {
+        var role = pair[0], p = pair[1];
+        if (!p || typeof p !== 'object') return;
+        var name = text(p.name);
+        if (!name) return;
+        var email = text(p.email), phone = text(p.phone);
+        if (!EMAIL.test(email)) email = '';
+        if (digits(phone).length < 7) phone = '';
+        var k = role + '|' + (email ? 'e:' + email.toLowerCase() : phone ? 'p:' + digits(phone).slice(-10) : 'n:' + folded(name));
+        var one = by[k];
+        if (!one) { one = by[k] = { name: name, email: email, phone: phone, company: '', at: at, jobs: [] }; groups[role].push(one); return; }
+        if (at > one.at) { one.at = at; one.name = name; if (email) one.email = email; if (phone) one.phone = phone; }
+        else { if (!one.email) one.email = email; if (!one.phone) one.phone = phone; }
+      });
+    });
     // The People book: the same person kept there shows once, with the company it keeps.
     (book ? book.people() : []).forEach(function (p) {
       var email = EMAIL.test(p.email) ? p.email : '', phone = digits(p.phone).length >= 7 ? p.phone : '';
@@ -229,7 +247,15 @@
 
   if (!auth.who()) { window.location.replace('/signin'); return; }
   main.hidden = false;
+  function isOffice() { return document.documentElement.getAttribute('data-role') === 'office'; }
+  // Office staff don't read inspection-sync (403); their People page runs on inspector_contacts + bookings from sync (W-01).
+  var startedInsp = false;
+  if (isOffice()) { last = { live: 'live', loaded: true }; }
+  else { startedInsp = true; data.start(draw); }
+  document.addEventListener('inspyx:role', function () {
+    if (isOffice()) { last = { live: 'live', loaded: true }; draw(); }
+    else if (!startedInsp) { startedInsp = true; data.start(draw); }
+  });
   draw();
-  data.start(draw);
   if (book) book.start(function () { draw(); });
 })();

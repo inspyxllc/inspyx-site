@@ -44,9 +44,9 @@
 </div>
 
 <form class="prf-form" data-form novalidate hidden>
-<p class="prf-need" data-need-line hidden><span data-need="both">Your reports need your name and your license number.</span><span data-need="name" hidden>Your reports need your name.</span><span data-need="license" hidden>Your reports need your license number.</span></p>
-<label>Your name (needed for reports) <input type="text" name="inspectorName" autocomplete="name" maxlength="200"></label>
-<label>License number (needed for reports) <input type="text" name="licenseNumber" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"></label>
+<p class="prf-need" data-need-line data-inspector-only hidden><span data-need="both">Your reports need your name and your license number.</span><span data-need="name" hidden>Your reports need your name.</span><span data-need="license" hidden>Your reports need your license number.</span></p>
+<label data-inspector-only>Your name (needed for reports) <input type="text" name="inspectorName" autocomplete="name" maxlength="200"></label>
+<label data-inspector-only>License number (needed for reports) <input type="text" name="licenseNumber" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"></label>
 <p class="role-ro" data-role-ro hidden>Only the owner or office can change company settings.</p>
 <label>Company <input type="text" name="companyName" autocomplete="organization" maxlength="200"></label>
 <label>Company phone <input type="tel" name="companyPhone" autocomplete="tel" maxlength="200"></label>
@@ -67,7 +67,7 @@
 <!-- The photo, logo and signature (business setup phase 2c): the phone's own words and order. -->
 <section class="prf-pics" data-pics hidden>
 <h2>On your reports</h2>
-<div class="prf-pic" data-pic="headshot">
+<div class="prf-pic" data-pic="headshot" data-inspector-only>
 <div class="prf-pic-view"><img data-img alt="Your photo" hidden></div>
 <div class="prf-pic-words"><p class="prf-pic-name">Your photo</p><p class="prf-pic-where">On the cover, beside your name</p></div>
 <div class="prf-pic-do"><button class="btn quiet small" type="button" data-change><span data-has="0">Add</span><span data-has="1" hidden>Change</span></button><button class="btn quiet small" type="button" data-remove hidden>Remove</button></div>
@@ -77,7 +77,7 @@
 <div class="prf-pic-words"><p class="prf-pic-name">Company logo</p><p class="prf-pic-where">At the top of the cover</p></div>
 <div class="prf-pic-do"><button class="btn quiet small" type="button" data-change><span data-has="0">Add</span><span data-has="1" hidden>Change</span></button><button class="btn quiet small" type="button" data-remove hidden>Remove</button></div>
 </div>
-<div class="prf-pic" data-pic="signature">
+<div class="prf-pic" data-pic="signature" data-inspector-only>
 <div class="prf-pic-view"><img data-img alt="Your signature" hidden></div>
 <div class="prf-pic-words"><p class="prf-pic-name">Your signature</p><p class="prf-pic-where">At the end of every report</p></div>
 <div class="prf-pic-do"><button class="btn quiet small" type="button" data-change><span data-has="0">Add</span><span data-has="1" hidden>Change</span></button><button class="btn quiet small" type="button" data-remove hidden>Remove</button></div>

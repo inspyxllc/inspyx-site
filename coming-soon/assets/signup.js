@@ -40,6 +40,46 @@
   var start = q('[data-start]'), create = q('[data-create]'), check = q('[data-check]'), finish = q('[data-finish]'), pass = q('[data-password]'), trouble = q('[data-trouble]');
   var google = q('[data-google]');
 
+  // Coming from a company invitation (/join#<key>): hide paid plan selection and founding-inspector options, show who
+  // invited them, and pre-fill the invited email address (W-03).
+  var inviteLanding = A.landing ? A.landing() : '';
+  var inviteKey = inviteLanding.indexOf('/join#') === 0 ? inviteLanding.slice(6) : '';
+  var joiningInvite = /^[A-Za-z0-9_-]{22}$/.test(inviteKey);
+  function setInviteMode(on) {
+    joiningInvite = !!on;
+    [].slice.call(document.querySelectorAll('[data-paid-only]')).forEach(function (el) { el.hidden = joiningInvite; });
+    if (joiningInvite) {
+      [create, finish].forEach(function (form) {
+        var m = form && form.querySelector('[name="metrics"]');
+        if (m) m.checked = false;
+      });
+    }
+  }
+  if (joiningInvite) {
+    setInviteMode(true);
+    if (A.invitation) {
+      A.invitation(inviteKey).then(function (r) {
+        var j = r && r.json;
+        if (r && r.status === 200 && j && j.state === 'open') {
+          var banner = q('[data-invite]');
+          if (banner) {
+            var comp = banner.querySelector('[data-invite-company]');
+            var roleEl = banner.querySelector('[data-invite-role]');
+            var wordEl = q(j.role === 'office' ? '[data-invite-word-office]' : '[data-invite-word-inspector]');
+            if (comp) comp.textContent = j.company || '';
+            if (roleEl && wordEl) roleEl.textContent = wordEl.textContent;
+            banner.hidden = false;
+          }
+          var emailInput = create && create.querySelector('[name="email"]');
+          if (emailInput && !emailInput.value && typeof j.email === 'string' && j.email) emailInput.value = j.email;
+        } else if (r && r.status === 404) {
+          if (A.joinKeep) A.joinKeep('');
+          setInviteMode(false);
+        }
+      }, function () { /* keep invite mode without failing signup */ });
+    }
+  }
+
   function pickedWant(form) {
     var el = form && form.querySelector('[name="want"]:checked');
     return cleanWant(el ? el.value : urlWant);
@@ -96,8 +136,9 @@
         var p = remembered(me.email);
         var finishWant = explicitUrlWant || (p && p.want) || urlWant;
         finish.querySelector('[name="terms"]').checked = !!(p && p.terms);
-        finish.querySelector('[name="metrics"]').checked = finishWant !== 'mia' && !!((p && p.metrics) || urlFounder);
+        finish.querySelector('[name="metrics"]').checked = !joiningInvite && finishWant !== 'mia' && !!((p && p.metrics) || urlFounder);
         setWant(finish, finishWant);
+        setInviteMode(joiningInvite);
         only(finish);
       } else if (!r.json.has_password) {
         only(pass);
@@ -116,7 +157,7 @@
     say(create, '');
     var email = create.querySelector('[name="email"]').value.trim(), password = create.querySelector('[name="password"]');
     var want = pickedWant(create);
-    remember(email, want === 'mia' ? false : create.querySelector('[name="metrics"]').checked, want);
+    remember(email, (joiningInvite || want === 'mia') ? false : create.querySelector('[name="metrics"]').checked, want);
     working(create, true);
     A.signUp(email, password.value).then(function (how) {
       password.value = '';
@@ -135,8 +176,8 @@
     say(finish, '');
     var want = pickedWant(finish);
     explicitUrlWant = null;
-    if (A.planWant) A.planWant(want);
-    var metrics = want === 'mia' ? false : finish.querySelector('[name="metrics"]').checked;
+    if (A.planWant && !joiningInvite) A.planWant(want);
+    var metrics = (joiningInvite || want === 'mia') ? false : finish.querySelector('[name="metrics"]').checked;
     var me = A.who();
     if (me) remember(me.email, metrics, want);
     working(finish, true);

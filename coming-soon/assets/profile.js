@@ -109,19 +109,24 @@
   var dirty = false, filled = false;
 
   function say(which) { showOne(main, 'data-say', which || ''); }
+  function isOffice() {
+    return document.documentElement.getAttribute('data-role') === 'office';
+  }
   function readOnlyCompany() {
     var role = window.InspyxRole;
     return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
   }
   function applyRole() {
-    var ro = readOnlyCompany();
+    var ro = readOnlyCompany(), office = isOffice();
     $('[data-role-ro]', main).hidden = !ro;
+    all('[data-inspector-only]', main).forEach(function (el) { el.hidden = office; });
     COMPANY_FIELDS.forEach(function (f) { form.elements[f].disabled = ro; });
     var logoDo = $('[data-pic="logo"] .prf-pic-do', main);
     if (logoDo) {
       logoDo.hidden = ro;
       all('button', logoDo).forEach(function (b) { b.disabled = Boolean(ro || picBusy); });
     }
+    need();
   }
 
   function fill() {
@@ -134,6 +139,7 @@
   }
 
   function need() {
+    if (isOffice()) { $('[data-need-line]', form).hidden = true; return; }
     var name = dartTrim(form.elements.inspectorName.value) !== '', license = dartTrim(form.elements.licenseNumber.value) !== '';
     $('[data-need-line]', form).hidden = name && license;
     showOne(form, 'data-need', !name && !license ? 'both' : !name ? 'name' : !license ? 'license' : '');
@@ -177,7 +183,7 @@
     var held = row ? row.data : null, at = nextAt(held);
     var data = { id: ID, ownerAccountId: me };
     FIELDS.forEach(function (f) {
-      if (ro && COMPANY_FIELDS.indexOf(f) >= 0) {
+      if ((ro && COMPANY_FIELDS.indexOf(f) >= 0) || (isOffice() && COMPANY_FIELDS.indexOf(f) < 0)) {
         data[f] = held && held[f] != null ? held[f] : null;
         return;
       }
@@ -222,7 +228,9 @@
   /* Each picture as its row says: the copy on the page fetched again only when the picture itself changed. */
   function showPictures() {
     section.hidden = false;
+    var office = isOffice();
     PICTURES.forEach(function (kind) {
+      if (office && kind !== 'logo') { drop(kind); return; }
       var r = current(kind), c = card(kind);
       showOne(c, 'data-has', r ? '1' : '0');
       $('[data-remove]', c).hidden = !r;

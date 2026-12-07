@@ -111,12 +111,12 @@
     if (pulling) { again = true; return pulling; }
     var loop = function (part) { return exchange(part).then(function (more) { return more ? loop(part) : null; }); };
     // The list and the inspection open now, side by side: what the page shows, and nothing else.
-    var open = chosen();
+    var open = chosen(), openInsp = open && !isBookingHash(open) ? open : null;
     pulling = Promise.all([
       loop(null).then(function () { loaded = true; render(); }),
-      open ? loop(open).then(function () { whole[open] = true; }) : null,
+      openInsp ? loop(openInsp).then(function () { whole[openInsp] = true; }) : null,
     ]).then(function () {
-      keep(open);
+      keep(openInsp);
       show('data-save', outbox.length ? 'saving' : (anyEdits ? 'saved' : ''));
       showLive(listening ? 'live' : 'connecting');
       render();
@@ -177,6 +177,7 @@
   /* What this browser kept of the list, and of inspection [open] when it is given: drawn at once, then the pull asks
      only for what changed after each point. A point already pulled past here is never moved back. */
   function fromKept(open) {
+    if (isBookingHash(open)) open = null;
     if (!cache || !account) return Promise.resolve();
     return Promise.all([loaded ? null : cache.read(account, 'list'), open && !whole[open] ? cache.read(account, open) : null])
       .then(function (got) {
@@ -211,6 +212,32 @@
   var CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
   function chosen() { var h = window.location.hash.slice(1); return /^[A-Za-z0-9_.:-]{1,64}$/.test(h) ? h : null; }
+  function isBookingHash(h) { return typeof h === 'string' && h.indexOf('b:') === 0 && h.length > 2; }
+
+  /* Active web/dashboard bookings the phone has not yet turned into an inspection (W-05). */
+  function pendingBookings() {
+    var out = [];
+    Object.keys(biz).forEach(function (k) {
+      if (k.indexOf('bookings/') !== 0) return;
+      var r = biz[k], d = r && r.data;
+      if (!d || r.deleted_at != null || (d.status !== 'booked' && d.status !== 'confirmed')) return;
+      if (typeof d.startsAt !== 'number' || !isFinite(d.startsAt)) return;
+      if (typeof d.inspectionId === 'string' && d.inspectionId !== '') {
+        if (typeof val('inspection', d.inspectionId, 'title') === 'string' && !deleted('inspection', d.inspectionId)) return;
+        if (deleted('inspection', d.inspectionId) || archived(d.inspectionId)) return;
+      }
+      out.push(r);
+    });
+    return out;
+  }
+  function bookingSummary(d) {
+    var p = d && d.property && typeof d.property === 'object' ? d.property : {};
+    var street = [text(p.street).trim(), text(p.unit).trim()].filter(Boolean).join(', ');
+    var loc = [text(p.city).trim(), [text(p.state).trim(), text(p.zip).trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    var client = d && d.client && typeof d.client === 'object' ? text(d.client.name).trim() : '';
+    return { title: street || client || word('act-booked'), address: street ? loc : '', fullAddress: [street, loc].filter(Boolean).join(', '),
+      city: text(p.city).trim(), client: client };
+  }
 
   /* An inspection's day, by the phone's own rule (HomeInspection.day); timed: false when only its making is known. */
   function dayOf(id) {
@@ -228,19 +255,40 @@
       list.hidden = true;
       return;
     }
-    var ids = parts('inspection').filter(function (id) { return typeof val('inspection', id, 'title') === 'string' && !archived(id); });
-    ids.sort(function (a, b) { var da = dayOf(a), db = dayOf(b); return (db ? db.at : 0) - (da ? da.at : 0) || (a < b ? -1 : 1); });
-    var q = $('[data-find]').value.toLowerCase().replace(/\s+/g, ' ').trim();
-    var them = !q ? ids : ids.filter(function (id) {
-      return ['title', 'address', 'city'].some(function (f) { return text(val('inspection', id, f)).toLowerCase().replace(/\s+/g, ' ').indexOf(q) >= 0; });
+    var entries = parts('inspection')
+      .filter(function (id) { return typeof val('inspection', id, 'title') === 'string' && !archived(id); })
+      .map(function (id) { var d = dayOf(id); return { kind: 'insp', id: id, at: d ? d.at : 0, day: d }; });
+    pendingBookings().forEach(function (r) {
+      entries.push({ kind: 'booking', id: 'b:' + r.id, at: r.data.startsAt, row: r });
     });
-    show('data-list', ids.length === 0 ? 'empty' : them.length === 0 ? 'nomatch' : 'items');
-    $('[data-findbox]').hidden = ids.length === 0;
+    entries.sort(function (a, b) { return b.at - a.at || (a.id < b.id ? -1 : 1); });
+    var q = $('[data-find]').value.toLowerCase().replace(/\s+/g, ' ').trim();
+    var them = !q ? entries : entries.filter(function (e) {
+      if (e.kind === 'insp') {
+        return ['title', 'address', 'city'].some(function (f) { return text(val('inspection', e.id, f)).toLowerCase().replace(/\s+/g, ' ').indexOf(q) >= 0; });
+      }
+      var s = bookingSummary(e.row.data);
+      return [s.title, s.address, s.city, s.client, 'booked'].some(function (v) { return v.toLowerCase().replace(/\s+/g, ' ').indexOf(q) >= 0; });
+    });
+    show('data-list', entries.length === 0 ? 'empty' : them.length === 0 ? 'nomatch' : 'items');
+    $('[data-findbox]').hidden = entries.length === 0;
     list.hidden = them.length === 0;
     list.textContent = '';
-    them.forEach(function (id) {
-      var row = tpl('row');
-      var a = row.querySelector('a'), day = row.querySelector('[data-v="day"]'), d = dayOf(id);
+    them.forEach(function (e) {
+      if (e.kind === 'booking') {
+        var row = tpl('row-booked'), a = row.querySelector('a'), day = row.querySelector('[data-v="day"]'), s = bookingSummary(e.row.data);
+        a.href = '#' + e.id;
+        if (e.id === chosen()) a.setAttribute('aria-current', 'page');
+        row.querySelector('[data-v="title"]').textContent = s.title;
+        row.querySelector('[data-v="address"]').textContent = s.address;
+        day.hidden = false;
+        day.textContent = DAY.format(new Date(e.at)) + ', ' + CLOCK.format(new Date(e.at));
+        day.setAttribute('datetime', new Date(e.at).toISOString());
+        list.appendChild(row);
+        return;
+      }
+      var row = tpl('row'), id = e.id;
+      var a = row.querySelector('a'), day = row.querySelector('[data-v="day"]'), d = e.day;
       a.href = '#' + id;
       if (id === chosen()) a.setAttribute('aria-current', 'page');
       row.querySelector('[data-v="title"]').textContent = text(val('inspection', id, 'title'));
@@ -254,15 +302,70 @@
     });
   }
 
+  function renderBookingDetail(hashId, bDetail, pick, waiting) {
+    var bId = hashId.slice(2), bRow = biz['bookings/' + bId];
+    if (!bizLoaded) { bDetail.hidden = true; pick.hidden = true; waiting.hidden = false; return; }
+    if (bRow && bRow.data && typeof bRow.data.inspectionId === 'string' && typeof val('inspection', bRow.data.inspectionId, 'title') === 'string' && !deleted('inspection', bRow.data.inspectionId)) {
+      window.location.replace('#' + bRow.data.inspectionId);
+      return;
+    }
+    var cancelledHere = actSaid && actSaid.id === hashId && actSaid.which === 'cancelled';
+    if (!bRow || bRow.deleted_at != null || !bRow.data || (bRow.data.status !== 'booked' && bRow.data.status !== 'confirmed')) {
+      if (cancelledHere) {
+        pick.hidden = true; bDetail.hidden = false;
+        bDetail.querySelector('[data-booking-cancel]').hidden = true;
+        var note = bDetail.querySelector('[data-booking-cancelled]');
+        note.hidden = false;
+        note.querySelector('[data-v="client"]').textContent = actSaid.name || word('act-your-client');
+        return;
+      }
+      bDetail.hidden = true; pick.hidden = false; return;
+    }
+    var d = bRow.data, s = bookingSummary(d);
+    pick.hidden = true; bDetail.hidden = false;
+    bDetail.querySelector('[data-bv="title"]').textContent = s.title;
+    var whenText = DAY.format(new Date(d.startsAt)) + ', ' + CLOCK.format(new Date(d.startsAt)) +
+      (typeof d.endsAt === 'number' && d.endsAt > d.startsAt ? ' – ' + CLOCK.format(new Date(d.endsAt)) : '');
+    bDetail.querySelector('[data-bv="when"]').textContent = whenText;
+    var setRow = function (name, valStr) {
+      var row = bDetail.querySelector('[data-bv-row="' + name + '"]');
+      if (!row) return;
+      row.hidden = !valStr;
+      if (valStr) row.querySelector('[data-bv="' + name + '"]').textContent = valStr;
+    };
+    var personLine = function (p) {
+      if (!p || typeof p !== 'object') return '';
+      return [text(p.name).trim(), text(p.email).trim(), text(p.phone).trim()].filter(Boolean).join(' · ');
+    };
+    setRow('address', s.fullAddress);
+    setRow('client', personLine(d.client));
+    setRow('agent', personLine(d.agent));
+    setRow('listing', personLine(d.listingAgent));
+    var lines = Array.isArray(d.lines) ? d.lines : [];
+    setRow('services', lines.filter(function (l) { return l && l.kind !== 'discount' && typeof l.name === 'string'; }).map(function (l) { return l.name; }).join(', '));
+    var usd = Fill ? Fill.agreementUsd : function (c) { return '$' + (c / 100).toFixed(2); };
+    var showMoney = document.documentElement.getAttribute('data-money') !== '0';
+    setRow('fee', showMoney && typeof d.totalCents === 'number' && d.totalCents >= 0 ? usd(d.totalCents) : '');
+    setRow('notes', text(d.notes).trim());
+    bDetail.querySelector('[data-booking-cancel]').hidden = false;
+    bDetail.querySelector('[data-booking-cancelled]').hidden = true;
+  }
+
   /* The shape of an inspection (its stops, items and findings, in order): rebuilt only when it changes, so a box
      being typed in keeps its place. Values are written into the boxes on every render, except a box being typed in. */
   var shape = null;
   function renderOne() {
     var id = chosen();
-    var detail = $('[data-detail]'), pick = $('[data-pick]'), waiting = $('[data-one-loading]');
+    var detail = $('[data-detail]'), bDetail = $('[data-booking-detail]'), pick = $('[data-pick]'), waiting = $('[data-one-loading]');
     waiting.hidden = true;
     // Never half an inspection: one opened by its address waits for the list's first pull.
-    if (!loaded) { detail.hidden = true; pick.hidden = true; shape = null; return; }
+    if (!loaded) { detail.hidden = true; if (bDetail) bDetail.hidden = true; pick.hidden = true; shape = null; return; }
+    if (isBookingHash(id)) {
+      detail.hidden = true; shape = null;
+      if (bDetail) renderBookingDetail(id, bDetail, pick, waiting);
+      return;
+    }
+    if (bDetail) bDetail.hidden = true;
     if (!id || deleted('inspection', id) || val('inspection', id, 'title') === undefined) {
       detail.hidden = true; pick.hidden = false; shape = null; return;
     }
@@ -860,6 +963,10 @@
   }
   /* The booking that holds this inspection's time (booked or confirmed), as its row; null when none does. */
   function standingBooking(id) {
+    if (isBookingHash(id)) {
+      var r = biz['bookings/' + id.slice(2)], d = r && r.data;
+      return r && d && r.deleted_at == null && (d.status === 'booked' || d.status === 'confirmed') ? r : null;
+    }
     var best = null;
     Object.keys(biz).forEach(function (k) {
       if (k.indexOf('bookings/') !== 0) return;
@@ -1096,13 +1203,17 @@
     var held = standingBooking(a.id);
     if (!held) { busy(false); problem('cancel-refused'); return; }
     // The booking first: the inspection goes to the archive only once its booking is cancelled, so "the booking
-    // stands" is always true when said (cancelBookingOf: both or neither).
+    // stands" is always true when said (cancelBookingOf: both or neither). An unconverted web booking has no
+    // inspection yet, so cancelling the booking row alone completes it.
     sendBiz([cancelRow(held)]).then(function (o) {
       if (o !== 'saved') { busy(false); problem('cancel-' + o); return; }
+      if (isBookingHash(a.id)) { done('cancelled'); return; }
       return sendBiz([archiveRow(a.id)]).then(function (o2) { done(o2 === 'saved' ? 'cancelled' : 'cancelled-kept'); });
     });
   }
   all('[data-act]').forEach(function (b) { b.addEventListener('click', function () { askAct(b.getAttribute('data-act')); }); });
+  var bookingCancelBtn = $('[data-booking-cancel]');
+  if (bookingCancelBtn) bookingCancelBtn.addEventListener('click', function () { askAct('cancel'); });
   actDialog.querySelector('[data-act-keep]').addEventListener('click', function () { if (!actBusy) actDialog.close(); });
   actDialog.addEventListener('cancel', function (e) { if (actBusy) e.preventDefault(); });
   actDialog.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); doAct(); });

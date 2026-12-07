@@ -103,6 +103,9 @@
     var role = window.InspyxRole;
     return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
   }
+  function canSeeMoney() {
+    return document.documentElement.getAttribute('data-money') !== '0';
+  }
   function applyReadOnly() {
     var ro = readOnly();
     if (ro) clearTimeout(slugTimer);
@@ -351,7 +354,7 @@
   payForm.addEventListener('input', function () { if (readOnly()) return; payEditing = true; payEdits++; paySay(''); $('[data-pay-problems]', main).hidden = true; payShown(); });
   payForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (readOnly()) return;
+    if (readOnly() || !canSeeMoney()) return;
     var rule = payRead(), box = $('[data-pay-problems]', main);
     if (typeof rule === 'string') { box.textContent = words(rule); box.hidden = false; return; }
     // A paid rule is saved only while card payments are known to be on; one already saved stays as it is.
@@ -386,8 +389,8 @@
     if (!loaded) return;
     $('[data-warn="no-services"]', main).hidden = readOnly() || standing('price_services').some(function (s) { return s.parentId == null; });
     form.hidden = false;
-    payForm.hidden = false;
-    if (!payEditing) payFill(payHeld());
+    payForm.hidden = !canSeeMoney();
+    if (canSeeMoney() && !payEditing) payFill(payHeld());
     if (editing) { applyReadOnly(); return; }
     var s = held();
     fill(s || { on: DEFAULTS.on, slug: suggestSlug(), timeZone: guessZone(), week: DEFAULTS.week, maxPerDay: DEFAULTS.maxPerDay,
@@ -400,12 +403,12 @@
   main.hidden = false;
   applyReadOnly();
   document.addEventListener('inspyx:role', function () {
-    if (!readOnly() && ready === null && !payCheckFailed) payReady();
+    if (!readOnly() && canSeeMoney() && ready === null && !payCheckFailed) payReady();
     shown();
     payShown();
   });
   pull();
-  if (!readOnly()) payReady();
+  if (!readOnly() && canSeeMoney()) payReady();
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
 })();

@@ -54,6 +54,11 @@
   var settings = function () { return held('booking_settings', 'booking') || {}; };
 
   // ---- money and time, as the phone writes them ------------------------------------------------------------------
+  function seesMoney() { return document.documentElement.getAttribute('data-money') !== '0'; }
+  function applyMoney() {
+    var on = seesMoney();
+    all('[data-nomoney-only]').forEach(function (el) { el.hidden = on; });
+  }
   function money(cents) {
     var neg = cents < 0, c = Math.abs(cents);
     var s = '$' + Math.floor(c / 100).toLocaleString('en-US') + (c % 100 ? '.' + two(c % 100) : '');
@@ -144,26 +149,30 @@
 
   // ---- drawing -----------------------------------------------------------------------------------------------------
   function drawServices() {
-    var box = $('[data-services]'), keep = main_();
+    var box = $('[data-services]'), keep = main_(), showFee = seesMoney();
     box.textContent = '';
     services().forEach(function (s, i) {
-      var lab = document.createElement('label'), r = document.createElement('input'), name = document.createElement('span'), fee = document.createElement('small');
+      var lab = document.createElement('label'), r = document.createElement('input'), name = document.createElement('span');
       lab.className = 'new-choice'; r.type = 'radio'; r.name = 'service'; r.value = s.id; r.checked = keep ? keep === s.id : i === 0;
-      name.textContent = s.name; fee.textContent = money(s.feeCents);
-      lab.appendChild(r); lab.appendChild(name); lab.appendChild(fee); box.appendChild(lab);
+      name.textContent = s.name;
+      lab.appendChild(r); lab.appendChild(name);
+      if (showFee) { var fee = document.createElement('small'); fee.textContent = money(s.feeCents); lab.appendChild(fee); }
+      box.appendChild(lab);
     });
     drawAddOns();
   }
   function drawAddOns() {
-    var m = main_(), list = $('[data-addon-list]'), keep = all('input[name="addon"]:checked').map(function (b) { return b.value; });
+    var m = main_(), list = $('[data-addon-list]'), keep = all('input[name="addon"]:checked').map(function (b) { return b.value; }), showFee = seesMoney();
     list.textContent = '';
     var adds = m ? addOnsOf(m) : [];
     $('[data-addons]').hidden = adds.length === 0;
     adds.forEach(function (a) {
-      var lab = document.createElement('label'), b = document.createElement('input'), name = document.createElement('span'), fee = document.createElement('small');
+      var lab = document.createElement('label'), b = document.createElement('input'), name = document.createElement('span');
       lab.className = 'tick new-addon'; b.type = 'checkbox'; b.name = 'addon'; b.value = a.id; b.checked = keep.indexOf(a.id) >= 0;
-      name.textContent = a.name; fee.textContent = (a.feeCents >= 0 ? words('addon-plus') : '') + money(a.feeCents);
-      lab.appendChild(b); lab.appendChild(name); lab.appendChild(fee); list.appendChild(lab);
+      name.textContent = a.name;
+      lab.appendChild(b); lab.appendChild(name);
+      if (showFee) { var fee = document.createElement('small'); fee.textContent = (a.feeCents >= 0 ? words('addon-plus') : '') + money(a.feeCents); lab.appendChild(fee); }
+      list.appendChild(lab);
     });
     drawAsks();
   }
@@ -300,23 +309,28 @@
       if (then) then();
     }, function () { if (mine === asked) answered('failed'); if (then) then(); });
   }
+  var lastAnswer = null;
   function drawQuote(a) {
+    lastAnswer = a;
     var list = $('[data-lines]');
     list.textContent = '';
+    var priced = !!(a && a.quote && Array.isArray(a.quote.lines) && seesMoney());
     $('[data-quote-empty]').hidden = !!a;
-    $('[data-total-row]').hidden = !a;
+    $('[data-total-row]').hidden = !priced;
     $('[data-length-row]').hidden = !a;
     warned = a ? a.warnings || [] : [];
     $('[data-warnings]').hidden = warned.length === 0;
     all('[data-warn]').forEach(function (p) { p.hidden = warned.indexOf(p.getAttribute('data-warn')) < 0; });
     showOne('data-book-say', warned.length ? 'anyway' : 'book');
     if (!a) return;
-    a.quote.lines.forEach(function (l) {
-      var li = document.createElement('li'), n = document.createElement('span'), c = document.createElement('span');
-      li.className = 'new-line new-line-' + l.kind; n.textContent = l.name; c.textContent = money(l.cents);
-      li.appendChild(n); li.appendChild(c); list.appendChild(li);
-    });
-    $('[data-total]').textContent = money(a.quote.totalCents);
+    if (priced) {
+      a.quote.lines.forEach(function (l) {
+        var li = document.createElement('li'), n = document.createElement('span'), c = document.createElement('span');
+        li.className = 'new-line new-line-' + l.kind; n.textContent = l.name; c.textContent = money(l.cents);
+        li.appendChild(n); li.appendChild(c); list.appendChild(li);
+      });
+      $('[data-total]').textContent = money(a.quote.totalCents);
+    }
     $('[data-length]').textContent = length(a.length);
   }
   // A refusal the page has no words for (the server down, say) says the general "couldn't", never nothing.
@@ -392,6 +406,11 @@
   // ---- start -----------------------------------------------------------------------------------------------------
   if (!auth.who()) { window.location.replace('/signin'); return; }
   main.hidden = false;
+  applyMoney();
+  document.addEventListener('inspyx:role', function () {
+    applyMoney();
+    if (!form.hidden) { drawServices(); drawQuote(lastAnswer); }
+  });
   var today = new Date();
   f.day.value = today.getFullYear() + '-' + two(today.getMonth() + 1) + '-' + two(today.getDate());
   var load = function () {
