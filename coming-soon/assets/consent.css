@@ -1,0 +1,17 @@
+/* The page where an inspector lets an AI app work with their inspections (oauth/consent.html). */
+.consent{max-width:40rem; margin:0 auto; overflow-wrap:anywhere}
+.consent .help{max-width:none}
+.consent [data-state]:not([hidden]){display:grid; gap:14px}
+.consent [data-state] h1{margin-bottom:4px}
+.consent .ways{margin-top:8px}
+.consent h1{font-size:38px; overflow-wrap:anywhere}
+.consent h2{font-size:17px; margin-top:8px}
+.consent-back{font-size:15px; color:var(--ink-soft)}
+.consent-back strong{color:var(--ink); font-weight:600; overflow-wrap:anywhere}
+.consent-list{margin:0; padding-left:22px; display:grid; gap:6px; font-size:16px; line-height:1.45; color:var(--ink)}
+.consent-list.not{color:var(--ink-soft)}
+.consent .who{font-size:15px; color:var(--ink-soft)}
+.consent .who strong{color:var(--ink); overflow-wrap:anywhere}
+.linkish{border:0; padding:0; background:none; color:#1F5FB8; font:inherit; text-decoration:underline; cursor:pointer}
+.linkish:focus-visible{outline:3px solid #1F5FB8; outline-offset:2px}
+@media (max-width:560px){ .consent h1{font-size:31px} }

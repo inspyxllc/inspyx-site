@@ -45,7 +45,7 @@ const SIGNIN_WORDS = ['h1: Welcome back.', 'button: Continue with Google', 'butt
   'p: Forgot your password? Reset it',
   'p: New to Inspyx? Join the waitlist'];
 // The account page (job 7, W20, 2026-11-23): the sign-in, the password, the business in one place, the plan. Drafted.
-const ACCOUNT_WORDS = ["h1: Account", "p: Your sign-in, your business in one place, and your plan.", "p: Inspyx could not reach the sign-in server. Check your connection and try again.", "p: The sign-in server refused the request. Try again later.", "h2: Sign-in", "p: Signed in as", "label: New password", "label: The same again", "p: Saved. Use it the next time you sign in, here or on your phone.", "p: Use at least 8 characters.", "p: The two don’t match. Type the same password twice.", "p: Inspyx won’t take that password. Try a longer one, or one you haven’t used before.", "p: Inspyx couldn’t be reached. Check your connection and try again.", "p: That didn’t go through. Try again in a minute.", "p: Your sign-in has ended. Sign in again, then change it.", "button: Save the new password", "button: Sign out", "h2: Your business", "p: Everything your phone uses, set up here too.", "h2: Your plan and your account", "p: On your phone: More → Account → Delete your account. Your sign-in stops working, your records on Inspyx are removed, and your plan ends: the unused days you’ve paid for are refunded to your card. It can’t be undone."];
+const ACCOUNT_WORDS = ["h1: Account", "p: Your sign-in, your business in one place, and your plan.", "p: Inspyx could not reach the sign-in server. Check your connection and try again.", "p: The sign-in server refused the request. Try again later.", "h2: Sign-in", "p: Signed in as", "label: New password", "label: The same again", "p: Saved. Use it the next time you sign in, here or on your phone.", "p: Use at least 8 characters.", "p: The two don’t match. Type the same password twice.", "p: Inspyx won’t take that password. Try a longer one, or one you haven’t used before.", "p: Inspyx couldn’t be reached. Check your connection and try again.", "p: That didn’t go through. Try again in a minute.", "p: Your sign-in has ended. Sign in again, then change it.", "button: Save the new password", "button: Sign out", "h2: Your business", "p: Everything your phone uses, set up here too.", "h2: AI apps", "p: Apps you’ve let work with your inspections, like Claude, ChatGPT or Gemini. Disconnecting one ends its access at once.", "p: No AI apps are connected. To connect one, add Inspyx as a connector in your AI app, with this address: https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect", "p: That didn’t go through. Try again.", "h2: Your plan and your account", "p: On your phone: More → Account → Delete your account. Your sign-in stops working, your records on Inspyx are removed, and your plan ends: the unused days you’ve paid for are refunded to your card. It can’t be undone."];
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
@@ -77,6 +77,9 @@ async function open(browser, where, opts) {
     // (none). Neither is a sign-in call, so neither is counted.
     if (req.url() === SERVER + '/functions/v1/sync') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rows: [], next: null, more: false }) });
     if (req.url() === SERVER + '/auth/v1/user' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 'x', email: 'x@example.com', user_metadata: {} }) });
+    // The account page lists the AI apps let in (assets/ai-apps.js; tools/check_ai-apps.js checks it): answered as
+    // before AI apps are turned on, so the section stays hidden. Not a sign-in call, so not counted.
+    if (req.url() === SERVER + '/auth/v1/user/oauth/grants' && req.method() === 'GET') return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     // /today asks the payments function where card payments stand (job 2, #77): answered here, never counted as
     // another site. Every other request outside sign-in still is.
     // A fresh sign-in asks which company the person belongs to (the app's org function), once, before it is kept:
@@ -542,13 +545,14 @@ async function fill(page, pass) { await page.fill('#signin-email', WHO); await p
     const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account'].every((p) => new RegExp('^' + r.source + '$').test(p)));
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);
     ok('one server rule covers both pages; it also tells browsers to keep neither page and to guess no file types', rule.length === 1 && says('Cache-Control') === 'no-store' && says('X-Content-Type-Options') === 'nosniff' && says('Content-Security-Policy') === signinRule && !!signinRule, 'rules that cover both: ' + rule.length);
-    // Since 2026-11-15 (Moises: "Unhide the web dash") every public page links to the sign-in page. Signing up is
-    // still not linked from any of them (his rule: the waitlist stays until the app can be downloaded), nor is any
-    // page for the signed-in, and none of these pages is in the list for search engines.
+    // Since 2026-11-15 (Moises: "Unhide the web dash") every public page links to the sign-in page. Since 2026-12-05
+    // (the purchase flow, inspyx-site #163, approved by Moises) the home, pricing and terms pages also lead into
+    // buying: /signup, then /plan. No other page for the signed-in is linked from them, and none of these pages is
+    // in the list for search engines.
     const pages = ['index.html', 'pricing.html', 'refunds.html', 'terms.html', 'privacy.html', 'about.html', 'support.html', 'founders.html', '404.html'];
     const unlinked = pages.filter((f) => !/<a href="\/signin">Sign in<\/a>/.test(text(f)));
-    const wrong = pages.filter((f) => /href="\/(signup|account|today|plan|numbers|reports|inspections|calendar|people|prices|agreements|profile)"/.test(text(f)));
-    ok('every public page links to the sign-in page ("Sign in"), none to signing up or to a page for the signed-in, and the list of pages for search engines leaves them all out', unlinked.length === 0 && wrong.length === 0 && !/signin|signup|account|today/.test(text('sitemap.xml')), JSON.stringify({ unlinked, wrong }));
+    const wrong = pages.filter((f) => /href="\/(account|today|numbers|reports|inspections|calendar|people|prices|agreements|profile)"/.test(text(f)));
+    ok('every public page links to the sign-in page ("Sign in"), none to a page for the signed-in other than buying (/signup, /plan), and the list of pages for search engines leaves them all out', unlinked.length === 0 && wrong.length === 0 && !/signin|signup|account|today/.test(text('sitemap.xml')), JSON.stringify({ unlinked, wrong }));
     ok('the three scripts say no words: every sentence is in the pages', !/[A-Z][a-z]+ [a-z]+ [a-z]+[.!?]['"`]/.test(['auth', 'signin', 'account'].map((f) => text('assets/' + f + '.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n')));
   }
 
