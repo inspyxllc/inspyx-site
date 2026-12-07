@@ -1752,6 +1752,29 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
 
   // Renames and Find: a stop's and an item's names are boxes; a name is never sent empty; the list is in
   // the phone's day order with each inspection's day, and Find keeps the matching ones.
+  // A team member works on the company's inspections. The phone records the company as who set a status
+  // (inspection_store.dart's setItemStatus stamps its bound owner, the company), so the website does too.
+  await group('a team member', async () => {
+    const PERSON = '22222222-2222-4222-8222-222222222222';
+    const s = server(); seed(s);
+    const store = JSON.stringify({ access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR, id: PERSON, email: 'sam@example.com', org: ME,
+      member: { role: 'inspector', money: false, members: 2, at: Date.now() } });
+    const { page, ctx, errs } = await open(browser, { server: s, hash: '#' + INSP, store });
+    const partBy = (field, value) => { for (const h of s.held.values()) if (h.field === field && h.value === value) return h.id; return null; };
+    const fieldsOf = (id) => { const o = {}; for (const h of s.held.values()) if (h.id === id) o[h.field] = { value: h.value, at: h.at }; return o; };
+    await page.locator('[data-addfinding] input').first().fill('Cracked tile');
+    await page.locator('[data-addfinding] button').first().click();
+    await until(async () => partBy('finding_title', 'Cracked tile') !== null);
+    const f = fieldsOf(partBy('finding_title', 'Cracked tile'));
+    ok('team member: a finding added here is a deficiency set by the company, as the phone records it', !!f.status && f.status.value === 'inspected_deficiency' &&
+      !!f.status_set_by_account_id && f.status_set_by_account_id.value === ME, JSON.stringify(f));
+    await page.selectOption('[data-key="item/' + ITEM + '.status"]', 'not_inspected');
+    ok('team member: a status picked here is set by the company, as the phone records it', await until(() => s.value('item', ITEM, 'status') === 'not_inspected' &&
+      s.value('item', ITEM, 'status_set_by_account_id') === ME), String(s.value('item', ITEM, 'status_set_by_account_id')));
+    ok('team member: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('renames and find', async () => {
     const s = server(); seed(s);
     const { page, ctx, ping } = await open(browser, { server: s, hash: '#' + INSP, zone: 'America/New_York' });

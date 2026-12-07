@@ -1448,10 +1448,12 @@
     return id;
   }
   /* An item's status as the phone sets it: with who set it and when, two fields that ride with it
-     (inspection_sync_apply.dart's riders in the app). */
+     (inspection_sync_apply.dart's riders in the app). Who set it is the inspection's owner, as the phone records it
+     (inspection_store.dart's setItemStatus stamps its bound owner): a team member's company, not the member. */
   function statusWrites(id, status) {
+    var me = auth.who() ? auth.who().owner : null;
     var w = [{ entity: 'item', id: id, field: 'status', value: status }];
-    if (account) w.push({ entity: 'item', id: id, field: 'status_set_by_account_id', value: account });
+    if (me) w.push({ entity: 'item', id: id, field: 'status_set_by_account_id', value: me });
     w.push({ entity: 'item', id: id, field: 'status_set_at', value: Date.now() + offset });
     return w;
   }
