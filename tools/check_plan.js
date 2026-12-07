@@ -872,6 +872,21 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     ok('clicking "Skip Mia for now" clears stored intent and returns the Inspyx plan to the top', (await bSkip.page.evaluate(() => window.InspyxAuth.planWant())) === null && !(await bSkip.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && !(await bSkip.page.isVisible('[data-mia-next]')));
     await bSkip.ctx.close();
 
+    // Cross-tab account isolation (Codex P2): switching accounts in another tab never lets account B inherit account A's tab-scoped planWant.
+    const iso = await open(browser, 'plan?want=both', {
+      answers: (c) => action(c) === 'status' ? bill(Object.assign(FREE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } })) : { status: 500, json: {} }
+    });
+    await iso.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    const otherUser = JSON.stringify({ access: 'test-access-2', renew: 'test-renew-2', ends: Date.now() + HOUR, id: '22222222-2222-4222-8222-222222222222', email: 'other@example.com' });
+    await iso.page.evaluate((nextUser) => {
+      localStorage.setItem('inspyx.signin', nextUser);
+      localStorage.removeItem('inspyx.plan.want');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'inspyx.signin', newValue: nextUser }));
+    }, otherUser);
+    await iso.page.waitForTimeout(300);
+    ok('switching accounts in another tab invalidates the previous user\'s sessionStorage planWant', (await iso.page.evaluate(() => window.InspyxAuth.planWant())) === null && !(await iso.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && !(await iso.page.isVisible('[data-mia-next]')));
+    await iso.ctx.close();
+
     // Reverse order (want=both, Mia purchased first): preserves want=both until the Inspyx plan is also active.
     let planActive2 = false, miaActive2 = false;
     const b2 = await open(browser, 'plan?want=both', {
