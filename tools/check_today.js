@@ -27,7 +27,7 @@ function jobs() {
   const now = Date.now();
   return [
     { kind: 'callback', ref: 'call_1', at: iso(now - 2 * HOUR), caller_name: 'Pat Buyer', callback_number: '+15555550142', reason: 'Wants a quote for a 4-point', property_address: '9 Bay Rd' },
-    { kind: 'money', ref: 'link-1:35000', at: iso(now - 3 * DAY), inspection_id: 'i-1', title: 'Home inspection', client_email: 'jo@client.test', owed_cents: 35000, pay_url: PAY },
+    { kind: 'money', ref: 'link-1:35000', at: iso(now - 3 * DAY), inspection_id: 'i-1', title: 'Home inspection', detail: '1428 Elm St', client_email: 'jo@client.test', owed_cents: 35000, pay_url: PAY },
     { kind: 'not_opened', ref: 'email-1', at: iso(now - 3 * DAY), inspection_id: 'i-1', to_name: 'Jo Client', to_address: 'jo@client.test', place: '1428 Elm St' },
     { kind: 'bounced', ref: 'email-2', at: iso(now - 4 * DAY), inspection_id: 'i-2', to_name: 'Al Agent', to_address: 'al@wrong.test', place: '', why: 'bounced' }
   ];
@@ -140,8 +140,8 @@ const shown = async (page, sel) => (await vis(page, sel)).join(' | ');
       ok(label + ': a Mia caller to call back, with what they wanted, the property, the day, and a button that dials them',
         /^Call back Pat Buyer Wants a quote for a 4-point·9 Bay Rd·Called [A-Z][a-z]{2} \d{1,2} Call \(555\) 555-0142 Done$/.test(r[0]) &&
         await page.getAttribute('[data-kind="callback"] [data-call]', 'href') === 'tel:+15555550142', r[0]);
-      ok(label + ': money still owed, with the amount, the job, the client and when the pay link was made',
-        /^\$350 still owed Home inspection·jo@client\.test·Pay link from [A-Z][a-z]{2} \d{1,2} Copy pay link Done$/.test(r[1]), r[1]);
+      ok(label + ': money still owed, with the amount, the property, the job, the client and when the pay link was made',
+        /^\$350 still owed 1428 Elm St·Home inspection·jo@client\.test·Pay link from [A-Z][a-z]{2} \d{1,2} Copy pay link Done$/.test(r[1]), r[1]);
       ok(label + ': a report not opened, with who, the property, their address and when it went',
         /^Report not opened Jo Client 1428 Elm St·jo@client\.test·Sent [A-Z][a-z]{2} \d{1,2} Done$/.test(r[2]), r[2]);
       ok(label + ': an email that bounced, with who, their address, the day and what to do (no empty property, no stray dot)',
@@ -365,13 +365,16 @@ const shown = async (page, sel) => (await vis(page, sel)).join(' | ');
   await group('what the server leaves out', async () => {
     const s = server({ needs: [
       { kind: 'callback', ref: 'call_2', at: iso(Date.now() - HOUR), caller_name: '', callback_number: 'not a number', reason: '', property_address: '' },
+      { kind: 'money', ref: 'link-no-detail:20000', at: iso(Date.now() - 2 * HOUR), inspection_id: 'i-3', title: 'Home inspection', detail: '', client_email: 'jo@client.test', owed_cents: 20000, pay_url: PAY },
       { kind: 'agreement', ref: 'a-1', at: iso(Date.now()), title: 'A kind this page does not know' },
       { kind: 'money', ref: 'link-2:0', at: iso(Date.now()), owed_cents: 0, pay_url: 'javascript:alert(1)' }
     ] });
     const { page, ctx, errs } = await open(browser, { server: s });
     const r = await rows(page);
-    ok('a kind this page doesn\'t know, or nothing owed, is not shown; no errors', r.length === 1 && errs.length === 0, JSON.stringify(r));
+    ok('a kind this page doesn\'t know, or nothing owed, is not shown; no errors', r.length === 2 && errs.length === 0, JSON.stringify(r));
     ok('a caller with no name, no reason and no number: no empty parts, no Call button', /^Call back Called [A-Z][a-z]{2} \d{1,2} Done$/.test(r[0]), r[0]);
+    ok('money with no property detail: hides the empty address cleanly with no stray leading dot',
+      /^\$200 still owed Home inspection·jo@client\.test·Pay link from [A-Z][a-z]{2} \d{1,2} Copy pay link Done$/.test(r[1]) && await dots(page), r[1]);
     await ctx.close();
   });
 

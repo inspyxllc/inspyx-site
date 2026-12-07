@@ -54,7 +54,7 @@
     var li = t.content.firstElementChild.cloneNode(true);
     var fill = function (name, value) { all('[data-v="' + name + '"]', li).forEach(function (e) { e.textContent = value; }); };
     fill('date', shortDate(need.at));
-    ['title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address', 'inspector', 'note'].forEach(function (k) { fill(k, text(need[k])); });
+    ['detail', 'title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address', 'inspector', 'note'].forEach(function (k) { fill(k, text(need[k])); });
     if (need.kind === 'money') {
       if (typeof need.owed_cents !== 'number' || need.owed_cents <= 0) return null;
       fill('owed', money(need.owed_cents));
