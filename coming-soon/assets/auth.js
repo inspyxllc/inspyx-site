@@ -110,14 +110,13 @@
     if (prev && prev.id !== s.id) planWant(null);
     else if (!prev) {
       var tabEntry = readSessionWant();
-      if (tabEntry && (tabEntry.id === null || tabEntry.id === s.id)) planWant(tabEntry.want);
-      else {
-        if (tabEntry) { try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ } }
-        try {
-          var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
-          if (kept && kept.id !== s.id) root.localStorage.removeItem(PLAN_WANT);
-        } catch (e) { /* no storage */ }
+      if (!tabEntry || tabEntry.id !== s.id) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
       }
+      try {
+        var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+        if (kept && kept.id !== s.id) root.localStorage.removeItem(PLAN_WANT);
+      } catch (e) { /* no storage */ }
     }
     return true;
   }
@@ -277,12 +276,11 @@
     try {
       var raw = root.sessionStorage.getItem(PLAN_WANT);
       if (!raw) return null;
-      var plain = validWant(raw);
-      if (plain) return { id: null, want: plain };
       var parsed = JSON.parse(raw);
       var w = parsed && validWant(parsed.want);
-      if (!w) return null;
-      return { id: typeof parsed.id === 'string' && parsed.id ? parsed.id : null, want: w };
+      var id = parsed && typeof parsed.id === 'string' && parsed.id ? parsed.id : null;
+      if (!w || !id) return null;
+      return { id: id, want: w };
     } catch (e) { return null; }
   }
   function planWant(v) {
@@ -290,34 +288,31 @@
     var uid = s && s.id ? s.id : null;
     if (arguments.length > 0) {
       var ok = validWant(v);
-      var payload = ok ? JSON.stringify({ id: uid, want: ok }) : null;
-      try { if (payload) root.sessionStorage.setItem(PLAN_WANT, payload); else root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
-      try {
-        if (ok && uid) root.localStorage.setItem(PLAN_WANT, payload);
-        else root.localStorage.removeItem(PLAN_WANT);
-      } catch (e) { /* no storage */ }
+      if (!ok) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        try { root.localStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        return null;
+      }
+      if (!uid) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        return null;
+      }
+      var payload = JSON.stringify({ id: uid, want: ok });
+      try { root.sessionStorage.setItem(PLAN_WANT, payload); } catch (e) { /* no storage */ }
+      try { root.localStorage.setItem(PLAN_WANT, payload); } catch (e) { /* no storage */ }
       return ok;
     }
+    if (!uid) {
+      try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      return null;
+    }
     var cur = readSessionWant();
-    if (cur) {
-      if (uid === null) {
-        if (cur.id === null) return cur.want;
-        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
-      } else if (cur.id === uid) {
-        return cur.want;
-      } else if (cur.id === null) {
-        try { root.sessionStorage.setItem(PLAN_WANT, JSON.stringify({ id: uid, want: cur.want })); } catch (e) { /* no storage */ }
-        return cur.want;
-      } else {
-        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
-      }
-    }
-    if (uid) {
-      try {
-        var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
-        if (kept && kept.id === uid) return validWant(kept.want);
-      } catch (e) { /* no storage */ }
-    }
+    if (cur && cur.id === uid) return cur.want;
+    try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+    try {
+      var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+      if (kept && kept.id === uid) return validWant(kept.want);
+    } catch (e) { /* no storage */ }
     return null;
   }
   function hold(on) {
@@ -856,7 +851,7 @@
     if (e.key === STORE || e.key === null) {
       var now = stored();
       var tabEntry = readSessionWant();
-      if (tabEntry && (!now || (tabEntry.id !== null && tabEntry.id !== now.id))) {
+      if (!now || !tabEntry || tabEntry.id !== now.id) {
         try { root.sessionStorage.removeItem(PLAN_WANT); } catch (err) { /* no storage */ }
       }
       gate();
