@@ -478,6 +478,7 @@
         }
         if ((held === undefined ? null : held) === value) return;
         if (box.hasAttribute('data-required') && !value) return;   // a title, address or name: the phone's always has one
+        if (entity === 'item' && field === 'status' && value) { editAll(inspection, statusWrites(id, value)); return; }
         edit(inspection, entity, id, field, value);
       };
       if (box.tagName === 'SELECT') {
@@ -1446,6 +1447,17 @@
     ]);
     return id;
   }
+  /* An item's status as the phone sets it: with who set it and when, two fields that ride with it
+     (inspection_sync_apply.dart's riders in the app). */
+  function statusWrites(id, status) {
+    var w = [{ entity: 'item', id: id, field: 'status', value: status }];
+    if (account) w.push({ entity: 'item', id: id, field: 'status_set_by_account_id', value: account });
+    w.push({ entity: 'item', id: id, field: 'status_set_at', value: Date.now() + offset });
+    return w;
+  }
+  /* A finding, as the phone files one: under its item, after the item's other findings, and recorded as a deficiency.
+     The report counts a finding only by that status (the app's inspection_report_content.dart): without it, a finding
+     made here never reached the report. Its rating stays unset until the inspector picks one, as the report wants. */
   function addFinding(inspection, item, title) {
     var id = newId();
     editAll(inspection, [
@@ -1454,7 +1466,7 @@
       { entity: 'item', id: id, field: 'label', value: title },
       { entity: 'item', id: id, field: 'position', value: nextPosition('item', findingsUnder(item)) },
       { entity: 'item', id: id, field: 'finding_title', value: title }
-    ]);
+    ].concat(statusWrites(id, 'inspected_deficiency')));
     return id;
   }
   /* Up or down among its own: the two swap places (both positions, as one change). */
