@@ -16,9 +16,7 @@
   try { qs = new URLSearchParams(window.location.search); } catch (e) { qs = null; }
   var rawUrlWant = qs ? qs.get('want') : null;
   var explicitUrlWant = WANT_VALUES.indexOf(rawUrlWant) >= 0 ? rawUrlWant : null;
-  if (explicitUrlWant && A.planWant) A.planWant(explicitUrlWant);
-  var tabWant = A.planWant ? A.planWant() : null;
-  var urlWant = cleanWant(explicitUrlWant || tabWant);
+  var urlWant = cleanWant(explicitUrlWant);
   var urlFounder = !!(qs && qs.get('tier') === 'founder');
   var PENDING = 'inspyx.signup.ticks';
   function savedWant(email) {
@@ -113,13 +111,12 @@
   }
   setWant(create, urlWant);
   // Switching to Mia-only clears the Founding metrics tick so a Mia-only buyer doesn't claim a Founding Inspyx spot.
-  // Keeping the choice in the tab also preserves it if an existing customer clicks "Sign in" instead of creating a new account.
+  // Signed-out radio clicks stay local to this form so browsing /signup never leaks an unsubmitted want into another account.
   [create, finish].forEach(function (form) {
     if (!form) return;
     form.addEventListener('change', function (e) {
       if (e.target && e.target.name === 'want') {
         explicitUrlWant = null;
-        if (A.planWant) A.planWant(cleanWant(e.target.value));
         if (e.target.value === 'mia') {
           var m = form.querySelector('[name="metrics"]');
           if (m) m.checked = false;

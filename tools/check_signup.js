@@ -155,7 +155,24 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     await page.check('[data-create] [name=want][value=mia]');
     const s3 = await summaryText();
     const founderHidden = await page.evaluate(() => [...document.querySelectorAll('[data-create] [data-founder-only]')].every((el) => el.hidden));
+    const leaked = await page.evaluate(() => ({ ss: sessionStorage.getItem('inspyx.plan.want'), ls: localStorage.getItem('inspyx.plan.want'), api: window.InspyxAuth.planWant() }));
     ok('switching to Mia-only hides the Founding checkbox and shows Mia-only summary ($24.95/mo)', founderHidden && s3.length === 1 && s3[0].includes('Mia receptionist only') && s3[0].includes('$24.95/mo') && !(await page.isChecked('[data-create] [name=metrics]')), JSON.stringify({ founderHidden, s3 }));
+    ok('S-NEW-4: clicking Mia-only while signed out stores no browser-wide planWant that could leak to another account on sign-in', leaked.ss === null && leaked.ls === null && leaked.api === null, JSON.stringify(leaked));
+    await ctx.close();
+  });
+
+  await group('S-NEW-4: legacy anonymous sessionStorage want is evicted on sign-in', async () => {
+    const { ctx, page } = await open(browser, 'signup?want=mia', (c) => {
+      if (c.path.startsWith('/auth/v1/token')) return { status: 200, json: { access_token: 'tok-existing', refresh_token: 'ref-existing', expires_in: 3600, user: { id: '33333333-3333-4333-8333-333333333333', email: 'existing@example.com' } } };
+      if (c.path === '/functions/v1/team') return { status: 200, json: { org: '33333333-3333-4333-8333-333333333333', role: 'owner', can_see_money: true } };
+      return { status: 200, json: {} };
+    });
+    await page.evaluate(() => { sessionStorage.setItem('inspyx.plan.want', JSON.stringify({ id: null, want: 'mia' })); });
+    const afterSignIn = await page.evaluate(async () => {
+      await window.InspyxAuth.signIn('existing@example.com', 'valid-pass-1');
+      return { want: window.InspyxAuth.planWant(), landing: window.InspyxAuth.landing(), ss: sessionStorage.getItem('inspyx.plan.want') };
+    });
+    ok('signing in as an existing account ignores and evicts any anonymous sessionStorage planWant', afterSignIn.want === null && afterSignIn.landing === '/today' && afterSignIn.ss === null, JSON.stringify(afterSignIn));
     await ctx.close();
   });
 
