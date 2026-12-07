@@ -54,7 +54,15 @@
     button.textContent = button.getAttribute('data-busy') || idle;
     say('');
     A.aiDisconnect(app.id).then(function (r) {
-      if (r && (r.status === 200 || r.status === 204)) return read().then(function (apps) { if (apps) draw(apps); });
+      if (r && (r.status === 200 || r.status === 204)) return read().then(function (apps) {
+        if (apps) { draw(apps); return; }
+        // Disconnected, but the list can't be read again: the app is taken off here, as the server now has it.
+        var li = button.closest('li');
+        if (li) li.remove();
+        var left = list.children.length;
+        list.hidden = left === 0;
+        none.hidden = left !== 0;
+      });
       throw new Error('refused');
     }).catch(function () {
       button.disabled = false;

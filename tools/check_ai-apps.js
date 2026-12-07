@@ -21,7 +21,8 @@ const CLAUDE = { client: { client_id: 'client-claude-1', client_name: 'Claude' }
 const CHATGPT = { client: { client_id: 'client-chatgpt-1', client_name: 'ChatGPT' }, scopes: ['openid'], granted_at: '2026-12-03T15:00:00Z' };
 const SLY = { client: { client_id: 'client-sly-1', client_name: '<img src=x onerror="window.__ran=1">Sly' }, granted_at: 'not a date' };
 
-// state.apps: what the list answers (an array, or a number for a status, or 'offline'); state.off: Disconnect's answer.
+// state.apps: what the list answers (an array, or a number for a status, or 'offline'); state.off: Disconnect's answer;
+// state.after: what the list answers once Disconnect has gone through (by default, the list without that app).
 async function open(browser, state, w) {
   const ctx = await browser.newContext({ viewport: { width: w || 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
   await ctx.addInitScript((v) => { try { localStorage.setItem('inspyx.signin', v); } catch (e) { /* none */ } }, kept);
@@ -44,7 +45,7 @@ async function open(browser, state, w) {
       offs.push(new URL(u).searchParams.get('client_id'));
       const a = state.off;
       if (a === 'offline') return route.abort();
-      if (a === 204) state.apps = state.apps.filter((g) => g.client.client_id !== new URL(u).searchParams.get('client_id'));
+      if (a === 204) state.apps = state.after !== undefined ? state.after : state.apps.filter((g) => g.client.client_id !== new URL(u).searchParams.get('client_id'));
       return route.fulfill({ status: a, headers: cors, body: '' });
     }
     away.push(m + ' ' + u); return route.abort();
@@ -99,6 +100,21 @@ const settle = (page, gets, n) => page.waitForFunction(() => true).then(async ()
       await page.click('[data-ai-off]');
       const said = await page.waitForFunction(() => !document.querySelector('[data-aisay="off-failed"]').hidden).then(() => true, () => false);
       ok(why + ': says so, keeps the app listed, and Disconnect can be pressed again', said && (await vis(page, '[data-ai-list] [data-v="name"]')).join() === 'Claude' && await page.$eval('[data-ai-off]', (b) => !b.disabled && b.textContent === 'Disconnect') && errs.length === 0, errs.join(' | '));
+      await ctx.close();
+    }
+  });
+
+  await group('Disconnect goes through, but the list can\'t be read again', async () => {
+    for (const [why, after] of [['the server fails (500)', 500], ['no connection', 'offline']]) {
+      const state = { apps: [CLAUDE, CHATGPT], off: 204, after };
+      const { page, ctx, errs, offs } = await open(browser, state);
+      await page.waitForSelector('[data-ai]:not([hidden])');
+      await page.click('[data-ai-list] li:first-child [data-ai-off]');
+      const gone = await page.waitForFunction(() => document.querySelectorAll('[data-ai-list] li').length === 1).then(() => true, () => false);
+      ok(why + ': the app is taken off the list, and the other stays with its Disconnect ready', gone && JSON.stringify(offs) === '["client-claude-1"]' && (await vis(page, '[data-ai-list] [data-v="name"]')).join() === 'ChatGPT' && await page.$eval('[data-ai-off]', (b) => !b.disabled && b.textContent === 'Disconnect') && errs.length === 0, errs.join(' | '));
+      await page.click('[data-ai-list] li:first-child [data-ai-off]');
+      const none = await page.waitForFunction(() => !document.querySelector('[data-ai-none]').hidden).then(() => true, () => false);
+      ok(why + ': the last one taken off: says none are connected', none && (await vis(page, '[data-ai-list] li')).length === 0);
       await ctx.close();
     }
   });
