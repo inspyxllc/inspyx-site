@@ -61,7 +61,7 @@
       // The server gives the open invitation to the same address a new link and a fresh week: the same
       // invitation, sent again. Nothing is cancelled.
       $('[data-resend]', row).addEventListener('click', function () { invite(i.email, i.role, i.can_see_money === true); });
-      $('[data-cancel]', row).addEventListener('click', function () { change({ action: 'cancel', invite_id: i.id }, 'cancelled'); });
+      $('[data-cancel]', row).addEventListener('click', function () { change({ action: 'cancel', invite_id: i.id }, i.role === 'inspector' ? 'cancelled-inspector' : 'cancelled'); });
       invites.appendChild(row);
     });
   }
@@ -88,8 +88,9 @@
     if (busy) return;
     lock(true);
     team(body).then(function (got) {
-      var ok = got && (done === 'cancelled' ? got.cancelled === true : got.state === done || got.state === 'removed');
-      say(ok ? '' : 'changed');
+      var isCancel = done === 'cancelled' || done === 'cancelled-inspector';
+      var ok = got && (isCancel ? got.cancelled === true : got.state === done || got.state === 'removed');
+      say(ok ? (done === 'cancelled-inspector' ? 'cancelled-inspector' : '') : 'changed');
       return load();
     }).then(function () { lock(false); });
   }
@@ -167,9 +168,14 @@
   }
   function showSeatsLine() {
     var line = $('[data-seats]');
+    var note = $('[data-seats-note]');
     var list = seats && Array.isArray(seats.seats) ? seats.seats : [];
     var held = list.filter(function (s) { return s && s.state === 'held'; });
-    if (held.length === 0) { line.hidden = true; return; }
+    if (list.length === 0) {
+      line.hidden = true;
+      if (note) note.hidden = true;
+      return;
+    }
     var every = function (i) { return word(i === 'year' ? 'seats-yearly' : 'seats-monthly'); };
     var own = seats.has_plan && (seats.plan_interval === 'month' || seats.plan_interval === 'year') ? word('seats-you') + ' (' + every(seats.plan_interval) + ')' : word('seats-you');
     var names = held.map(function (s) {
@@ -177,12 +183,36 @@
       var price = seatPrice(s.interval);
       return (m ? m.email : word('inspector').toLowerCase()) + ' (' + every(s.interval) + (price ? ', ' + money(price) : '') + ')';
     });
-    var open = list.length - held.length;
-    var text = put(word('seats-line'), { n: String(held.length + 1), people: [own].concat(names).join(', ') });
+    var openSeats = list.filter(function (s) { return s && s.state !== 'held'; });
+    var open = openSeats.length;
+    var count = held.length + 1;
+    var text = count === 1
+      ? put(word('seats-line-1'), { people: own })
+      : put(word('seats-line'), { n: String(count), people: [own].concat(names).join(', ') });
     if (open === 1) text += ' ' + word('seats-open-1');
     if (open > 1) text += ' ' + put(word('seats-open'), { n: String(open) });
     line.textContent = text;
     line.hidden = false;
+    if (note) {
+      if (open === 0) {
+        note.hidden = true;
+      } else {
+        var free = openSeats.filter(function (s) { return s.state === 'free'; });
+        var hasReserved = openSeats.some(function (s) { return s.state === 'reserved'; });
+        if (free.length > 0 && !hasReserved) {
+          var dates = free.map(function (s) { return s.paid_through ? Date.parse(s.paid_through) : NaN; }).filter(function (t) { return !isNaN(t); }).sort(function (a, b) { return a - b; });
+          if (dates.length > 0) {
+            var d = day(new Date(dates[0]).toISOString());
+            note.textContent = free.length === 1 ? put(word('seats-note-free-1'), { day: d }) : put(word('seats-note-free-n'), { day: d });
+          } else {
+            note.textContent = word('seats-note-free');
+          }
+        } else {
+          note.textContent = word('seats-note-reserved');
+        }
+        note.hidden = false;
+      }
+    }
   }
   /* Inspectors already on the team with no seat (theirs ended with an earlier plan): said, with the priced sheet. */
   function showSeatsNeeded() {
@@ -234,6 +264,10 @@
     $('[data-seat-who]', sheet).textContent = forMember ? word('seat-for-member') : inspectors + 1 <= ordinals.length
       ? put(word('seat-who'), { who: email, nth: ordinals[inspectors] }) : put(word('seat-next'), { who: email });
     $('[data-seat-who]', sheet).hidden = choice && !forMember;
+    var endOne = $('[data-seat-end-note]', sheet);
+    var endChoice = $('[data-seat-end-note-choice]', sheet);
+    if (endOne) endOne.hidden = !!forMember;
+    if (endChoice) endChoice.hidden = !!forMember;
     addButton.textContent = forMember ? word('seat-add-member') : put(word('seat-add'), { who: email });
     addButton.disabled = true;
     $('[data-seat-loading]', sheet).hidden = false;

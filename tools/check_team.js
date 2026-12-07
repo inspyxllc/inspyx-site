@@ -241,7 +241,10 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
       (await text(page, '[data-seat-who]')) === 'lee@example.com will be your third inspector.' &&
       JSON.stringify(await seen(page, '[data-seat-one] li')) === JSON.stringify([
         'Inspector seat: $54.95 a month', 'For the rest of this month (Dec 14 to Jan 1): $31.72 today', 'Then $54.95 a month, on your usual billing date.']) &&
-      (await seen(page, '[data-seat-one] p')).join() === 'Office staff are always free.' &&
+      JSON.stringify(await seen(page, '[data-seat-one] p')) === JSON.stringify([
+        'Office staff are always free.',
+        'If you cancel the invite or it expires after 7 days, this seat stays open until your next billing date for someone else and won’t renew if unused.',
+      ]) &&
       (await text(page, '[data-seat-add]')) === 'Add the seat and invite lee@example.com',
       JSON.stringify(await seen(page, '[data-seat-sheet] li, [data-seat-sheet] h2, [data-seat-sheet] p')));
     ok('nothing is added before the press', asks.filter((a) => a.body.action === 'seat_add').length === 0);
@@ -562,6 +565,16 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await solo.page.waitForSelector('[data-members] .team-row');
     ok('no line before a second inspector holds a seat', !(await solo.page.isVisible('[data-seats]')));
     await solo.ctx.close();
+    const openOnly = await open(browser, signin({ role: 'owner', money: true, members: 2 }, ME), 'team', {
+      team: () => [200, TEAM],
+      billing: () => [200, status('month', [{ interval: 'month', state: 'free', holder: null, paid_through: '2026-12-19T12:00:00Z' }])],
+    });
+    await openOnly.page.waitForSelector('[data-seats]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    ok('S-02: an open seat shows even with 0 active extra inspectors, explaining non-renewal',
+      (await text(openOnly.page, '[data-seats]')) === '1 inspector seat: you (monthly). Office staff free. 1 more seat is paid for and open.' &&
+      (await text(openOnly.page, '[data-seats-note]')) === 'That open seat stays available through Dec 19 and won’t renew if unused.',
+      (await text(openOnly.page, '[data-seats]')) + ' | ' + (await text(openOnly.page, '[data-seats-note]')));
+    await openOnly.ctx.close();
   });
 
   await group('the seat sheet on a phone, with a long address', async () => {
