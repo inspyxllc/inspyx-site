@@ -108,6 +108,17 @@
     try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
     if (!prev || prev.id !== s.id) hold(false);
     if (prev && prev.id !== s.id) planWant(null);
+    else if (!prev) {
+      var tabEntry = readSessionWant();
+      if (tabEntry && (tabEntry.id === null || tabEntry.id === s.id)) planWant(tabEntry.want);
+      else {
+        if (tabEntry) { try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ } }
+        try {
+          var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+          if (kept && kept.id !== s.id) root.localStorage.removeItem(PLAN_WANT);
+        } catch (e) { /* no storage */ }
+      }
+    }
     return true;
   }
   function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
@@ -261,16 +272,53 @@
      plan is no longer locked. */
   var HOLD = 'inspyx.on-hold';
   var PLAN_WANT = 'inspyx.plan.want';
+  function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' ? v : null; }
+  function readSessionWant() {
+    try {
+      var raw = root.sessionStorage.getItem(PLAN_WANT);
+      if (!raw) return null;
+      var plain = validWant(raw);
+      if (plain) return { id: null, want: plain };
+      var parsed = JSON.parse(raw);
+      var w = parsed && validWant(parsed.want);
+      if (!w) return null;
+      return { id: typeof parsed.id === 'string' && parsed.id ? parsed.id : null, want: w };
+    } catch (e) { return null; }
+  }
   function planWant(v) {
+    var s = stored();
+    var uid = s && s.id ? s.id : null;
     if (arguments.length > 0) {
-      var ok = v === 'plan' || v === 'both' || v === 'mia' ? v : null;
-      try { if (ok) root.sessionStorage.setItem(PLAN_WANT, ok); else root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      var ok = validWant(v);
+      var payload = ok ? JSON.stringify({ id: uid, want: ok }) : null;
+      try { if (payload) root.sessionStorage.setItem(PLAN_WANT, payload); else root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      try {
+        if (ok && uid) root.localStorage.setItem(PLAN_WANT, payload);
+        else root.localStorage.removeItem(PLAN_WANT);
+      } catch (e) { /* no storage */ }
       return ok;
     }
-    try {
-      var cur = root.sessionStorage.getItem(PLAN_WANT);
-      return cur === 'plan' || cur === 'both' || cur === 'mia' ? cur : null;
-    } catch (e) { return null; }
+    var cur = readSessionWant();
+    if (cur) {
+      if (uid === null) {
+        if (cur.id === null) return cur.want;
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      } else if (cur.id === uid) {
+        return cur.want;
+      } else if (cur.id === null) {
+        try { root.sessionStorage.setItem(PLAN_WANT, JSON.stringify({ id: uid, want: cur.want })); } catch (e) { /* no storage */ }
+        return cur.want;
+      } else {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      }
+    }
+    if (uid) {
+      try {
+        var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+        if (kept && kept.id === uid) return validWant(kept.want);
+      } catch (e) { /* no storage */ }
+    }
+    return null;
   }
   function hold(on) {
     try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }
@@ -804,6 +852,17 @@
     if (want === 'out' && stored()) root.location.replace(landing());
   }
   gate();
-  root.addEventListener('storage', function (e) { if (e.key === STORE || e.key === null) gate(); });
+  root.addEventListener('storage', function (e) {
+    if (e.key === STORE || e.key === null) {
+      var now = stored();
+      var tabEntry = readSessionWant();
+      if (tabEntry && (!now || (tabEntry.id !== null && tabEntry.id !== now.id))) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (err) { /* no storage */ }
+      }
+      gate();
+    } else if (e.key === PLAN_WANT && e.newValue === null) {
+      try { root.sessionStorage.removeItem(PLAN_WANT); } catch (err) { /* no storage */ }
+    }
+  });
   root.addEventListener('pageshow', function (e) { if (e.persisted) gate(); });
 })(window);

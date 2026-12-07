@@ -144,6 +144,21 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     await ctx.close();
   });
 
+  await group('live tier, price and 2-step summary on /signup', async () => {
+    const { ctx, page } = await open(browser, 'signup?want=both');
+    const summaryText = () => page.evaluate(() => [...document.querySelectorAll('[data-create] [data-sum]')].filter((p) => !p.hidden).map((p) => p.textContent.replace(/\s+/g, ' ').trim()));
+    const s1 = await summaryText();
+    ok('want=both unticked summary names Early ($64.95/mo), Regular ($74.95/mo), Mia ($24.95/mo), Founding ($54.95/mo), and 2 steps', s1.length === 1 && s1[0].includes('$64.95/mo') && s1[0].includes('$74.95/mo') && s1[0].includes('$24.95/mo') && s1[0].includes('$54.95/mo') && s1[0].includes('2 quick Stripe steps'), JSON.stringify(s1));
+    await page.check('[data-create] [name=metrics]');
+    const s2 = await summaryText();
+    ok('ticking Founding updates summary live to Founding (30 days free, $54.95/mo while spots remain) + Mia ($24.95/mo)', s2.length === 1 && s2[0].includes('Founding inspector') && s2[0].includes('30 days free') && s2[0].includes('while the first 10 spots remain') && s2[0].includes('$24.95/mo'), JSON.stringify(s2));
+    await page.check('[data-create] [name=want][value=mia]');
+    const s3 = await summaryText();
+    const founderHidden = await page.evaluate(() => [...document.querySelectorAll('[data-create] [data-founder-only]')].every((el) => el.hidden));
+    ok('switching to Mia-only hides the Founding checkbox and shows Mia-only summary ($24.95/mo)', founderHidden && s3.length === 1 && s3[0].includes('Mia receptionist only') && s3[0].includes('$24.95/mo') && !(await page.isChecked('[data-create] [name=metrics]')), JSON.stringify({ founderHidden, s3 }));
+    await ctx.close();
+  });
+
   await group('a link that no longer works', async () => {
     const { ctx, page, calls } = await open(browser, 'signup#error=access_denied&error_code=otp_expired');
     ok('the address is cleaned, it says so, and the first step shows', !(await page.evaluate(() => location.hash)) && JSON.stringify(await shown(page)) === '["expired"]' && JSON.stringify(await step(page)) === '["start"]' && calls.length === 0);
