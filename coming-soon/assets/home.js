@@ -8525,6 +8525,22 @@ showFail(MSG.fail);
 });
 })();
 
+/* The first screen's promise is read where it is seen. On a phone it stands above the two buttons, as in the page's
+   source; on a wide screen the stylesheet shows it under them. A screen reader reads the source's order, so on a wide
+   screen the promise is put after the row of buttons, and back before it when the layout turns narrow. It is not a
+   control, so the keyboard's order is the same either way, and the stylesheet places it the same either way. */
+(function () {
+var p = doc.querySelector('.hero-in > .promise'), row = doc.querySelector('.hero-in > .cta');
+if (!p || !row || !window.matchMedia) return;
+var wide = window.matchMedia('(min-width: 860px) and (min-height: 520px)');
+function place() {
+if (wide.matches) { if (row.nextElementSibling !== p) row.parentNode.insertBefore(p, row.nextSibling); }
+else if (p.nextElementSibling !== row) row.parentNode.insertBefore(p, row);
+}
+place();
+if (wide.addEventListener) wide.addEventListener('change', place); else if (wide.addListener) wide.addListener(place);
+})();
+
 /* The report's product shot under the film: --p runs 0 to 1 as it scrolls into view, and the stylesheet
    turns the phone toward the reader by it. With "reduce motion" on it is left alone, at its resting pose. */
 (function () {

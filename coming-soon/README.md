@@ -566,7 +566,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       in `svh` between a screen 659 px high and one 852 px high, held at those two ends (`clamp`), so nothing moves
       as Safari's bars fold. Floors: headline 26 px, lines 15 px, eyebrow and promise 12 px, 10 px under the bar,
       buttons 44 px high. Under 380 px wide the Try button's small line goes so the row holds both at 320 px. A
-      wide screen keeps its own layout (the buttons on their line, the promise under them). On screens under about
+      wide screen keeps its own layout (the buttons on their line, the promise under them); there `home.js` moves
+      the promise after the row in the page's source (and back when the window turns narrow), so a screen reader
+      reads it where it is seen; the keyboard's order is the same either way. On screens under about
       620 px high the row still ends below the trees' tops and the Try button lies over the man on the roof
       during his climb and kneel (375 x 553, 320 x 568).
     - **The film** (`OPEN` in `home.js`, on the film's own clock from its first frame): the picture comes up out of

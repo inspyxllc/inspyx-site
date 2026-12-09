@@ -782,6 +782,32 @@ async function film(browser, url, ok) {
   await inspectorActs(browser, url, ok);
   await upright(browser, url, ok);
   await evening(browser, url, ok);
+  await readOrder(browser, url, ok);
+}
+// The first screen's words are read in the order they are seen: a screen reader reads the page's source, and the
+// promise is seen above the buttons on a phone and under them on a wide screen, so its place in the source must
+// follow the layout, at the load and when the window turns from one layout to the other (1440x900, 393x852).
+async function readOrder(browser, url, ok) {
+  const out = [];
+  let errAll = 0;
+  for (const [w, h] of [[1440, 900], [393, 852]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
+    const read = (tag) => page.evaluate((tag) => {
+      const kids = [...document.querySelectorAll('.hero-in > *')], name = (e) => e.className || e.tagName;
+      const src = kids.map(name), seen = kids.map((e) => ({ n: name(e), r: e.getBoundingClientRect() }))
+        .sort((a, c) => (Math.abs(a.r.top - c.r.top) > 4 ? a.r.top - c.r.top : a.r.left - c.r.left)).map((x) => x.n);
+      return { tag, src: src.join(' '), same: src.join(' ') === seen.join(' ') };
+    }, tag);
+    out.push(await read(w + 'x' + h));
+    await page.setViewportSize(w > 900 ? { width: 393, height: 852 } : { width: 1440, height: 900 }); await page.waitForTimeout(200);
+    out.push(await read(w + 'x' + h + ', then turned'));
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
+    out.push(await read(w + 'x' + h + ', and back'));
+    errAll += errs.length;
+    await ctx.close();
+  }
+  ok('the first screen\'s words are read in the order they are seen: the promise after the buttons in the source on a wide screen, before them on a phone, also after the window turns from one layout to the other and back (1440x900, 393x852)',
+    out.length === 6 && out.every((q) => q.same) && /cta promise/.test(out[0].src) && /promise cta/.test(out[3].src) && errAll === 0, JSON.stringify(out));
 }
 
 // ---- sun and shadow (see "Sun and shadow" in the manual), 393 x 852 with the clock held: (1) the truck's shadow on
@@ -5300,6 +5326,7 @@ async function eveRows(browser, url, ok) {
 
 module.exports = film;
 module.exports.evening = evening;
+module.exports.readorder = readOrder;
 module.exports.attic = atticStage;
 module.exports.acts = inspectorActs;
 module.exports.pace = photoPace;
