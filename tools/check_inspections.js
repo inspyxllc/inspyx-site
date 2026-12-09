@@ -986,6 +986,11 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
       const f = fieldsOf(partBy('finding_title', 'Loose bracket'));
       ok(label + ': add finding: under its item, in its stop, after the finding there', f.parent_item_id.value === ITEM && f.section_id.value === SEC &&
         f.position.value === 1 && f.label.value === 'Loose bracket', JSON.stringify(f));
+      // The report counts a finding only when it is a deficiency (the app's inspection_report_content.dart): one made
+      // here without that status never reached the report (found 2026-12-07).
+      ok(label + ': add finding: a deficiency, with who set it and when, its rating left for the inspector, all in the one change', !!f.status && f.status.value === 'inspected_deficiency' &&
+        !!f.status_set_by_account_id && f.status_set_by_account_id.value === ME && !!f.status_set_at && typeof f.status_set_at.value === 'number' &&
+        !('severity' in f) && new Set(Object.values(f).map((x) => x.at)).size === 1, JSON.stringify(f));
       await page.locator('[data-addstop] input[name="name"]').fill('Garage');
       await page.locator('[data-addstop-chapter]').selectOption(SEC);
       await page.locator('[data-addstop] button').click();
@@ -1732,6 +1737,8 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
     ok('desk: a finding\'s location and who should fix it reach the server', await until(() => s.value('item', FIND, 'location') === 'Downspout, east side' && s.value('item', FIND, 'finding_recommended_trade') === 'Licensed roofer'));
     await page.selectOption('[data-key="item/' + ITEM + '.status"]', 'not_inspected');
     ok('desk: marking an item Not inspected opens "Why it wasn\'t inspected"', await until(async () => (await onScreen('[data-ni]')) === 1));
+    ok('desk: an item\'s status goes with who set it and when, as the phone sends it', await until(() => s.value('item', ITEM, 'status') === 'not_inspected' &&
+      s.value('item', ITEM, 'status_set_by_account_id') === ME && typeof s.value('item', ITEM, 'status_set_at') === 'number'));
     await page.fill('[data-key="item/' + ITEM + '.ni_note"]', 'Ladder too short for the second story'); await page.locator('[data-key="item/' + ITEM + '.ni_note"]').blur();
     ok('desk: and its words reach the server', await until(() => s.value('item', ITEM, 'ni_note') === 'Ladder too short for the second story'));
     s.phone('inspection', INSP, 'inspection_at', ny('2026-11-19T14:42:10'));
@@ -1745,6 +1752,29 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
 
   // Renames and Find: a stop's and an item's names are boxes; a name is never sent empty; the list is in
   // the phone's day order with each inspection's day, and Find keeps the matching ones.
+  // A team member works on the company's inspections. The phone records the company as who set a status
+  // (inspection_store.dart's setItemStatus stamps its bound owner, the company), so the website does too.
+  await group('a team member', async () => {
+    const PERSON = '22222222-2222-4222-8222-222222222222';
+    const s = server(); seed(s);
+    const store = JSON.stringify({ access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR, id: PERSON, email: 'sam@example.com', org: ME,
+      member: { role: 'inspector', money: false, members: 2, at: Date.now() } });
+    const { page, ctx, errs } = await open(browser, { server: s, hash: '#' + INSP, store });
+    const partBy = (field, value) => { for (const h of s.held.values()) if (h.field === field && h.value === value) return h.id; return null; };
+    const fieldsOf = (id) => { const o = {}; for (const h of s.held.values()) if (h.id === id) o[h.field] = { value: h.value, at: h.at }; return o; };
+    await page.locator('[data-addfinding] input').first().fill('Cracked tile');
+    await page.locator('[data-addfinding] button').first().click();
+    await until(async () => partBy('finding_title', 'Cracked tile') !== null);
+    const f = fieldsOf(partBy('finding_title', 'Cracked tile'));
+    ok('team member: a finding added here is a deficiency set by the company, as the phone records it', !!f.status && f.status.value === 'inspected_deficiency' &&
+      !!f.status_set_by_account_id && f.status_set_by_account_id.value === ME, JSON.stringify(f));
+    await page.selectOption('[data-key="item/' + ITEM + '.status"]', 'not_inspected');
+    ok('team member: a status picked here is set by the company, as the phone records it', await until(() => s.value('item', ITEM, 'status') === 'not_inspected' &&
+      s.value('item', ITEM, 'status_set_by_account_id') === ME), String(s.value('item', ITEM, 'status_set_by_account_id')));
+    ok('team member: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
   await group('renames and find', async () => {
     const s = server(); seed(s);
     const { page, ctx, ping } = await open(browser, { server: s, hash: '#' + INSP, zone: 'America/New_York' });
