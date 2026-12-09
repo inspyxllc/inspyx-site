@@ -864,6 +864,27 @@ async function sunShadow(browser, url, ok) {
   await g.ctx.close();
   ok('where a shadow lies over the film\'s last rows at the right-hand end, the page\'s ground under the film darkens with it, by as much as those rows do (375x667, first screen and call: within 6 levels)',
     rows.some((q) => q.dFilm >= 6) && rows.every((q) => q.off <= 6) && g.errs.length === 0, JSON.stringify(rows));
+  // On a phone where the first screen's street lifts (393 x 852) the shadows hardly reach the film's last rows (4.9
+  // levels at most), so the check above cannot be made there; the seam itself is measured instead: the page's ground
+  // under the film against the film's last 40 rows at the right-hand end, every 40 px from the top to the call's
+  // second moment. Within 10 levels: the ground is reckoned without the day's sun wash, by design, so the seam stands
+  // at 1 to 8.4 levels there (the 6 above is a difference of two such seams, with and without a shadow, in which that
+  // standing part cancels); left alone, the bottom was a white strip under the street.
+  const sm = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const seam = await sm.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, c = f._cv, out = [];
+    for (let y = 0; y <= f.callMoment(2); y += 40) {
+      window.scrollTo(0, y); await frame(); await frame();
+      const d = c.getContext('2d').getImageData(c.width - 14, c.height - 40, 6, 40).data, film = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) film[k] += d[i + k] / (d.length / 4);
+      const st = document.querySelector('[data-story]'), g = (st.style.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      out.push({ y, off: g.length === 3 ? Math.round(Math.max(...film.map((v, k) => Math.abs(v - g[k]))) * 10) / 10 : null });
+    }
+    return out;
+  });
+  await sm.ctx.close();
+  ok('on a phone where the street lifts, the page\'s ground under the film meets the film\'s last rows at the right-hand end with no seam (393x852, first screen and call, every 40 px: within 10 levels)',
+    seam.length >= 20 && seam.every((q) => q.off !== null && q.off <= 10) && sm.errs.length === 0, JSON.stringify({ worst: Math.max(...seam.map((q) => q.off === null ? 999 : q.off)), seam }));
   await sunPace(browser, url, ok);
 }
 // (6) the day only goes forward: on an even 250 px a second from the top of the page to the evening's pose (393 x 852,

@@ -464,6 +464,9 @@ MUTATIONS = [
     ("the page's ground under the film does not darken with a shadow over its last rows", JS,
      "m = !got[2] && this._shadowsNow.some((q) => (got[1] || q.near) && this._inPoly(q.poly, pt)) ? this._sun.mul : null;",
      "m = null;"),
+    ("on a phone the page's ground under the film is left as the page's own, a seam under the street", JS,
+     "const phone = !this._isWide && window.innerWidth <= 520 && !!this._groundCol;",
+     "const phone = false;"),
     # ---- the way out of the attic ("The way out" in the manual)
     ("the evening waits for the scroll before it comes into the attic", JS,
      "!this._still() && !stl ? eveX * (2 - eveX) : 0;",
