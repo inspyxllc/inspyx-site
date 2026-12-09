@@ -30,6 +30,8 @@ async function open(browser, answer, w) {
       if (a === 'offline') return route.abort();
       return route.fulfill({ status: a, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: a === 200 ? JSON.stringify({ id: 'x', email: WHO }) : JSON.stringify({ error_code: a === 422 ? 'weak_password' : 'x' }) });
     }
+    // The AI apps list (assets/ai-apps.js, checked in check_ai-apps.js): answered as before AI apps are turned on.
+    if (u === SERVER + '/auth/v1/user/oauth/grants' && req.method() === 'GET') return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PUT' } });
     away.push(u); return route.abort();
   });
@@ -54,6 +56,7 @@ const vis = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClie
     }
     ok('says where an account is deleted, and that it can\'t be undone', (await vis(page, '.acct-help')).some((t) => t.startsWith('On your phone: More → Account → Delete your account.') && t.endsWith('It can’t be undone.')));
     ok('opens with no errors and asks nobody', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    ok('AI apps: hidden while the list can\'t be read', await page.$eval('[data-ai]', (e) => e.hidden && e.getClientRects().length === 0));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/50-account-wide.png', fullPage: true });
     await ctx.close();
   });

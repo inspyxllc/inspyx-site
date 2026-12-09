@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspyx — Connect an AI app</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/consent.js" defer></script>
+</head>
+<body class="app">
+<div class="split">
+<main class="signin consent" data-consent>
+<a class="logo" href="/" aria-label="Inspyx, home">
+<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
+<span>INSPYX</span>
+</a>
+
+<div data-state="checking">
+<h1>One moment…</h1>
+</div>
+
+<div data-state="ask" hidden>
+<h1>Connect <span data-v="app"></span> to Inspyx?</h1>
+<p class="help"><span data-v="app"></span> is asking to work with your inspections, as you.</p>
+<p class="consent-back" data-back>Afterwards it sends you back to <strong data-v="host"></strong>.</p>
+<h2>If you allow it, <span data-v="app"></span> can:</h2>
+<ul class="consent-list">
+<li>read your inspections: their rooms, items, findings, notes and photos;</li>
+<li>add a finding, or change a finding’s words or rating, when you ask it to;</li>
+<li data-scope="email" hidden>see your email address;</li>
+<li data-scope="profile" hidden>see your name;</li>
+<li data-scope="phone" hidden>see your phone number.</li>
+</ul>
+<h2>It can’t:</h2>
+<ul class="consent-list not">
+<li>see your clients’ or agents’ names, phone numbers or emails;</li>
+<li>send anything to a client, or delete anything;</li>
+<li>change a report you’ve published;</li>
+<li>see your payments, your plan or your account.</li>
+</ul>
+<p class="help">What <span data-v="app"></span> reads, it keeps under its own terms. You can disconnect it at any time on your Account page.</p>
+<p class="who">Signed in as <strong data-v="email"></strong>. <button class="linkish" type="button" data-signout>Not you?</button></p>
+<div class="say" role="alert">
+<p data-say="network" hidden>Inspyx couldn’t be reached. Check your connection, then try again.</p>
+<p data-say="server" hidden>That didn’t go through. Try again in a moment.</p>
+</div>
+<div class="ways">
+<button class="btn" type="button" data-allow data-busy="Connecting…">Allow</button>
+<button class="btn quiet" type="button" data-deny>Don’t allow</button>
+</div>
+</div>
+
+<div data-state="allowed" hidden>
+<h1>Connected.</h1>
+<p class="help">Taking you back to <span data-v="app"></span>…</p>
+</div>
+
+<div data-state="denied" hidden>
+<h1>Not connected.</h1>
+<p class="help">Taking you back to <span data-v="app"></span>…</p>
+</div>
+
+<div data-state="missing" hidden>
+<h1>This link isn’t complete.</h1>
+<p class="help">Start connecting Inspyx again from your AI app.</p>
+</div>
+
+<div data-state="gone" hidden>
+<h1>This request has run out.</h1>
+<p class="help">It was answered already, or it waited too long. Start connecting Inspyx again from your AI app.</p>
+</div>
+
+<div data-state="network" hidden>
+<h1>Almost there.</h1>
+<div class="say" role="alert"><p>Inspyx couldn’t be reached. Check your connection, then try again.</p></div>
+<div class="ways"><button class="btn" type="button" data-again>Try again</button></div>
+</div>
+
+<div data-state="server" hidden>
+<h1>Almost there.</h1>
+<div class="say" role="alert"><p>That didn’t go through. Try again in a moment.</p></div>
+<div class="ways"><button class="btn" type="button" data-again>Try again</button></div>
+</div>
+<noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
+</main>
+</div>
+</body>
+</html>

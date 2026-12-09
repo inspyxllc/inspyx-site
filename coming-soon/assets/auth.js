@@ -378,8 +378,29 @@
     try { k = joinFresh(root.localStorage.getItem(JOIN)); } catch (e) { /* none */ }
     return k;
   }
-  /* Where a fresh sign-in goes: back to joining, when that is what it was for; to /plan when a purchase CTA brought them here; else What needs you. */
+  /* An AI app asking to connect (docs/ai-connect.md in the app's repo). Supabase Auth sends the browser to
+     /oauth/consent?authorization_id=<id>; with no one signed in, that page keeps the id for this tab while the person
+     signs in, and the sign-in brings them back to it (landing). Kept 15 minutes: the request runs out about then. */
+  var CONSENT = 'inspyx.consent';
+  var CONSENT_ID = /^[A-Za-z0-9._~-]{8,200}$/;
+  var CONSENT_FOR = 15 * 60 * 1000;
+  function consentKeep(id) {
+    try {
+      if (typeof id === 'string' && CONSENT_ID.test(id)) root.sessionStorage.setItem(CONSENT, JSON.stringify({ id: id, at: Date.now() }));
+      else root.sessionStorage.removeItem(CONSENT);
+    } catch (e) { /* none */ }
+  }
+  function consentKept() {
+    try {
+      var kept = JSON.parse(root.sessionStorage.getItem(CONSENT) || 'null');
+      if (kept && typeof kept.id === 'string' && CONSENT_ID.test(kept.id) && typeof kept.at === 'number' && Date.now() - kept.at < CONSENT_FOR) return kept.id;
+    } catch (e) { /* none */ }
+    return null;
+  }
+  /* Where a fresh sign-in goes: back to an AI app's request, when one is waiting; back to joining, when that is what it was for; to /plan when a purchase CTA brought them here; else What needs you. */
   function landing() {
+    var c = consentKept();
+    if (c) return '/oauth/consent?authorization_id=' + encodeURIComponent(c);
     var k = joinKept();
     if (k) return '/join#' + k;
     var w = planWant();
@@ -803,8 +824,10 @@
      null when nobody is signed in; choose(key, value) answers true when kept. A refused sign-in (401) is renewed
      once, as in ask; anything else the server says throws. */
   var CHOICE = /^web_[a-z_]{1,40}$/;
-  function asUser(method, body) {
-    var once = function (s) { return send(method, BASE + '/user', s.access, body); };
+  function asUser(method, body) { return asAuth(method, '/user', body); }
+  /* One call to the sign-in server at [path], as the signed-in person; null when no one is signed in. */
+  function asAuth(method, path, body) {
+    var once = function (s) { return send(method, BASE + path, s.access, body); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -832,10 +855,28 @@
     });
   }
 
+  /* AI apps (docs/ai-connect.md in the app's repo), through the sign-in server's OAuth calls, as the signed-in person:
+     aiRequest(id) reads what an app asks; aiDecide(id, yes) answers it; aiApps() lists the apps let in; aiDisconnect(clientId)
+     ends one app's sign-in. Each answers { status, json }, or null when no one is signed in. */
+  var CLIENT_ID = /^[A-Za-z0-9._~-]{1,200}$/;
+  function aiRequest(id) {
+    if (!CONSENT_ID.test(String(id))) return Promise.reject(new Refusal('malformed'));
+    return asAuth('GET', '/oauth/authorizations/' + encodeURIComponent(id));
+  }
+  function aiDecide(id, yes) {
+    if (!CONSENT_ID.test(String(id)) || typeof yes !== 'boolean') return Promise.reject(new Refusal('malformed'));
+    return asAuth('POST', '/oauth/authorizations/' + encodeURIComponent(id) + '/consent', { action: yes ? 'approve' : 'deny' });
+  }
+  function aiApps() { return asAuth('GET', '/user/oauth/grants'); }
+  function aiDisconnect(clientId) {
+    if (!CLIENT_ID.test(String(clientId))) return Promise.reject(new Refusal('malformed'));
+    return asAuth('DELETE', '/user/oauth/grants?client_id=' + encodeURIComponent(clientId));
+  }
+
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
