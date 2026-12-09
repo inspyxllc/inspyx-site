@@ -349,6 +349,11 @@ async function film(browser, url, ok) {
     // promise (and the row of buttons under it, where the words end) starts 40 px higher and comes down to its own
     // place (growing past that place would only push the street
     // against the scroll hint, where it stops).
+    // Since the promise stands above the buttons, the page's own words end high enough on every phone that the
+    // street stands on its floor (ayOf's 0.8) whether they grow or not: there the check would see nothing move.
+    // So the words are made 85 px longer for the whole load, which puts their end where it stood before (508 px at
+    // this size, as a visitor's larger text would): the late growth then moves the street from its floor to the
+    // truck's limit, as before, and the check proves the glide again.
     // The clock moves on one 60th of a second at every frame, so the motion does not hang on this machine's speed.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await ctx.addInitScript(() => {
@@ -364,7 +369,7 @@ async function film(browser, url, ok) {
     });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-    await page.route(url + CARDS_Q, async (r) => { const res = await r.fetch(), body = (await res.text()).replace('</head>', '<style id="late">.hero .promise{margin-top:-40px}</style></head>'); await r.fulfill({ response: res, body }); });
+    await page.route(url + CARDS_Q, async (r) => { const res = await r.fetch(), body = (await res.text()).replace('</head>', '<style>.hero .promise{padding-top:85px}</style><style id="late">.hero .promise{margin-top:-40px}</style></head>'); await r.fulfill({ response: res, body }); });
     await page.addInitScript(() => setTimeout(() => { const st = document.getElementById('late'); if (st) st.remove(); }, 400));
     await page.goto(url + CARDS_Q, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__log.length >= 240, null, { timeout: 15000 }).catch(() => {});
