@@ -786,8 +786,12 @@ async function film(browser, url, ok) {
 //      report's pages are up; (4) four outdoor places (first screen, the call, the office, the evening's pose) are
 //      each one picture, with the same shadows, reached from above or from below; (5) on a phone, through the
 //      first screen and the call, where a shadow lies over the film's last rows at the right-hand end the page's
-//      ground under the film darkens by as much as they do (the ground check in check_home.js, at its size, with
-//      the same place drawn once without shadows to compare)
+//      ground under the film darkens by as much as they do (the ground check in check_home.js, with the same place
+//      drawn once without shadows to compare). It is asked at 375 x 667: at 390 x 844 the first screen's words end
+//      higher, the film lifts the street with them (ayOf's floor) and the shadows leave the film's last rows (at
+//      most 4.9 levels there, under the 6 a sample needs to prove anything); at 375 x 667 the street stands where it
+//      did and the shadow darkens those rows by up to 18 levels through both the first screen and the call
+//      (notes/build/inspector-acts/run2b1c/tools/ground.js)
 async function sunShadow(browser, url, ok) {
   const open = opener(browser, url);
   const a = await open(HELD, undefined, { viewport: { width: 393, height: 852 } });
@@ -831,7 +835,7 @@ async function sunShadow(browser, url, ok) {
     r.night.length === 3 && r.night.every((q) => q.k === 0 && q.oval === 1 && q.front === 0 && q.n === 0) && r.day.filter((q) => q.k >= 0.5).length >= 3 && r.day.every((q) => q.k < 0.5 || q.oval === 0), JSON.stringify({ night: r.night, day: r.day }));
   ok('with the clock held, the first screen, the call, the office and the evening\'s pose are each one picture with the same shadows, reached from above or from below',
     r.both.every((q) => q.same && q.n > 0) && a.errs.length === 0, JSON.stringify(r.both));
-  const g = await open(HELD, undefined, { viewport: { width: 390, height: 844 } });
+  const g = await open(HELD, undefined, { viewport: { width: 375, height: 667 } });
   const rows = await g.page.evaluate(async () => {
     const f = window.__inspyxFilm, { frame } = window.__t, c = f._cv, own = f._casters, out = [];
     const read = () => {
@@ -853,7 +857,7 @@ async function sunShadow(browser, url, ok) {
     return out;
   });
   await g.ctx.close();
-  ok('where a shadow lies over the film\'s last rows at the right-hand end, the page\'s ground under the film darkens with it, by as much as those rows do (390x844, first screen and call: within 6 levels)',
+  ok('where a shadow lies over the film\'s last rows at the right-hand end, the page\'s ground under the film darkens with it, by as much as those rows do (375x667, first screen and call: within 6 levels)',
     rows.some((q) => q.dFilm >= 6) && rows.every((q) => q.off <= 6) && g.errs.length === 0, JSON.stringify(rows));
   await sunPace(browser, url, ok);
 }
@@ -4207,8 +4211,13 @@ async function morningOpening(browser, url, ok) {
 //      held his hip stays put (0.5 px), where his weight let go moves it about 2.2 px over these 6 s at 393 x 852,
 //      under the 3 px the rest of him may breathe (notes/build/inspector-acts/tools/swayhold.js). (3) With motion
 //      reduced he is a still over the same 6 s.
+//      At 393 x 852 the roof's joints stand 15.77 px higher than they were measured: the first screen's words end
+//      higher on a tall phone (at y 426 instead of 509), and the film's own rule (ayOf's floor) lifts the street with
+//      them, the near plane he kneels on by 15.77 px (the trees' plane 13.2, the far plane 7.9), his x and size
+//      unchanged; so each y below is the measured one less 15.77 (notes/build/inspector-acts/run2b1c/tools/lift.js).
+//      375 x 667 and 1440 x 900 do not move.
 const MAN_TODAY = {
-  '393x852': { roof: { head: [259.84, 573.29], neck: [263.31, 577.71], pelvis: [274.15, 592.21], knee: [262.42, 597.48], ankle: [276.05, 598.3], shoulder: [265.56, 579.87], elbow: [263.77, 590.69], hand: [253.38, 588.96] }, attic: { top: [276.13, 622.63], hand: [178.78, 697.95], phone: [169.48, 670.07] } },
+  '393x852': { roof: { head: [259.84, 557.52], neck: [263.31, 561.94], pelvis: [274.15, 576.44], knee: [262.42, 581.71], ankle: [276.05, 582.53], shoulder: [265.56, 564.1], elbow: [263.77, 574.92], hand: [253.38, 573.19] }, attic: { top: [276.13, 622.63], hand: [178.78, 697.95], phone: [169.48, 670.07] } },
   '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
   '1440x900': { roof: { head: [342.49, 433.44], neck: [347.06, 439.26], pelvis: [361.35, 458.38], knee: [345.89, 465.32], ankle: [363.85, 466.4], shoulder: [350.02, 442.11], elbow: [347.66, 456.37], hand: [333.98, 454.09] }, attic: { top: [364.27, 447.68], hand: [235.96, 546.95], phone: [223.71, 510.21] } },
 };
