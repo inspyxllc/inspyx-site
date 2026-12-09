@@ -5064,9 +5064,14 @@ async function evening(browser, url, ok) {
 //     4.40, the film draws what it drew before the evening was made, pixel for pixel (393x852, the clock held, each
 //     engine; the numbers were taken from the film as it stood before the evening, by running this part with that
 //     home.js served in place of today's: a new browser that draws a pixel differently needs them taken again so)
+//     The first four were taken anew when the first screen's words came to end higher on a phone: the street there
+//     stands on its floor and lifts (16 px at this size), and the clouds keep their places from the first screen's
+//     pose at every later place (each at its own depth), so past the first screen each cloud sits 0.35 to 0.98 px
+//     lower, and nothing else moves (camera, planes and sun equal to the thousandth). The attic and 4.40 show no
+//     cloud and keep their numbers.
 const EVE_DAY = {
-  chromium: [785062391, 1616700299, 1538191477, -647069352, 1194133688, -518675652],
-  webkit: [-1021256789, -1547726459, 734452593, -1985066250, 1713489839, 1087506621],
+  chromium: [1784426831, -197344444, -906642931, 2001013570, 1194133688, -518675652],
+  webkit: [-1814569519, -1626685126, 125646156, -282724628, 1713489839, 1087506621],
 };
 // The six places' pictures, each as one number (picture() of the helpers): each place is drawn once first, as the clock
 // check does (WebKit draws a place the very first time with slightly different pixels).
