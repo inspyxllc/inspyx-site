@@ -995,9 +995,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     goes), takes `CLIMB.steps` side steps to over the kneeling place, squats, and in one frame turns to the side
     view: `MAN.kneelPose(aim, e)` bends the aimed kneeling pose's hip, knee and ankle open by `CLIMB.bend` and
     brings them in, its last frame the aimed pose itself, joint for joint. `MAN.journey(name, t, L, at, aim)`
-    plays one of `JOURNEY`: `ladder` from rung 6 to kneeling (4.48 s), `door` a 75-unit walk at depth 0 from the
-    front door to the ladder's foot, the climb from the ground and the top (12.69 s), `down` the way down in
-    reverse, ending standing at the ladder's foot facing left; it gives `view` (side, back or kneel), `part`,
+    plays one of `JOURNEY`: `ladder` from rung 6 to kneeling (4.24 s), `door` a 75-unit walk at depth 0 from the
+    front door to the ladder's foot, the climb from the ground and the top (11.81 s), `down` the way down in
+    reverse (9.14 s), ending standing at the ladder's foot facing left; it gives `view` (side, back or kneel), `part`,
     `dur` and the pose. Through the door for tools: `{ pose: 'journey', name, t, roofOff }`; `KNEEL_AT` is where
     the film draws him kneeling, and a journey aims at the film's own kneeling pose of that frame
     (`_roofNow`). `roofOff` takes the film's kneeling man off the roof (his drawing, his shadow in `_casters`,

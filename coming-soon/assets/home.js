@@ -1551,13 +1551,14 @@ d3: { HL, HR, KL: KL3, KR: KR3, AL, AR, SL: [SL[0], SL[1], zS], SR: [SR[0], SR[1
 /* THE WAY UP, from the ladder's foot to his knees on the roof, every part a pose of the rig at a time, so that a
    journey is played by asking for its pose at the film's time. In seconds: `arms`, his arms rising from his sides to
    the rails; `move`, one move of the climb (a foot two rungs up, a rung of height gained: an everyday climber's pace
-   of 1/move rungs a second); `off`, his right foot from the top rung onto the roof, then his left; `side`, each step
-   sideways along the roof's line (`steps` of them); `squat`, bending his knees from behind; `kneel`, down onto his
-   knees seen from the side. `roofX`, how far right of the ladder's middle his right foot lands on the roof; `drop`,
-   how far his hips come down in the squat; `bend`, the side view's crouch as the view changes (radians: his shin
-   about the ankle, his thigh about the knee, his trunk about the hip, from how he kneels); `over`, where his hips
-   stand over the kneeling place from behind (his units right of its origin). */
-const CLIMB = { arms: 0.9, move: 0.58, off: [0.55, 0.5], side: 0.42, steps: 2, squat: 0.3, kneel: 0.55, roofX: 23.5, drop: 24, bend: [0.9, -0.75, 0], over: 8 };
+   of 1/move rungs a second, as brisk as his joints' limit of 12 degrees a frame allows with room); `off`, his right
+   foot from the top rung onto the roof, then his left; `side`, each step sideways along the roof's line (`steps` of
+   them); `squat`, bending his knees from behind; `kneel`, down onto his knees seen from the side. `roofX`, how far
+   right of the ladder's middle his right foot lands on the roof; `drop`, how far his hips come down in the squat;
+   `bend`, the side view's crouch as the view changes (radians: his shin about the ankle, his thigh about the knee,
+   his trunk about the hip, from how he kneels); `over`, where his hips stand over the kneeling place from behind
+   (his units right of its origin). */
+const CLIMB = { arms: 0.9, move: 0.5, off: [0.55, 0.5], side: 0.42, steps: 2, squat: 0.3, kneel: 0.55, roofX: 23.5, drop: 24, bend: [0.9, -0.75, 0], over: 8 };
 const smax = (a, b, k) => Math.max(a, b) + k * Math.log1p(Math.exp(-Math.abs(a - b) / k));
 const lerp3 = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
 const span = (u, a, b) => ease((u - a) / (b - a));
