@@ -1010,7 +1010,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     clock in s since it set the journey) and settling a frame. Every pose from behind says which feet are planted
      (`plant`, by the move's own timing), so a check holds those to their rung or the roof's line; where two
      heights are joined by a softened max, the softening goes to nothing at a part's ends, where both heights are
-     the same, or the hips would jump by its width on the join.
+     the same, or the hips would jump by its width on the join. Seen from the side at the wall's foot (the walk
+     from the door, the stand at the ladder's foot) he is between the wall and its shrubs: what of him is left of
+     `WALL_SPLIT` (a line between the shrub on his way and the ladder's left rail, where neither is drawn) is drawn
+     before the shrubs, the rest after the ladder, each cut at that line on a whole device pixel (`_upDraw`). On a
+     short phone the wall's foot meets the truck's cab roof on the screen; so his boots go behind the shrub on his
+     way and do not run along that roof. At the ladder's foot they still stand on its line, as the ladder's feet do.
   - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
     by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
     - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never

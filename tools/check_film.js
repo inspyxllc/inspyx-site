@@ -5052,7 +5052,16 @@ async function upright(browser, url, ok) {
       f._manUp = { pose: 'journey', name: 'door', t: wd + C.arms + C.move, roofOff: true }; f.settle();
       const u = f._manNow.up, kb = u && u.k;
       out.size = { walk: ks, rung: kb, onRung: !!(u && u.rungs && u.rungs.some((y) => y != null)), off: Math.abs(kb / ks - 1) };
+      // (f) on his way from the door he walks behind the shrub at the wall's foot (on a short phone the wall's foot
+      // meets the truck's cab roof, and his boots must not run along it): at 1.5 s, his feet in its crown, the picture
+      // round his planted foot is the picture without him, while round his chest it is not (the same clock)
+      const box = (x, y, w, h) => { const c = f._cv, d = f._dpr || 1, D = c.getContext('2d').getImageData(Math.round(x * d), Math.round(y * d), Math.round(w * d), Math.round(h * d)).data; let s = 0; for (let i = 0; i < D.length; i++) s = (s * 31 + D[i]) | 0; return s; };
+      f._manUp = { pose: 'journey', name: 'door', t: 1.5, roofOff: true }; f.settle();
+      const ft = f._gp(-3.5, 0, 0), top = f._manNow.up && f._manNow.up.top, two = () => [box(ft[0] - 5, ft[1] - 5, 10, 5), box(ft[0] - 4, top + 12, 8, 8)];
+      const withHim = two();
       f._manUp = null; f.settle();
+      const without = two();
+      out.shrub = { foot: withHim[0] === without[0], chest: withHim[1] !== without[1], at: ft.map((v) => Math.round(v)), top: Math.round(top) };
       // (d, e) each journey played by hand from the film's own clock, as a tool plays it: set with the field from its
       // first frame; A and B unset with it from the frame after the last, C left set
       for (const name of ['ladder', 'door', 'down']) {
@@ -5089,6 +5098,8 @@ async function upright(browser, url, ok) {
     await m.ctx.close();
   }
   const F0 = film[0];
+  ok('the man standing: on his way from the door he walks behind the shrub at the wall\'s foot: at 1.5 s, his feet in its crown, the picture round his planted foot is the picture without him and round his chest it is not (the door for tools, 393x852)',
+    F0.errs.length === 0 && F0.shrub && F0.shrub.foot && F0.shrub.chest, JSON.stringify(F0.shrub));
   ok('the man standing: at the ladder\'s foot he is drawn at the same size in the walk\'s last frame as on the lowest rung, to half a percent (the door for tools, 393x852)',
     F0.errs.length === 0 && F0.size.onRung && F0.size.off <= 0.005, JSON.stringify(F0.size));
   ok('the man standing: on the journeys up from the ladder and from the front door, the joints drawn in the journey\'s last frame are those of the pose the film worked out for its kneeling man in that same frame, to 0.02 px (the door for tools, 393x852)',

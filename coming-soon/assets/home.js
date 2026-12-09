@@ -106,6 +106,10 @@ var TRUCK_HANDLE = [126, -55, 9, 2.6, 1.2];
    the first rung's y, the step from one rung to the next up, and the line the rungs stop short of. The street draws it,
    its shadow is cast, and the man's hands and feet are placed on it, all from these numbers. */
 var LADDER = { rail: [20, 33], foot: 2, top: -164, rung0: -8, step: 12.5, end: -160 };
+/* Where the man seen from the side at the wall's foot passes from behind the shrubs to before the ladder (house units
+   across, between the shrub at x -8 (its crown to about 7, 11 at a gust's lean) and the ladder's left rail at 20, its
+   shadow from 15): see _upDraw */
+var WALL_SPLIT = 13.5;
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -4909,6 +4913,8 @@ this._roofNow = T < 3.6 && down < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
 this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 && !away ? down : null));
 /* (how far the gust, if one is passing, leans each shrub's top) */
 const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
+/* (the man standing at the wall's foot, seen from the side: what of him is left of WALL_SPLIT, see _upDraw) */
+if (this._manUp) this._upDraw(ctx, 'wall');
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2], lean[i]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
 this._rim(ctx, 1, [[0.55, (cx) => { shrubs.forEach((sb, i) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1], ax = sb[0] + lean[i]; cx.moveTo(ax + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(ax, ay, q, sa - 0.75, sa + 0.75); }); }]]);
@@ -5084,7 +5090,7 @@ const j = MAN.journey(q.name, q.t || 0, LADDER, KNEEL_AT, this._roofNow || null,
 if (!j) return null;
 out.journey = { name: q.name, view: j.view, part: j.part, dur: j.dur }; out.p = j.p;
 if (j.view === 'side') {
-out.fs = j.walk.fs; out.k = kOf(0); out.o = [j.walk.x0, ROWY(0)]; out.v = 0; out.plan = j.walk.plan; out.where = 'ground';
+out.fs = j.walk.fs; out.k = kOf(0); out.o = [j.walk.x0, ROWY(0)]; out.v = 0; out.plan = j.walk.plan; out.where = 'ground'; out.split = WALL_SPLIT;
 } else if (j.view === 'back') {
 /* (the line under each sole, if it stands on one: a rung's, the ground's or the roof's; null in the air) */
 const lines = [0, KNEEL_AT[1] - 1];
@@ -5249,12 +5255,31 @@ return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.
    reports what is drawn of him in film._manNow.up (CSS px of the screen) for the tools and the page's checks */
 _upDraw(ctx, where) {
 const u = this._upPlace();
-if (!u || u.where !== where) return;
+if (!u) return;
+/* Seen from the side at the wall's foot (a journey's walk from the door to the ladder, his stand at its foot) he is
+   between the wall and its row of shrubs, so the shrub on his way is drawn over him, while the ladder, drawn after the
+   shrubs, is behind him. The two do not overlap on the screen: what of him is left of WALL_SPLIT (a line between that
+   shrub and the ladder's left rail, where neither is drawn) is drawn before the shrubs ('wall'), the rest after the
+   ladder ('ground'), each cut at that line on a whole device pixel. On a short phone the wall's foot meets the truck's
+   cab roof on the screen, and drawn over the shrubs his boots ran along that roof. */
+let cut = 0;
+if (where === 'wall') { if (u.where !== 'ground' || u.split == null) return; cut = -1; } else if (u.where !== where) return; else if (u.split != null) cut = 1;
+const G = this._G, d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
+let X = 0;
+if (cut) {
+const s0 = this._pt(u.k, u.o[0], u.o[1]), sx = this._pt(1, u.split, 0)[0];
+let lo = Infinity, hi = -Infinity;
+for (const k in p) { const v = p[k]; if (Array.isArray(v) && typeof v[0] === 'number') { const x = s0[0] + u.fs * z * v[0]; if (x < lo) lo = x; if (x > hi) hi = x; } }
+/* (his outline reaches past his joints by a boot's toe and his cloth: 8 of his units) */
+lo -= 8 * z; hi += 8 * z;
+if (hi <= sx) { if (cut > 0) return; cut = 0; } else if (lo >= sx) { if (cut < 0) return; cut = 0; }
+X = Math.round(sx * d);
+}
 /* (a man walking is a moment playing: drawn every frame while the clock runs, not at the slower pace of what only
    lives by itself) */
 if ((u.pose === 'walk' || (u.journey && (this._manUp.t || 0) < u.journey.dur)) && !this._still()) this._moving = true;
-const G = this._G, d = this._dpr || 1, z = this._cam.z * u.k, p = u.p, S = this._sun;
 ctx.save();
+if (cut) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); if (cut < 0) ctx.rect(-1e4, -1e4, X + 1e4, 3e4); else ctx.rect(X, -1e4, 3e4, 3e4); ctx.clip(); }
 if (where === 'cab') {
 /* behind the side window: cut to the glass, then the glass laid back over him, as the film dims what is behind it */
 this._layer(ctx, G.k); ctx.translate(G.xF, G.yG);
