@@ -4571,6 +4571,10 @@ const DEPTH_SHADOW_PX = 2, DEPTH_SIZE_PX = 0.5, DEPTH_SIZE_STEP = 0.005, DEPTH_T
 // in one frame alone; half a unit is under a pixel at twice his size on a 393 px phone, and an elbow swinging as its
 // fist stops on the rail reaches 0.42)
 const JOIN_JUMP = 0.5;
+// (his arms from behind, off the rails: a fist no further out than its shoulder by ARM_OUT units, an elbow by
+// ELBOW_OUT, so the hands rise before him with the elbows bent and not out like wings; hanging at his side, the upper
+// arm at most HANG_OUT degrees out from straight down, as a standing man's arm hangs)
+const ARM_OUT = 3, ELBOW_OUT = 9, HANG_OUT = 15;
 async function upright(browser, url, ok) {
   const src = await (await fetch(new URL('assets/home.js', url))).text();
   const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0));
@@ -4872,7 +4876,7 @@ async function upright(browser, url, ok) {
   const jr = [];
   for (const name of Object.keys(MAN.JOURNEY)) {
     const dur = MAN.journey(name, 0, L, AT, null, 0).dur, n = Math.ceil(dur * 60) + 6;
-    const o = { name, dur: Math.round(dur * 1000) / 1000, frames: 0, foot: 0, footAt: '', put: 0, putAt: '', fist: 0, fistAt: '', overEnd: 0, roofFoot: 0, roofAt: '', roofPut: 0, roofPutAt: '', roofFrames: 0, ladderFrames: 0, bone: 0, boneAt: '', trunk: 0, trunkAt: '', turn: 0, turnAt: '', views: [], jump: 0, jumpAt: '', nan: 0 };
+    const o = { name, dur: Math.round(dur * 1000) / 1000, frames: 0, foot: 0, footAt: '', put: 0, putAt: '', fist: 0, fistAt: '', overEnd: 0, roofFoot: 0, roofAt: '', roofPut: 0, roofPutAt: '', roofFrames: 0, ladderFrames: 0, bone: 0, boneAt: '', trunk: 0, trunkAt: '', turn: 0, turnAt: '', views: [], jump: 0, jumpAt: '', armOut: -1e9, armOutAt: '', elbowOut: -1e9, elbowOutAt: '', hangOut: -1e9, hangOutAt: '', offFrames: 0, hangFrames: 0, nan: 0 };
     const most = (k, v, at) => { if (!Number.isFinite(v)) { o.nan++; return; } if (v > o[k]) { o[k] = v; if ((k + 'At') in o) o[k + 'At'] = at; } };
     let prev = null, put = [null, null], disp = [];
     for (let i = 0; i <= n; i++) {
@@ -4901,6 +4905,15 @@ async function upright(browser, url, ok) {
           if (!p.hold[k]) return;
           most('fist', Math.abs(Wp[0] - L.rail[k]) * UP_PX, at + (k ? ' right' : ' left') + ' fist');
           if (!(Wp[1] >= L.top)) o.overEnd++;
+        });
+        // his arms off the rails: how far out of its shoulder each fist and elbow is, and a hanging arm's angle
+        [[p.SL, p.EL, p.WL, -1], [p.SR, p.ER, p.WR, 1]].forEach(([Sp, Ep, Wp], k, a) => {
+          if (!p.hold || p.hold[k]) return;
+          const s = a[k][3], w = (k ? ' right' : ' left');
+          o.offFrames++;
+          most('armOut', s * (Wp[0] - Sp[0]), at + w + ' fist');
+          most('elbowOut', s * (Ep[0] - Sp[0]), at + w + ' elbow');
+          if (Wp[1] >= Sp[1] + UA + FA - 3.5) { o.hangFrames++; most('hangOut', Math.atan2(s * (Ep[0] - Sp[0]), Ep[1] - Sp[1]) * 180 / Math.PI, at + w + ' upper arm'); }
         });
         g = { thL: dir(D.HL, D.KL), thR: dir(D.HR, D.KR), shL: dir(D.KL, D.AL), shR: dir(D.KR, D.AR), uaL: dir(D.SL, D.EL), uaR: dir(D.SR, D.ER), faL: dir(D.EL, D.WL), faR: dir(D.ER, D.WR) };
         P = BACK.map((k) => D[k]);
@@ -4935,7 +4948,7 @@ async function upright(browser, url, ok) {
     const want = { ladder: [['back', 'kneel', dur - C.kneel]], door: [['side', 'back', wd], ['back', 'kneel', dur - C.kneel]], down: [['kneel', 'back', C.kneel], ['back', 'side', dur]] }[name] || [];
     o.viewsOff = o.views.length === want.length ? want.filter((w, q) => { const v = o.views[q], tv = v[2] / 60; return !(v[0] === w[0] && v[1] === w[1] && tv >= w[2] - 1e-9 && tv < w[2] + 1 / 60 + 1e-9); }).length : -1;
     o.views = o.views.map((v) => v[0] + '>' + v[1] + ' frame ' + v[2]);
-    for (const k of ['foot', 'put', 'fist', 'roofFoot', 'roofPut', 'bone', 'trunk', 'turn', 'jump']) o[k] = Math.round(o[k] * 1000) / 1000;
+    for (const k of ['foot', 'put', 'fist', 'roofFoot', 'roofPut', 'bone', 'trunk', 'turn', 'jump', 'armOut', 'elbowOut', 'hangOut']) o[k] = Math.round(o[k] * 1000) / 1000;
     jr.push(o);
   }
   const sum = (ks) => JSON.stringify(jr.map((x) => { const r = { name: x.name }; for (const k of ks) r[k] = x[k]; return r; }));
@@ -4950,6 +4963,8 @@ async function upright(browser, url, ok) {
     jr.length === 3 && jr.every((x) => clean(x) && x.turn <= 12 && x.viewsOff === 0), sum(['turn', 'turnAt', 'views', 'viewsOff', 'nan']));
   ok('the man standing: on every journey no joint jumps, at a join of two moves or anywhere, further in one frame than in the frames on each side of it by more than ' + JOIN_JUMP + ' units',
     jr.length === 3 && jr.every((x) => clean(x) && x.jump <= JOIN_JUMP), sum(['jump', 'jumpAt', 'nan']));
+  ok('the man standing: seen from behind, a hand off its rail (rising from his side to the rail, or come down to hang) is no further out than his shoulder by ' + ARM_OUT + ' units and its elbow by ' + ELBOW_OUT + ', and hanging at his side the upper arm is at most ' + HANG_OUT + ' degrees out from straight down (the journeys up from the front door and down, where his hands leave the rails)',
+    jr.length === 3 && jr.every((x) => clean(x)) && jr.filter((x) => x.name !== 'ladder').every((x) => x.offFrames > 0 && x.hangFrames > 0) && jr.every((x) => x.armOut <= ARM_OUT && x.elbowOut <= ELBOW_OUT && x.hangOut <= HANG_OUT), sum(['offFrames', 'hangFrames', 'armOut', 'armOutAt', 'elbowOut', 'elbowOutAt', 'hangOut', 'hangOutAt', 'nan']));
   // (b) the top's last frame is the pose it aims at (MAN.topPose at the top's own length, from CLIMB)
   const td = C.off[0] + C.off[1] + C.side * C.steps + C.squat + C.kneel;
   let deep = null;

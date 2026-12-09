@@ -102,6 +102,12 @@ MUTATIONS = [
      "for (const k of this._pkeys) {",
      "for (const k of this._keys) {"),
     # ---- the man standing (MAN.upPose, MAN.walkPose, the film's door for tools _manUp: the part `upright`)
+    ('the man standing: off the rails his elbows stand out from his shoulders like wings', JS,
+     'const pole = (s, k) => { const e = ease(2 * (k || 0)); return [s * (1 - 0.3 * e), 0.35 + 1.65 * e, -0.3 - 0.4 * e]; };',
+     'const pole = (s, k) => [s, 0.35, -0.3];'),
+    ('the man standing: a hand let go of its rail hangs four units out from his shoulder', JS,
+     'const Hn = [S[0] - 2 * s, S[1] + U + F - 3, zS + 3]',
+     'const Hn = [S[0] + 4 * s, S[1] + U + F - 3, zS + 3]'),
     ('the man standing: a foot that leaves the ground snaps to the angle it lands at', JS,
      'th: a.th + (b.th - a.th) * e, on: null',
      'th: b.th, on: null'),

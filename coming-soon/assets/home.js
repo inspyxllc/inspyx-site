@@ -1523,19 +1523,23 @@ const SL = [cx - sw, ys], SR = [cx + sw, ys];
 const [U, F] = UP.arm, rl = q.rail, hq = typeof q.hands === 'function' ? q.hands(ys, SL, SR) : q.hands;
 const hd = hq || (up > 0 ? [ys - LADDER_HANDS[0], ys - LADDER_HANDS[1]] : [ys - LADDER_HANDS[1], ys - LADDER_HANDS[0]]);
 let WL = [rl[0], hd[0], 2], WR = [rl[1], hd[1], 2];
-/* (letting go: the fist goes from the rail toward where the hand hangs beside his thigh, never further from the
-   shoulder than the arm reaches, so the arm's bones keep their length) */
+/* (letting go: the fist goes from the rail toward where the hand hangs by his thigh, a little in from his shoulder,
+   as a standing man's arm hangs, never further from the shoulder than the arm reaches, so the arm's bones keep their
+   length. Coming the other way, taking hold, it first comes up before him toward the rails and then rises, so the
+   hands come up in front of him rather than swinging out sideways) */
 const lt = q.let || [0, 0];
 const hang = (S, W, s, k) => {
 if (!(k > 0)) return W;
-const Hn = [S[0] + 1.2 * s, S[1] + U + F - 3, zS + 3], e = ease(k), P = [W[0] + (Hn[0] - W[0]) * e, W[1] + (Hn[1] - W[1]) * e, W[2] + (Hn[2] - W[2]) * e];
+const Hn = [S[0] - 2 * s, S[1] + U + F - 3, zS + 3], e = ease(k), ez = ease(1.4 * k - 0.4), P = [W[0] + (Hn[0] - W[0]) * e, W[1] + (Hn[1] - W[1]) * e, W[2] + (Hn[2] - W[2]) * ez];
 const dx = P[0] - S[0], dy = P[1] - S[1], dz = P[2] - zS, l = Math.hypot(dx, dy, dz), m = U + F - 0.05;
 return l > m ? [S[0] + dx * m / l, S[1] + dy * m / l, zS + dz * m / l] : P;
 };
 WL = hang(SL, WL, -1, lt[0]); WR = hang(SR, WR, 1, lt[1]);
 /* (the elbows out and a little down, as a climber holds them on a ladder narrower than his shoulders: the forearms
-   come in to the rails) */
-const EL3 = ik3([SL[0], SL[1], zS], WL, U, F, [-1, 0.35, -0.3], true), ER3 = ik3([SR[0], SR[1], zS], WR, U, F, [1, 0.35, -0.3], true);
+   come in to the rails. As a hand lets go the elbow turns down and back, in by his side, so a raised arm bends at
+   the elbow instead of standing out like a wing, and a hanging arm hangs close) */
+const pole = (s, k) => { const e = ease(2 * (k || 0)); return [s * (1 - 0.3 * e), 0.35 + 1.65 * e, -0.3 - 0.4 * e]; };
+const EL3 = ik3([SL[0], SL[1], zS], WL, U, F, pole(-1, lt[0]), true), ER3 = ik3([SR[0], SR[1], zS], WR, U, F, pole(1, lt[1]), true);
 const EL = [EL3[0], EL3[1]], ER = [ER3[0], ER3[1]];
 return { cx, ys, Pv, HL: [HL[0], HL[1]], HR: [HR[0], HR[1]], KL, KR, AL: [AL[0], AL[1]], AR: [AR[0], AR[1]], SL, SR, EL, ER, WL: [WL[0], WL[1]], WR: [WR[0], WR[1]],
 /* (which fists hold their rail: a hand that has begun to let go is an open hand) */

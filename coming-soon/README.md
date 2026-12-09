@@ -982,7 +982,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     THE LADDER, THE ROOF AND THE JOURNEYS. From behind, `MAN.backPose(q)` stands him from his hips' centre and
     both ankles in depth (`AL`, `AR`; z toward the wall, his hips at -8, the rails at 2), hands on the rails
     (`hands`, or a function of the rungs' sole lines and his shoulders) or letting go (`let`: 1 is the hand at his
-    side, its finger bands then not drawn, `hold` says which hand holds); `ladderPose` is it on two rungs.
+    side, its finger bands then not drawn, `hold` says which hand holds); `ladderPose` is it on two rungs. A
+    hand off its rail hangs by his thigh a little in from his shoulder, and the elbow's pole turns down and back
+    as it lets go, so a rising hand comes up before him and inside his outline with the elbow bent, not out like
+    a wing, and a hanging arm hangs close (part `upright`: a fist at most 3 units out of its shoulder, an elbow 9,
+    a hanging upper arm 15 degrees from straight down).
     `MAN.climbPose(L, c)` climbs (`CLIMB`): one rung every `CLIMB.move` s, the lower foot moving up past the
     other while the opposite hand moves, then the hips rise while the same-side hand moves, each fist kept on its
     rail below the rail's end and within reach of a bent elbow (a straight arm turns the elbow too fast);
