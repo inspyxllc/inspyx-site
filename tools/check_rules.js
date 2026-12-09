@@ -144,6 +144,16 @@ const signedIn = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filte
   fs.readFileSync(path.join(__dirname, '..', 'coming-soon', f), 'utf8').includes('/assets/auth.js')).map((f) => '/' + f.slice(0, -5));
 ok('each of ' + signedIn.length + ' signed-in pages has a private rule (its CSP, no-store)', signedIn.length > 0 && signedIn.every(applies), signedIn.filter((p) => !applies(p)).join(' '));
 
+// Your own AI (2026-12-09): https://inspyx.com/mcp is the address an inspector adds to their AI app. It, and its
+// sign-in metadata where RFC 9728 puts it (the host's root, the path after it), are passed on to the ai-connect
+// function: Gemini looks for the metadata nowhere else, and Supabase's own host can't serve it there.
+const AI = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect';
+const goesTo = (p) => ((out.routes || []).find((r) => r.dest && new RegExp(r.src).test(p)) || {}).dest || '';
+ok('/mcp is passed on to the ai-connect function', goesTo('/mcp') === AI, goesTo('/mcp'));
+ok('its sign-in metadata is passed on to the function\'s', goesTo('/.well-known/oauth-protected-resource/mcp') === AI + '/.well-known/oauth-protected-resource', goesTo('/.well-known/oauth-protected-resource/mcp'));
+const notAi = ['/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
+ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p).startsWith(AI)), notAi.filter((p) => goesTo(p).startsWith(AI)).join(' '));
+
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
 

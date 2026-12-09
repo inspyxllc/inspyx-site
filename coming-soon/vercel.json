@@ -41,6 +41,14 @@
     {
       "source": "/pay/:token",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/pay/:token"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/.well-known/oauth-protected-resource"
     }
   ],
   "headers": [
@@ -721,6 +729,32 @@
           "key": "Cache-Control",
           "value": "no-store"
         },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/mcp",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
