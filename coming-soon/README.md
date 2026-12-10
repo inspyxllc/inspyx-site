@@ -608,6 +608,22 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       behind the words and adds at most 4% at the top of the man on the roof, at 0.3, 1.2 and 2.2 s and at rest), with
       undo entries named
       "the morning:".
+    - **The opening act, behind its switch** (`DOOR_ACT`, off; the address word `?act=door` turns it on for one
+      visit). Where the opening plays, the man comes out of the front door, walks behind the wall's shrubs to the
+      ladder, turns his back, climbs and kneels on the roof where the film's own kneeling man kneels: journey `door`
+      (11.81 s), played through the door for tools (`film._manUp` with `roofOff`, so there is one man in every
+      frame), on the film's clock from `ACT.at` (0 s) after the opening's first frame (`_actStep`). Its last frame is
+      the film's kneeling man; on the first frame after it that the film's slow life is drawn anyway (a new beat of
+      `LIFE`) the journey is put away, and from there the film is the film without the act, frame for frame. It is
+      over for good on the first frame the page has moved (he is drawn kneeling in that very frame) and on anything
+      that lands the picture in one go (a held clock, a jump, a tab back after a while); it never starts with motion
+      reduced, under a held clock, below the first screen, where the opening does not play, or on a first frame
+      that comes the act's whole length or more after the page's clock began (a tab opened behind another). A tab
+      hidden while he acts: its frames stop; on its return the film's clock has run on, so the frame lands in one
+      go (stale) and the act is over, the film's kneeling man in his place. While he acts the gust waits (a gust
+      due then does not come; the next comes at its own time, 17 s); the cloud's shadow first sets off at 12 s
+      (`CLOUD_SH`), from outside the picture, after he kneels. With the switch off nothing of it is drawn or
+      counted. Checks: part `dooract`, with undo entries named "the opening act:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
       the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the

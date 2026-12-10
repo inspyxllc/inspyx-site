@@ -781,6 +781,7 @@ async function film(browser, url, ok) {
   await inspectorRig(browser, url, ok);
   await inspectorActs(browser, url, ok);
   await upright(browser, url, ok);
+  await doorAct(browser, url, ok);
   await evening(browser, url, ok);
   await readOrder(browser, url, ok);
 }
@@ -5173,6 +5174,87 @@ async function upright(browser, url, ok) {
     leaveSum.length === 2 && leaveSum.every((x) => x.same.length === LEAVE_AFTER.length && x.same.every(Boolean) && x.errs.length === 0) && never.errs.length === 0, JSON.stringify(leaveSum));
 }
 
+// ---- the opening act (DOOR_ACT, ACT, _actStep: see "The opening act" in the manual). The switch is off as committed;
+//      the address word act=door turns it on for a visit, and every load here asks for it so (all but the one that
+//      proves the switch off). A cold load on a clock stepped 1/60 s at a time that asks for the opening, as the
+//      morning's checks load it, 393x659. (1) The act starts on the opening's first frame (ACT.at): one frame in, he is
+//      the journey's man at its time; it ends on the film's kneeling man within its length and one beat of the film's
+//      slow life (LIFE[1]) after; in its last frame he kneels. (2) Exactly one man is drawn in every frame, from the
+//      load to 2 s past the hand-over, and across a scroll begun at 1, 3, 6 and 9 s. (3) Scrolled, the act is over in
+//      the first frame in which the page has moved (he is the film's kneeling man in it) and does not come back when
+//      the page is back at the top. (4) Nothing of the act with the switch off, with reduce motion, with the clock
+//      held, opened below the first screen (#waitlist), or on a first frame that comes the act's whole length after
+//      the page's clock began (a tab opened behind another). (5) From the hand-over on, the film is the film with the
+//      switch off, frame for frame: equal to the pixel at 0, 1, 5, 10, 30, 61 and 120 frames after it. (6) While he
+//      acts no gust leans a shrub or a tree and no cloud's shadow is drawn; the next gust comes at its own time.
+const ACT_ON = 'act=door', ACT_BEAT = 0.1;
+const OPENING_STEPPED = (t0) => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; if (t0 != null) window.__inspyxClock.t0 = t0; };
+async function doorAct(browser, url, ok) {
+  const open = opener(browser, url);
+  const vp = { viewport: { width: 393, height: 659 } };
+  // one load, n frames: scrolled 8 px a frame from frame `down` to 160 px, back up 8 px a frame from `up`; every
+  // frame its act ('o' on, 'c' cut, 'd' handed over, 'n' never, '-' none), the men drawn, the view, the journey's
+  // time, the most a gust leans any shrub or far tree, the cloud's shadows; hashes of the picture from frame `hashFrom`
+  const run = async (n, o) => {
+    o = o || {};
+    const m = await open(o.init || OPENING_STEPPED, o.arg, Object.assign({}, vp, o.more || {}), o.q === undefined ? ACT_ON : o.q);
+    const r = await m.page.evaluate(async ({ n, down, up, hashFrom }) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, rows = [];
+      const hash = () => { const c = f._cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 2166136261; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); } return h >>> 0; };
+      const XS = [-386, -112, -8, 27, 44, 112, 186, 268, -660, -310, 0, 305, 615, 780];
+      for (let i = 1; i <= n; i++) {
+        if (down != null && i >= down && (up == null || i < up) && window.scrollY < 160) window.scrollTo(0, Math.min(160, window.scrollY + 8));
+        if (up != null && i >= up && window.scrollY > 0) window.scrollTo(0, Math.max(0, window.scrollY - 8));
+        if (window.__inspyxClock.mode === 'step') window.__clk = 5000 + i * 1000 / 60;
+        await frame();
+        const M = f._manNow || {}, A = f._act, u = f._manUp, w = f._open0 == null ? 0 : Math.max(0, (window.__clk - f._open0) / 1000);
+        rows.push({ i, y: window.scrollY, a: A ? (A.never ? 'n' : A.done ? (A.cut ? 'c' : 'd') : 'o') : '-', men: (M.up ? 1 : 0) + (M.roof ? 1 : 0), up: !!M.up, view: M.up ? M.up.view || 'side' : M.roof ? 'film' : '', t: u ? u.t : null,
+          gust: Math.max(...XS.map((x) => f._gust(x, w))), cloud: (f._cloudNow || []).length, h: hashFrom != null && i >= hashFrom ? hash() : null });
+      }
+      return { rows, dur: f._act && f._act.dur };
+    }, { n, down: o.down, up: o.up, hashFrom: o.hashFrom });
+    await m.ctx.close();
+    return Object.assign(r, { errs: m.errs.slice(0, 2) });
+  };
+  // (1, 2, 6) the load left alone for 21 s; its pictures hashed from 11.5 s, as are the switch-off load's (5)
+  const L = await run(1260, { hashFrom: 690 }), R = L.rows, dur = L.dur;
+  const h = R.findIndex((q) => q.a === 'd'), last = h > 0 ? R[h - 1] : null;
+  const one = R.slice(0, h + 120).filter((q) => q.men !== 1).map((q) => q.i);
+  const first = R[0];
+  ok('the opening act (the address word act=door): one frame in, he is the journey\'s man at its time (from the front door, seen from the side); it is handed over to the film\'s kneeling man within its length and one beat of the film\'s slow life, its last frame kneeling, the next the film\'s own man',
+    L.errs.length === 0 && dur > 11 && first.a === 'o' && first.view === 'side' && Math.abs(first.t - 1 / 60) < 1e-6 && h > 0 && R[h].i / 60 >= dur && R[h].i / 60 <= dur + ACT_BEAT + 1 / 60 && last.view === 'kneel' && R[h].view === 'film' && R[h].men === 1,
+    JSON.stringify({ dur, first: { a: first.a, view: first.view, t: first.t }, handover: h >= 0 ? R[h].i : null, lastView: last && last.view, errs: L.errs }));
+  const waits = R.filter((q) => q.a === 'o' && (q.gust > 0 || q.cloud > 0)).map((q) => q.i), gustLater = R.find((q) => q.a === 'd' && q.gust > 0);
+  ok('the opening act: while he acts no gust leans a shrub or a far tree and no cloud\'s shadow is drawn; the next gust comes at its own time after the act (by 21 s)',
+    h > 0 && waits.length === 0 && !!gustLater, JSON.stringify({ waits: waits.slice(0, 5), gustAt: gustLater ? gustLater.i : null }));
+  // (2, 3) scrolls begun at 1, 3, 6 and 9 s, 160 px down, then back to the top
+  const cuts = [];
+  for (const s of [1, 3, 6, 9]) {
+    const k = s * 60, S = await run(k + 100, { down: k, up: k + 30 });
+    const moved = S.rows.find((q) => q.y > 0), at = moved ? S.rows.indexOf(moved) : -1;
+    cuts.push({ s, errs: S.errs, notOne: S.rows.filter((q) => q.men !== 1).map((q) => q.i).slice(0, 3), before: S.rows.slice(0, at).every((q) => q.a === 'o'), atMoved: moved ? [moved.a, moved.view] : null,
+      after: at >= 0 && S.rows.slice(at).every((q) => q.a === 'c' && !q.up), backAtTop: S.rows[S.rows.length - 1].y === 0 });
+  }
+  ok('the opening act: exactly one man in every frame, from the load to 2 s past the hand-over and across a scroll begun at 1, 3, 6 and 9 s',
+    h > 0 && one.length === 0 && cuts.every((c) => c.notOne.length === 0), JSON.stringify({ load: one.slice(0, 5), scrolls: cuts.map((c) => [c.s, c.notOne]) }));
+  ok('the opening act: scrolled, it is over in the first frame in which the page has moved (he is the film\'s kneeling man in it) and does not come back when the page is back at the top (scrolls begun at 1, 3, 6 and 9 s)',
+    cuts.every((c) => c.errs.length === 0 && c.before && c.atMoved && c.atMoved[0] === 'c' && c.atMoved[1] === 'film' && c.after && c.backAtTop), JSON.stringify(cuts.map((c) => ({ s: c.s, before: c.before, atMoved: c.atMoved, after: c.after, top: c.backAtTop, errs: c.errs }))));
+  // (4) nothing of the act
+  const none = [];
+  for (const [name, o] of [['the switch off', { q: '' }], ['reduce motion', { more: { reducedMotion: 'reduce' } }], ['the clock held', { init: HELD }],
+    ['opened below the first screen', { q: ACT_ON + '#waitlist' }], ['a first frame the act\'s length after the clock began', { arg: -20000 }]]) {
+    const N = await run(90, o);
+    none.push({ name, below: !!(o.q && o.q.includes('#')), errs: N.errs, acts: [...new Set(N.rows.map((q) => q.a))], up: N.rows.filter((q) => q.up).length, men: [...new Set(N.rows.map((q) => q.men))] });
+  }
+  ok('the opening act: nothing of it, and the film\'s kneeling man on the roof, with the switch off, with reduce motion, with the clock held, opened below the first screen, and on a first frame that comes the act\'s whole length after the page\'s clock began',
+    none.every((x) => x.errs.length === 0 && x.up === 0 && (x.below || (x.men.length === 1 && x.men[0] === 1)) && x.acts.every((a) => a === 'n' || a === '-')), JSON.stringify(none));
+  // (5) after the hand-over, the switch-off film
+  const O = await run(h + 125, { q: '', hashFrom: 690 });
+  const same = [0, 1, 5, 10, 30, 61, 120].map((k) => [k, R[h + k] && O.rows[h + k] && R[h + k].h != null && R[h + k].h === O.rows[h + k].h]);
+  ok('the opening act: from the hand-over on, the film is the film with the switch off, frame for frame: the same pixels 0, 1, 5, 10, 30, 61 and 120 frames after it',
+    h > 0 && O.errs.length === 0 && same.every((x) => x[1]), JSON.stringify({ handover: h + 1, same }));
+}
+
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,
 //      the lights coming on place by place, and the night. Each a part of its own.
 async function evening(browser, url, ok) {
@@ -5449,6 +5531,7 @@ module.exports.depth = depthPlanes;
 module.exports.morning = morningOpening;
 module.exports.inspector = inspectorRig;
 module.exports.upright = upright;
+module.exports.dooract = doorAct;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

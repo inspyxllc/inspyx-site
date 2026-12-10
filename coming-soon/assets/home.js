@@ -123,6 +123,21 @@ var LADDER_SHRUB = [27, 11, 0];
    change into the kneel on the roof is not narrowed: crouched, his side is as wide as his back, and a narrowed back
    there read as a man squeezed thin, not turning. */
 var TURN_IN = { s: 0.1, w: 0.6 };
+/* THE OPENING ACT, behind its switch: on a visit that plays the first screen's opening (see OPEN), the man comes out
+   of the front door, walks behind the shrubs to the ladder, climbs it and kneels on the roof where the film's own
+   kneeling man kneels (MAN.journey 'door'), on the film's clock from ACT.at s after the opening's first frame. The
+   journey's last frame is the film's kneeling man to the pixel; from the first frame after it on which the film's
+   slow life would be drawn anyway (a new beat of LIFE) the journey is put away and the film is the film without the
+   act, frame for frame. It is over for good the moment the page moves (he is on the roof kneeling in that very
+   frame), on anything that makes the picture land in one go (a held clock, a jump, a tab that comes back after a
+   while), and it never starts where the opening does not play, nor on a first frame that comes ACT's whole length or
+   more after the page's clock began (a tab opened behind another). While he acts the gust waits: a gust that would
+   set off while he acts does not come, the next comes at its own time. The cloud's shadow waits by itself: it first
+   sets off at CLOUD_SH.at (12 s), from outside the picture's left edge, after he kneels (11.81 s and at most one beat). DOOR_ACT is the
+   switch; the address word act=door turns it on for one visit. */
+var DOOR_ACT = false;
+var ACT = { name: 'door', at: 0 };
+try { if (/[?&]act=door\b/.test(location.search)) DOOR_ACT = true; } catch (e) { /* no address to read */ }
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -2506,7 +2521,7 @@ return new Promise((kept) => { (this._resting || (this._resting = [])).push(kept
 
 /* The end of a frame: whoever waits for the film to be at rest is told, once nothing is on its way. */
 _done(more) {
-if (this._resting && !this._moving && !this._opening) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
+if (this._resting && !this._moving && !this._opening && !(DOOR_ACT && this._act && !this._act.done)) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
 return more;
 }
 
@@ -2870,6 +2885,7 @@ this._snap = this._still() || held || stale || jumped || settle;
 if (first) { this._open0 = now; this._opening = this._mayOpen(st, vh); }
 else if (this._opening && (this._still() || held || stale || jumped || settle || now - this._open0 >= OPEN.end * 1000)) this._opening = false;
 this._O = this._opening ? (now - this._open0) / 1000 : OPEN.end;
+if (DOOR_ACT) this._actStep(first, now, st, this._still() || held || stale || jumped || settle);
 this._dt = this._snap ? 0 : (this._mode === 'step' ? gapMs : Math.min(gapMs, 50)) / 1000;
 /* how fast the page is scrolling, in px a second, evened out over about 80 ms; and the same over this frame alone,
    because a fly-past that begins just before a one-off moment reaches it before the evened-out speed is up */
@@ -2943,6 +2959,32 @@ this._wait(4, !!this._eveWait);
 this._wait(2, !!this._deskWait);
 this._wait(3, !!this._spexWait);
 return this._done(true);
+}
+
+/* The opening act (DOOR_ACT, ACT): what of it this frame shows, set in film._manUp as a tool would set it, with the
+   field that takes the film's kneeling man off the roof; this._act says where it stands ({ st, dur, done, cut }). */
+_actStep(first, now, st, snap) {
+if (first) {
+const c = window.__inspyxClock, own = !!(c && typeof c.now === 'function'), dur = MAN.journey(ACT.name, 0, LADDER, KNEEL_AT, null, 0).dur;
+/* (the page's clock began at 0 for a visitor, at c.t0 for a tool's clock that says so, else at its first reading) */
+const born = own ? (typeof c.t0 === 'number' ? c.t0 : now) : 0;
+this._act = this._opening && now - born < dur * 1000 ? { st, dur, done: false, cut: false } : { done: true, never: true };
+this._gustN = null;
+}
+const A = this._act;
+/* (a gust sets off while he acts: it waits for the next, see _gust) */
+const w = (now - this._open0) / 1000;
+if (w >= GUST.at) { const n = Math.floor((w - GUST.at) / GUST.every); if (n !== this._gustN) { this._gustN = n; if (!A.done) (this._gustSkip || (this._gustSkip = {}))[n] = true; } }
+if (A.done) return;
+const t = w - ACT.at;
+if (!first && (snap || st !== A.st)) { A.done = true; A.cut = true; }
+else if (t >= A.dur) {
+/* (put away on the first frame the film's slow life is drawn on anyway, so both films draw that frame alike) */
+const b = LIFE[this._life];
+if (!(this._life > 0) || Math.floor(now / b + 1e-6) !== Math.floor(this._lastDraw / b + 1e-6)) A.done = true;
+}
+if (A.done) { if (this._manUp && this._manUp.act) this._manUp = null; return; }
+this._manUp = { pose: 'journey', name: ACT.name, t: Math.max(0, Math.min(t, A.dur)), roofOff: true, act: true };
 }
 
 /* The scroll hint (.hint, index.html): it fades over the first 140 px of scroll, and the first scroll marks it moved,
@@ -5915,6 +5957,7 @@ ctx.globalAlpha = ga;
    rises and falls smoothly over GUST.len s, with a small flutter, and is 0 between gusts. */
 _gust(x, w) {
 if (!(w > 0)) return 0;
+if (DOOR_ACT && this._gustSkip && w >= GUST.at && this._gustSkip[Math.floor((w - GUST.at) / GUST.every)]) return 0;
 const u = ((w - GUST.at) % GUST.every + GUST.every) % GUST.every - (x + 900) / GUST.speed;
 if (!(u > 0 && u < GUST.len)) return 0;
 const e = Math.sin(Math.PI * u / GUST.len);
