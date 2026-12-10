@@ -84,7 +84,11 @@ async function clockStill(browser, url, ok) {
     ok('a tool that only pins the frames\' time stamp gets the same pictures as one that hands over a clock', say(r2) === '' && r2.every((x, i) => x.a === r[i + 2].a && x.mode === 'live') && b.errs.length === 0, (say(r2) || 'the same') + ' ; ' + r2.map((x, i) => x.a + ' / ' + r[i + 2].a).join(' , '));
     // ... also when its stamp has moved once (a tool that steps its clock, then holds it again)
     await b.page.evaluate(() => { window.__stamp = 5300; });
-    await b.page.waitForTimeout(200);
+    // (wait until the film has seen the stamp move, then one frame more: at a normal load it sees it in a few tens of
+    // ms, but in a crowded round an engine's next frame can come later than any fixed wait; only a film that has not
+    // seen it in 8 s is wrong)
+    await b.page.waitForFunction(() => window.__inspyxFilm._ticked === true, null, { timeout: 8000, polling: 20 }).catch(() => {});
+    await b.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const r3 = await b.page.evaluate(three, places.slice(2, 4));
     // (the film must have seen the stamp move, or this would only repeat the test before it)
     const moved = await b.page.evaluate(() => window.__inspyxFilm._ticked === true);
