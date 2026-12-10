@@ -1004,7 +1004,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     plays one of `JOURNEY`: `ladder` from rung 6 to kneeling (4.24 s), `door` a 75-unit walk at depth 0 from the
     front door to the ladder's foot, the climb from the ground and the top (11.81 s), `down` the way down in
     reverse (9.14 s), ending standing at the ladder's foot facing left; it gives `view` (side, back or kneel), `part`,
-    `dur` and the pose. Through the door for tools: `{ pose: 'journey', name, t, roofOff }`; `KNEEL_AT` is where
+    `dur`, the pose and `turns`, the times he turns between the side view and the view from behind at the ladder's
+    foot. A turn is drawn, not posed (`TURN_IN`): the view from behind is narrowed about the middle of his joints to
+    0.6 of its width at the change and widens to whole over 0.1 s after it (or narrows over as long before it,
+    going down), since from the side he is as narrow as a body gets and from behind as wide; his shadow is narrowed
+    with him. The change into the kneel on the roof stays a change in one frame: crouched, his side is as wide as
+    his back, and a narrowed back there read as a man squeezed thin. Through the door for tools: `{ pose: 'journey', name, t, roofOff }`; `KNEEL_AT` is where
     the film draws him kneeling, and a journey aims at the film's own kneeling pose of that frame
     (`_roofNow`). `roofOff` takes the film's kneeling man off the roof (his drawing, his shadow in `_casters`,
     `_headAt`, `_manNow.roof`), so there is one man: a tool sets it with the journey's first frame and unsets

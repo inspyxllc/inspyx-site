@@ -102,6 +102,9 @@ MUTATIONS = [
      "for (const k of this._pkeys) {",
      "for (const k of this._keys) {"),
     # ---- the man standing (MAN.upPose, MAN.walkPose, the film's door for tools _manUp: the part `upright`)
+    ('the man standing: the turn at the ladder\'s foot is a change in one frame again', JS,
+     'var TURN_IN = { s: 0.1, w: 0.6 };',
+     'var TURN_IN = { s: 0.1, w: 1 };'),
     ('the man standing: the shrub at the ladder\'s foot is too small to hide his boots', JS,
      'var LADDER_SHRUB = [27, 11, 0];',
      'var LADDER_SHRUB = [27, 4, 0];'),

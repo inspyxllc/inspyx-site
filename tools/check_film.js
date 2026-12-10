@@ -5076,6 +5076,19 @@ async function upright(browser, url, ok) {
       f._manUp = null; f.settle();
       const without2 = two2();
       out.ladderFoot = { view: lview, foot: withHim2[0] === without2[0], chest: withHim2[1] !== without2[1], at: lf.map((v) => Math.round(v)), top: Math.round(ltop) };
+      // (f3) the turn at the ladder's foot (TURN_IN): his width across his chest, in columns of the picture that differ
+      // from the picture without him, is about 0.6 of his whole back's at the change (0.01 s after it), whole again
+      // 0.15 s after it, and the side view a frame before the change is narrower still
+      const cols = (x, y, w, h) => { const c = f._cv, d = f._dpr || 1, W = Math.round(w * d), D = c.getContext('2d').getImageData(Math.round(x * d), Math.round(y * d), W, Math.round(h * d)).data, o = new Array(W).fill(0); for (let i = 0; i < D.length; i++) { const k = (i >> 2) % W; o[k] = (o[k] * 31 + D[i]) | 0; } return o; };
+      const wide = [];
+      for (const dt of [-1 / 60, 0.01, 0.15]) {
+        f._manUp = { pose: 'journey', name: 'door', t: wd + dt, roofOff: true }; f.settle();
+        const tp = f._manNow.up.top, band = () => cols(lf[0] - 24, tp + 9, 48, 10), on = band();
+        f._manUp = null; f.settle();
+        const off = band();
+        wide.push(on.filter((v, k) => v !== off[k]).length);
+      }
+      out.turn = { cols: wide, at: Math.round(wide[1] / wide[2] * 100) / 100, side: Math.round(wide[0] / wide[2] * 100) / 100 };
       // (d, e) each journey played by hand from the film's own clock, as a tool plays it: set with the field from its
       // first frame; A and B unset with it from the frame after the last, C left set
       for (const name of ['ladder', 'door', 'down']) {
@@ -5116,6 +5129,8 @@ async function upright(browser, url, ok) {
     F0.errs.length === 0 && F0.shrub && F0.shrub.foot && F0.shrub.chest, JSON.stringify(F0.shrub));
   ok('the man standing: at the ladder\'s foot, his back to us as his hands rise, his boots stand hidden in the low shrub there: the picture round his feet is the picture without him and round his chest it is not (the door for tools, 393x852)',
     F0.errs.length === 0 && F0.ladderFoot && F0.ladderFoot.view === 'back' && F0.ladderFoot.foot && F0.ladderFoot.chest, JSON.stringify(F0.ladderFoot));
+  ok('the man standing: at the ladder\'s foot he turns from the side to his back drawn narrowed (TURN_IN): his width across the chest 0.01 s after the change is 0.5 to 0.75 of his whole back\'s, whole 0.15 s after it, and the side view a frame before is no wider than the narrowed back (393x852)',
+    F0.errs.length === 0 && F0.turn && F0.turn.at >= 0.5 && F0.turn.at <= 0.75 && F0.turn.side <= F0.turn.at + 0.05 && F0.turn.cols[2] > 10, JSON.stringify(F0.turn));
   ok('the man standing: at the ladder\'s foot he is drawn at the same size in the walk\'s last frame as on the lowest rung, to half a percent (the door for tools, 393x852)',
     F0.errs.length === 0 && F0.size.onRung && F0.size.off <= 0.005, JSON.stringify(F0.size));
   ok('the man standing: on the journeys up from the ladder and from the front door, the joints drawn in the journey\'s last frame are those of the pose the film worked out for its kneeling man in that same frame, to 0.02 px (the door for tools, 393x852)',

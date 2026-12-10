@@ -115,6 +115,14 @@ var WALL_SPLIT = 13.5;
    hidden in it. On a short phone the wall's foot meets the truck's cab roof on the screen, and without it a man at the
    ladder's foot reads as a man standing on the truck. The shrubs to its left and right rise over that line already. */
 var LADDER_SHRUB = [27, 11, 0];
+/* At the ladder's foot the man standing turns from the side view to the view from behind (and back, on the way
+   down): MAN.journey's turns. Seen from the side he is as narrow as a body gets, from behind as wide (his shoulders),
+   so the view from behind is drawn narrowed about the middle of his joints, to TURN_IN.w of its width at the change,
+   widening to whole over TURN_IN.s seconds after it (or narrowing over as long before it, going the other way): his
+   width runs from the narrow view to the wide one as a turning body's does, his height and the poses untouched. The
+   change into the kneel on the roof is not narrowed: crouched, his side is as wide as his back, and a narrowed back
+   there read as a man squeezed thin, not turning. */
+var TURN_IN = { s: 0.1, w: 0.6 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -1697,7 +1705,8 @@ return p;
                front door, standing at the ladder's foot, feet together
    L the ladder (LADDER), at the kneeling place (KNEEL_AT), aim the film's kneeling pose this frame. Returns
    { view: 'side', p, walk } (walkPose's pose in his walk's units: drawn mirrored from walk.x0 when walk.fs is -1),
-   { view: 'back', p } or { view: 'kneel', p }, with `dur` the journey's length and `part` the part playing. */
+   { view: 'back', p } or { view: 'kneel', p }, with `dur` the journey's length and `part` the part playing, and
+   `turns` the times at which he turns between the side view and the view from behind (see TURN_IN). */
 const JOURNEY = { ladder: { from: 6 }, door: { walk: 75 }, down: {} };
 function topDur() { const C = CLIMB; return C.off[0] + C.off[1] + C.side * C.steps + C.squat + C.kneel; }
 function climbUp(L, at, t, aim, from, br) {
@@ -1716,18 +1725,19 @@ let r;
 if (name === 'ladder') {
 const dur = (9 - JOURNEY.ladder.from) * CLIMB.move + topDur();
 r = climbUp(L, at, Math.min(t, dur), aim, JOURNEY.ladder.from, br); r.dur = dur;
+r.turns = [];
 } else if (name === 'door') {
 const w = walkPlan(JOURNEY.door.walk), dur = w.dur + up;
 if (t < w.dur) r = { view: 'side', p: walkPose(w, t, br), walk: { plan: w, x0: cx - JOURNEY.door.walk, fs: -1 }, part: 'walk' };
 else r = climbUp(L, at, Math.min(t, dur) - w.dur, aim, -3, br);
-r.dur = dur;
+r.dur = dur; r.turns = [w.dur];
 } else if (name === 'down') {
 /* the way up backward (he rises from the pose the film has him in this frame), then turned to face the door */
 const dur = up;
 if (t < dur) r = climbUp(L, at, dur - t, aim, -3, br);
 else r = { view: 'side', p: walkPose(walkPlan(JOURNEY.door.walk), 0, br), walk: { plan: null, x0: cx, fs: 1 }, part: 'stand' };
 if (r.part === 'kneel') r.part = 'rise';
-r.dur = dur;
+r.dur = dur; r.turns = [dur];
 } else return null;
 return r;
 }
@@ -5108,6 +5118,15 @@ out.touch = { rails: LADDER.rail, rungs: up > 0 ? [L0.rung, L0.rung - L0.step] :
 const j = MAN.journey(q.name, q.t || 0, LADDER, KNEEL_AT, this._roofNow || null, br);
 if (!j) return null;
 out.journey = { name: q.name, view: j.view, part: j.part, dur: j.dur }; out.p = j.p;
+/* (near a change of view he is narrowed about the middle of his joints, see TURN_IN) */
+let near = Infinity;
+for (const tu of j.turns || []) near = Math.min(near, Math.abs((q.t || 0) - tu));
+if (near < TURN_IN.s && j.view === 'back') {
+const a = 1 - near / TURN_IN.s;
+let lo = Infinity, hi = -Infinity;
+for (const k in j.p) { const v = j.p[k]; if (Array.isArray(v) && typeof v[0] === 'number') { if (v[0] < lo) lo = v[0]; if (v[0] > hi) hi = v[0]; } }
+out.narrow = 1 - (1 - TURN_IN.w) * a * a * (3 - 2 * a); out.mid = (lo + hi) / 2;
+}
 if (j.view === 'side') {
 out.fs = j.walk.fs; out.k = kOf(0); out.o = [j.walk.x0, ROWY(0)]; out.v = 0; out.plan = j.walk.plan; out.where = 'ground'; out.split = WALL_SPLIT;
 } else if (j.view === 'back') {
@@ -5255,7 +5274,7 @@ if (!u || u.where === 'cab') return null;
 /* (kneeling down at a journey's end: the kneeling man's shadow, from his outline, as on the roof before he climbs) */
 if (u.where === 'roof') { const p = u.p, x0 = KNEEL_AT[0] + p.at[0], dx = this._sun.dir[0] * this._sun.len, dv = this._sun.dir[1] * this._sun.len;
 return { who: 'man-up', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, KNEEL_AT[0], -KNEEL_AT[1]).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }; }
-const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * x, h = (y) => Math.max(0, -y);
+const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * (u.narrow ? u.mid + u.narrow * (x - u.mid) : x), h = (y) => Math.max(0, -y);
 const js = u.back ? [p.AL, p.AR, p.KL, p.KR, p.HL, p.HR, p.SL, p.SR, [p.cx, MAN.upTop(p)]] : [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
 if (u.wj) {
 /* (walking through depth: each joint over the place on the path its own x along the walk lands on, so the shadow
@@ -5288,7 +5307,8 @@ let X = 0;
 if (cut) {
 const s0 = this._pt(u.k, u.o[0], u.o[1]), sx = this._pt(1, u.split, 0)[0];
 let lo = Infinity, hi = -Infinity;
-for (const k in p) { const v = p[k]; if (Array.isArray(v) && typeof v[0] === 'number') { const x = s0[0] + u.fs * z * v[0]; if (x < lo) lo = x; if (x > hi) hi = x; } }
+const nx = (x) => (u.narrow ? u.mid + u.narrow * (x - u.mid) : x);
+for (const k in p) { const v = p[k]; if (Array.isArray(v) && typeof v[0] === 'number') { const x = s0[0] + u.fs * z * nx(v[0]); if (x < lo) lo = x; if (x > hi) hi = x; } }
 /* (his outline reaches past his joints by a boot's toe and his cloth: 8 of his units) */
 lo -= 8 * z; hi += 8 * z;
 if (hi <= sx) { if (cut > 0) return; cut = 0; } else if (lo >= sx) { if (cut < 0) return; cut = 0; }
@@ -5307,6 +5327,8 @@ ctx.translate(u.seat[0], u.seat[1]);
 } else {
 const s = this._pt(u.k, u.o[0], u.o[1]);
 ctx.setTransform(u.fs * z * d, 0, 0, z * d, s[0] * d, s[1] * d);
+/* (turning, see TURN_IN) */
+if (u.narrow) { ctx.translate(u.mid, 0); ctx.scale(u.narrow, 1); ctx.translate(-u.mid, 0); }
 }
 const M = ctx.getTransform(), scr = (r) => [Math.round((M.a * r[0] + M.c * r[1] + M.e) / d * 100) / 100, Math.round((M.b * r[0] + M.d * r[1] + M.f) / d * 100) / 100];
 const top = MAN.upTop(p), mid = u.back ? [p.cx, p.ys + 10] : [p.Pv[0], (p.Pv[1] + p.Nb[1]) / 2];
