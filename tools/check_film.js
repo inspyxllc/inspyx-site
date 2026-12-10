@@ -1548,8 +1548,12 @@ async function wayIn(browser, url, ok) {
       const out = { places: [] };
       for (const e of [E1 - 190, E1 - 90, E1 - 35]) {
         window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(e)); await steps(2, 16); f.settle(); await steps(2, 16);
+        // (both pictures are drawn by settle() at one reading of the clock: what lives by itself is drawn on beats of
+        // the clock, so a picture left to the steps may be a beat older than the one settle() draws, and differ by the
+        // wind's movement in the sky)
+        f.settle();
         const v = f._ventNow, A = g.getImageData(0, 0, cv.width, cv.height).data;
-        const own = f._shotD; f._shotD = function () {}; f.settle(); await steps(2, 16); f._shotD = own;
+        const own = f._shotD; f._shotD = function () {}; f.settle(); f._shotD = own;
         const B = g.getImageData(0, 0, cv.width, cv.height).data;
         let y0 = 1e9, y1 = -1, x0 = 1e9, x1 = -1, n = 0;
         for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) { const p = i / 4, x = p % cv.width, y = (p - x) / cv.width; n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
@@ -1665,8 +1669,12 @@ async function wayOut(browser, url, ok) {
       const out = { places: [] };
       for (const e of [480, 540, 580]) {
         window.scrollTo(0, 0); await steps(2, 16); window.scrollTo(0, ys(e)); await steps(2, 16); f.settle(); await steps(2, 16);
+        // (both pictures are drawn by settle() at one reading of the clock: what lives by itself is drawn on beats of
+        // the clock, so a picture left to the steps may be a beat older than the one settle() draws, and differ by the
+        // wind's movement in the sky)
+        f.settle();
         const v = f._ventNow, A = g.getImageData(0, 0, cv.width, cv.height).data;
-        const own = f._shotD; f._shotD = function () {}; f.settle(); await steps(2, 16); f._shotD = own;
+        const own = f._shotD; f._shotD = function () {}; f.settle(); f._shotD = own;
         const B = g.getImageData(0, 0, cv.width, cv.height).data;
         let y0 = 1e9, y1 = -1, x0 = 1e9, x1 = -1, n = 0;
         for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) { const p = i / 4, x = p % cv.width, y = (p - x) / cv.width; n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
