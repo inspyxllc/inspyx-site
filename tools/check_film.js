@@ -5065,6 +5065,17 @@ async function upright(browser, url, ok) {
       f._manUp = null; f.settle();
       const without = two();
       out.shrub = { foot: withHim[0] === without[0], chest: withHim[1] !== without[1], at: ft.map((v) => Math.round(v)), top: Math.round(top) };
+      // (f2) at the ladder's foot, standing with his back to us as his hands rise to the rails, his boots and the
+      // ladder's feet are hidden in the low shrub there (LADDER_SHRUB: on a short phone the wall's foot meets the
+      // cab's roof line, and boots on it read as a man standing on the truck): 0.2 s after the walk, the picture round
+      // his boots (the 4 px over the ground's line, the crown's height there; his shins rise out of it) is the picture
+      // without him, round his chest it is not
+      f._manUp = { pose: 'journey', name: 'door', t: wd + 0.2, roofOff: true }; f.settle();
+      const lf = f._gp(26.5, 0, 0), ltop = f._manNow.up && f._manNow.up.top, lview = f._manNow.up && f._manNow.up.view, two2 = () => [box(lf[0] - 5, lf[1] - 4, 10, 4), box(lf[0] - 4, ltop + 12, 8, 8)];
+      const withHim2 = two2();
+      f._manUp = null; f.settle();
+      const without2 = two2();
+      out.ladderFoot = { view: lview, foot: withHim2[0] === without2[0], chest: withHim2[1] !== without2[1], at: lf.map((v) => Math.round(v)), top: Math.round(ltop) };
       // (d, e) each journey played by hand from the film's own clock, as a tool plays it: set with the field from its
       // first frame; A and B unset with it from the frame after the last, C left set
       for (const name of ['ladder', 'door', 'down']) {
@@ -5103,6 +5114,8 @@ async function upright(browser, url, ok) {
   const F0 = film[0];
   ok('the man standing: on his way from the door he walks behind the shrub at the wall\'s foot: at 1.5 s, his feet in its crown, the picture round his planted foot is the picture without him and round his chest it is not (the door for tools, 393x852)',
     F0.errs.length === 0 && F0.shrub && F0.shrub.foot && F0.shrub.chest, JSON.stringify(F0.shrub));
+  ok('the man standing: at the ladder\'s foot, his back to us as his hands rise, his boots stand hidden in the low shrub there: the picture round his feet is the picture without him and round his chest it is not (the door for tools, 393x852)',
+    F0.errs.length === 0 && F0.ladderFoot && F0.ladderFoot.view === 'back' && F0.ladderFoot.foot && F0.ladderFoot.chest, JSON.stringify(F0.ladderFoot));
   ok('the man standing: at the ladder\'s foot he is drawn at the same size in the walk\'s last frame as on the lowest rung, to half a percent (the door for tools, 393x852)',
     F0.errs.length === 0 && F0.size.onRung && F0.size.off <= 0.005, JSON.stringify(F0.size));
   ok('the man standing: on the journeys up from the ladder and from the front door, the joints drawn in the journey\'s last frame are those of the pose the film worked out for its kneeling man in that same frame, to 0.02 px (the door for tools, 393x852)',
@@ -5164,9 +5177,13 @@ async function evening(browser, url, ok) {
 //     pose at every later place (each at its own depth), so past the first screen each cloud sits 0.35 to 0.98 px
 //     lower, and nothing else moves (camera, planes and sun equal to the thousandth). The attic and 4.40 show no
 //     cloud and keep their numbers.
+//     The first screen and the office (and the call in WebKit) were taken anew when the low shrub at the ladder's foot
+//     came (LADDER_SHRUB): against the film before it, at these places and at 393x659, 375x667 and 1440x900 in both
+//     engines, the pictures differ only where that shrub and its shadow are drawn (the cloud's shadow now laid after
+//     the ladder and that shrub darkens them with the lawn) and nowhere else (run2b2/rounds/mask-*.jsonl).
 const EVE_DAY = {
-  chromium: [1784426831, -197344444, -906642931, 2001013570, 1194133688, -518675652],
-  webkit: [-1814569519, -1626685126, 125646156, -282724628, 1713489839, 1087506621],
+  chromium: [2088241586, -197344444, -906642931, 1832206872, 1194133688, -518675652],
+  webkit: [624946357, -1863315606, 125646156, -2010457148, 1713489839, 1087506621],
 };
 // The six places' pictures, each as one number (picture() of the helpers): each place is drawn once first, as the clock
 // check does (WebKit draws a place the very first time with slightly different pixels).

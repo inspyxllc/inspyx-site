@@ -110,6 +110,11 @@ var LADDER = { rail: [20, 33], foot: 2, top: -164, rung0: -8, step: 12.5, end: -
    across, between the shrub at x -8 (its crown to about 7, 11 at a gust's lean) and the ladder's left rail at 20, its
    shadow from 15): see _upDraw */
 var WALL_SPLIT = 13.5;
+/* The low shrub at the ladder's foot, one of the wall's row ([x, size, which green], as the row's): it is drawn after
+   the ladder and after the man standing on the ground, so the ladder's feet, and the boots of a man at its foot, stand
+   hidden in it. On a short phone the wall's foot meets the truck's cab roof on the screen, and without it a man at the
+   ladder's foot reads as a man standing on the truck. The shrubs to its left and right rise over that line already. */
+var LADDER_SHRUB = [27, 11, 0];
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -4916,7 +4921,7 @@ this._nearSee(W, H, T);
    and is not reported) */
 const away = !!(this._manUp && this._manUp.roofOff);
 this._roofNow = T < 3.6 && down < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
-this._castDraw(ctx, this._casters(shrubs, T < 3.6 && down < 1 && !away ? down : null));
+this._castDraw(ctx, this._casters(shrubs.concat([LADDER_SHRUB]), T < 3.6 && down < 1 && !away ? down : null));
 /* (how far the gust, if one is passing, leans each shrub's top) */
 const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
 /* (the man standing at the wall's foot, seen from the side: what of him is left of WALL_SPLIT, see _upDraw) */
@@ -4931,8 +4936,6 @@ ctx.globalCompositeOperation = 'lighter';
 for (const d of DEW.at) { const sb = shrubs[d[0]], q = 0.78 * sb[1]; this._glow(ctx, dew, sb[0] + lean[d[0]] + d[1] * q, 2 - 0.55 * sb[1] - d[2] * q, r, this._dewA); }
 ctx.globalCompositeOperation = 'source-over';
 }
-/* one cloud's shadow crossing the roof and the lawn (CLOUD_SH), under the ladder and the man on the roof */
-this._cloudShade(ctx, W, w);
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 /* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
    wall, meeting it at the eave) */
@@ -4946,6 +4949,17 @@ ctx.lineWidth = 1.5;
 ctx.beginPath();
 for (let y = LADDER.rung0; y > LADDER.end; y -= LADDER.step) { ctx.moveTo(LADDER.rail[0], y); ctx.lineTo(LADDER.rail[1], y); }
 ctx.stroke();
+/* (the man standing on the ground or on the ladder: over the ladder, under the shrub at its foot) */
+if (this._manUp) this._upDraw(ctx, 'ground');
+/* the low shrub at the ladder's foot (LADDER_SHRUB), over the ladder's feet, with its crown toward the sun */
+{
+const sb = LADDER_SHRUB, ln = GUST.shrub * this._gust(sb[0], w);
+ctx.save(); ctx.translate(0, 2); this._shrub(ctx, sb[0], sb[1], hx, sb[2], ln); ctx.restore();
+this._rim(ctx, 1, [[0.55, (cx) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1], ax = sb[0] + ln; cx.moveTo(ax + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(ax, ay, q, sa - 0.75, sa + 0.75); }]]);
+}
+/* one cloud's shadow crossing the roof and the lawn (CLOUD_SH), over the shrubs and the ladder, under the man on the
+   roof */
+this._cloudShade(ctx, W, w);
 /* (where the top of his cap is on the screen, for the page's self-checks) */
 this._headAt = this._roofNow && !away ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
 if (T < 3.6 && down < 1 && !away) {
@@ -4964,7 +4978,6 @@ ctx.translate(0, 64 * down * down);
 this._roofGuy(ctx, t, T, u.p);
 ctx.restore();
 }
-this._upDraw(ctx, 'ground');
 }
 
 /* the mist's front bank, with its even veil, before the truck */

@@ -1019,7 +1019,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
      `WALL_SPLIT` (a line between the shrub on his way and the ladder's left rail, where neither is drawn) is drawn
      before the shrubs, the rest after the ladder, each cut at that line on a whole device pixel (`_upDraw`). On a
      short phone the wall's foot meets the truck's cab roof on the screen; so his boots go behind the shrub on his
-     way and do not run along that roof. At the ladder's foot they still stand on its line, as the ladder's feet do.
+     way and do not run along that roof. At the ladder's foot a low shrub of the wall's row (`LADDER_SHRUB`) stands
+     in front of the ladder's feet: it is drawn after the ladder and after the man on the ground or the ladder, so
+     the ladder's feet and his boots stand hidden in it and he rises out of it as he climbs; its shadow is cast with
+     the row's. The cloud's shadow is laid on after it and the ladder (so both darken with the lawn when it passes),
+     before the man on the roof. Check: part `upright` (f2), at the ladder's foot the picture round his boots is the
+     picture without him.
   - **The attic's light.** The room and his body are drawn as they look lit; the light buffer (`LightBuf`, filled
     by `_atticLight`) says how much of that light each place gets, and is multiplied on once a frame.
     - The dark is dark, and made of light shapes: the room lets `ambT` through, 10% with the eye open and never
