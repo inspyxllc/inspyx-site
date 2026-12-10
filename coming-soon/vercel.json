@@ -83,7 +83,7 @@
       ]
     },
     {
-      "source": "/(about|founders|pricing|privacy|refunds|support|terms)",
+      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms)",
       "headers": [
         {
           "key": "Content-Security-Policy",
