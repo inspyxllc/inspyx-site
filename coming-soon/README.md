@@ -637,7 +637,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       door for tools (`film._manUp` with `roofOff`, marked `act: 'down'`, so there is one man in every frame and a
       tool's own journey is never touched). It starts on the film's clock in the frame the scroll first passes
       `DOWN.at` px into the Spex scene's stretch going down, slower than a fly-past (`RUSH`), and plays to its end
-      whatever the scroll does below the mark (a stop half-way, a scroll on: he still finishes); its last pose (at the
+      whatever the scroll does below the mark (a stop half-way, a scroll on: he still finishes) while he can be
+      seen; carried on until the pan has taken him wholly out of the picture (his hips a whole height of his past its
+      edge, as last drawn) it is put away there, unseen, so the film comes to rest (a flick past the office); its last pose (at the
       door) is drawn, and it is put away on the next frame after that one that the film's slow life is drawn anyway. Below the mark, at rest and held, the roof
       is empty and nobody stands outside, for the rest of the film; reached in one jump, under a held clock, with
       motion reduced or at a fly-past's speed it never plays. Scrolled back above the mark (`DOWN.give` px of give)

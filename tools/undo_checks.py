@@ -135,6 +135,9 @@ MUTATIONS = [
      "@media not all and (min-width:860px) and (min-height:520px){\n  @media (max-height:619.98px)",
      "@media all{\n  @media (max-height:619.98px)"),
     # ---- the way down, as an act (DOWN, _downStep; checks part downact)
+    ('the way down: carried out of the picture, it plays on unseen', JS,
+     "else if (k && (m.hip[0] < -k || m.hip[0] > this._W + k",
+     "else if (false && k && (m.hip[0] < -k || m.hip[0] > this._W + k"),
     ('the way down: it starts half a second late', JS,
      "D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now;",
      "D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now + 500;"),

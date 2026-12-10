@@ -3028,7 +3028,12 @@ D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act
 let t = 0, dur = 0;
 if (D.s === 'act') {
 t = (now - D.t0) / 1000; dur = this._downDur || (this._downDur = MAN.journey('in', 0, LADDER, KNEEL_AT, null, 0).dur);
+const m = this._manNow && this._manNow.up, k = m && m.hip ? (m.height || 100) : 0;
 if (T >= 3.6) D.s = 'gone';
+/* (carried on down until the pan has taken him wholly out of the picture (his hips a whole height of his past its
+   edge, as last drawn), there is nothing left to watch: put away there, so the film comes to rest; he is never seen
+   to go, and a stop where he can still be seen plays to the end) */
+else if (k && (m.hip[0] < -k || m.hip[0] > this._W + k || m.hip[1] < -k || m.hip[1] > this._Hh + k)) D.s = 'gone';
 /* (its last pose, at the door, is shown in at least one frame before it is put away) */
 else if (t >= dur && D.end != null && now > D.end) { const b = LIFE[this._life]; if (!(this._life > 0) || Math.floor(now / b + 1e-6) !== Math.floor(this._lastDraw / b + 1e-6)) D.s = 'gone'; }
 else if (t >= dur && D.end == null) D.end = now;

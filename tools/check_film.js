@@ -5304,7 +5304,8 @@ async function downAct(browser, url, ok) {
   // from where it stands to `to` over that many frames of 1/60 s; a leg with no `to` rests); every frame what the act
   // shows: its state ('r' kneeling, 'a' playing, 'g' gone), the journey's time, the men drawn (the kneeling man, the
   // man standing), the view, how far the kneeling man is sunk behind the eave, his cap's place, the shadows cast by a
-  // man, and how far his shadow's near foot is from his near ankle on the screen while he stands on the ground
+  // man, how far his shadow's near foot is from his near ankle on the screen while he stands on the ground, and a
+  // box round the man standing (from his hips and his height, on the canvas, with the canvas's size)
   const run = async (w, h, from, legs, o) => {
     o = o || {};
     const m = await open(o.init || STEPPED, undefined, sized(w, h, o.more));
@@ -5323,7 +5324,7 @@ async function downAct(browser, url, ok) {
           const sh = (f._shadowsNow || []).filter((c) => /^man/.test(c.who));
           let feet = null;
           if (M.up && M.up.ankle && M.up.where !== 'roof' && sh.length === 1) feet = Math.abs(f._gp(sh[0].foot[0][0], sh[0].foot[0][1], 0)[0] - M.up.ankle[0]);
-          rows.push({ i, e: Math.round(f._e3), s: D.s ? D.s[0] : '-', t: u ? u.t : null, roof: !!M.roof, up: !!M.up, view: M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : M.roof ? 'film' : '', dn: f._downRise, head: f._headAt ? 1 : 0, shadows: sh.length, feet, h: hashAt && hashAt.includes(i) ? picture() : null });
+          rows.push({ i, e: Math.round(f._e3), s: D.s ? D.s[0] : '-', t: u ? u.t : null, roof: !!M.roof, up: !!M.up, view: M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : M.roof ? 'film' : '', dn: f._downRise, head: f._headAt ? 1 : 0, shadows: sh.length, feet, box: M.up && M.up.hip ? [M.up.hip[0] - 0.5 * (M.up.height || 100), M.up.hip[1] - (M.up.height || 100), M.up.hip[0] + 0.5 * (M.up.height || 100), M.up.hip[1] + 0.6 * (M.up.height || 100), f._W, f._Hh] : null, h: hashAt && hashAt.includes(i) ? picture() : null });
         }
       }
       return { rows, at: ys(0) };
@@ -5354,10 +5355,23 @@ async function downAct(browser, url, ok) {
     A.every((x) => x.notOne.length === 0 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, notOne: x.notOne, after: x.after }))));
   ok('the way down: his shadow goes with him (one man\'s shadow in every frame of the act) and, while he stands or walks on the ground, its near foot is under his near ankle to 2 px; it is gone when he is (four sizes)',
     A.every((x) => x.shadowsDuring && x.feetFrames > 60 && x.feet <= 2 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, shadows: x.shadowsDuring, feet: Math.round(x.feet * 100) / 100, frames: x.feetFrames }))));
-  // (2) a stop made half-way and a scroll on: past the mark, then on down 300 px while he is on the ladder (2 s in):
-  // the act plays to its end all the same (finish the moment, then wait)
+  // (2) a stop made half-way and a scroll on: past the mark, then on down 60 px while he is on the ladder (2 s in),
+  // where the ladder and the door are still in the picture: the act plays to its end all the same (finish the
+  // moment, then wait); and carried on 300 px, where the pan has taken him out of the picture, it is put away in the
+  // first frame he is wholly out and the film comes to rest (a flick past the office must rest within 4 s)
   {
-    const R = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [120], [30, DOWN.at + 300], [N - 150]]);
+    const P = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [120], [30, DOWN.at + 300], [240]]);
+    const pr = P.rows, pa = pr.findIndex((q) => q.s === 'a'), pg = pr.findIndex((q, k) => k > pa && q.s === 'g');
+    const seenAt = pr.slice(pa, pg < 0 ? pr.length : pg).map((q) => q.box).filter(Boolean);
+    const lastBox = pg > 0 ? pr[pg - 1].box : null;
+    const outQ = (b) => !b || b[2] < 0 || b[0] > b[4] || b[3] < 0 || b[1] > b[5];
+    const po = { errs: P.errs, pa, putAway: pg < 0 ? null : Math.round((pg - pa) / 60 * 1000) / 1000, lastBox, seen: seenAt.length, after: pr.slice(pg + 1).filter((q) => q.up || q.roof).length };
+    // (the frame it is put away in may go undrawn, the last picture standing, with him out of it; from the next on)
+    ok('the way down: carried on down past where the pan takes him out of the picture, the act is put away while he is wholly out of it, by the end of that scroll (2.5 s after the mark) and a few frames, and nobody is drawn after (393x852)',
+      P.errs.length === 0 && pa >= 0 && po.putAway != null && po.putAway <= 2.6 && outQ(lastBox) && po.after === 0, JSON.stringify(po));
+  }
+  {
+    const R = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [120], [30, DOWN.at + 60], [N - 150]]);
     const rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
     const o = { errs: R.errs, a0, playMax: Math.max(...rows.map((q) => q.t || 0)), putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, end: rows[rows.length - 1] };
     ok('the way down: scrolled on down while he is on the ladder, the act still plays to its end and is put away within its length and one beat (finish the moment, then wait; 393x852)',
