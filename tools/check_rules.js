@@ -151,7 +151,10 @@ const AI = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect';
 const goesTo = (p) => ((out.routes || []).find((r) => r.dest && new RegExp(r.src).test(p)) || {}).dest || '';
 ok('/mcp is passed on to the ai-connect function', goesTo('/mcp') === AI, goesTo('/mcp'));
 ok('its sign-in metadata is passed on to the function\'s', goesTo('/.well-known/oauth-protected-resource/mcp') === AI + '/.well-known/oauth-protected-resource', goesTo('/.well-known/oauth-protected-resource/mcp'));
-const notAi = ['/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
+// A photo's view link (get_photo gives it to AI apps that drop images): passed on to the function's photo route.
+const landsAt = (p) => { const r = (out.routes || []).find((x) => x.dest && new RegExp(x.src).test(p)); return r ? p.replace(new RegExp(r.src), r.dest) : ''; };
+ok('a photo view link is passed on to the function\'s photo route', landsAt('/mcp/photo/abc.def') === AI + '/photo/abc.def', landsAt('/mcp/photo/abc.def'));
+const notAi = ['/mcp/photo', '/mcp/photo/a/b', '/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
 ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p).startsWith(AI)), notAi.filter((p) => goesTo(p).startsWith(AI)).join(' '));
 
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });

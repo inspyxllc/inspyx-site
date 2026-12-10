@@ -47,6 +47,10 @@
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect"
     },
     {
+      "source": "/mcp/photo/:token",
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/photo/:token"
+    },
+    {
       "source": "/.well-known/oauth-protected-resource/mcp",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/.well-known/oauth-protected-resource"
     }
