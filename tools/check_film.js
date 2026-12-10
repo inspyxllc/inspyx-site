@@ -782,6 +782,7 @@ async function film(browser, url, ok) {
   await inspectorActs(browser, url, ok);
   await upright(browser, url, ok);
   await doorAct(browser, url, ok);
+  await shortPhones(browser, url, ok);
   await evening(browser, url, ok);
   await readOrder(browser, url, ok);
 }
@@ -5263,6 +5264,29 @@ async function doorAct(browser, url, ok) {
     h > 0 && O.errs.length === 0 && same.every((x) => x[1]), JSON.stringify({ handover: h + 1, same }));
 }
 
+// ---- the short phones (index.html: under 620 px high in the narrow layout the first screen's three lines are left
+//      out, so the man on the roof is seen over the row of buttons): a part of its own, `short`
+async function shortPhones(browser, url, ok) {
+  const open = opener(browser, url);
+  const out = [];
+  for (const [w, h] of [[375, 553], [320, 568], [375, 667], [393, 659], [393, 852], [1440, 900], [1280, 580]]) {
+    const m = await open(HELD, undefined, w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+    const r = await m.page.evaluate(() => {
+      const f = window.__inspyxFilm; f.settle();
+      const sub = document.querySelector('.hero .sub'), row = document.querySelector('.cta').getBoundingClientRect(), cr = f._cv.getBoundingClientRect(), man = f._manNow && f._manNow.roof;
+      // (his cap's top under the row's end and the Try button's ring, 6 px past it)
+      return { shown: !!sub && getComputedStyle(sub).display !== 'none' && sub.getBoundingClientRect().height > 0, room: man ? Math.round((man.top + cr.top - row.bottom - 6) * 10) / 10 : null };
+    });
+    await m.ctx.close();
+    out.push(Object.assign({ at: w + 'x' + h, errs: m.errs.slice(0, 2) }, r));
+  }
+  const at = (k) => out.find((x) => x.at === k);
+  ok('the short phones: at 375x553 and 320x568 the first screen\'s three lines are left out and the man on the roof stands clear of the row of buttons and its ring',
+    ['375x553', '320x568'].every((k) => at(k).errs.length === 0 && !at(k).shown && at(k).room != null && at(k).room >= 0), JSON.stringify(out.slice(0, 2)));
+  ok('the short phones: the three lines are shown at 375x667, 393x659 and 393x852, and the wide layout never loses them (1440x900, and a wide but low window, 1280x580)',
+    ['375x667', '393x659', '393x852', '1440x900', '1280x580'].every((k) => at(k).errs.length === 0 && at(k).shown), JSON.stringify(out.slice(2)));
+}
+
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,
 //      the lights coming on place by place, and the night. Each a part of its own.
 async function evening(browser, url, ok) {
@@ -5540,6 +5564,7 @@ module.exports.morning = morningOpening;
 module.exports.inspector = inspectorRig;
 module.exports.upright = upright;
 module.exports.dooract = doorAct;
+module.exports.short = shortPhones;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

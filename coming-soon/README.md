@@ -572,9 +572,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       buttons 44 px high. Under 380 px wide the Try button's small line goes so the row holds both at 320 px. A
       wide screen keeps its own layout (the buttons on their line, the promise under them); there `home.js` moves
       the promise after the row in the page's source (and back when the window turns narrow), so a screen reader
-      reads it where it is seen; the keyboard's order is the same either way. On screens under about
-      620 px high the row still ends below the trees' tops and the Try button lies over the man on the roof
-      during his climb and kneel (375 x 553, 320 x 568).
+      reads it where it is seen; the keyboard's order is the same either way. On a short phone (the narrow
+      layout, under 620 px high) the three lines (`.hero .sub`) are left out of the first screen, by the owner's
+      word, so the row of buttons ends above the man on the roof: with them it ended over the roof and the Try
+      button lay over him through his climb and kneel. 620 px is measured: with the lines shown, his cap stands
+      clear of the row and its 6 px ring from 620 px high at every width from 320 to 430 px (at 610 px, 412 px
+      wide, 2.3 px short). The wide layout always keeps them; a phone on its side (852 x 393) is a short screen in
+      the narrow layout and loses them, though there the man is seen beside the words either way. The film does
+      not move (on such screens the words' end stands above the street's floor), only the row comes up. Checks: part `short`, with undo entries named
+      "the short phones:".
     - **The film** (`OPEN` in `home.js`, on the film's own clock from its first frame): the picture comes up out of
       the page's sky colour over 0.3 s (the film box's ground laid over the finished picture, thinning); the camera
       settles over 1.4 s from 5% wider and 14 units left, laid on wherever the scroll puts it (a thumb that scrolls

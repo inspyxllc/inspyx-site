@@ -582,6 +582,12 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .cta > .try-btn i{flex:none; width:26px; height:26px}
   .cta > .try-btn small{font-size:11px}
 }
+/* On a short phone (the narrow layout, under 620 px high) the first screen's three lines are left out: with them the
+   row of buttons ends over the roof, and the man on it is hidden behind the Try button. From 620 px high his cap
+   stands clear of the row and its ring at every phone's width (320 to 430 px), so there the lines stay. */
+@media not all and (min-width:860px) and (min-height:520px){
+  @media (max-height:619.98px){ .hero .sub{display:none} }
+}
 @media (max-width:379px){
   .cta > .btn{padding:0 10px}
   .cta > .try-btn{gap:6px; padding:0 10px 0 6px}
