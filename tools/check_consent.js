@@ -66,7 +66,7 @@ const details = (body, status) => () => ({ status: status || 200, body: body ===
     ok('names the app in the title', (await vis(page, '[data-state="ask"] h1')).join() === 'Connect Claude to Inspyx?');
     ok('says where it sends the person back to', (await vis(page, '[data-back]')).join() === 'Afterwards it sends you back to claude.ai.');
     ok('lists what it can do, with the email it asked for and not the name it didn\'t', JSON.stringify(await vis(page, '.consent-list:not(.not) li')) === JSON.stringify([
-      'read your inspections: their rooms, items, findings, notes, flags and photos;',
+      'read your inspections: their rooms, items, findings, notes, flags and photos, and your templates with their saved comments;',
       'when you ask it to: add a finding or change its words or rating; mark an item checked, not inspected or not present; add a limitation; take a finding out of the report or put it back; caption a photo; flag an item or finding to come back to, or clear the flag; and undo a change it made;',
       'see your email address;']));
     ok('lists what it can\'t do', (await vis(page, '.consent-list.not li')).length === 4);
