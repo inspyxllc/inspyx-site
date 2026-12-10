@@ -86,6 +86,43 @@
 <div class="acct-say" role="status">
 <p data-aisay="off-failed" hidden>That didn’t go through. Try again.</p>
 </div>
+<div class="acct-ai-changes" data-ai-changes hidden>
+<h3 id="acct-ai-recent">Recent AI changes</h3>
+<p class="acct-help">Changes your AI apps made to your inspections. Undo puts a change back as you, and takes an added finding or limitation out of the report.</p>
+<ul class="acct-ai acct-ai-log" data-ai-changes-list></ul>
+<template data-ai-change-row><li><span><strong data-v="what"></strong><span data-v="where"></span><span data-v="meta"></span></span><button class="btn quiet" type="button" data-ai-undo data-busy="Undoing…">Undo</button><span class="acct-ai-tag" data-v="state" hidden></span></li></template>
+<div hidden data-ai-words
+  data-added-finding="Added finding “{name}”"
+  data-added-finding-unnamed="Added a finding"
+  data-added-limitation="Added limitation “{name}”"
+  data-added-limitation-unnamed="Added a limitation"
+  data-edited-finding="Changed finding “{name}”"
+  data-edited-finding-unnamed="Changed a finding"
+  data-withdrew-finding="Took “{name}” out of the report"
+  data-withdrew-finding-unnamed="Took a finding out of the report"
+  data-restored-finding="Brought “{name}” back into the report"
+  data-restored-finding-unnamed="Brought a finding back into the report"
+  data-marked-item="Updated item “{name}”"
+  data-marked-item-unnamed="Updated an item"
+  data-captioned-photo="Changed a photo caption"
+  data-other="Updated an inspection"
+  data-where="{inspection} · {address}"
+  data-meta="{app} · {when}"
+  data-state-undone="Undone"
+  data-state-changed-since="Changed since"
+  data-state-published="Report published"
+  data-state-deleted="Deleted"
+  data-state-not-undoable="Change in the app"
+  data-state-no-earlier="Change in the app"></div>
+<p class="acct-help" data-ai-changes-none hidden>No AI changes yet.</p>
+<div class="acct-say" role="status">
+<p data-aichangesay="load-failed" hidden>Recent AI changes couldn’t be loaded right now. Try refreshing.</p>
+<p data-aichangesay="undo-failed" hidden>That undo didn’t go through. Try again.</p>
+<p data-aichangesay="undo-stale" hidden>That was changed again since then, so it wasn’t undone. You can change it in the Inspyx app.</p>
+<p data-aichangesay="undo-published" hidden>That report was published, so this change can’t be undone here. Change it in the Inspyx app and publish again.</p>
+<p data-aichangesay="undo-meanwhile" hidden>Undone in the inspection, but its report was published at the same moment. Publish the report again in the Inspyx app to update it.</p>
+</div>
+</div>
 </section>
 
 <section class="acct-card" aria-labelledby="acct-plan">

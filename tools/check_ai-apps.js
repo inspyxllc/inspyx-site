@@ -9,6 +9,7 @@ const url = (process.env.URL || 'http://localhost:4173/').replace(/\/?$/, '/');
 const HOME = new URL(url).origin;
 const SERVER = 'https://btxlrfvqifnrnxffohsz.supabase.co';
 const GRANTS = SERVER + '/auth/v1/user/oauth/grants';
+const CHANGES = SERVER + '/functions/v1/ai-connect/changes';
 const CONNECTOR = 'https://inspyx.com/mcp';
 const SHOTS = process.env.SHOTS || '';
 const WHO = 'pat@example.com';
@@ -20,15 +21,19 @@ const kept = JSON.stringify({ access: 'test-access-1', renew: 'test-renew-1', en
 const CLAUDE = { client: { client_id: 'client-claude-1', client_name: 'Claude' }, scopes: ['openid', 'email'], granted_at: '2026-12-01T15:00:00Z' };
 const CHATGPT = { client: { client_id: 'client-chatgpt-1', client_name: 'ChatGPT' }, scopes: ['openid'], granted_at: '2026-12-03T15:00:00Z' };
 const SLY = { client: { client_id: 'client-sly-1', client_name: '<img src=x onerror="window.__ran=1">Sly' }, granted_at: 'not a date' };
+const CH_ADD = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000000000:i:f1', when: '2026-12-10T14:00:00Z', app: 'Claude', kind: 'added_finding', part: 'finding', name: 'Loose faucet', can_undo: true, undo_status: 'can_undo' };
+const CH_EDIT = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000001000:i:f2', when: '2026-12-10T14:05:00Z', app: 'Gemini', kind: 'edited_finding', part: 'finding', name: 'Double tap', can_undo: false, undo_status: 'published' };
+const CH_SLY = { inspection_id: 'insp-1', inspection: '<b>Oak</b>', address: '123 Oak', change_id: '1765000002000:i:f3', when: 'not-a-date', app: 'Claude', kind: 'added_finding', part: 'finding', name: '<img src=x onerror="window.__ran=1">$&Trap', can_undo: true, undo_status: 'can_undo' };
 
 // state.apps: what the list answers (an array, or a number for a status, or 'offline'); state.off: Disconnect's answer;
 // state.after: what the list answers once Disconnect has gone through (by default, the list without that app).
+// state.changes: recent AI changes list (default: []); state.undo: answer for action=undo (default: 200).
 async function open(browser, state, w) {
   const ctx = await browser.newContext({ viewport: { width: w || 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
   await ctx.addInitScript((v) => { try { localStorage.setItem('inspyx.signin', v); } catch (e) { /* none */ } }, kept);
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
-  const errs = [], away = [], gets = [], offs = [];
+  const errs = [], away = [], gets = [], offs = [], changeCalls = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const cors = { 'access-control-allow-origin': '*' };
   await page.route((u) => !u.href.startsWith(HOME), async (route) => {
@@ -48,11 +53,29 @@ async function open(browser, state, w) {
       if (a === 204) state.apps = state.after !== undefined ? state.after : state.apps.filter((g) => g.client.client_id !== new URL(u).searchParams.get('client_id'));
       return route.fulfill({ status: a, headers: cors, body: '' });
     }
+    if (u === CHANGES && m === 'POST') {
+      const body = JSON.parse(req.postData() || '{}');
+      changeCalls.push(body);
+      if (body.action === 'list') {
+        const c = state.changes !== undefined ? state.changes : [];
+        if (c === 'offline') return route.abort();
+        if (typeof c === 'number') return route.fulfill({ status: c, contentType: 'application/json', headers: cors, body: '{}' });
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ changes: c }) });
+      }
+      if (body.action === 'undo') {
+        const a = state.undo !== undefined ? state.undo : { status: 200, body: { undone: true, withdrawn: true, changed: true } };
+        if (a === 'offline') return route.abort();
+        if (a.status === 200 && Array.isArray(state.changes)) {
+          state.changes = state.changes.map((x) => x.change_id === body.change_id ? Object.assign({}, x, { can_undo: false, undo_status: 'undone' }) : x);
+        }
+        return route.fulfill({ status: a.status, contentType: 'application/json', headers: cors, body: JSON.stringify(a.body || {}) });
+      }
+    }
     away.push(m + ' ' + u); return route.abort();
   });
   await page.goto(url + 'account', { waitUntil: 'load' });
   await page.waitForSelector('[data-account]:not([hidden])');
-  return { ctx, page, errs, away, gets, offs };
+  return { ctx, page, errs, away, gets, offs, changeCalls };
 }
 const vis = (page, sel) => page.$$eval(sel, (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
 const shown = (page) => page.$eval('[data-ai]', (e) => !e.hidden && e.getClientRects().length > 0);
@@ -140,6 +163,72 @@ const settle = (page, gets, n) => page.waitForFunction(() => true).then(async ()
       await page.waitForSelector('[data-ai]:not([hidden])');
       ok((apps.length ? 'two apps' : 'none') + ': nothing runs off the side, and every Disconnect is big enough to tap', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('[data-ai-off]')].filter((b) => b.getClientRects().length).every((b) => b.getBoundingClientRect().height >= 44)) && errs.length === 0, errs.join(' | '));
       if (SHOTS) await page.screenshot({ path: SHOTS + '/ai-apps-phone-' + (apps.length ? 'two' : 'none') + '.png', fullPage: true });
+      await ctx.close();
+    }
+  });
+
+  await group('recent AI changes with Undo', async () => {
+    const state = { apps: [CLAUDE], changes: [CH_ADD, CH_EDIT] };
+    const { page, ctx, errs, away, changeCalls } = await open(browser, state);
+    await page.waitForSelector('[data-ai-changes]:not([hidden])');
+    ok('shows each recent AI change with what, where and app', JSON.stringify(await vis(page, '[data-ai-changes-list] [data-v="what"]')) === JSON.stringify(['Added finding “Loose faucet”', 'Changed finding “Double tap”']));
+    ok('Undo beside undoable change; status tag beside published change', (await vis(page, '[data-ai-changes-list] [data-ai-undo]')).join() === 'Undo' && (await vis(page, '[data-ai-changes-list] [data-v="state"]')).join() === 'Report published');
+    await page.click('[data-ai-changes-list] [data-ai-undo]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-ai-changes-list] [data-ai-undo]:not([hidden])').length === 0);
+    const undoReq = changeCalls.find((c) => c.action === 'undo');
+    ok('Undo sends inspection_id and change_id, then marks the row Undone', undoReq && undoReq.inspection_id === 'insp-1' && undoReq.change_id === CH_ADD.change_id && (await vis(page, '[data-ai-changes-list] [data-v="state"]'))[0] === 'Undone' && errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    await ctx.close();
+  });
+
+  await group('recent AI changes: conflicts, errors, office staff, XSS, and phone size', async () => {
+    // Stale conflict (409 stale)
+    {
+      const state = { apps: [CLAUDE], changes: [CH_ADD], undo: { status: 409, body: { error: 'stale' } } };
+      const { page, ctx, errs } = await open(browser, state);
+      await page.waitForSelector('[data-ai-changes-list] [data-ai-undo]');
+      await page.click('[data-ai-changes-list] [data-ai-undo]');
+      const said = await page.waitForFunction(() => !document.querySelector('[data-aichangesay="undo-stale"]').hidden).then(() => true, () => false);
+      ok('409 stale: says it was changed since and swaps button to status tag', said && (await vis(page, '[data-ai-changes-list] [data-v="state"]')).join() === 'Changed since' && errs.length === 0);
+      await ctx.close();
+    }
+    // Published conflict (409 published)
+    {
+      const state = { apps: [CLAUDE], changes: [CH_ADD], undo: { status: 409, body: { error: 'published' } } };
+      const { page, ctx, errs } = await open(browser, state);
+      await page.waitForSelector('[data-ai-changes-list] [data-ai-undo]');
+      await page.click('[data-ai-changes-list] [data-ai-undo]');
+      const said = await page.waitForFunction(() => !document.querySelector('[data-aichangesay="undo-published"]').hidden).then(() => true, () => false);
+      ok('409 published: says report was published', said && (await vis(page, '[data-ai-changes-list] [data-v="state"]')).join() === 'Report published' && errs.length === 0);
+      await ctx.close();
+    }
+    // Undo failure keeps button ready
+    {
+      const state = { apps: [CLAUDE], changes: [CH_ADD], undo: { status: 500, body: {} } };
+      const { page, ctx, errs } = await open(browser, state);
+      await page.waitForSelector('[data-ai-changes-list] [data-ai-undo]');
+      await page.click('[data-ai-changes-list] [data-ai-undo]');
+      const said = await page.waitForFunction(() => !document.querySelector('[data-aichangesay="undo-failed"]').hidden).then(() => true, () => false);
+      ok('500 undo failure: says so and keeps Undo clickable', said && await page.$eval('[data-ai-changes-list] [data-ai-undo]', (b) => !b.disabled && b.textContent === 'Undo') && errs.length === 0);
+      await ctx.close();
+    }
+    // Office staff (403): recent AI changes stays hidden cleanly
+    {
+      const state = { apps: [], changes: 403 };
+      const { page, ctx, errs } = await open(browser, state);
+      await page.waitForSelector('[data-ai]:not([hidden])');
+      await page.waitForTimeout(150);
+      ok('office staff (403): recent AI changes block stays hidden with no errors', await page.$eval('[data-ai-changes]', (e) => e.hidden) && errs.length === 0);
+      await ctx.close();
+    }
+    // XSS + $& pattern safety + phone layout + 44px tap target
+    {
+      const state = { apps: [], changes: [CH_SLY] };
+      const { page, ctx, errs } = await open(browser, state, 390);
+      await page.waitForSelector('[data-ai-changes-list] [data-ai-undo]');
+      const what = (await vis(page, '[data-ai-changes-list] [data-v="what"]')).join();
+      const safe = what.includes('<img src=x onerror="window.__ran=1">$&Trap') && await page.evaluate(() => !document.querySelector('[data-ai-changes-list] img') && !window.__ran);
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('[data-ai-undo]')].filter((b) => b.getClientRects().length).every((b) => b.getBoundingClientRect().height >= 44));
+      ok('text-only rendering (no XSS, preserves $&) and fits 390px phone with >=44px Undo tap target', safe && fits && errs.length === 0, what);
       await ctx.close();
     }
   });

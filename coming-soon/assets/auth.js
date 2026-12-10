@@ -254,9 +254,9 @@
      here. So the sign-in server is asked: renewed, the request goes once more with the new sign-in; rejected,
      the browser is signed out and this answers null. A sign-in server that cannot be reached throws, and the
      sign-in stays. */
-  function ask(name, body, deadline) {
+  function askAt(name, sub, body, deadline) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Refusal('malformed'));
-    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline).then(function (r) { return onHold(name, r); }); };
+    var once = function (s) { return send('POST', FUNCTIONS + name + sub, s.access, body, deadline).then(function (r) { return onHold(name, r); }); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -265,6 +265,7 @@
       });
     });
   }
+  function ask(name, body, deadline) { return askAt(name, '', body, deadline); }
   /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
      billing's. The plan page says why and how to fix it, so every other page goes there. This tab remembers it (role.js
      then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
@@ -872,11 +873,22 @@
     if (!CLIENT_ID.test(String(clientId))) return Promise.reject(new Refusal('malformed'));
     return asAuth('DELETE', '/user/oauth/grants?client_id=' + encodeURIComponent(clientId));
   }
+  var AI_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+  var AI_CHANGE_ID = /^[0-9]{1,16}:[a-z]:[A-Za-z0-9_.:-]{1,64}$/;
+  function aiChanges(limit) {
+    var body = { action: 'list' };
+    if (typeof limit === 'number' && isFinite(limit)) body.limit = limit;
+    return askAt('ai-connect', '/changes', body);
+  }
+  function aiUndo(inspectionId, changeId) {
+    if (!AI_ID.test(String(inspectionId)) || !AI_CHANGE_ID.test(String(changeId))) return Promise.reject(new Refusal('malformed'));
+    return askAt('ai-connect', '/changes', { action: 'undo', inspection_id: String(inspectionId), change_id: String(changeId) });
+  }
 
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect };
+  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect, aiChanges: aiChanges, aiUndo: aiUndo };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
