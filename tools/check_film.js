@@ -5109,6 +5109,40 @@ async function upright(browser, url, ok) {
     F0.aim.length === 2 && F0.aim.every((x) => x.joints >= 10 && x.px <= 0.02 && !x.film), JSON.stringify(F0.aim));
   ok('the man standing: in every frame of each journey and after it, exactly one man is drawn: the journey\'s while it plays, the film\'s kneeling man again once the journey and its field are unset after the way up, and the standing man alone after the way down (the field left set; 393x852)',
     F0.men.length === 3 && F0.men.every((x) => x.frames > 60 && x.notOne.length === 0), JSON.stringify(F0.men));
+  // (9) A journey leaves nothing behind (the life beat on the film's clock, LIFE): a load that plays journey 'ladder'
+  //     or 'door' (set with the field that takes the kneeling man off the roof from the first stepped frame, its time
+  //     the clock's) and unsets both LEAVE_PAST frames past its last frame shows, 1, 5, 10, 30 and 61 frames after the
+  //     unset, the very pixels of a load on the same stepped clock that never set a journey. Every frame is hashed as
+  //     shown (what the film last drew), not forced to draw: the film draws only on need, so a beat counted from the
+  //     last frame drawn, rather than on the clock, shows its slow life at other moments after a journey (393x852).
+  const LEAVE_AFTER = [1, 5, 10, 30, 61], LEAVE_PAST = 12;
+  const leave = async (name, unset, want) => {
+    const m = await open(STEPPED, undefined, sized(393, 852));
+    const r = await m.page.evaluate(async ({ name, unset, want, dur }) => {
+      const f = window.__inspyxFilm, { frame } = window.__t, out = {};
+      const hash = () => { const c = f._cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 2166136261; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + ':' + c.width + 'x' + c.height; };
+      const end = Math.max(...want);
+      for (let i = 0; i <= end; i++) {
+        if (name) { if (i < unset) f._manUp = { pose: 'journey', name, t: Math.min(i / 60, dur), roofOff: true }; else if (i === unset) f._manUp = null; }
+        window.__clk = 5000 + 1000 * (i + 1) / 60;
+        await frame();
+        if (want.includes(i)) out[i] = hash();
+      }
+      return out;
+    }, { name, unset, want, dur: name ? MAN.journey(name, 0, L, AT, null, 0).dur : 0 });
+    await m.ctx.close();
+    return { r, errs: m.errs.slice(0, 2) };
+  };
+  const leaveRuns = [];
+  for (const name of ['ladder', 'door']) {
+    const unset = Math.ceil(MAN.journey(name, 0, L, AT, null, 0).dur * 60) + LEAVE_PAST;
+    leaveRuns.push({ name, unset, want: LEAVE_AFTER.map((k) => unset + k) });
+  }
+  for (const x of leaveRuns) x.got = await leave(x.name, x.unset, x.want);
+  const never = await leave(null, 0, [].concat(...leaveRuns.map((x) => x.want)));
+  const leaveSum = leaveRuns.map((x) => ({ name: x.name, unset: x.unset, same: x.want.map((i) => x.got.r[i] != null && x.got.r[i] === never.r[i]), errs: x.got.errs }));
+  ok('the man standing: after journey \'ladder\' and after journey \'door\', each unset ' + LEAVE_PAST + ' frames past its last frame, the film shows 1, 5, 10, 30 and 61 frames later the very pixels of a load that never set a journey (the same stepped clock, 393x852): what lives by itself is drawn on the clock\'s own beat',
+    leaveSum.length === 2 && leaveSum.every((x) => x.same.length === LEAVE_AFTER.length && x.same.every(Boolean) && x.errs.length === 0) && never.errs.length === 0, JSON.stringify(leaveSum));
 }
 
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,

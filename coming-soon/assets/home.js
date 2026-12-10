@@ -197,10 +197,15 @@ var NOD = { at: 0.15, s: 0.6, a: -0.24 };
    from `hold` s before the flash, the shutter kicks it `up` units over `kick` s, and he lets go over `relax` s; his
    weight shifts on a round of `sway` s between acts */
 var ATTIC_ACT = { dip: 2.4, hold: 0.35, kick: 0.22, up: 2.2, relax: 0.5, sway: 9.5 };
-/* What moves by itself in the picture is drawn at its own pace: at least this many ms lie between two frames drawn
-   for it alone. 1 is slow life (clouds, treetops, stars: a tenth of a pixel a frame), 2 quick life (a voice's bars,
-   a ringing phone, dust in a beam). */
-var LIFE = [0, 90, 30];
+/* What moves by itself in the picture is drawn at its own pace, on a beat of this many ms counted on the film's clock
+   from its zero: it is drawn when the clock enters a new beat. 1 is slow life (clouds, treetops, stars: a tenth of a
+   pixel a frame), 2 quick life (a voice's bars, a ringing phone, dust in a beam). The beat is the clock's own, not
+   counted from the last frame drawn, so a stretch drawn at every frame (a scroll, a moment, the man's walk) leaves
+   the beat where it was and the film afterwards draws the very frames it would have drawn without it. 100 and 33.3
+   ms give the 10 and 30 frames a second the old pace gave at 60 frames a second, and never more. (A reading a hair
+   under a beat's start, as a tool's clock summed in steps of 1/30 s gives, counts as on it, so a steady step draws
+   on a steady rhythm.) */
+var LIFE = [0, 100, 100 / 3];
 /* The opening: the first seconds of a visit to the top of the page, timed on the film's clock from its first frame (s).
    The picture comes up out of the page's own sky colour over OPEN.develop; nothing of the opening is left by OPEN.end.
    It is skipped altogether (the picture stands as it ends) with motion reduced, on a clock that is held, for a
@@ -2901,13 +2906,14 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
 /* Draw on need.
    - Every frame while the page is being scrolled, or a moment is playing (this._moving), or the picture's size changed.
    - What only moves by itself in the picture (this._life, set by whatever draws it) is drawn at its own, slower
-     pace (LIFE): about 30 times a second where a voice or a ringing phone shows, about 11 for clouds and treetops.
+     pace (LIFE), on beats of the clock: 30 times a second where a voice or a ringing phone shows, 10 for clouds and
+     treetops.
    - Nothing at all while nothing can change: with "reduce motion" on, and with a clock that stands still.
    - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
      slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
 const changed = resized || settle || stirred || this._opening || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
-const alive = !still && this._life > 0 && now - this._lastDraw >= LIFE[this._life];
+const alive = !still && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
 this._drawnSt = st; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;

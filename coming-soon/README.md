@@ -360,8 +360,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     landed). `wake()` asks for a frame if none is on its way.
   - **Draw on need.** The film asks for one frame at a time and draws:
     - every frame while the page is scrolled, a moment plays (`this._moving`) or the picture's size changes;
-    - what only moves by itself (`this._life`, said by whatever draws it) at its own pace (`LIFE`): about 30
-      frames a second where a voice, a ringing phone or the attic's dust shows, about 11 for clouds and treetops;
+    - what only moves by itself (`this._life`, said by whatever draws it) at its own pace (`LIFE`): 30 frames a
+      second where a voice, a ringing phone or the attic's dust shows, 10 for clouds and treetops. The pace is a
+      beat of the film's clock (drawn when the clock enters a new beat of 100 or 33.3 ms), not a wait counted from
+      the last frame drawn, so after any stretch drawn at every frame (a scroll, a moment, a journey of the man) the
+      film draws the very frames it would have drawn without it. Check: part `upright` (9), a journey unset past
+      its last frame against a load that never set one, 1 to 61 frames after;
     - nothing at all with "reduce motion" on or with a held clock, while nothing is scrolled.
   - **The light kit.** A light in the film (the sun's wash, the windows at dusk, the ringing phone in the truck,
     the attic's vent, Spex's beam and its pool, the strike, the flash, his phone's glow) is a soft falloff added
