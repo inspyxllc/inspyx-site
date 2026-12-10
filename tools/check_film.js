@@ -3947,8 +3947,11 @@ async function morningOpening(browser, url, ok) {
     const r = await page.evaluate(() => ({ first: window.__mFirst || null, end: window.__mGrab(), opened: document.documentElement.hasAttribute('data-no-opening') ? 'no' : 'yes' }));
     await ctx.close();
     const moved = [], far = [], faint = [];
+    // (each element is met again by its own name, not by its place in the page's source: on a wide screen the
+    // promise is put after the buttons in the source once the film's script runs, which may be after the first
+    // paint, while it stays where the stylesheet shows it)
     if (r.first) r.first.forEach((a, i) => {
-      const b = r.end[i];
+      const n = r.first.slice(0, i).filter((x) => x.k === a.k).length, b = r.end.filter((x) => x.k === a.k)[n];
       if (!b || b.k !== a.k || a.lay.some((v, j) => v !== b.lay[j])) moved.push(a.k + ' ' + a.lay.join(',') + ' > ' + (b ? b.lay.join(',') : '-'));
       if (a.word && b && Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1])) > 24) far.push(a.k + ' ' + Math.round(a.at[1] - b.at[1]));
       if (a.word && a.op < 0.999) faint.push(a.k + ' ' + a.op.toFixed(2));
