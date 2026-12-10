@@ -4115,15 +4115,18 @@ async function morningOpening(browser, url, ok) {
 
   // ---- (9b) where the words end just under the trees' tops (a phone's first screen in Safari), the morning mist's veil
   //      lies behind the words and is gone before the man on the roof: its strength at the top of him is at most 4%
-  //      at 0.3, 1.2 and 2.2 s and at rest (a long fade below the words laid a fifth of white over him)
-  for (const [w, h] of [[393, 659], [360, 640]]) {
-    const L = w + 'x' + h;
+  //      at 0.3, 1.2 and 2.2 s and at rest (a long fade below the words laid a fifth of white over him). Loaded twice:
+  //      with act=none (he kneels on the roof from the first frame) and at the plain address, where the opening act
+  //      plays and he is the man standing (at the door, walking, on the ladder): the veil is gone before whichever man
+  //      is drawn.
+  for (const [w, h, q] of [[393, 659, 'act=none'], [360, 640, 'act=none'], [393, 659, ''], [360, 640, '']]) {
+    const L = w + 'x' + h + (q ? ', ' + q : ', the opening act');
     const open = opener(browser, url);
-    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, { viewport: { width: w, height: h } });
+    const { ctx, page, errs } = await open(() => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; }, undefined, { viewport: { width: w, height: h } }, q);
     const r = await page.evaluate(async () => {
       const f = window.__inspyxFilm, { frame } = window.__t;
       const look = () => {
-        const v = f._veilNow, m = f._manNow || {}, top = m.roof && m.roof.top;
+        const v = f._veilNow, m = f._manNow || {}, top = m.roof ? m.roof.top : m.up && m.up.top;
         if (!v || typeof top !== 'number') return { veil: v, top };
         const k = top <= v[0] ? v[2] : top >= v[1] ? 0 : v[2] * (v[1] - top) / (v[1] - v[0]);
         return { at: Math.round(k * 1000) / 1000, full: Math.round(v[2] * 100) / 100, top: Math.round(top * 10) / 10, gone: Math.round(v[1] * 10) / 10 };
@@ -4136,7 +4139,7 @@ async function morningOpening(browser, url, ok) {
     });
     await ctx.close();
     const ks = ['0.3', '1.2', '2.2', 'rest'];
-    ok('the opening (' + L + '): the morning mist lies behind the words and is gone before the man on the roof (at most 4% at the top of him at 0.3, 1.2 and 2.2 s and at rest)',
+    ok('the opening (' + L + '): the morning mist lies behind the words and is gone before the man (on the roof, or standing in the act) (at most 4% at the top of him at 0.3, 1.2 and 2.2 s and at rest)',
       ks.every((k) => r[k] && r[k].full > 0.1 && r[k].at <= 0.04) && errs.length === 0, JSON.stringify({ r, errs }));
   }
 
@@ -5184,9 +5187,9 @@ async function upright(browser, url, ok) {
     leaveSum.length === 2 && leaveSum.every((x) => x.same.length === LEAVE_AFTER.length && x.same.every(Boolean) && x.errs.length === 0) && never.errs.length === 0, JSON.stringify(leaveSum));
 }
 
-// ---- the opening act (DOOR_ACT, ACT, _actStep: see "The opening act" in the manual). The switch is off as committed;
-//      the address word act=door turns it on for a visit, and every load here asks for it so (all but the one that
-//      proves the switch off). A cold load on a clock stepped 1/60 s at a time that asks for the opening, as the
+// ---- the opening act (DOOR_ACT, ACT, _actStep: see "The opening act" in the manual). The switch is on: every load
+//      here is the plain address (no word), but for those that prove the address word act=none turns it off for a
+//      visit, and one that proves act=door changes nothing. A cold load on a clock stepped 1/60 s at a time that asks for the opening, as the
 //      morning's checks load it, 393x659. (1) The act starts on the opening's first frame (ACT.at): one frame in, he is
 //      the journey's man at its time; it ends on the film's kneeling man within its length and one beat of the film's
 //      slow life (LIFE[1]) after; in its last frame he kneels. (2) Exactly one man is drawn in every frame, from the
@@ -5197,7 +5200,7 @@ async function upright(browser, url, ok) {
 //      the page's clock began (a tab opened behind another). (5) From the hand-over on, the film is the film with the
 //      switch off, frame for frame: equal to the pixel at 0, 1, 5, 10, 30, 61 and 120 frames after it. (6) While he
 //      acts no gust leans a shrub or a tree and no cloud's shadow is drawn; the next gust comes at its own time.
-const ACT_ON = 'act=door', ACT_BEAT = 0.1;
+const ACT_ON = '', ACT_OFF = 'act=none', ACT_BEAT = 0.1;
 const OPENING_STEPPED = (t0) => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', opening: true }; if (t0 != null) window.__inspyxClock.t0 = t0; };
 async function doorAct(browser, url, ok) {
   const open = opener(browser, url);
@@ -5231,7 +5234,7 @@ async function doorAct(browser, url, ok) {
   const h = R.findIndex((q) => q.a === 'd'), last = h > 0 ? R[h - 1] : null;
   const one = R.slice(0, h + 120).filter((q) => q.men !== 1).map((q) => q.i);
   const first = R[0];
-  ok('the opening act (the address word act=door): one frame in, he is the journey\'s man at its time (from the front door, seen from the side); it is handed over to the film\'s kneeling man within its length and one beat of the film\'s slow life, its last frame kneeling, the next the film\'s own man',
+  ok('the opening act (the plain address, the switch on): one frame in, he is the journey\'s man at its time (from the front door, seen from the side); it is handed over to the film\'s kneeling man within its length and one beat of the film\'s slow life, its last frame kneeling, the next the film\'s own man',
     L.errs.length === 0 && dur > 11 && first.a === 'o' && first.view === 'side' && Math.abs(first.t - 1 / 60) < 1e-6 && h > 0 && R[h].i / 60 >= dur && R[h].i / 60 <= dur + ACT_BEAT + 1 / 60 && last.view === 'kneel' && R[h].view === 'film' && R[h].men === 1,
     JSON.stringify({ dur, first: { a: first.a, view: first.view, t: first.t }, handover: h >= 0 ? R[h].i : null, lastView: last && last.view, errs: L.errs }));
   const waits = R.filter((q) => q.a === 'o' && (q.gust > 0 || q.cloud > 0)).map((q) => q.i), gustLater = R.find((q) => q.a === 'd' && q.gust > 0);
@@ -5251,18 +5254,26 @@ async function doorAct(browser, url, ok) {
     cuts.every((c) => c.errs.length === 0 && c.before && c.atMoved && c.atMoved[0] === 'c' && c.atMoved[1] === 'film' && c.after && c.backAtTop), JSON.stringify(cuts.map((c) => ({ s: c.s, before: c.before, atMoved: c.atMoved, after: c.after, top: c.backAtTop, errs: c.errs }))));
   // (4) nothing of the act
   const none = [];
-  for (const [name, o] of [['the switch off', { q: '' }], ['reduce motion', { more: { reducedMotion: 'reduce' } }], ['the clock held', { init: HELD }],
-    ['opened below the first screen', { q: ACT_ON + '#waitlist' }], ['a first frame the act\'s length after the clock began', { arg: -20000 }]]) {
+  for (const [name, o] of [['the address word act=none', { q: ACT_OFF }], ['reduce motion', { more: { reducedMotion: 'reduce' } }], ['the clock held', { init: HELD }],
+    ['opened below the first screen', { q: '#waitlist' }], ['a first frame the act\'s length after the clock began', { arg: -20000 }]]) {
     const N = await run(90, o);
     none.push({ name, below: !!(o.q && o.q.includes('#')), errs: N.errs, acts: [...new Set(N.rows.map((q) => q.a))], up: N.rows.filter((q) => q.up).length, men: [...new Set(N.rows.map((q) => q.men))] });
   }
-  ok('the opening act: nothing of it, and the film\'s kneeling man on the roof, with the switch off, with reduce motion, with the clock held, opened below the first screen, and on a first frame that comes the act\'s whole length after the page\'s clock began',
+  ok('the opening act: nothing of it, and the film\'s kneeling man on the roof, with the address word act=none, with reduce motion, with the clock held, opened below the first screen, and on a first frame that comes the act\'s whole length after the page\'s clock began',
     none.every((x) => x.errs.length === 0 && x.up === 0 && (x.below || (x.men.length === 1 && x.men[0] === 1)) && x.acts.every((a) => a === 'n' || a === '-')), JSON.stringify(none));
-  // (5) after the hand-over, the switch-off film
-  const O = await run(h + 125, { q: '', hashFrom: 690 });
+  // (5) after the hand-over, the film without the act (act=none)
+  const O = await run(h + 125, { q: ACT_OFF, hashFrom: 690 });
   const same = [0, 1, 5, 10, 30, 61, 120].map((k) => [k, R[h + k] && O.rows[h + k] && R[h + k].h != null && R[h + k].h === O.rows[h + k].h]);
-  ok('the opening act: from the hand-over on, the film is the film with the switch off, frame for frame: the same pixels 0, 1, 5, 10, 30, 61 and 120 frames after it',
+  ok('the opening act: from the hand-over on, the film is the film without the act (act=none), frame for frame: the same pixels 0, 1, 5, 10, 30, 61 and 120 frames after it',
     h > 0 && O.errs.length === 0 && same.every((x) => x[1]), JSON.stringify({ handover: h + 1, same }));
+  // (7) the address word act=door asks for what the plain address gives: the same pictures and the same act, frame
+  //     for frame, over the first 2 s and across the hand-over
+  const D = await run(h + 8, { q: 'act=door', hashFrom: 1 });
+  const P = await run(120, { hashFrom: 1 });
+  const like = (a, b, from, to) => { for (let i = from; i < to; i++) if (!a[i] || !b[i] || a[i].h !== b[i].h || a[i].a !== b[i].a || a[i].t !== b[i].t) return i + 1; return 0; };
+  const d1 = like(D.rows, P.rows, 0, 120), d2 = like(D.rows, R, h - 5, h + 8);
+  ok('the opening act: the address word act=door changes nothing: the plain address\'s pictures and act frame for frame over the first 2 s and across the hand-over',
+    D.errs.length === 0 && P.errs.length === 0 && d1 === 0 && d2 === 0, JSON.stringify({ firstOff: d1, handoverOff: d2 }));
 }
 
 // ---- the short phones (index.html: under 620 px high in the narrow layout the first screen's three lines are left

@@ -614,8 +614,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       behind the words and adds at most 4% at the top of the man on the roof, at 0.3, 1.2 and 2.2 s and at rest), with
       undo entries named
       "the morning:".
-    - **The opening act, behind its switch** (`DOOR_ACT`, off; the address word `?act=door` turns it on for one
-      visit). Where the opening plays, the man comes out of the front door, walks behind the wall's shrubs to the
+    - **The opening act, behind its switch** (`DOOR_ACT`, on: the plain address plays it; the address word
+      `?act=none` turns it off for one visit, for proofs and for checks that need the first screen without it, and
+      `?act=door` asks for it as the plain address does). Where the opening plays, the man comes out of the front door, walks behind the wall's shrubs to the
       ladder, turns his back, climbs and kneels on the roof where the film's own kneeling man kneels: journey `door`
       (11.81 s), played through the door for tools (`film._manUp` with `roofOff`, so there is one man in every
       frame), on the film's clock from `ACT.at` (0 s) after the opening's first frame (`_actStep`). Its last frame is

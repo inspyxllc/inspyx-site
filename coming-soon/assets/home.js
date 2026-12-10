@@ -134,10 +134,12 @@ var TURN_IN = { s: 0.1, w: 0.6 };
    more after the page's clock began (a tab opened behind another). While he acts the gust waits: a gust that would
    set off while he acts does not come, the next comes at its own time. The cloud's shadow waits by itself: it first
    sets off at CLOUD_SH.at (12 s), from outside the picture's left edge, after he kneels (11.81 s and at most one beat). DOOR_ACT is the
-   switch; the address word act=door turns it on for one visit. */
-var DOOR_ACT = false;
+   switch, on: the plain address plays the act. The address word act=none turns it off for one visit, so a proof or a
+   check can see the first screen without it (he kneels on the roof from the first frame); act=door asks for it, as
+   the plain address does. */
+var DOOR_ACT = true;
 var ACT = { name: 'door', at: 0 };
-try { if (/[?&]act=door\b/.test(location.search)) DOOR_ACT = true; } catch (e) { /* no address to read */ }
+try { if (/[?&]act=none\b/.test(location.search)) DOOR_ACT = false; else if (/[?&]act=door\b/.test(location.search)) DOOR_ACT = true; } catch (e) { /* no address to read */ }
 /* THE WAY DOWN, AS AN ACT: he has finished on the roof, so when the camera leaves the office for the gable vent he gets
    up and goes down the ladder, and then back along the wall's foot, behind the shrubs, to the front door, where he is
    gone (MAN.journey 'in': the way down, then the door journey's walk turned round; he goes in, and is next seen in
