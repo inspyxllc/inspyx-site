@@ -579,8 +579,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       clear of the row and its 6 px ring from 620 px high at every width from 320 to 430 px (at 610 px, 412 px
       wide, 2.3 px short). The wide layout always keeps them; a phone on its side (852 x 393) is a short screen in
       the narrow layout and loses them, though there the man is seen beside the words either way. The film does
-      not move (on such screens the words' end stands above the street's floor), only the row comes up. Checks: part `short`, with undo entries named
-      "the short phones:".
+      not move (on such screens the words' end stands above the street's floor), only the row comes up. Which phone
+      is short is decided by `home-early.js` (the class `hero-short` on the page), from the small viewport's height
+      (the screen's height with the browser's bars shown, as the page's `svh` lengths read it), once before the
+      first paint (so the lines never show for a frame) and again only when the width changes (a phone turned on
+      its side): the bars folding away as the visitor scrolls change the height alone and never bring the lines
+      back. Without script the lines simply show (there is no film then). Checks: part `short`, with undo entries
+      named "the short phones:".
     - **The film** (`OPEN` in `home.js`, on the film's own clock from its first frame): the picture comes up out of
       the page's sky colour over 0.3 s (the film box's ground laid over the finished picture, thinning); the camera
       settles over 1.4 s from 5% wider and 14 units left, laid on wherever the scroll puts it (a thumb that scrolls

@@ -30,3 +30,24 @@
   var tool = !!(c && typeof c.now === "function") && (c.mode === "hold" || !c.opening);
   if (location.hash.length > 1 || tool) document.documentElement.setAttribute("data-no-opening", "");
 })();
+// A short phone (index.html, html.hero-short: the first screen's three lines are left out under 620 px high) is
+// decided from the small viewport's height, the screen's height with the browser's bars shown (the one the page's
+// svh lengths use): once here, before the first paint, so the lines never show for a frame, and again only when the
+// width changes (a phone turned on its side). The bars folding away as the visitor scrolls change the height alone:
+// that must never bring the lines back and move the buttons while the first screen is still partly seen.
+(function () {
+  var root = document.documentElement, w = -1;
+  var decide = function () {
+    var vw = root.clientWidth;
+    if (vw === w) return;
+    w = vw;
+    var p = document.createElement("div");
+    p.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+    root.appendChild(p);
+    var h = p.getBoundingClientRect().height;
+    root.removeChild(p);
+    root.classList.toggle("hero-short", h < 620);
+  };
+  decide();
+  window.addEventListener("resize", decide);
+})();

@@ -5297,6 +5297,40 @@ async function shortPhones(browser, url, ok) {
     ['375x553', '320x568'].every((k) => at(k).errs.length === 0 && !at(k).shown && at(k).room != null && at(k).room >= 0), JSON.stringify(out.slice(0, 2)));
   ok('the short phones: the three lines are shown at 375x667, 393x659 and 393x852, and the wide layout never loses them (1440x900, and a wide but low window, 1280x580)',
     ['375x667', '393x659', '393x852', '1440x900', '1280x580'].every((k) => at(k).errs.length === 0 && at(k).shown), JSON.stringify(out.slice(2)));
+  // The rule is decided from the small viewport's height (svh) before the first paint and again only when the width
+  // changes: a phone's bars folding away change the height alone and must not bring the lines back (or take them
+  // away). A test browser has no bars; a resize of the height alone stands for them (its svh changes with it, so a
+  // rule that re-read the height would turn).
+  const sub = () => { const e = document.querySelector('.hero .sub'); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; };
+  const resized = [];
+  for (const [[w0, h0], [w1, h1]] of [[[375, 553], [375, 635]], [[375, 667], [375, 560]], [[375, 667], [393, 560]], [[375, 553], [393, 700]]]) {
+    const m = await open(HELD, undefined, { viewport: { width: w0, height: h0 } });
+    const before = await m.page.evaluate(sub);
+    await m.page.setViewportSize({ width: w1, height: h1 });
+    await m.page.evaluate(async () => { const { frame } = window.__t; await frame(); await frame(); });
+    const after = await m.page.evaluate(sub);
+    await m.ctx.close();
+    resized.push({ from: w0 + 'x' + h0, to: w1 + 'x' + h1, before, after, errs: m.errs.slice(0, 2) });
+  }
+  const rs = (k) => resized.find((x) => x.from + '>' + x.to === k);
+  ok('the short phones: a change of the height alone never turns the rule (375x553 to 375x635 keeps the lines out; 375x667 to 375x560 keeps them shown)',
+    rs('375x553>375x635').before === false && rs('375x553>375x635').after === false && rs('375x667>375x560').before === true && rs('375x667>375x560').after === true && resized.every((x) => x.errs.length === 0), JSON.stringify(resized.slice(0, 2)));
+  ok('the short phones: a change of the width decides anew (375x667 to 393x560 leaves the lines out; 375x553 to 393x700 shows them)',
+    rs('375x667>393x560').before === true && rs('375x667>393x560').after === false && rs('375x553>393x700').before === false && rs('375x553>393x700').after === true, JSON.stringify(resized.slice(2)));
+  // the first paint: the lines are watched from the moment they enter the document (a paint can only come after) and
+  // at the first frame
+  const FIRST = () => {
+    window.__subSeen = [];
+    const look = (when) => { const e = document.querySelector('.hero .sub'); if (e) window.__subSeen.push([when, getComputedStyle(e).display]); return !!e; };
+    const mo = new MutationObserver(() => { if (look('entered')) mo.disconnect(); });
+    mo.observe(document, { childList: true, subtree: true });
+    requestAnimationFrame(() => look('first frame'));
+  };
+  const fp = await open(FIRST, undefined, { viewport: { width: 375, height: 553 } });
+  const seen = await fp.page.evaluate(() => window.__subSeen);
+  await fp.ctx.close();
+  ok('the short phones: at 375x553 the lines are never painted at the load: left out from the moment they enter the document and at the first frame',
+    fp.errs.length === 0 && seen.length >= 2 && seen.some((x) => x[0] === 'entered') && seen.some((x) => x[0] === 'first frame') && seen.every((x) => x[1] === 'none'), JSON.stringify({ seen, errs: fp.errs.slice(0, 2) }));
 }
 
 // ---- the way down, as an act (DOWN, MAN.journey 'in'; see "The way down, as an act" in the manual): as the camera
