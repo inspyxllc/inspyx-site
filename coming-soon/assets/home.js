@@ -154,8 +154,10 @@ try { if (/[?&]act=none\b/.test(location.search)) DOOR_ACT = false; else if (/[?
    Scrolled back above the mark (DOWN.give px of give, as a resting finger's), the act is over in that frame, never
    played backward, and he rises from behind the eave to kneeling again in DOWN.rise s (as he did when he left the
    roof that way). Once the film's time is past the street's first part (the attic, the evening) it is over too: the
-   evening's street has no man outside. */
-var DOWN = { at: 130, give: 16, rise: 0.4 };
+   evening's street has no man outside. At the front door he goes in: over the journey's last DOWN.fade s (his last
+   step and his stand at the door) he is drawn fainter to nothing, as a man stepping into the doorway's shade, and
+   his shadow draws in to his feet with him, so he is not gone between two frames; the door does not swing. */
+var DOWN = { at: 130, give: 16, rise: 0.4, fade: 0.25 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -3041,7 +3043,7 @@ else if (t >= dur && D.end != null && now > D.end) { const b = LIFE[this._life];
 else if (t >= dur && D.end == null) D.end = now;
 }
 /* (every frame is drawn while it plays, to its put-away, so its last pose is drawn before it goes) */
-if (D.s === 'act') { this._manUp = { pose: 'journey', name: 'in', t: Math.min(t, dur), roofOff: true, act: 'down' }; this._moving = true; }
+if (D.s === 'act') { const g = Math.min(1, Math.max(0, (dur - t) / DOWN.fade)); this._manUp = { pose: 'journey', name: 'in', t: Math.min(t, dur), roofOff: true, act: 'down', fade: g * g * (3 - 2 * g) }; this._moving = true; }
 else if (this._manUp && this._manUp.act === 'down') this._manUp = null;
 const u = Math.min(1, Math.max(0, (now - D.r0) / (DOWN.rise * 1000)));
 /* (rising, he is drawn from the frame he begins, hidden behind the eave: never a frame with nobody) */
@@ -5380,6 +5382,8 @@ if (!u || u.where === 'cab') return null;
 /* (kneeling down at a journey's end: the kneeling man's shadow, from his outline, as on the roof before he climbs) */
 if (u.where === 'roof') { const p = u.p, x0 = KNEEL_AT[0] + p.at[0], dx = this._sun.dir[0] * this._sun.len, dv = this._sun.dir[1] * this._sun.len;
 return { who: 'man-up', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, KNEEL_AT[0], -KNEEL_AT[1]).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }; }
+/* (going in at the front door, see DOWN.fade: his shadow draws in to his feet as he goes) */
+const fl = this._manUp.fade != null ? this._manUp.fade : 1;
 const p = u.p, pts = [], X = (x) => u.o[0] + u.fs * (u.narrow ? u.mid + u.narrow * (x - u.mid) : x), h = (y) => Math.max(0, -y);
 const js = u.back ? [p.AL, p.AR, p.KL, p.KR, p.HL, p.HR, p.SL, p.SR, [p.cx, MAN.upTop(p)]] : [p.An, p.Anf, p.Kn, p.Knf, p.Hj, p.S, p.Np, [p.Np[0], MAN.upTop(p)]];
 if (u.wj) {
@@ -5388,11 +5392,11 @@ if (u.wj) {
 const raw = u.plan && MAN.walkPose(u.plan, (this._manUp.t || 0), this._manUp.br || 0), J = [raw.An, raw.Anf, raw.Kn, raw.Knf, raw.Hj, raw.S, raw.Np, [raw.Np[0], MAN.upTop(raw)]];
 for (const j of J) { const g = u.wj(j); for (const dv of [-3, 3]) pts.push([g[0], g[1] + dv, h(j[1])]); }
 const fo = u.gnd.map((g) => (g.on || g.under).slice(0, 2));
-return { who: 'man-up', foot: fo, shade: this._hull(fo.concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
+return { who: 'man-up', foot: fo, shade: this._hull(fo.concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len * fl, r[1] + r[2] * this._sun.dir[1] * this._sun.len * fl]))) };
 }
 for (const j of js) for (const dv of [-3, 3]) pts.push([X(j[0]), u.v + dv, u.back ? -j[1] : h(j[1])]);
 const f = u.back ? [p.AL, p.AR] : [p.An, p.Anf];
-return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.map((a) => [X(a[0]), u.v]).concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len, r[1] + r[2] * this._sun.dir[1] * this._sun.len]))) };
+return { who: 'man-up', foot: f.map((a) => [X(a[0]), u.v]), shade: this._hull(f.map((a) => [X(a[0]), u.v]).concat(pts.map((r) => [r[0] + r[2] * this._sun.dir[0] * this._sun.len * fl, r[1] + r[2] * this._sun.dir[1] * this._sun.len * fl]))) };
 }
 
 /* draws him where `where` is ('ground' among the street's things, 'front' over the truck, 'cab' in its window) and
@@ -5425,6 +5429,10 @@ X = Math.round(sx * d);
 if ((u.pose === 'walk' || (u.journey && (this._manUp.t || 0) < u.journey.dur)) && !this._still()) this._moving = true;
 ctx.save();
 if (cut) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); if (cut < 0) ctx.rect(-1e4, -1e4, X + 1e4, 3e4); else ctx.rect(X, -1e4, 3e4, 3e4); ctx.clip(); }
+/* (going in at the front door, see DOWN.fade: drawn fainter to nothing) */
+const fade = this._manUp.fade;
+if (fade != null && fade < 1) ctx.globalAlpha = fade;
+const alpha = ctx.globalAlpha;
 if (where === 'cab') {
 /* behind the side window: cut to the glass, then the glass laid back over him, as the film dims what is behind it */
 this._layer(ctx, G.k); ctx.translate(G.xF, G.yG);
@@ -5478,6 +5486,7 @@ r.handle = this._pt(G.k, u.touch[0], u.touch[1]); r.fingers = scr([p.W[0] + (p.W
 if (u.pose === 'cab') r.seat = scr([0, 0]);
 }
 if (u.journey) Object.assign(r, { journey: u.journey.name, view: u.journey.view, part: u.journey.part });
+r.alpha = Math.round(alpha * 1e3) / 1e3;
 this._manNow.up = r;
 ctx.restore();
 }

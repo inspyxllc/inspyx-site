@@ -5369,7 +5369,9 @@ async function downAct(browser, url, ok) {
           const sh = (f._shadowsNow || []).filter((c) => /^man/.test(c.who));
           let feet = null;
           if (M.up && M.up.ankle && M.up.where !== 'roof' && sh.length === 1) feet = Math.abs(f._gp(sh[0].foot[0][0], sh[0].foot[0][1], 0)[0] - M.up.ankle[0]);
-          rows.push({ i, e: Math.round(f._e3), s: D.s ? D.s[0] : '-', t: u ? u.t : null, roof: !!M.roof, up: !!M.up, view: M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : M.roof ? 'film' : '', dn: f._downRise, head: f._headAt ? 1 : 0, shadows: sh.length, feet, box: M.up && M.up.hip ? [M.up.hip[0] - 0.5 * (M.up.height || 100), M.up.hip[1] - (M.up.height || 100), M.up.hip[0] + 0.5 * (M.up.height || 100), M.up.hip[1] + 0.6 * (M.up.height || 100), f._W, f._Hh] : null, h: hashAt && hashAt.includes(i) ? picture() : null });
+          // (how far his shadow reaches from its near foot, in the ground's units)
+          const reach = sh.length === 1 ? Math.max(...sh[0].shade.map((q) => Math.hypot(q[0] - sh[0].foot[0][0], q[1] - sh[0].foot[0][1]))) : null;
+          rows.push({ i, e: Math.round(f._e3), s: D.s ? D.s[0] : '-', t: u ? u.t : null, alpha: M.up ? M.up.alpha : null, reach, roof: !!M.roof, up: !!M.up, view: M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : M.roof ? 'film' : '', dn: f._downRise, head: f._headAt ? 1 : 0, shadows: sh.length, feet, box: M.up && M.up.hip ? [M.up.hip[0] - 0.5 * (M.up.height || 100), M.up.hip[1] - (M.up.height || 100), M.up.hip[0] + 0.5 * (M.up.height || 100), M.up.hip[1] + 0.6 * (M.up.height || 100), f._W, f._Hh] : null, h: hashAt && hashAt.includes(i) ? picture() : null });
         }
       }
       return { rows, at: ys(0) };
@@ -5392,7 +5394,12 @@ async function downAct(browser, url, ok) {
     A.push({ size: w + 'x' + h, errs: R.errs, start: s0 === a0 && s0 >= 0, playMax: Math.max(...rows.map((q) => q.t || 0)), putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, back,
       notOne: during.map((q) => (q.roof ? 1 : 0) + (q.up ? 1 : 0)).map((n, k) => (n === 1 ? -1 : k)).filter((k) => k >= 0).slice(0, 4),
       after: after.length > 30 && after.every((q) => !q.roof && !q.up && !q.head && q.shadows === 0 && q.dn === 1), shadowsDuring: during.every((q) => q.shadows === 1),
-      feet: Math.max(0, ...during.map((q) => (q.feet == null ? 0 : q.feet))), feetFrames: during.filter((q) => q.feet != null).length });
+      feet: Math.max(0, ...during.map((q) => (q.feet == null ? 0 : q.feet))), feetFrames: during.filter((q) => q.feet != null).length,
+      door: (() => { const L = during.filter((q) => q.t != null), last = L[L.length - 1], k0 = L.findIndex((q) => q.t > D - DOWN.fade - 1e-9), F = L.slice(k0), B = L.slice(0, k0);
+        const A = L.filter((q) => q.alpha != null);
+        let up = 0, jump = 0; for (let k = 1; k < A.length; k++) { if (A[k].alpha > A[k - 1].alpha + 1e-9) up++; jump = Math.max(jump, A[k - 1].alpha - A[k].alpha); }
+        const r0 = B.length ? B[B.length - 1].reach : null;
+        return { whole: B.every((q) => q.alpha == null || q.alpha === 1), frames: A.filter((q) => q.alpha < 1).length, up, jump: Math.round(jump * 1e3) / 1e3, lastAlpha: last ? last.alpha : null, reach: [r0 && Math.round(r0), last && last.reach != null ? Math.round(last.reach * 10) / 10 : null] }; })() });
   }
   ok('the way down: past the mark at a thumb\'s pace and resting there, he gets up, goes down the ladder and to the front door, on the clock from the first frame past the mark, never backward, to the end of the act (' + D.toFixed(2) + ' s), and it is put away within its length and one beat of the film\'s slow life (393x852, 393x659, 375x667, 1440x900)',
     A.every((x) => x.errs.length === 0 && x.start && Math.abs(x.playMax - D) < 1e-6 && x.back === 0 && x.putAway != null && x.putAway >= D && x.putAway <= D + DOWN_BEAT + 2 / 60), JSON.stringify(A.map((x) => ({ size: x.size, start: x.start, playMax: x.playMax, putAway: x.putAway, back: x.back, errs: x.errs }))));
@@ -5400,6 +5407,9 @@ async function downAct(browser, url, ok) {
     A.every((x) => x.notOne.length === 0 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, notOne: x.notOne, after: x.after }))));
   ok('the way down: his shadow goes with him (one man\'s shadow in every frame of the act) and, while he stands or walks on the ground, its near foot is under his near ankle to 2 px; it is gone when he is (four sizes)',
     A.every((x) => x.shadowsDuring && x.feetFrames > 60 && x.feet <= 2 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, shadows: x.shadowsDuring, feet: Math.round(x.feet * 100) / 100, frames: x.feetFrames }))));
+  ok('the way down: at the front door he goes in, not gone between two frames: drawn whole until the act\'s last ' + DOWN.fade + ' s, then fainter over at least 12 frames (never more than 0.2 at a step, never back up) to nothing in the last frame he is drawn, his shadow drawn in to his feet with him (under a sixth of its reach) (four sizes)',
+    A.every((x) => x.door.whole && x.door.frames >= 12 && x.door.up === 0 && x.door.jump <= 0.2 && x.door.lastAlpha != null && x.door.lastAlpha <= 0.02 && x.door.reach[0] > 0 && x.door.reach[1] != null && x.door.reach[1] <= x.door.reach[0] / 6),
+    JSON.stringify(A.map((x) => Object.assign({ size: x.size }, x.door))));
   // (2) a stop made half-way and a scroll on: past the mark, then on down 60 px while he is on the ladder (2 s in),
   // where the ladder and the door are still in the picture: the act plays to its end all the same (finish the
   // moment, then wait); and carried on 300 px, where the pan has taken him out of the picture, it is put away in the

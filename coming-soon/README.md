@@ -651,8 +651,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       motion reduced or at a fly-past's speed it never plays. Scrolled back above the mark (`DOWN.give` px of give)
       the act is over in that frame, never played backward, and he rises from behind the eave to kneeling in
       `DOWN.rise` s (drawn from that first frame, so no frame has nobody). Past the street's first part (the attic, the evening) it is over too. The phone on the dash is
-      still taken at `WAY.roof` (he has it in the attic). Checks: part `downact`, with undo entries named "the way
-      down:".
+      still taken at `WAY.roof` (he has it in the attic). At the front door he goes in rather than vanish between
+      two frames: over the act's last `DOWN.fade` s (0.25: his last step and his stand at the door) he is drawn
+      fainter to nothing (`_manUp.fade`, laid on as the canvas's alpha while he is drawn, reported as `alpha` in
+      `film._manNow.up`), and his shadow draws in to his feet with him; the door does not swing. Checks: part
+      `downact`, with undo entries named "the way down:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
       the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the
