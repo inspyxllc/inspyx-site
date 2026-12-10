@@ -67,7 +67,7 @@ const details = (body, status) => () => ({ status: status || 200, body: body ===
     ok('says where it sends the person back to', (await vis(page, '[data-back]')).join() === 'Afterwards it sends you back to claude.ai.');
     ok('lists what it can do, with the email it asked for and not the name it didn\'t', JSON.stringify(await vis(page, '.consent-list:not(.not) li')) === JSON.stringify([
       'read your inspections: their rooms, items, findings, notes and photos;',
-      'add a finding, or change a finding’s words or rating, when you ask it to;',
+      'when you ask it to: add a finding or change its words or rating; mark an item checked, not inspected or not present; add a limitation; take a finding out of the report or put it back; caption a photo; and undo a change it made;',
       'see your email address;']));
     ok('lists what it can\'t do', (await vis(page, '.consent-list.not li')).length === 4);
     ok('names who is signed in', (await vis(page, '.who strong')).join() === WHO);
