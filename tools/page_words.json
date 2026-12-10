@@ -68,8 +68,26 @@
    "li: Changed your mind after paying? Within 30 days of a payment, you can have it back once: Your plan → Get my money back.",
    "p: The details are in our cancellation and refund policy.",
    "h2: Questions",
+   "h3: What is Inspyx?",
+   "p: Inspyx is an iPhone app for home inspectors, with a voice companion called Spex. You say what you see during the inspection, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report.",
+   "h3: Who makes it?",
+   "p: Inspyx is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.",
+   "h3: Does Spex write the whole report?",
+   "p: Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call. Your client gets the report as a web page, with the PDF one tap away.",
+   "h3: Is Mia available now?",
+   "p: Mia is our voice receptionist. She answers your calls, answers the usual questions and books the job on your calendar. She arrives with the pilot, along with Spex Business, which handles requests that come in by email or through your website form.",
+   "h3: How much does it cost?",
+   "p: The first 10 founding inspectors pay $54.95 a month, the next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Yearly plans cost $593, $701 and $809. Mia is $24.95 a month with 100 minutes included, then $0.15 a minute, and you can add her to a plan or buy her on her own.",
+   "h3: Is there a free trial?",
+   "p: Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by our 30-day money-back guarantee.",
+   "h3: What is \"Faster reports, or three months free\"?",
+   "p: We measure how long your reports take today, then time them again once you start. If they don't take less time, you choose: three months free, or walk away. It covers inspection businesses Inspyx sets up, and it is not a promise of a set number of minutes.",
+   "h3: Can I bring my clients and past inspections from my current app?",
+   "p: Yes. Paste the key from your old app and Inspyx reads your clients, agents, past inspections and prices. It shows you all of it first and brings in only what you confirm, and undo is one tap.",
+   "h3: Can I cancel, and what happens to my data?",
+   "p: You can cancel any time at inspyx.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.",
    "p: Write to support@inspyx.com or call (888) 772-2919.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "/signup?want=plan&tier=founder | Start Founding plan",
@@ -94,6 +112,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -136,7 +155,7 @@
    "li: If the payment still hasn't gone through after two weeks, your plan is canceled. You can start it again anytime.",
    "h2: Questions about a charge",
    "p: Please talk to us before disputing a charge with your bank. Write to support@inspyx.com or call (888) 772-2919, and we'll make it right.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -151,6 +170,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -246,7 +266,7 @@
    "li: Stopping. Reply STOP to any text to stop all texts from this number. You'll get one text confirming it, and no more after that. Reply HELP for help, or write to support@inspyx.com.",
    "li: Your number. We use it only to text you about your inspection, and we never share it for anyone's marketing. See our Privacy Policy.",
    "li: Carriers aren't responsible for texts that are delayed or not delivered.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "/privacy | Privacy Policy",
@@ -266,6 +286,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -368,7 +389,7 @@
    "p: Inspyx is for professionals, and it isn't meant for children under 13. We don't knowingly collect their information.",
    "h2: Changes",
    "p: We'll post changes on this page, and tell you in the app when a change matters.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -385,6 +406,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -429,7 +451,7 @@
    "li: Email: support@inspyx.com",
    "li: Phone: (888) 772-2919",
    "p: For help with the app or your plan, see Support.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "/#waitlist | join the waitlist",
@@ -444,6 +466,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -483,7 +506,7 @@
    "li: what you expected, and what happened instead,",
    "li: your iPhone model.",
    "p: A screenshot or a screen recording helps us most.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -501,6 +524,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
@@ -521,7 +545,7 @@
    "h1: That page isn't here.",
    "p: The link may be old, or the address may have a typo.",
    "a: Go to the home page",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
   ],
   "links": [
    "/ | Go to the home page",
@@ -533,6 +557,7 @@
    "/refunds | Cancellation and refunds",
    "/terms | Terms",
    "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
    "/signin | Sign in"
   ],
   "head": {
