@@ -138,6 +138,22 @@ var TURN_IN = { s: 0.1, w: 0.6 };
 var DOOR_ACT = false;
 var ACT = { name: 'door', at: 0 };
 try { if (/[?&]act=door\b/.test(location.search)) DOOR_ACT = true; } catch (e) { /* no address to read */ }
+/* THE WAY DOWN, AS AN ACT: he has finished on the roof, so when the camera leaves the office for the gable vent he gets
+   up and goes down the ladder, and then back along the wall's foot, behind the shrubs, to the front door, where he is
+   gone (MAN.journey 'in': the way down, then the door journey's walk turned round; he goes in, and is next seen in
+   the attic). DOWN.at is past the office's put-away rest (120 px), where at every size he is whole in the picture,
+   clear of the page's card on a short phone, with the ladder's foot in view. It starts on the film's clock in the
+   frame the scroll first passes DOWN.at px into the Spex scene's
+   stretch, going down at less than RUSH screens a second, and plays at his own pace to its end whatever the scroll
+   does below the mark (a stop half-way: he still finishes); it is put away on the first frame after its end on which
+   the film's slow life is drawn anyway (as the opening act is), so the film after it is the film that never played
+   it. Below the mark, at rest and held, the roof is empty and no man stands outside, for the rest of the film:
+   reached in one jump, with the clock held, with motion off, or passed at a fly-past's speed, the act never plays.
+   Scrolled back above the mark (DOWN.give px of give, as a resting finger's), the act is over in that frame, never
+   played backward, and he rises from behind the eave to kneeling again in DOWN.rise s (as he did when he left the
+   roof that way). Once the film's time is past the street's first part (the attic, the evening) it is over too: the
+   evening's street has no man outside. */
+var DOWN = { at: 130, give: 16, rise: 0.4 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -317,7 +333,8 @@ var VENT = { x: -260, y: -198, w: 30, h: 28, rim: 3, b0: -194.1, pitch: 4.4, top
    starts (_seqSpan), the attic's first rest. The camera cranes up and back to 430 units across (the top of the crane
    at the end less 605 px), eases into the dive by the end less 515 px, dives at one doubling of size every 90 px
    (never faster), and from the end less 75 px eases to about 8 units while the boards part. The office's cards
-   leave on the clock 60 px in; the man is off the roof 200 px in. */
+   leave on the clock 60 px in and the phone on the dash is gone 200 px in; the man leaves the roof by the act of
+   DOWN. */
 var WAY = { top: 605, dive: 515, part: 75, wide: 430, rate: 1 / 90, away: 60, roof: 200 };
 /* He arrives, once the camera is in: the hatch's light at the lower right, and he climbs up into the frame in two steps
    (up to his shoulders by STEP_1, the rest from STEP_2[0] to STEP_2[1]), then the hatch closes behind him (by
@@ -1753,6 +1770,12 @@ if (t < dur) r = climbUp(L, at, dur - t, aim, -3, br);
 else r = { view: 'side', p: walkPose(walkPlan(JOURNEY.door.walk), 0, br), walk: { plan: null, x0: cx, fs: 1 }, part: 'stand' };
 if (r.part === 'kneel') r.part = 'rise';
 r.dur = dur; r.turns = [dur];
+} else if (name === 'in') {
+/* the way down, then back along the wall's foot to the front door the way he came up (the door journey's walk turned
+   round): the film's way down as an act (see DOWN); not one of JOURNEY's own, which a tool plays by its name */
+const d = journey('down', t, L, at, aim, br), w = walkPlan(JOURNEY.door.walk);
+r = t < d.dur ? d : { view: 'side', p: walkPose(w, Math.min(t - d.dur, w.dur), br), walk: { plan: w, x0: cx, fs: 1 }, part: 'walk' };
+r.dur = d.dur + w.dur; r.turns = d.turns;
 } else return null;
 return r;
 }
@@ -2931,6 +2954,7 @@ if (!this._ctx) { this._ctx = cv.getContext('2d'); resized = true; }
 if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
 const T = this._filmTime(st, still);
+this._downStep(now, T);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
 const fk = this._force && this._force.flash != null ? this._force.flash : -1;
@@ -2985,6 +3009,36 @@ if (!(this._life > 0) || Math.floor(now / b + 1e-6) !== Math.floor(this._lastDra
 }
 if (A.done) { if (this._manUp && this._manUp.act) this._manUp = null; return; }
 this._manUp = { pose: 'journey', name: ACT.name, t: Math.max(0, Math.min(t, A.dur)), roofOff: true, act: true };
+}
+
+/* The way down as an act (DOWN): where it stands in this._down ({ s: 'roof' kneeling, 'act' playing from t0, 'gone'
+   off the roof; r0 when he began to rise again }), what of it this frame shows set in film._manUp as a tool would set
+   it (marked act: 'down', so a tool's own journey is never touched), and in this._downRise how far the kneeling man is
+   sunk behind the eave (0 kneeling, 1 not on the roof). */
+_downStep(now, T) {
+const D = this._down || (this._down = { s: 'roof', t0: 0, r0: -1e9 });
+const below = this._on('roof.leave', this._e3, DOWN.at, DOWN.give), mine = !this._manUp || this._manUp.act === 'down';
+if (this._snap) { D.s = below ? 'gone' : 'roof'; D.r0 = -1e9; }
+else if (!below) { if (D.s !== 'roof') { D.s = 'roof'; D.r0 = now; } }
+else if (D.s === 'roof') {
+/* (not at a fly-past's speed, not while he is still rising from behind the eave, not over a tool's own journey) */
+const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * this._vh;
+D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now; D.end = null;
+}
+let t = 0, dur = 0;
+if (D.s === 'act') {
+t = (now - D.t0) / 1000; dur = this._downDur || (this._downDur = MAN.journey('in', 0, LADDER, KNEEL_AT, null, 0).dur);
+if (T >= 3.6) D.s = 'gone';
+/* (its last pose, at the door, is shown in at least one frame before it is put away) */
+else if (t >= dur && D.end != null && now > D.end) { const b = LIFE[this._life]; if (!(this._life > 0) || Math.floor(now / b + 1e-6) !== Math.floor(this._lastDraw / b + 1e-6)) D.s = 'gone'; }
+else if (t >= dur && D.end == null) D.end = now;
+}
+/* (every frame is drawn while it plays, to its put-away, so its last pose is drawn before it goes) */
+if (D.s === 'act') { this._manUp = { pose: 'journey', name: 'in', t: Math.min(t, dur), roofOff: true, act: 'down' }; this._moving = true; }
+else if (this._manUp && this._manUp.act === 'down') this._manUp = null;
+const u = Math.min(1, Math.max(0, (now - D.r0) / (DOWN.rise * 1000)));
+/* (rising, he is drawn from the frame he begins, hidden behind the eave: never a frame with nobody) */
+this._downRise = D.s === 'gone' ? 1 : D.s === 'act' ? 0 : Math.min(0.999, 1 - u * u * (3 - 2 * u));
 }
 
 /* The scroll hint (.hint, index.html): it fades over the first 140 px of scroll, and the first scroll marks it moved,
@@ -4961,19 +5015,22 @@ this._layer(ctx, 1);
 ctx.fillStyle = c(P.walk, 0.2); ctx.fillRect(-76, -6, 78, 8);
 ctx.fillStyle = c(P.curbTop); ctx.fillRect(-76, -7, 78, 2.2);
 const shrubs = [[-386, 26, 0], [-112, 22, 1], [-8, 15, 0], [44, 20, 1], [112, 27, 0], [186, 23, 1], [268, 26, 0]];
-/* He climbs down off the roof, on the clock, once the scroll is WAY.roof px into the Spex scene's stretch: he sinks
-   behind the eave (the roof's edge hides what has gone over it) and takes his phone from the dash with him, so there
-   is one phone, the one in his hand in the attic. Scrolled back above, he climbs up again. */
+/* The phone on the dash is gone once the scroll is WAY.roof px into the Spex scene's stretch: he has it with him, so
+   there is one phone, the one in his hand in the attic. He himself leaves the roof by the act of DOWN (_downStep):
+   dn is how far the kneeling man is sunk behind the eave (the roof's edge hides what has gone over it), 0 kneeling,
+   1 not on the roof. */
 const down = this._to('roof.down', this._on('roof.down', this._e3, WAY.roof, 16) ? 1 : 0, 6, 1);
 this._phoneTaken = down > 0.5;
+const dn = this._downRise == null ? 0 : this._downRise;
+if (dn > 0 && dn < 1) this._moving = true;
 /* everything's shadow on the ground, under what stands on it (the near plane's things first found, see _nearSee) */
 this._nearSee(W, H, T);
 /* (a tool playing a journey of the man standing may take the kneeling man off the roof, see _upPlace: his pose is
    still worked out every frame, as the journey aims at it, but he is not drawn, casts no shadow, has no cap's place
    and is not reported) */
 const away = !!(this._manUp && this._manUp.roofOff);
-this._roofNow = T < 3.6 && down < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
-this._castDraw(ctx, this._casters(shrubs.concat([LADDER_SHRUB]), T < 3.6 && down < 1 && !away ? down : null));
+this._roofNow = T < 3.6 && dn < 1 ? MAN.roofPose(this._roofO(t, T)) : null;
+this._castDraw(ctx, this._casters(shrubs.concat([LADDER_SHRUB]), T < 3.6 && dn < 1 && !away ? dn : null));
 /* (how far the gust, if one is passing, leans each shrub's top) */
 const lean = shrubs.map((sb) => GUST.shrub * this._gust(sb[0], w));
 /* (the man standing at the wall's foot, seen from the side: what of him is left of WALL_SPLIT, see _upDraw) */
@@ -5013,10 +5070,10 @@ this._rim(ctx, 1, [[0.55, (cx) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1
    roof */
 this._cloudShade(ctx, W, w);
 /* (where the top of his cap is on the screen, for the page's self-checks) */
-this._headAt = this._roofNow && !away ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * down * down); })() : null;
-if (T < 3.6 && down < 1 && !away) {
+this._headAt = this._roofNow && !away ? (() => { const q = MAN.capTop(this._roofNow); return this._pt(1, 70 + q[0], -150 + q[1] + 64 * dn * dn); })() : null;
+if (T < 3.6 && dn < 1 && !away) {
 ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
-ctx.translate(0, 64 * down * down);
+ctx.translate(0, 64 * dn * dn);
 this._roofGuy(ctx, t, T);
 ctx.restore();
 }
@@ -5026,7 +5083,7 @@ const u = this._upPlace();
 if (u && u.where === 'roof') {
 if (!this._still() && (this._manUp.t || 0) < u.journey.dur) this._moving = true;
 ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 4000, 1853); ctx.clip();
-ctx.translate(0, 64 * down * down);
+ctx.translate(0, 64 * dn * dn);
 this._roofGuy(ctx, t, T, u.p);
 ctx.restore();
 }

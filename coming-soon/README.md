@@ -630,6 +630,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       due then does not come; the next comes at its own time, 17 s); the cloud's shadow first sets off at 12 s
       (`CLOUD_SH`), from outside the picture, after he kneels. With the switch off nothing of it is drawn or
       counted. Checks: part `dooract`, with undo entries named "the opening act:".
+    - **The way down, as an act** (`DOWN`, `_downStep`; always on). He has finished on the roof, so as the camera
+      leaves the office for the gable vent he gets up, turns his back, goes down the ladder, turns at its foot and
+      walks back behind the wall's shrubs to the front door, where he is gone: journey `in` (the way down, then the
+      door journey's walk turned round; not one of `JOURNEY`'s own), at his own approved pace, played through the
+      door for tools (`film._manUp` with `roofOff`, marked `act: 'down'`, so there is one man in every frame and a
+      tool's own journey is never touched). It starts on the film's clock in the frame the scroll first passes
+      `DOWN.at` px into the Spex scene's stretch going down, slower than a fly-past (`RUSH`), and plays to its end
+      whatever the scroll does below the mark (a stop half-way, a scroll on: he still finishes); its last pose (at the
+      door) is drawn, and it is put away on the next frame after that one that the film's slow life is drawn anyway. Below the mark, at rest and held, the roof
+      is empty and nobody stands outside, for the rest of the film; reached in one jump, under a held clock, with
+      motion reduced or at a fly-past's speed it never plays. Scrolled back above the mark (`DOWN.give` px of give)
+      the act is over in that frame, never played backward, and he rises from behind the eave to kneeling in
+      `DOWN.rise` s (drawn from that first frame, so no frame has nobody). Past the street's first part (the attic, the evening) it is over too. The phone on the dash is
+      still taken at `WAY.roof` (he has it in the attic). Checks: part `downact`, with undo entries named "the way
+      down:".
   - **The way in.** How the camera gets from the street into the attic.
     - The curve (`_glide(keys, x)`): the camera's big moves are driven by the scroll, not the clock, so a place on
       the page has one picture whichever way it was reached. Keys are `[x, value, slope]`; between two keys the

@@ -783,6 +783,7 @@ async function film(browser, url, ok) {
   await upright(browser, url, ok);
   await doorAct(browser, url, ok);
   await shortPhones(browser, url, ok);
+  await downAct(browser, url, ok);
   await evening(browser, url, ok);
   await readOrder(browser, url, ok);
 }
@@ -5287,6 +5288,146 @@ async function shortPhones(browser, url, ok) {
     ['375x667', '393x659', '393x852', '1440x900', '1280x580'].every((k) => at(k).errs.length === 0 && at(k).shown), JSON.stringify(out.slice(2)));
 }
 
+// ---- the way down, as an act (DOWN, MAN.journey 'in'; see "The way down, as an act" in the manual): as the camera
+//      leaves the office for the gable vent he gets up, goes down the ladder and back along the wall's foot to the
+//      front door, where he is gone; below the mark the roof is empty for the rest of the film. A part of its own:
+//      `downact`.
+const DOWN_BEAT = 0.1;
+async function downAct(browser, url, ok) {
+  const open = opener(browser, url);
+  const src = await (await fetch(new URL('assets/home.js', url))).text();
+  const DM = src.match(/\nvar DOWN = ([^;]+);/);
+  if (!DM) { ok('the way down: DOWN can be read from home.js', false); return; }
+  const DOWN = new Function('return ' + DM[1])();
+  const sized = (w, h, more) => Object.assign(w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } }, more || {});
+  // one load at a size: from `from` px into the Spex scene's stretch, settled, then legs [frames, to] (the scroll eased
+  // from where it stands to `to` over that many frames of 1/60 s; a leg with no `to` rests); every frame what the act
+  // shows: its state ('r' kneeling, 'a' playing, 'g' gone), the journey's time, the men drawn (the kneeling man, the
+  // man standing), the view, how far the kneeling man is sunk behind the eave, his cap's place, the shadows cast by a
+  // man, and how far his shadow's near foot is from his near ankle on the screen while he stands on the ground
+  const run = async (w, h, from, legs, o) => {
+    o = o || {};
+    const m = await open(o.init || STEPPED, undefined, sized(w, h, o.more));
+    const r = await m.page.evaluate(async ({ from, legs, hashAt }) => {
+      const f = window.__inspyxFilm, { frame, picture } = window.__t, rows = [];
+      const s3 = f._scn.find((x) => x.n === 3), ys = (e) => Math.round(s3.top - f._V + e), step = window.__inspyxClock.mode === 'step';
+      window.scrollTo(0, ys(from)); await frame(); f.settle(); for (let i = 0; i < 20; i++) { if (step) window.__clk += 1000 / 60; await frame(); }
+      let i = 0;
+      for (const [n, to] of legs) {
+        const y0 = window.scrollY;
+        for (let k = 1; k <= n; k++) {
+          if (to != null) { const u = k / n; window.scrollTo(0, Math.round(y0 + (ys(to) - y0) * u * u * (3 - 2 * u))); }
+          if (step) window.__clk += 1000 / 60;
+          await frame(); i++;
+          const M = f._manNow || {}, D = f._down || {}, u = f._manUp && f._manUp.act === 'down' ? f._manUp : null;
+          const sh = (f._shadowsNow || []).filter((c) => /^man/.test(c.who));
+          let feet = null;
+          if (M.up && M.up.ankle && M.up.where !== 'roof' && sh.length === 1) feet = Math.abs(f._gp(sh[0].foot[0][0], sh[0].foot[0][1], 0)[0] - M.up.ankle[0]);
+          rows.push({ i, e: Math.round(f._e3), s: D.s ? D.s[0] : '-', t: u ? u.t : null, roof: !!M.roof, up: !!M.up, view: M.up ? (M.up.view || (M.up.back ? 'back' : 'side')) : M.roof ? 'film' : '', dn: f._downRise, head: f._headAt ? 1 : 0, shadows: sh.length, feet, h: hashAt && hashAt.includes(i) ? picture() : null });
+        }
+      }
+      return { rows, at: ys(0) };
+    }, { from, legs, hashAt: o.hashAt || null });
+    await m.ctx.close();
+    return Object.assign(r, { errs: m.errs.slice(0, 2) });
+  };
+  const dur = await (async () => { const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0)); const MAN = new Function(src.slice(a0, b0 + 6) + '\nreturn MAN;')(); const K = new Function('return ' + src.match(/\nvar LADDER = ([^;]+);/)[1])(), AT = new Function('return ' + src.match(/\nvar KNEEL_AT = ([^;]+);/)[1])(); return { MAN, K, AT, dur: MAN.journey('in', 0, K, AT, null, 0).dur }; })();
+  const D = dur.dur, N = Math.ceil((D + DOWN_BEAT) * 60) + 40;
+  // (1) at a thumb's pace (60 px in 0.2 s) to just past the mark, then resting there, at four sizes: it starts in the
+  // first frame past the mark, plays on the clock to its end and is put away within its length and one beat of the
+  // film's slow life; exactly one man in every frame until then, none after (the roof empty, no man outside, no cap's
+  // place, no man's shadow)
+  const sizes = [[393, 852], [393, 659], [375, 667], [1440, 900]], A = [];
+  for (const [w, h] of sizes) {
+    const R = await run(w, h, DOWN.at - 50, [[12, DOWN.at + 10], [N]]);
+    const rows = R.rows, s0 = rows.findIndex((q) => q.e >= DOWN.at), a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
+    const during = rows.slice(0, g0 < 0 ? rows.length : g0), after = g0 < 0 ? [] : rows.slice(g0);
+    let back = 0; for (let k = 1; k < rows.length; k++) if (rows[k].t != null && rows[k - 1].t != null && rows[k].t < rows[k - 1].t) back++;
+    A.push({ size: w + 'x' + h, errs: R.errs, start: s0 === a0 && s0 >= 0, playMax: Math.max(...rows.map((q) => q.t || 0)), putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, back,
+      notOne: during.map((q) => (q.roof ? 1 : 0) + (q.up ? 1 : 0)).map((n, k) => (n === 1 ? -1 : k)).filter((k) => k >= 0).slice(0, 4),
+      after: after.length > 30 && after.every((q) => !q.roof && !q.up && !q.head && q.shadows === 0 && q.dn === 1), shadowsDuring: during.every((q) => q.shadows === 1),
+      feet: Math.max(0, ...during.map((q) => (q.feet == null ? 0 : q.feet))), feetFrames: during.filter((q) => q.feet != null).length });
+  }
+  ok('the way down: past the mark at a thumb\'s pace and resting there, he gets up, goes down the ladder and to the front door, on the clock from the first frame past the mark, never backward, to the end of the act (' + D.toFixed(2) + ' s), and it is put away within its length and one beat of the film\'s slow life (393x852, 393x659, 375x667, 1440x900)',
+    A.every((x) => x.errs.length === 0 && x.start && Math.abs(x.playMax - D) < 1e-6 && x.back === 0 && x.putAway != null && x.putAway >= D && x.putAway <= D + DOWN_BEAT + 2 / 60), JSON.stringify(A.map((x) => ({ size: x.size, start: x.start, playMax: x.playMax, putAway: x.putAway, back: x.back, errs: x.errs }))));
+  ok('the way down: exactly one man in every frame from before the mark to the end of the act, and after it none: the roof empty, no man outside, no cap\'s place and no man\'s shadow (four sizes)',
+    A.every((x) => x.notOne.length === 0 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, notOne: x.notOne, after: x.after }))));
+  ok('the way down: his shadow goes with him (one man\'s shadow in every frame of the act) and, while he stands or walks on the ground, its near foot is under his near ankle to 2 px; it is gone when he is (four sizes)',
+    A.every((x) => x.shadowsDuring && x.feetFrames > 60 && x.feet <= 2 && x.after), JSON.stringify(A.map((x) => ({ size: x.size, shadows: x.shadowsDuring, feet: Math.round(x.feet * 100) / 100, frames: x.feetFrames }))));
+  // (2) a stop made half-way and a scroll on: past the mark, then on down 300 px while he is on the ladder (2 s in):
+  // the act plays to its end all the same (finish the moment, then wait)
+  {
+    const R = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [120], [30, DOWN.at + 300], [N - 150]]);
+    const rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
+    const o = { errs: R.errs, a0, playMax: Math.max(...rows.map((q) => q.t || 0)), putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, end: rows[rows.length - 1] };
+    ok('the way down: scrolled on down while he is on the ladder, the act still plays to its end and is put away within its length and one beat (finish the moment, then wait; 393x852)',
+      o.errs.length === 0 && a0 >= 0 && Math.abs(o.playMax - D) < 1e-6 && o.putAway != null && o.putAway <= D + DOWN_BEAT + 2 / 60 && !o.end.up && !o.end.roof, JSON.stringify({ a0, playMax: o.playMax, putAway: o.putAway, errs: o.errs }));
+  }
+  // (3) flying past at eight screens a second: no act, and the place reached shows what a jump there shows (no man)
+  {
+    const fly = Math.round(300 / (8 * 852 / 60));
+    const R = await run(393, 852, DOWN.at - 50, [[fly, DOWN.at + 300], [60]]), J = await run(393, 852, DOWN.at + 300, [[60]]);
+    const o = { errs: R.errs.concat(J.errs), acts: R.rows.filter((q) => q.s === 'a').length, end: R.rows[R.rows.length - 1], jump: J.rows[J.rows.length - 1] };
+    const same = (q) => q.s === 'g' && !q.roof && !q.up && q.shadows === 0;
+    ok('the way down: flying past the mark at eight screens a second no act plays, and the place reached shows what it shows when reached in one jump: nobody on the roof or outside (393x852)',
+      o.errs.length === 0 && o.acts === 0 && same(o.end) && same(o.jump), JSON.stringify({ acts: o.acts, end: o.end, jump: o.jump, errs: o.errs }));
+  }
+  // (4) scrolled back above the mark while he is on the ladder (4 s in): the act is over in the first frame above the
+  // mark (and its give), never played backward; he is kneeling on the roof again within 0.5 s; one man in every frame
+  {
+    const R = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [240], [15, DOWN.at - DOWN.give - 40], [60]]);
+    const rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), up = rows.findIndex((q, k) => k > a0 && q.e < DOWN.at - DOWN.give);
+    let back = 0; for (let k = 1; k < rows.length; k++) if (rows[k].t != null && rows[k - 1].t != null && rows[k].t < rows[k - 1].t) back++;
+    const kneel = rows.findIndex((q, k) => k >= up && q.dn === 0 && q.roof);
+    const o = { errs: R.errs, a0, up, onLadder: up > 0 ? rows[up - 1].view : null, atUp: up > 0 ? { s: rows[up].s, up: rows[up].up } : null, back, kneelIn: kneel < 0 ? null : Math.round((kneel - up) / 60 * 1000) / 1000, notOne: rows.filter((q) => (q.roof ? 1 : 0) + (q.up ? 1 : 0) !== 1).map((q) => q.i).slice(0, 4) };
+    ok('the way down: scrolled back above the mark while he is on the ladder, the act is over in the first frame above it, never played backward, and he is kneeling on the roof again within 0.5 s, one man in every frame (393x852)',
+      o.errs.length === 0 && a0 >= 0 && o.onLadder === 'back' && o.atUp && o.atUp.s === 'r' && !o.atUp.up && back === 0 && o.kneelIn != null && o.kneelIn <= 0.5 && o.notOne.length === 0, JSON.stringify(o));
+  }
+  // (5) with the clock held, a place reached in one jump, in small steps down and in small steps up gives one picture
+  // (above the mark he kneels; at two places below it nobody is on the roof)
+  {
+    const m = await open(HELD, undefined, sized(393, 852));
+    const r = await m.page.evaluate(async ({ places, at }) => {
+      const f = window.__inspyxFilm, { frame, picture } = window.__t, s3 = f._scn.find((x) => x.n === 3), ys = (e) => Math.round(s3.top - f._V + e), out = [];
+      const look = () => ({ pic: picture(), roof: !!(f._manNow && f._manNow.roof), up: !!(f._manNow && f._manNow.up) });
+      for (const e of places) {
+        window.scrollTo(0, 0); await frame(); window.scrollTo(0, ys(e)); await frame(); await frame(); const jump = look();
+        window.scrollTo(0, ys(at - 200)); await frame(); for (let k = at - 200; k <= e; k += 20) { window.scrollTo(0, ys(Math.min(k, e))); await frame(); } window.scrollTo(0, ys(e)); await frame(); await frame(); const down = look();
+        window.scrollTo(0, ys(at + 300)); await frame(); for (let k = at + 300; k >= e; k -= 20) { window.scrollTo(0, ys(Math.max(k, e))); await frame(); } window.scrollTo(0, ys(e)); await frame(); await frame(); const upw = look();
+        out.push({ e, same: jump.pic === down.pic && down.pic === upw.pic, roof: [jump.roof, down.roof, upw.roof], up: [jump.up, down.up, upw.up] });
+      }
+      return out;
+    }, { places: [DOWN.at - DOWN.give - 30, DOWN.at + 20, DOWN.at + 100], at: DOWN.at });
+    await m.ctx.close();
+    ok('the way down: with the clock held, a place reached in one jump, in small steps down and in small steps up gives one picture: above the mark he kneels on the roof, at two places below it nobody is on the roof or outside (393x852)',
+      m.errs.length === 0 && r.length === 3 && r.every((x) => x.same && x.up.every((v) => !v)) && r[0].roof.every((v) => v) && r[1].roof.every((v) => !v) && r[2].roof.every((v) => !v), JSON.stringify({ r, errs: m.errs }));
+  }
+  // (6) with reduce motion: no act; above the mark he kneels, below it he is not on the roof, and nothing moves there
+  // (the same picture a second apart)
+  {
+    const R = await run(393, 852, DOWN.at - 50, [[12, DOWN.at + 10], [60]], { more: { reducedMotion: 'reduce' }, hashAt: [12 + 1, 12 + 60] });
+    const rows = R.rows, before = rows.slice(0, rows.findIndex((q) => q.e >= DOWN.at)), after = rows.slice(rows.findIndex((q) => q.e >= DOWN.at));
+    const hs = rows.filter((q) => q.h != null).map((q) => q.h);
+    ok('the way down: with reduce motion no act: above the mark he kneels on the roof, below it nobody is on the roof or outside, and the picture there a second apart is the same (393x852)',
+      R.errs.length === 0 && rows.every((q) => q.s !== 'a' && !q.up) && before.length > 0 && before.every((q) => q.roof && q.dn === 0) && after.every((q) => !q.roof) && hs.length === 2 && hs[0] === hs[1], JSON.stringify({ before: before.length, after: after.length, hs, errs: R.errs }));
+  }
+  // (7) every limb keeps its length to half a unit over the whole act, from the rig (60 frames a second)
+  {
+    const { MAN, K, AT } = dur, UP = MAN.UP, [UA, FA] = UP.arm, d2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), d3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], (p[2] || 0) - (q[2] || 0));
+    let bone = 0, at = '', frames = 0, nan = 0;
+    for (let i = 0; i <= Math.ceil(D * 60); i++) {
+      const t = i / 60, j = MAN.journey('in', t, K, AT, null, 0.5 * Math.sin(t * 1.3)), p = j.p;
+      frames++;
+      const L = j.view === 'back' ? [[p.d3.HL, p.d3.KL, UP.thigh], [p.d3.KL, p.d3.AL, UP.shin], [p.d3.HR, p.d3.KR, UP.thigh], [p.d3.KR, p.d3.AR, UP.shin], [p.d3.SL, p.d3.EL, UA], [p.d3.EL, p.d3.WL, FA], [p.d3.SR, p.d3.ER, UA], [p.d3.ER, p.d3.WR, FA]]
+        : j.view === 'kneel' ? [[p.Hp, p.Kn, UP.thigh], [p.Kn, p.An, UP.shin], [p.S, p.E, UA], [p.E, p.W, FA]]
+          : [[p.Hj, p.Kn, UP.thigh], [p.Kn, p.An, UP.shin], [p.Hf, p.Knf, UP.thigh], [p.Knf, p.Anf, UP.shin], [p.S, p.E, UA], [p.E, p.W, FA]];
+      for (const [a, b, len] of L) { const e = Math.abs((j.view === 'back' ? d3(a, b) : d2(a, b)) - len); if (!Number.isFinite(e)) nan++; else if (e > bone) { bone = e; at = t.toFixed(3) + ' ' + j.view + ' ' + j.part; } }
+    }
+    ok('the way down: every limb keeps its length to half a unit in every frame of the act, on the ladder, standing and walking to the door (the rig, 60 frames a second)',
+      nan === 0 && frames > D * 60 && bone <= 0.5, JSON.stringify({ frames, bone: Math.round(bone * 1000) / 1000, at, nan }));
+  }
+}
+
 // ---- the evening (see "The evening" in the manual): the hours after the attic, the sun setting behind the far trees,
 //      the lights coming on place by place, and the night. Each a part of its own.
 async function evening(browser, url, ok) {
@@ -5565,6 +5706,7 @@ module.exports.inspector = inspectorRig;
 module.exports.upright = upright;
 module.exports.dooract = doorAct;
 module.exports.short = shortPhones;
+module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
