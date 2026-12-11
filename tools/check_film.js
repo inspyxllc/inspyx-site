@@ -5596,15 +5596,17 @@ async function eveLights(browser, url, ok) {
   const r = await page.evaluate(async () => {
     const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4);
     const g = f._cv.getContext('2d'), d = f._dpr, px = (p) => Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3));
-    const at = async (T) => {
-      window.scrollTo(0, Math.round(s4.top - f._V + (T - 4) * s4.h)); await frame(); f.settle(); await frame();
+    const at = async (y) => {
+      window.scrollTo(0, y); await frame(); f.settle(); await frame();
       const Q = f._lite || {};
       // (a value that is not a finite number stays in the list as words, so that it fails every "on" and every "off")
       return { T: Math.round(f._lastT * 1000) / 1000, on: [Q[0], Q[1], Q[2], Q[4], Q.small].map((v) => Number.isFinite(v) ? Math.round(v * 100) / 100 : 'not a number: ' + v), pane: px(f._pt(1, 95, -88)),
         pool: px(f._gp(115, 34, 0)), lawn: px(f._gp(230, 34, 0)), star: f._starAt ? px(f._starAt) : null };
     };
     window.scrollTo(0, 0); await frame();
-    return [await at(4.55), await at(4.6), await at(4.95), await at(4.55)];
+    // (just above Last 1's mark; past it, where the moment is finished at once with the clock held; at 4.95; above again)
+    const m = f._repMarks(), y95 = Math.round(s4.top - f._V + 0.95 * s4.h);
+    return [await at(m[0] - 30), await at(m[0] + 40), await at(y95), await at(m[0] - 30)];
   });
   await ctx.close();
   const s2 = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
@@ -5624,41 +5626,36 @@ async function eveLights(browser, url, ok) {
   });
   await s2.ctx.close();
   const [a, b, c, e] = r, sum = (p) => p[0] + p[1] + p[2];
-  ok('the lights come on place by place as their pages leave: none at 4.55, the big window alone at 4.60, all at 4.95 with the pane warm, a pool on the lawn and the first star; all off again scrolled back to 4.55 (393x852, clock held); on the clock, the big window lit 0.3 s after its page\'s start, catching twice on the way',
-    a.on.every((v) => v === 0) && b.on[0] === 1 && b.on[1] === 0 && b.on[4] === 0 && c.on.every((v) => v === 1) && c.pane[0] >= 240 && c.pane[1] >= 215 && c.pane[0] - c.pane[2] >= 40 &&
+  ok('the lights come on place by place as their pages leave: none just above Last 1\'s mark, every page\'s place lit past it (the moment finished at once with the clock held), all at 4.95 with the pane warm, a pool on the lawn and the first star; all off again scrolled back above the mark (393x852, clock held); on the clock, the big window lit 0.3 s after its page\'s start, catching twice on the way',
+    a.on.every((v) => v === 0) && b.on.slice(0, 4).every((v) => v === 1) && c.on.every((v) => v === 1) && c.pane[0] >= 240 && c.pane[1] >= 215 && c.pane[0] - c.pane[2] >= 40 &&
     sum(c.pool) - sum(c.lawn) >= POOL_UP && c.star && c.star.every((v) => v >= 190) && e.on.every((v) => v === 0) && e.pane.join() === a.pane.join() && errs.length === 0 &&
     live.frames === 18 && live.on >= 0.95 && live.pane[1] >= 215 && live.caught >= 2 && s2.errs.length === 0,
     JSON.stringify({ r, live, errs: errs.concat(s2.errs).slice(0, 2) }));
 }
 
-// (3b) each light and its page start together, read from the film's state: for each of the six places, at the last
-//      whole pixel of scroll before its page's start (_pageStart(i)) its page has not moved and its light is off, and
-//      at the first whole pixel 0.002 of film time past the start both have begun; the starts come one after another
-//      (393x852, clock held). A light that took its moment from anywhere but its page's start would drift from it here.
+// (3b) each light and its page start together, read from the film's state: a stop 40 px past Last 1's mark, then for
+//      each of the six places the first frame its page is on its way (_pageU) is the first frame its light is on, and
+//      the pages leave one after another (393x852, stepped clock). A light that took its moment from anywhere but its
+//      page's start (_pageStart(i), on the moment's clock) would drift from it here.
 async function evePages(browser, url, ok) {
-  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 } });
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
   const r = await page.evaluate(async () => {
-    const f = window.__inspyxFilm, { frame } = window.__t, s4 = f._scn.find((x) => x.n === 4);
-    const first = (T) => {
-      let y = Math.round(s4.top - f._V + (T - 4.01) * s4.h);
-      while (f._filmTime(y, false) < T) y++;
-      while (y > 0 && f._filmTime(y - 1, false) >= T) y--;
-      return y;
-    };
-    const at = async (y, i) => {
-      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); f.settle(); await frame();
-      return { T: f._lastT, light: (f._lite || {})[i], page: (f._pageU || [])[i] };
-    };
-    const out = [];
-    for (let i = 0; i < 6; i++) {
-      const s = f._pageStart(i);
-      out.push({ i, s, before: await at(first(s) - 1, i), after: await at(first(s + 0.002), i) });
+    const f = window.__inspyxFilm, { steps } = window.__t, m = f._repMarks(), F = 1000 / 60;
+    window.scrollTo(0, m[0] - 200); await steps(30, F);
+    window.scrollTo(0, m[0] + 40);
+    const page = [null, null, null, null, null, null], light = [null, null, null, null, null, null];
+    for (let k = 0; k < 180; k++) {
+      await steps(1, F);
+      for (let i = 0; i < 6; i++) {
+        if (page[i] == null && (f._pageU || [])[i] > 0) page[i] = k;
+        if (light[i] == null && (f._lite || {})[i] > 0) light[i] = k;
+      }
     }
-    return out;
+    return { page, light };
   });
   await ctx.close();
-  ok('each of the six lights comes on with its own page and not apart from it: just before the page\'s start the page has not moved and its light is off, just after it both have begun, the six one after another (393x852, clock held)',
-    r.length === 6 && r.every((q, i) => q.before.T < q.s && q.before.page === 0 && q.before.light === 0 && q.after.T >= q.s && q.after.page > 0 && q.after.light > 0 && (i === 0 || q.s > r[i - 1].s)) && errs.length === 0,
+  ok('each of the six lights comes on with its own page and not apart from it: the first frame a page is on its way is the first frame its light is on, the six one after another (393x852, stepped clock)',
+    r.page.every((v, i) => v != null && v === r.light[i] && (i === 0 || v > r.page[i - 1])) && errs.length === 0,
     JSON.stringify({ r, errs: errs.slice(0, 2) }));
 }
 
@@ -5739,6 +5736,11 @@ async function reportPages(browser, url, ok) {
   await pagePlain(browser, url, ok);
   await pageCost(browser, url, ok);
   await pagePics(browser, url, ok);
+  await pageMoment(browser, url, ok);
+  await pageHurry(browser, url, ok);
+  await pageHeld(browser, url, ok);
+  await pageMarks(browser, url, ok);
+  await pageReduce(browser, url, ok);
 }
 // Where a film time is first reached on the scroll (whole px), and the place past every page's flight.
 const PAGES_HELP = () => {
@@ -5843,6 +5845,138 @@ async function pagePics(browser, url, ok) {
   ok('the pages\' three pictures add no request: none is asked for until the visitor is within two screens of the last scene, then the three are, and over the whole visit no report picture is asked for but the three the 3D report scene shows, each loading (393x852)',
     !r.before && r.after && mid.length === 3 && asked.every((a) => names.includes(a)) && new Set(asked).size === 3 && s.imgs.length === 3 && s.imgs.every((i) => i.ok) && errs.length === 0,
     JSON.stringify({ r, mid, asked, names, errs: errs.slice(0, 2) }));
+}
+// (5) the report writes itself on the clock (Last 1), read from the film's state (393x852, stepped clock): no page is
+//     out one frame before the mark, nor for 1 s on it; a stop 40 px past it: within 3 s all six are landed, the cover
+//     on top; the six landings come REP.gap (0.22 s) apart within 2 frames, each with its dip of at least 2.5 px; the
+//     vent's page is face up from its start for 0.25 to 0.45 s; scrolled back above the mark, no page is out within 1 s
+//     and the six places are dark
+async function pageMoment(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps } = window.__t, m = f._repMarks(), F = 1000 / 60;
+    const U = () => (f._pageU || [0, 0, 0, 0, 0, 0]).slice();
+    window.scrollTo(0, m[0] - 400); await steps(30, F);
+    let before = 0;
+    for (let y = m[0] - 400; y <= m[0] - 1; y += 20) { window.scrollTo(0, Math.min(y, m[0] - 1)); await steps(1, F); before = Math.max(before, ...U()); }
+    window.scrollTo(0, m[0] - 1); await steps(60, F); before = Math.max(before, ...U());
+    window.scrollTo(0, m[0] + 40);
+    const land = [null, null, null, null, null, null], start = [null, null, null, null, null, null], dips = [0, 0, 0, 0, 0, 0];
+    let face = 0, faceOn = true;
+    for (let k = 0; k < 180; k++) {
+      await steps(1, F);
+      const o = f._pagesOut || [];
+      for (const q of o) {
+        if (start[q.i] == null && q.p > 0) start[q.i] = k;
+        if (land[q.i] == null && q.landed) land[q.i] = k;
+        if (land[q.i] != null && k - land[q.i] < 14) dips[q.i] = Math.max(dips[q.i], (f._repDrawn && f._repDrawn.dip) || 0);
+        if (q.i === 4 && start[4] != null && faceOn) { if (q.face) face++; else faceOn = false; }
+      }
+    }
+    const o = f._pagesOut || [];
+    const end = { U: U(), top: o.length ? o[o.length - 1].i : null };
+    window.scrollTo(0, m[0] - 60);
+    let back = null;
+    for (let k = 0; k < 60; k++) { await steps(1, F); if (back == null && U().every((v) => v === 0)) back = k; }
+    const lite = [0, 1, 2, 3, 4, 5].map((i) => Math.round(((f._lite || {})[i] || 0) * 100) / 100);
+    return { before, start, land, dips: dips.map((v) => Math.round(v * 100) / 100), face: Math.round(face / 6) / 10, end, back, lite };
+  });
+  await ctx.close();
+  const gaps = r.land.slice(1).map((v, i) => v - r.land[i]);
+  ok('the report writes itself on the clock: no page is out one frame before Last 1\'s mark nor while the visitor stands just above it; 3 s after a stop 40 px past it all six are landed, the cover on top (393x852, stepped clock)',
+    r.before === 0 && r.end.U.every((v) => v === 1) && r.end.top === 5 && errs.length === 0, JSON.stringify({ before: r.before, end: r.end, errs: errs.slice(0, 2) }));
+  ok('six landings, each with its dip of the stack, 0.22 s apart within 2 frames, and the vent\'s page face up from its start for 0.25 to 0.45 s (393x852, stepped clock)',
+    r.land.every((v) => v != null) && gaps.every((g) => Math.abs(g - 13.2) <= 2) && r.dips.every((v) => v >= 2.5 && v <= 3.2) && r.face >= 0.25 && r.face <= 0.45, JSON.stringify({ land: r.land, gaps, dips: r.dips, face: r.face, start: r.start }));
+  ok('scrolled back above Last 1\'s mark, no page is out within 1 s and the six places are dark again (393x852, stepped clock)',
+    r.back != null && r.back <= 60 && r.lite.every((v) => v <= 0.05), JSON.stringify({ back: r.back, lite: r.lite }));
+}
+// (6) the moment finishes whatever the visitor does next, and a fly-past plays it short (393x852, stepped clock): a
+//     visitor who goes on scrolling slowly for 0.5 s past the mark and stops sees the finished stack 3 s later; flying
+//     past both marks at eight screens a second never more than two pages are part-way at once, and 4 s after the stop
+//     the pages stand where a jump to that place puts them (settle()), the cover on top
+async function pageHurry(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps, frame } = window.__t, m = f._repMarks(), F = 1000 / 60;
+    const U = () => (f._pageU || [0, 0, 0, 0, 0, 0]).slice();
+    window.scrollTo(0, m[0] - 200); await steps(30, F);
+    for (let y = m[0] - 200; y < m[0]; y += 4) { window.scrollTo(0, y); await steps(1, F); }
+    for (let k = 0; k <= 30; k++) { window.scrollTo(0, m[0] + 2 * k); await steps(1, F); }
+    await steps(180, F);
+    const o1 = f._pagesOut || [], slow = { U: U(), top: o1.length ? o1[o1.length - 1].i : null, stopAt: window.scrollY - m[0] };
+    window.scrollTo(0, m[0] - 500); await frame(); f.settle(); await steps(30, F);
+    const px = Math.round(8 * window.innerHeight / 60);
+    let most = 0;
+    for (let y = m[0] - 500; y <= m[1] + 500; y += px) { window.scrollTo(0, y); await steps(1, F); most = Math.max(most, U().filter((v) => v > 0 && v < 1).length); }
+    for (let k = 0; k < 240; k++) { await steps(1, F); most = Math.max(most, U().filter((v) => v > 0 && v < 1).length); }
+    const pick = () => (f._pagesOut || []).map((q) => [q.i, Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, Math.round(q.rot * 1000) / 1000]);
+    const flown = pick(); f.settle(); await frame(); const jump = pick();
+    return { slow, most, flown, jump };
+  });
+  await ctx.close();
+  ok('a stop made 0.5 s into Last 1 (scrolling on slowly past its mark) still ends on the finished stack, the cover on top (393x852, stepped clock)',
+    r.slow.U.every((v) => v === 1) && r.slow.top === 5 && r.slow.stopAt < 120 && errs.length === 0, JSON.stringify({ slow: r.slow, errs: errs.slice(0, 2) }));
+  ok('flying past both marks at eight screens a second, never more than two pages are part-way at once, and the pages end where a jump to that place puts them, the cover on top (393x852, stepped clock)',
+    r.most <= 2 && r.flown.length === 6 && JSON.stringify(r.flown) === JSON.stringify(r.jump) && r.flown[5][0] === 5, JSON.stringify(r));
+}
+// (7) with the clock held a place has one picture: past Last 1, between the two marks and past Last 2, the place
+//     reached in one jump, in small steps down and in small steps up gives one picture; just above Last 1 no page is
+//     out, past it the stack is finished (393x852)
+async function pageHeld(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame, picture } = window.__t, m = f._repMarks(), out = [];
+    const look = () => ({ pic: picture(), U: (f._pageU || []).slice() });
+    for (const y of [m[0] - 30, m[0] + 40, Math.round((m[0] + m[1]) / 2), m[1] + 60]) {
+      window.scrollTo(0, 0); await frame(); window.scrollTo(0, y); await frame(); await frame(); const jump = look();
+      window.scrollTo(0, m[0] - 300); await frame(); for (let k = m[0] - 300; k <= y; k += 20) { window.scrollTo(0, Math.min(k, y)); await frame(); } window.scrollTo(0, y); await frame(); await frame(); const down = look();
+      window.scrollTo(0, m[1] + 400); await frame(); for (let k = m[1] + 400; k >= y; k -= 20) { window.scrollTo(0, Math.max(k, y)); await frame(); } window.scrollTo(0, y); await frame(); await frame(); const upw = look();
+      out.push({ y: y - m[0], same: jump.pic === down.pic && down.pic === upw.pic, U: [jump.U, down.U, upw.U].map((u) => u.join()) });
+    }
+    return out;
+  });
+  await ctx.close();
+  const none = '0,0,0,0,0,0', all = '1,1,1,1,1,1';
+  ok('with the clock held a place has one picture: just above Last 1, past it, between the two marks and past Last 2, the place reached in one jump, in small steps down and in small steps up is drawn alike; no page is out above the mark and the stack is finished past it (393x852)',
+    r.length === 4 && r.every((q) => q.same) && r[0].U.every((u) => u === none) && r.slice(1).every((q) => q.U.every((u) => u === all)) && errs.length === 0, JSON.stringify({ r, errs: errs.slice(0, 2) }));
+}
+// (8) the marks follow the 3D report scene's phone: with P the scroll at which the phone's top edge enters the screen
+//     (its place in the layout, read here from the page's boxes without its own moves), Last 1 is the later of 700 px
+//     into the last scene's stretch and P - 460, and Last 2 the later of Last 1 + 200 and P - 220, at 393x852, 393x659,
+//     375x667 and 320x568; and the finished report stands that many px before the phone reaches it
+async function pageMarks(browser, url, ok) {
+  const out = [];
+  let errAll = [];
+  for (const [w, h] of [[393, 852], [393, 659], [375, 667], [320, 568]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h } }, 'act=none');
+    out.push(await page.evaluate(() => {
+      const f = window.__inspyxFilm, sec = Array.from(document.querySelectorAll('[data-scene]')).filter((e) => parseFloat(e.getAttribute('data-scene')) === 4)[0];
+      const top = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+      const hero = document.querySelector('[data-scene="0"]'), V = hero ? hero.offsetHeight : innerHeight, svh = document.querySelector('[data-svh]');
+      const P = top(document.querySelector('[data-shot] .ph')) - (svh ? svh.offsetHeight : innerHeight);
+      const a = Math.max(top(sec) - V + 700, P - 460), b = Math.max(a + 200, P - 220);
+      return { size: innerWidth + 'x' + innerHeight, want: [a, b], got: [f.repMark(0), f.repMark(1)], stands: P - a };
+    }));
+    errAll = errAll.concat(errs);
+    await ctx.close();
+  }
+  ok('the two moments\' marks follow the 3D report scene\'s phone: Last 1 at the later of 700 px into the last scene and P - 460, Last 2 at the later of Last 1 + 200 and P - 220, P read from the layout (393x852, 393x659, 375x667, 320x568)',
+    out.length === 4 && out.every((q) => Math.abs(q.got[0] - q.want[0]) <= 1 && Math.abs(q.got[1] - q.want[1]) <= 1) && errAll.length === 0, JSON.stringify({ out, errs: errAll.slice(0, 2) }));
+}
+// (9) with reduce motion the moments are stills: scrolling down past Last 1 in small steps, the stack is finished in the
+//     first frame past the mark, nothing of the moment plays, and the picture is the same a second later (393x852)
+async function pageReduce(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' }, 'act=none');
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps, picture } = window.__t, m = f._repMarks(), F = 1000 / 60, seen = [];
+    let played = false;
+    for (let y = m[0] - 100; y <= m[0] + 40; y += 10) { window.scrollTo(0, y); await steps(1, F); played = played || !!(f._repNow && f._repNow.playing); seen.push((f._pageU || []).join()); }
+    const p0 = picture(); await steps(60, F); const p1 = picture();
+    return { played, first: seen[seen.findIndex((u, k) => k > 0 && u !== seen[0])], same: p0 === p1, last: seen[seen.length - 1] };
+  });
+  await ctx.close();
+  ok('with reduce motion the report is a finished still: scrolled down past Last 1 the stack is whole in the first frame it shows, nothing of the moment plays, and the picture holds a second later (393x852)',
+    !r.played && r.first === '1,1,1,1,1,1' && r.last === '1,1,1,1,1,1' && r.same && errs.length === 0, JSON.stringify({ r, errs: errs.slice(0, 2) }));
 }
 
 module.exports = film;

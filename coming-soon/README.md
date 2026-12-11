@@ -783,12 +783,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       the tablet) into the film's last rows at the right, so the page's ground knows them (`_groundAt0`, the screen
       at its mean colour as drawn).
     - The lights (`_lights`, each frame): each of the report's pages leaves from a place in the house (`_pagesE`,
-      starting at `_pageStart(i)`), and the light there comes on as its page goes. The pages' times stand once, in
-      `PAGES_OUT` (the first leaves at 4.58, all are on their way by 4.97, each 0.115 of that stretch after the one
-      before), and only `_pageStart` turns them into a page's start: the pages and the lights both read it, so to
-      move the pages is to move their lights. A new light is a new switch in `_lights` read from `_pageStart(i)`,
-      and its pool a new row of `_pools`. The big window (page 0, from
-      4.58), the door's glass and its lantern (1), the garage's window row and both its lanterns (2), the attic vent
+      starting at `_pageStart(i)`), and the light there comes on as its page goes. The pages leave on the report's
+      moment's clock (see "The report writes itself" below), and only `_pageStart` answers when page i leaves (in
+      the clock's seconds; Infinity while it is not on its way): the pages and the lights both read it, so to move
+      the pages is to move their lights. A new light is a new switch in `_lights` read from `_pageStart(i)`, and its
+      pool a new row of `_pools`. The big window (page 0), the door's glass and its lantern (1), the garage's window row and both its lanterns (2), the attic vent
       (4, the fifth page now leaves from the vent, `VENT.aim`; a faint warm glow in its recess between the boards).
       The small window's light is no page's: the night's first lamp, on by the hour alone (4.86 to 4.90). The switch
       belongs to the page (a pane, a lantern's core, the dash's lamps light at it whatever the hour); how far a light
@@ -866,6 +865,33 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     with the pictures refused rest() is still kept and the faces are the plain ones; through the flights no
     shadowBlur is set by the pages, and at rest no face or plate is made again in 5 s; no report picture is asked for
     before two screens from the last scene, and none but the three the 3D scene shows over a whole visit.
+  - **The report writes itself, on the clock** (`_repStep`, `REP`). The six flights are one moment (Last 1): it
+    begins when the scroll reaches its mark and then plays to its end by itself, whether the visitor goes on scrolling
+    slowly or stops. The marks follow the 3D report scene's phone (`_repMarks`; `repMark(k, px)` for the tools): with
+    P the scroll at which the phone's top edge enters the screen (its place in the layout without its own moves, the
+    screen taken as the small one), Last 1 is the later of 700 px into the last scene's stretch and P - 460, Last 2
+    the later of Last 1 + 200 and P - 220. On phones of 393 x 852, 393 x 659, 375 x 667 and 320 x 568 that puts Last 1
+    752 px into the stretch and Last 2 at 992, and the finished report stands 460 px before the phone reaches it.
+    The first page leaves 0.3 s after the mark is reached, each next 0.22 s later, each on a flight of 0.9 s that
+    lifts off slowly, carries on 7% past its place and settles back, its spin dying in a wobble (`_repEase`); the
+    vent's page first rises face up for a third of a second, so the circled leak is seen, then turns to join the
+    others and lands as far into its flight as every page. Each landing (98% of the way) dips the stack 3 px and
+    it recovers in 0.22 s; the cover lands last, on top, and one sheen crosses it (0.6 s, a band cut to the sheet by
+    geometry, `_sheenPoly`); the finished stack then floats 2 px up and down over 5 s on the film's life time, so it
+    comes to rest with the picture. Hurried (Last 2 reached while it plays, or begun at a fly-past) what has not
+    left leaves in short form, 0.2 s apart on flights of 0.38 s (never more than two part-way at once), and what is in
+    the air lands within 0.3 s. Scrolled back above the mark the pages go home in 0.5 s and their places go dark;
+    reached again on their way home they turn back from where they are. With the clock held, with reduce motion and
+    at a jump the stack is finished at every place past the mark and no page is out before it. State for the tools:
+    `this._rep` (`m[k]` each moment's start `s` and hurry `h`, `pg[i]` each page's flight, `back`), `_repNow`
+    (marks, which are reached, playing), `_pageU[i]` (how far page i is on its way, 0 to 1), `_pagesOut` (each drawn
+    page's `i`, `p`, `x`, `y`, `rot`, `sc`, `face`, `landed`, in drawing order: the last is on top), `_repDrawn` (the
+    frame's dip, float and sheen). The checks (part `pages`): no page is out one frame before the mark; 3 s after a
+    stop past it all six are landed, the cover on top; the landings 0.22 s apart within 2 frames, each with its dip;
+    the vent's page face up 0.25 to 0.45 s; a stop 0.5 s into the moment still finishes; scrolled back, no page out
+    within 1 s and the places dark; a fly-past at eight screens a second never has more than two part-way and ends as
+    a jump does; with the clock held one picture three ways at four places; the marks at four phone sizes from the
+    layout; with reduce motion a still.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

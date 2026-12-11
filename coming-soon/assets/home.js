@@ -380,10 +380,17 @@ var SUN_ABOVE = 55;
 var SUN_X = 0.905;
 /* The far houses' lamps at night (see _lights): for each roof of SKYLINE.roofs, its place in the order they light. */
 var PANES_ON = [4, 2, 6, 0, 3, 7, 1, 5];
-/* The report's six pages leaving the house in the evening (see _pageStart, the one place that turns these into a
-   page's start, read by the pages and by the house's lights alike): the first leaves at film time `from`, they are
-   all on their way by `to`, and each leaves `step` of that stretch after the one before. */
-var PAGES_OUT = { from: 4.58, to: 4.97, step: 0.115 };
+/* The report writes itself (Last 1) and the day ends (Last 2), two moments on the clock (see _repStep). Their marks
+   follow the 3D report scene's phone, P being the scroll at which its top edge comes into the screen: Last 1 at the
+   later of m1 px into the last scene's stretch and P less p1, Last 2 at the later of Last 1 plus m2 and P less p2;
+   `give` px of give back up. Last 1: the first page leaves `first` s after its start and each `gap` s after the one
+   before, on a flight of `fly` s along a curve that overshoots by `over` (7%); the vent's page is face up for its
+   first `hover` s; a landing (98% of the way, at `p98` of the flight) dips the stack `dip` px for `dipS` s; the
+   cover's sheen takes `sheen` s; the finished stack floats `float` px over `floatS` s. Short form: what has not left
+   leaves `sgap` s apart on flights of `sfly` s, what is in the air lands within `srest` s; scrolled back above, the
+   pages go home in `back` s. Last 2 takes `l2` s. */
+var REP = { m1: 700, p1: 460, m2: 200, p2: 220, give: 24, first: 0.3, gap: 0.22, fly: 0.9, over: 0.07, peak: 0.82, hover: 0.33, p98: 0.674,
+  dip: 3, dipS: 0.22, sheen: 0.6, float: 2, floatS: 5, sgap: 0.2, sfly: 0.38, srest: 0.3, back: 0.5, l2: 2.4 };
 /* The pictures the pages' faces are cut from (_repPics), each with the page's own jpg where webp is refused; how many
    of the page's frames rest() waits for them at most (about 3 s); a page's soft shadow, how far past the sheet it
    spreads (in px of a page 122 wide) and how dark it is laid; the hour's tint on the white (at most 8%). */
@@ -2965,6 +2972,7 @@ if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
 const T = this._filmTime(st, still);
 this._repPics();
+this._repStep(now, st);
 this._downStep(now, T);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -3308,6 +3316,12 @@ this._hintL = hint ? hint.getBoundingClientRect().left : Infinity;
 const probe = doc.querySelector('[data-svh]');
 const story = doc.querySelector('[data-story]');
 const sheet = doc.querySelector('[data-sheet]');
+/* (the 3D report scene's phone, where it stands in the page's layout, without its own moves: the report's moments
+   follow it, see _repMarks; the screen is taken as the small one, deaf to the browser's bars folding) */
+const ph = doc.querySelector('[data-shot] .ph');
+let phY = null;
+for (let el = ph; el; el = el.offsetParent) phY = (phY || 0) + el.offsetTop;
+this._phTop = phY;
 this._Hs = probe ? probe.offsetHeight : 0;
 this._V = hero ? hero.offsetHeight : (this._Hs || window.innerHeight);
 this._end = wide ? (story ? top(story) + story.offsetHeight : Infinity) : (sheet ? top(sheet) + 90 : Infinity);
@@ -3610,11 +3624,11 @@ return this._rgba(warm.map((v, i) => v + (sky[i] - v) * e), 1);
    all of it by the blue hour), so a pool of lamplight never lies on a sunlit lawn as a stain, and the first star is
    a faint point while the sun is up. Before the pages every light is off and the street is as it was. */
 _lights(T) {
-const ramp = this._ramp, ease = this._ease, Q = this._lite || (this._lite = {});
+const ramp = this._ramp, ease = this._ease, Q = this._lite || (this._lite = {}), nowS = (this._now || 0) / 1000;
 let any = false;
 for (const i of [0, 1, 2, 3, 4, 5]) {
-let on = this._to('lite.' + i, this._on('lite.' + i, T, this._pageStart(i), 0.004) ? 1 : 0, 20, 1);
-if (i === 0) { const s = this._shot('lite.flick', T, this._pageStart(0), 0.22, 2); if ((s >= 0.07 && s < 0.10) || (s >= 0.17 && s < 0.20)) on *= 0.3; }
+let on = this._to('lite.' + i, this._on('lite.' + i, nowS, this._pageStart(i), 0) ? 1 : 0, 20, 1);
+if (i === 0) { const s = this._shot('lite.flick', nowS, this._pageStart(0), 0.22, 2); if ((s >= 0.07 && s < 0.10) || (s >= 0.17 && s < 0.20)) on *= 0.3; }
 Q[i] = on < 0.002 ? 0 : on > 0.998 ? 1 : on;
 any = any || Q[i] > 0;
 }
@@ -3641,9 +3655,6 @@ this._moonC = c;
 return c;
 }
 
-/* When the report's page i starts out of the house, in film time (PAGES_OUT). The pages (_pagesE) and the house's
-   lights (_lights) both read it, so a light can never come on apart from its page. */
-_pageStart(i) { const P = PAGES_OUT; return P.from + (P.to - P.from) * P.step * i; }
 
 /* A lantern's lamp lit (`on` 0 to 1): a warm core inside its frame at (x, y), 6 by 11. */
 _lamp(ctx, x, y, on) {
@@ -8633,32 +8644,163 @@ P.key = key; P.c = c; P.m = m;
 return P;
 }
 
+/* THE REPORT WRITES ITSELF (Last 1) AND THE DAY ENDS (Last 2): two moments on the film's clock (REP). Each begins
+   when the scroll reaches its mark (_repMarks, which follow the 3D report scene's phone) and then plays to its end by
+   itself, whether the visitor goes on scrolling slowly or stops. this._rep holds where they stand:
+   m[k] = { s: its start (clock s; -Infinity finished at once; null not reached), h: hurried at (null) },
+   pg[i] = each page's flight as { a, pa, b, land, short } (progress pa at a, 1 at b; `land`, when it passes 98% of
+   its way), back = { t, p } when they are going home again. Last 1: the pages leave their places REP.gap apart, each
+   on a flight of REP.fly s; hurried (Last 2 reached while it plays, or begun at a fly-past) what has not left yet
+   leaves in short form (REP.sgap apart, REP.sfly s each, never more than two part-way at once) and what is in the
+   air finishes within REP.srest s. Scrolled back above its mark the pages go home in REP.back s and their places go
+   dark. While things land finished every moment reached is simply finished. */
+_repMarks() {
+const s4 = (this._scn || []).find((x) => x.n === 4);
+if (!s4) return [Infinity, Infinity];
+const base = s4.top - this._V, P = this._phTop != null ? this._phTop - (this._Hs || this._V) : -Infinity;
+const a = Math.max(base + REP.m1, P - REP.p1), b = Math.max(a + REP.m2, P - REP.p2);
+return [a, b];
+}
+
+/* For the tools: the scroll position `px` past the mark of moment k (0: Last 1, 1: Last 2). */
+repMark(k, px) { return Math.round(this._repMarks()[k] + (px || 0)); }
+
+/* Where page i's flight is at clock time n, 0 (home) to 1 (in the stack), as its schedule (or its way home) says. */
+_repP(i, n) {
+const R = this._rep;
+if (!R) return 0;
+if (R.back) { const q = R.back.p[i] * (1 - (n - R.back.t) / REP.back); return q > 0 ? q : 0; }
+const g = R.pg[i];
+if (!g) return 0;
+if (n >= g.b) return 1;
+if (n < g.a) return g.pa > 0 ? g.pa : 0;
+/* (a page is on its way from the very instant it leaves, as its light is on from that instant) */
+return Math.max(1e-6, g.pa + (1 - g.pa) * (n - g.a) / (g.b - g.a));
+}
+
+/* The pages' flights from moment 1's start s and, if hurried, from h. */
+_repPlan(s, h) {
+const R = this._rep, n0 = s + REP.first;
+R.pg = [];
+if (s === -Infinity) { for (let i = 0; i < 6; i++) R.pg.push({ a: -Infinity, pa: 1, b: -Infinity, land: -Infinity, short: false, out: -Infinity }); return; }
+let j = 0;
+for (let i = 0; i < 6; i++) {
+const a = n0 + REP.gap * i, b = a + REP.fly;
+let g = { a: a, pa: 0, b: b, land: a + REP.p98 * REP.fly, short: false };
+if (h != null && h < b) {
+if (h <= a) { const a2 = h + REP.sgap * j++; g = { a: a2, pa: 0, b: a2 + REP.sfly, land: a2 + REP.p98 * REP.sfly, short: true }; }
+else { const p = (h - a) / REP.fly, b2 = h + REP.srest * (1 - p); g = { a: h, pa: p, b: b2, land: p >= REP.p98 ? g.land : h + (REP.p98 - p) / (1 - p) * (b2 - h), short: false }; }
+}
+g.out = g.pa > 0 ? -Infinity : g.a;
+R.pg.push(g);
+}
+}
+
+/* When moment 1 has finished: the last page down and the cover's sheen over. */
+_repEnd1() {
+const R = this._rep;
+let e = -Infinity;
+for (const g of R.pg) e = Math.max(e, g.b);
+return Math.max(e, R.pg[5].land + REP.sheen);
+}
+
+/* Once a frame, after the film's time: which moments the scroll has reached, and where each stands. */
+_repStep(now, st) {
+const R = this._rep || (this._rep = { m: [{ s: null, h: null }, { s: null, h: null }], pg: [], back: null });
+const n = now / 1000, prev = n - (this._dt || 0), mk = this._repMarks();
+const on = [this._on('rep.0', st, mk[0], REP.give), this._on('rep.1', st, mk[1], REP.give)];
+const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
+const m0 = R.m[0], m1 = R.m[1];
+if (this._snap) {
+R.back = null;
+m0.s = on[0] ? -Infinity : null; m0.h = null;
+m1.s = on[1] ? -Infinity : null; m1.h = null;
+this._repPlan(m0.s == null ? Infinity : m0.s, null);
+if (m0.s == null) R.pg = [];
+} else {
+/* scrolled back above Last 1: what is out goes home in short form, its places dark at once */
+if (!on[0] && m0.s != null) {
+const p = []; for (let i = 0; i < 6; i++) p.push(this._repP(i, prev));
+R.back = p.some((v) => v > 0) ? { t: prev, p: p } : null;
+m0.s = null; m0.h = null; R.pg = [];
+}
+if (on[0] && m0.s == null) {
+const bp = []; for (let i = 0; i < 6; i++) bp.push(this._repP(i, prev));
+R.back = null;
+m0.s = prev; m0.h = fast ? prev : null;
+this._repPlan(m0.s, m0.h);
+/* (reached again while pages are on their way home: those turn back from where they are, never from a jump) */
+for (let i = 0; i < 6; i++) if (bp[i] > 0) { const b = prev + REP.srest + REP.sfly * (1 - bp[i]); R.pg[i] = { a: prev, pa: bp[i], b: b, land: bp[i] >= REP.p98 ? prev : prev + (REP.p98 - bp[i]) / (1 - bp[i]) * (b - prev), short: true, out: -Infinity }; }
+}
+if (!on[1]) { m1.s = null; m1.h = null; }
+else if (m1.s == null) {
+/* Last 2 waits for Last 1: hurried in short form if it still plays, and Last 2 starts once its last page is down */
+if (m0.s != null && m0.s !== -Infinity && this._repEnd1() > prev) {
+if (m0.h == null) { m0.h = prev; this._repPlan(m0.s, m0.h); }
+let e = -Infinity; for (const g of R.pg) e = Math.max(e, g.b);
+m1.s = Math.max(prev, e);
+} else m1.s = prev;
+m1.h = fast ? m1.s : null;
+}
+if (R.back && n - R.back.t >= REP.back) R.back = null;
+}
+const playing = !this._snap && ((m0.s != null && m0.s !== -Infinity && n < this._repEnd1()) || !!R.back || (m1.s != null && m1.s !== -Infinity && n < m1.s + REP.l2));
+if (playing) this._moving = true;
+this._repNow = { marks: mk, on: on, s: [m0.s, m1.s], h: [m0.h, m1.h], back: !!R.back, playing: playing };
+}
+
+/* When the report's page i leaves its place, on the film's clock (s): the one answer the pages and the house's lights
+   both read, so a light can never come on apart from its page. Infinity: not (or no longer) on its way; -Infinity: out
+   since before anything can be seen (a place reached in one go). */
+_pageStart(i) {
+const R = this._rep;
+if (!R || R.back || !R.pg[i]) return Infinity;
+return R.pg[i].out;
+}
+
+/* The flight's curve: it lifts off slowly, sails, and carries on past its end by REP.over (7%) at REP.peak of the
+   flight, then settles back, so a page lands with weight. */
+_repEase(p) { const ss = (x) => x * x * (3 - 2 * x), k = REP.peak; return p < k ? (1 + REP.over) * ss(p / k) : 1 + REP.over * (1 - ss((p - k) / (1 - k))); }
+
+/* A sheen's band (fraction k of its way across) cut to the page's rectangle in the page's own units, as a polygon:
+   the light needs no clip(). */
+_sheenPoly(w, h, k) {
+const sl = 0.55 * h, x0 = -w / 2 - sl - 0.3 * w + k * (w + sl + 0.6 * w), bw = 0.22 * w;
+let pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+const line = (x, y) => x - x0 - (y + h / 2) / h * sl;
+pts = this._cutPoly(pts, (p) => line(p[0], p[1]));
+pts = this._cutPoly(pts, (p) => bw - line(p[0], p[1]));
+return pts;
+}
+
 /* The report's pages, as sheets: each a kept face (_faceBmps) on a thin darker edge (its underside), over a kept soft
    shadow (_platePage) that falls the way the hour's light falls: away from the sun while it has strength, straight
    under the sheet after, further the higher the page flies. While the sun is up the sheet's edge on its side takes a
    warm rim; the white takes at most 8% of the hour's tint; and as the places light up the stack's underside catches
-   their warm colour. No blur and no filter: plain bitmaps and flat fills. */
+   their warm colour. No blur and no filter: plain bitmaps and flat fills. Each page flies on the moment's clock
+   (_repP): out of its place on a curve that overshoots and comes back (_repEase), its spin dying in a wobble; the
+   vent's page first rises face up for REP.hover s, so the circled leak is seen, then turns to join the others; each
+   landing makes the stack dip REP.dip px and recover in REP.dipS s; when the cover lands one sheen crosses it; the
+   finished stack then floats REP.float px up and down over REP.floatS s on the film's life time. */
 _pagesE(ctx, W, H, t, T) {
-const ramp = this._ramp, ease = this._ease, G = this._G;
+const G = this._G, R = this._rep, n = (this._now || 0) / 1000;
 const d = this._dpr;
 const top = this._tops[4];
 const s = Math.min(W / 390, (H - top) / 492);
-const a = ramp(this._pageStart(0), PAGES_OUT.to, T);
 /* (how far each page is on its way, 0 to 1, for the page's self-checks: a page and its light must start together) */
 const U = this._pageU || (this._pageU = [0, 0, 0, 0, 0, 0]);
-U.fill(0);
+for (let i = 0; i < 6; i++) U[i] = this._repP(i, n);
+const out = this._pagesOut = [];
 this._pagesShown = false;
-if (a <= 0) return;
+/* (the faces change from plain to real only at a moment no page is in flight, or in a picture that lands finished) */
+if (this._snap || !U.some((u) => u > 0 && u < 1)) this._faceKind = this._rp && this._rp.ready ? 'real' : 'plain';
+if (!U.some((u) => u > 0)) return;
 this._pagesShown = true;
 this._screen(ctx);
 /* (where they gather: lower by as much as the evening's pose stands its ground line lower on a short window) */
 const ex = W / 2, ey = top + (H - top) * 0.56 + ((this._ayE || 0.82) - 0.82) * H;
 const from = [this._pt(1, 115, -73), this._pt(1, -37, -60), this._pt(1, -245, -55), this._pt(G.k, G.xF + 118, G.yG - 75), this._pt(1, VENT.aim[0], VENT.aim[1]), this._pt(1, 70, -175)];
 const w = 122 * s, h = 158 * s;
-for (let i = 0; i < 6; i++) U[i] = ease(ramp(i * PAGES_OUT.step, i * PAGES_OUT.step + 0.42, a));
-/* (the faces change from plain to real only at a moment no page is in flight, or in a picture that lands finished) */
-const R = this._rp;
-if (this._snap || !U.some((u) => u > 0 && u < 1)) this._faceKind = R && R.ready ? 'real' : 'plain';
 const faces = this._faceBmps(this._faceKind || 'plain', w, h, d), plate = this._platePage(w, h, d);
 const sun = this._sun || { k: 0, dir: [0, 1], side: 0 }, kk = Math.min(1, Math.max(0, sun.k) * 2);
 const L = this._L, tint = 'rgba(' + L.tint.map((v) => Math.round(v)).join(',') + ',' + PAGE_TINT + ')';
@@ -8666,18 +8808,48 @@ let lit = 0;
 for (let i = 0; i < 6; i++) lit += (this._lite && this._lite[i]) || 0;
 lit /= 6;
 const edge = 'rgb(' + [168, 160, 150].map((v, j) => Math.round(v + ([255, 184, 112][j] - v) * 0.75 * lit)).join(',') + ')';
-for (let i = 0; i < 6; i++) {
-const u = U[i];
-if (u <= 0) continue;
-const f = from[i];
-const x = f[0] + (ex + (i - 2.5) * 2.2 * s - f[0]) * u, y = f[1] + (ey - i * 2.4 * s - f[1]) * u - Math.sin(Math.PI * u) * 46 * s;
-const sc = 0.22 + 0.78 * u, rot = (1 - u) * (i % 2 ? 0.7 : -0.7) + (i - 2.5) * 0.022;
-const lift = (5 + 26 * Math.sin(Math.PI * u)) * s;
+/* the stack's dip as pages land, and its float once the report is finished */
+let dip = 0;
+const pg = (R && !R.back && R.pg) || [];
+for (const g of pg) { const q = n - g.land; if (q >= 0 && q < REP.dipS) dip += REP.dip * Math.sin(Math.PI * q / REP.dipS); }
+const done = pg.length === 6 && !this._snap ? n - this._repEnd1() : (pg.length === 6 ? Infinity : -1);
+let fl = 0;
+if (done >= 0 && !this._still()) { fl = REP.float * Math.sin(2 * Math.PI * (this._lifeT || 0) / REP.floatS) * Math.min(1, done); this._life = Math.max(this._life, 1); }
+const sheen = pg.length === 6 ? (n - pg[5].land) / REP.sheen : -1;
+/* (what this frame drew, for the page's self-checks) */
+this._repDrawn = { dip: dip, float: fl, sheen: sheen };
+const order = [0, 1, 2, 3, 4, 5];
+if (pg.length === 6) order.sort((a, b) => pg[a].land - pg[b].land || a - b);
+for (const i of order) {
+const p = U[i];
+if (p <= 0) continue;
+const f = from[i], sx = ex + (i - 2.5) * 2.2 * s, sy = ey - i * 2.4 * s, fin = (i - 2.5) * 0.022;
+const hov = i === 4 && !(pg[i] && pg[i].short) ? REP.hover / REP.fly : 0;
+let x, y, sc, rot;
+if (p < hov) {
+/* (the vent's page rising face up out of the vent, where the leak on it is seen) */
+const q = 1 - (1 - p / hov) * (1 - p / hov);
+x = f[0] + (ex - f[0]) * 0.18 * q; y = f[1] - 58 * s * q; sc = 0.22 + 0.4 * q; rot = fin;
+} else {
+/* (the vent's page, after rising, makes up its way so that it lands as far into its flight as every page: the
+   landings stay REP.gap apart) */
+const P9 = REP.p98, p2 = !hov ? p : p < P9 ? (p - hov) / (P9 - hov) * P9 : p, e = this._repEase(p2), e1 = Math.min(1, e);
+const ox = hov ? f[0] + (ex - f[0]) * 0.18 : f[0], oy = hov ? f[1] - 58 * s : f[1], s0 = hov ? 0.62 : 0.22;
+x = ox + (sx - ox) * e; y = oy + (sy - oy) * e - Math.sin(Math.PI * e1) * (hov ? 30 : 46) * s;
+sc = s0 + (1 - s0) * e1;
+const wob = 0.09 * Math.sin(4 * Math.PI * p2) * (1 - p2) * (1 - p2);
+rot = hov ? fin - 0.6 * Math.sin(Math.PI * e1) + wob : (1 - e1) * (i % 2 ? 0.7 : -0.7) + fin + wob;
+}
+if (pg[i] && n >= pg[i].land) y += dip;
+if (done >= 0) y -= fl;
+const air = Math.sin(Math.PI * Math.min(1, p));
+const lift = (5 + 26 * air) * s;
 const shx = kk * sun.dir[0] * lift * 1.3, shy = (1 - kk) * lift + kk * sun.dir[1] * lift * 1.3;
-const al = Math.min(1, u * 4);
+const al = Math.min(1, p * 4);
+out.push({ i: i, p: p, x: x, y: y + (done >= 0 ? fl : 0), sc: sc, rot: rot, face: Math.abs(rot - fin) < 0.02 && p < 1, landed: !!pg[i] && n >= pg[i].land });
 ctx.save();
 ctx.translate(x + shx, y + shy); ctx.rotate(rot); ctx.scale(sc, sc);
-ctx.globalAlpha = al * PAGE_SHADOW * (1 - 0.45 * Math.sin(Math.PI * u));
+ctx.globalAlpha = al * PAGE_SHADOW * (1 - 0.45 * air);
 ctx.drawImage(plate.c, -w / 2 - plate.m, -h / 2 - plate.m, w + 2 * plate.m, h + 2 * plate.m);
 ctx.restore();
 ctx.save();
@@ -8690,6 +8862,11 @@ if (kk > 0 && Math.abs(sun.side) > 0.05) {
 ctx.globalAlpha = al * Math.min(0.55, kk * Math.abs(sun.side) * 0.8);
 ctx.fillStyle = 'rgb(255,206,150)';
 ctx.fillRect(sun.side > 0 ? -w / 2 : w / 2 - 1.3 * s, -h / 2 + 0.05 * w, 1.3 * s, h - 0.1 * w);
+}
+if (i === 5 && sheen > 0 && sheen < 1) {
+/* (one sheen across the cover as it lands, a band of light cut to the sheet by geometry) */
+const pts = this._sheenPoly(w, h, sheen);
+if (pts.length > 2) { ctx.globalAlpha = al * 0.34 * Math.sin(Math.PI * sheen); ctx.fillStyle = '#FFFFFF'; this._poly(ctx, pts); ctx.fill(); }
 }
 ctx.restore();
 }
