@@ -46,7 +46,17 @@ async function open(browser, opts) {
       return { title: document.title, desc: m('meta[name=description]'), canon: m('link[rel=canonical]', 'href'), ogt: m('meta[property="og:title"]'), ogi: m('meta[property="og:image"]'), card: m('meta[name="twitter:card"]'), ld: ld && ld['@graph'] ? ld['@graph'].map((x) => x['@type']).join(',') : String(ld), h1: document.querySelectorAll('.site h1').length, lang: document.documentElement.lang };
     });
     ok('title, description, canonical link and link-preview tags are present', !!(head.title && head.desc && head.canon === 'https://inspyx.com/' && head.ogt && head.ogi && head.card), JSON.stringify(head));
-    ok('structured data parses (Organization, WebSite)', head.ld === 'Organization,WebSite', head.ld);
+    ok('structured data parses (Organization, WebSite, MobileApplication)', head.ld === 'Organization,WebSite,MobileApplication', head.ld);
+    // Search engines and AI answers learn from this block that Inspyx is an iPhone app, and where to get it:
+    // its install link must be the App Store link the page's own button uses. Bing keeps inspyx.com
+    // verified only while its msvalidate.01 tag stays on the home page.
+    const app = await page.evaluate(() => {
+      const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((x) => x['@type'] === 'MobileApplication') || {};
+      const store = [...document.querySelectorAll('a[href*="apps.apple.com/"]')].map((a) => a.getAttribute('href'));
+      return { install: ld.installUrl, os: ld.operatingSystem, cat: ld.applicationCategory, offers: ld.offers && ld.offers['@type'], store, bing: (document.querySelector('meta[name="msvalidate.01"]') || {}).content || null };
+    });
+    ok('the app block names the App Store link the page links to, iOS and a business app', !!app.install && app.store.includes(app.install) && /^iOS /.test(app.os || '') && app.cat === 'BusinessApplication' && app.offers === 'AggregateOffer', JSON.stringify(app));
+    ok('the Bing site-verification tag is on the home page', /^[0-9A-F]{32}$/.test(app.bing || ''), String(app.bing));
     ok('one main heading, and the page says it is in English', head.h1 === 1 && head.lang === 'en');
     const film = await page.evaluate(() => { const c = document.querySelector('canvas[data-film]'); const d = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height * 0.7), 1, 1).data; return { w: c.width, h: c.height, a: d[3] }; });
     ok('the film is drawing', film.w > 0 && film.a === 255, JSON.stringify(film));
