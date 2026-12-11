@@ -860,18 +860,28 @@ async function sunShadow(browser, url, ok) {
     // (6) the street after sunset is the old sunless picture: the oval under the truck whole, no shade on the fronts,
     //     no cast shadow; wherever the sun is at half strength or more, no oval
     const night = [], day = [];
-    for (const e of [0, 250, 500]) { const n = (await at(Math.round(s4.top - f._V + s4.h + e))).length; night.push({ k: f._sun.k, oval: f._ovalNow, front: f._sun.front, n }); }
+    for (const e of [0, 250, 500]) { const n = (await at(Math.round(s4.top - f._V + s4.h + e))).length; night.push({ k: f._sun.k, oval: f._ovalNow, front: f._sun.front, n, gone: !!(f._driveNow && f._driveNow.gone) }); }
     for (const y of [0, f.callMoment(1), f.deskScroll(0.5), eve]) { await at(y); day.push({ k: +f._sun.k.toFixed(3), oval: f._ovalNow }); }
     return { truck: [reach(first), reach(office)], side: [side(first), side(evening)], n: [first.length, office.length, evening.length], attic, report, both, night, day };
   });
   await a.ctx.close();
+  // (past Last 2 the truck has left (the report's pages): there the kerb is empty, no oval; the oval is asked whole
+  //  where night has come and the truck still stands, which on a 1440x900 screen is just above Last 2)
+  const wide = await open(HELD, undefined, { viewport: { width: 1440, height: 900 } });
+  const kerb = await wide.page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame } = window.__t, y = f._repMarks()[1] - 20;
+    window.scrollTo(0, y); await frame(); await frame();
+    return { T: +f._lastT.toFixed(3), k: f._sun.k, oval: f._ovalNow, front: f._sun.front, n: f._shadowsNow.length, gone: !!(f._driveNow && f._driveNow.gone) };
+  });
+  await wide.ctx.close();
+  r.night.push(kerb);
   const t = r.truck, rnd = (v) => Math.round(v * 10) / 10;
   ok('the hour as a shape: the truck\'s shadow on the first screen reaches at least twice as far as in the office (' + rnd(t[0]) + ' and ' + rnd(t[1]) + ' units beyond its footprint)',
     t[1] > 0 && t[0] >= 2 * t[1] && a.errs.length === 0, JSON.stringify(r.truck));
   ok('the shadows fall to the right on the first screen and to the left in the evening\'s pose', r.n[0] > 0 && r.n[2] > 0 && r.side[0] > 0 && r.side[1] < 0, JSON.stringify({ side: r.side.map(rnd), n: r.n }));
   ok('no shadow is drawn while the attic is the picture, nor once the report\'s pages are up', r.attic.every((q) => q.scene === 'attic' && q.n === 0) && r.report === 0, JSON.stringify({ attic: r.attic, report: r.report }));
-  ok('after sunset the street is its old picture: behind the report\'s pages the sun is at 0, the truck\'s oval is drawn whole, the fronts take no shade and nothing casts; wherever the sun is at half strength or more no oval is drawn',
-    r.night.length === 3 && r.night.every((q) => q.k === 0 && q.oval === 1 && q.front === 0 && q.n === 0) && r.day.filter((q) => q.k >= 0.5).length >= 3 && r.day.every((q) => q.k < 0.5 || q.oval === 0), JSON.stringify({ night: r.night, day: r.day }));
+  ok('after sunset the street is its old picture: behind the report\'s pages the sun is at 0, the truck\'s oval is drawn whole while it stands at the kerb (1440x900, just above Last 2) and none once it has left, the fronts take no shade and nothing casts; wherever the sun is at half strength or more no oval is drawn',
+    r.night.length === 4 && !r.night[3].gone && r.night.every((q) => q.k === 0 && q.oval === (q.gone ? 0 : 1) && q.front === 0 && q.n === 0) && r.day.filter((q) => q.k >= 0.5).length >= 3 && r.day.every((q) => q.k < 0.5 || q.oval === 0), JSON.stringify({ night: r.night, day: r.day }));
   ok('with the clock held, the first screen, the call, the office and the evening\'s pose are each one picture with the same shadows, reached from above or from below',
     r.both.every((q) => q.same && q.n > 0) && a.errs.length === 0, JSON.stringify(r.both));
   const g = await open(HELD, undefined, { viewport: { width: 375, height: 667 } });
@@ -4733,7 +4743,9 @@ async function upright(browser, url, ok) {
       const f = window.__inspyxFilm, { frame } = window.__t, out = [];
       const end = document.documentElement.scrollHeight - innerHeight;
       const at = [['first screen', 0], ['call 0', f.callMoment(0)], ['call 1', f.callMoment(1)], ['call 2', f.callMoment(2)], ['call 3', f.callMoment(3)], ['office', f.deskScroll(0.6)], ['attic', f.talkScroll(0.2)], ['attic late', f.talkScroll(0.8)], ['evening', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)], ['last scene', end]];
-      for (const [n, y] of at) { window.scrollTo(0, y); await frame(); await frame(); if (f._manNow.up || f._manUp) out.push(n); }
+      // (past Last 1 the report's moment brings him out by itself, marked act: 'home' (the report's pages): there he
+      //  may be drawn only as that act's man, never a tool's pose)
+      for (const [n, y] of at) { window.scrollTo(0, y); await frame(); await frame(); const home = f._manUp && f._manUp.act === 'home' && f._repNow && f._repNow.on[0]; if (!home && (f._manNow.up || f._manUp)) out.push(n); }
       return out;
     });
     await a.ctx.close();

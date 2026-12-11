@@ -4343,7 +4343,7 @@ ctx.restore();
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
-if (T > 4.5) this._pagesE(ctx, W, H, t, T); else if (this._pageU) this._pageU.fill(0);
+if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.fill(0); this._pagesShown = false; }
 }
 /* (what the office shows, for the self-checks: nothing where it is not drawn, however the place was reached) */
 if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
@@ -8592,7 +8592,9 @@ R.ask = true;
 for (const k in REPORT_PICS) {
 const src = REPORT_PICS[k], im = new Image();
 let j = 0;
-im.onload = () => { if (++R.n === 3) { R.ready = true; this._picsNew = true; this.wake(); } };
+/* (in: drawn again only if pages are on the screen to wear them; otherwise the next frame drawn finds them in, and
+   a clock that stands still draws nothing) */
+im.onload = () => { if (++R.n === 3) { R.ready = true; if (this._pagesShown) { this._picsNew = true; this.wake(); } } };
 im.onerror = () => { if (++j < src.length) im.src = src[j]; else { R.failed = true; this.wake(); } };
 im.src = src[0];
 R.img[k] = im;
