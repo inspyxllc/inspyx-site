@@ -855,7 +855,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     last scene, so the page asks for nothing more. Until all three are in the pages wear their plain faces
     (`_facePlain`, the white slips with grey bars of before), never an empty sheet, and they change over only at a
     moment no page is in flight (or in a picture that lands finished). rest() waits for them (at most `PICS_WAIT`,
-    180 of the page's frames, about 3 s), so a still of the last scene shows the real pages. A page is a sheet: its
+    300 of the page's frames, about 5 s; a refused picture ends it at once), so a still of the last scene shows the real pages. A page is a sheet: its
     face, a thin darker edge under it (the stack's underside, warming as the places light: the mean of their
     lights), and a soft shadow laid from one kept plate (`_platePage`, rings that fade outward; no shadowBlur is
     ever set while the pages are drawn) that falls away from the sun while it has strength (`_sun.k`, `_sun.dir`)
@@ -892,6 +892,21 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     within 1 s and the places dark; a fly-past at eight screens a second never has more than two part-way and ends as
     a jump does; with the clock held one picture three ways at four places; the marks at four phone sizes from the
     layout; with reduce motion a still.
+  - **The day ends with a person.** Last 1 also brings the inspector out (`_repMan`, in `film._manUp` marked
+    `act: 'home'`; any other `_manUp`, a tool's or another act's, is left alone): `REP.walk0` s after the moment
+    starts he steps out of the lit front door and walks home to the truck's door along `WAYS.home` at his own pace
+    (`MAN.walkPlan`, about 8.7 s; Last 1 lasts as long as his walk, `_repEnd1`), with his cast shadow and light as
+    the standing man's always are. Hurried, he fades where he is over `REP.fade` s and is next seen in the cab;
+    scrolled back above Last 1 he fades where he stands. A walk played to its end leaves him standing, so nothing
+    moves any more. The ladder is put away from film time `LADDER_AWAY` (the evening; `this._ladderOn`).
+    Last 2 (`REP.l2`, about 2.4 s; `_repTruck`, state in `film._driveNow`): he gets in (fading at the door over
+    `REP.getIn`), the truck rocks `REP.rockPx` px on its springs, its lamps light with a kept glow each and two
+    headlight beams laid flat on the road ahead to the left (`TRUCK_BEAMS`, the light kit's kept wedge, never a
+    gradient under a blend; their boxes on the screen in `film._driveBoxes`), and it pulls away to the left over
+    `REP.goS` s, slowly at first, wheels turning (`_truckDx`, applied where the truck, its shadow, the ground it
+    stands on and the man in its cab are placed: `G.xF` itself never moves, the camera reads it). Gone, nothing of
+    it nor of its light is drawn; the house's lights stay. Before Last 2 it is parked and dark; scrolled back above
+    Last 2 it is simply there again.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

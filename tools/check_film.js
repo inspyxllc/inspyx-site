@@ -5741,6 +5741,7 @@ async function reportPages(browser, url, ok) {
   await pageHeld(browser, url, ok);
   await pageMarks(browser, url, ok);
   await pageReduce(browser, url, ok);
+  await pageDrive(browser, url, ok);
 }
 // Where a film time is first reached on the scroll (whole px), and the place past every page's flight.
 const PAGES_HELP = () => {
@@ -5970,13 +5971,49 @@ async function pageReduce(browser, url, ok) {
   const r = await page.evaluate(async () => {
     const f = window.__inspyxFilm, { steps, picture } = window.__t, m = f._repMarks(), F = 1000 / 60, seen = [];
     let played = false;
-    for (let y = m[0] - 100; y <= m[0] + 40; y += 10) { window.scrollTo(0, y); await steps(1, F); played = played || !!(f._repNow && f._repNow.playing); seen.push((f._pageU || []).join()); }
+    for (let y = m[0] - 100; y <= m[1] + 60; y += 10) { window.scrollTo(0, y); await steps(1, F); played = played || !!(f._repNow && f._repNow.playing); seen.push((f._pageU || []).join()); }
     const p0 = picture(); await steps(60, F); const p1 = picture();
-    return { played, first: seen[seen.findIndex((u, k) => k > 0 && u !== seen[0])], same: p0 === p1, last: seen[seen.length - 1] };
+    return { gone: !!(f._driveNow && f._driveNow.gone), played, first: seen[seen.findIndex((u, k) => k > 0 && u !== seen[0])], same: p0 === p1, last: seen[seen.length - 1] };
   });
   await ctx.close();
-  ok('with reduce motion the report is a finished still: scrolled down past Last 1 the stack is whole in the first frame it shows, nothing of the moment plays, and the picture holds a second later (393x852)',
-    !r.played && r.first === '1,1,1,1,1,1' && r.last === '1,1,1,1,1,1' && r.same && errs.length === 0, JSON.stringify({ r, errs: errs.slice(0, 2) }));
+  ok('with reduce motion the two moments are stills: scrolled down past Last 1 and Last 2 the stack is whole in the first frame it shows, the kerb is empty past Last 2, nothing of either moment plays, and the picture holds a second later (393x852)',
+    !r.played && r.gone && r.first === '1,1,1,1,1,1' && r.last === '1,1,1,1,1,1' && r.same && errs.length === 0, JSON.stringify({ r, errs: errs.slice(0, 2) }));
+}
+// (10) the day ends with a person (393x852, stepped clock): a stop past Last 1 brings the inspector out walking (one
+//      man: nobody kneels on the roof) and 12 s later he stands at the truck's door, not on the lawn, nothing moving;
+//      before Last 2 the truck is drawn; 4 s after a stop past Last 2 it is gone (state) and three points of its body
+//      no longer show its colour; at no frame of its leaving does a beam or a tail light reach the last 40 rows at the
+//      right end of the canvas; scrolled back above Last 2 the truck is there again within 0.3 s
+async function pageDrive(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps } = window.__t, m = f._repMarks(), F = 1000 / 60, g = f._cv.getContext('2d'), d = f._dpr;
+    const px = (p) => Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3));
+    window.scrollTo(0, m[0] - 400); await steps(30, F);
+    for (let y = m[0] - 400; y <= m[0] - 1; y += 20) { window.scrollTo(0, Math.min(y, m[0] - 1)); await steps(1, F); }
+    window.scrollTo(0, m[0] - 1); await steps(60, F);
+    window.scrollTo(0, m[0] + 40);
+    let two = 0, walked = 0;
+    for (let k = 0; k < 720; k++) { await steps(1, F); const u = f._manNow && f._manNow.up; if (u && f._manNow.roof) two++; if (f._manUp && f._manUp.pose === 'walk' && f._manUp.t > 0 && f._manUp.t < 8) walked++; }
+    const door = f._pt(f._G.k, f._G.xF + 147, f._G.yG - 40), hip = f._manNow.up && f._manNow.up.hip, still = !f._moving;
+    const pts = [[60, -50], [140, -70], [250, -40]].map((q) => f._pt(f._G.k, f._G.xF + q[0], f._G.yG + q[1]));
+    const before = { drawn: !f._driveNow.gone, px: pts.map(px) };
+    window.scrollTo(0, m[1] + 40);
+    const W = f._W, Hc = f._Hc, inRows = (b) => b[2] > W - 60 && b[3] > Hc - 40;
+    let rowsHit = 0, lit = 0;
+    for (let k = 0; k < 240; k++) { await steps(1, F); const bx = f._driveBoxes || []; if (bx.length) lit++; if (bx.some(inRows)) rowsHit++; }
+    const after = { gone: f._driveNow.gone, px: pts.map(px) };
+    window.scrollTo(0, m[1] - 60);
+    let back = null;
+    for (let k = 0; k < 30; k++) { await steps(1, F); if (back == null && !f._driveNow.gone) back = k; }
+    return { two, walked, hip, door, still, before, after, rowsHit, lit, back, man: f._manUp && JSON.stringify(f._manUp).slice(0, 120) };
+  });
+  await ctx.close();
+  const diff = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  ok('the day ends with a person: past Last 1 the inspector walks out (never two men), and 12 s after the stop he stands at the truck\'s door, nothing moving (393x852, stepped clock)',
+    r.two === 0 && r.walked > 300 && r.hip && Math.abs(r.hip[0] - r.door[0]) < 30 && r.still && errs.length === 0, JSON.stringify({ man: r.man, two: r.two, walked: r.walked, hip: r.hip, door: r.door, still: r.still, errs: errs.slice(0, 2) }));
+  ok('the truck leaves in Last 2: drawn before it, gone 4 s after a stop past it (state, and three points of its body no longer its colour), its lights never in the last 40 rows at the right end, and there again within 0.3 s of scrolling back above Last 2 (393x852, stepped clock)',
+    r.before.drawn && r.after.gone && r.before.px.every((p, i) => diff(p, r.after.px[i]) > 30) && r.lit > 30 && r.rowsHit === 0 && r.back != null && r.back <= 18, JSON.stringify({ before: r.before, after: r.after, lit: r.lit, rowsHit: r.rowsHit, back: r.back }));
 }
 
 module.exports = film;

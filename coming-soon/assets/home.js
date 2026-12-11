@@ -390,12 +390,24 @@ var PANES_ON = [4, 2, 6, 0, 3, 7, 1, 5];
    leaves `sgap` s apart on flights of `sfly` s, what is in the air lands within `srest` s; scrolled back above, the
    pages go home in `back` s. Last 2 takes `l2` s. */
 var REP = { m1: 700, p1: 460, m2: 200, p2: 220, give: 24, first: 0.3, gap: 0.22, fly: 0.9, over: 0.07, peak: 0.82, hover: 0.33, p98: 0.674,
-  dip: 3, dipS: 0.22, sheen: 0.6, float: 2, floatS: 5, sgap: 0.2, sfly: 0.38, srest: 0.3, back: 0.5, l2: 2.4 };
+  dip: 3, dipS: 0.22, sheen: 0.6, float: 2, floatS: 5, sgap: 0.2, sfly: 0.38, srest: 0.3, back: 0.5, l2: 2.4,
+  walk0: 0.52, fade: 0.25, getIn: 0.3, rock: 0.35, rockS: 0.5, rockPx: 2, lit: 0.55, litS: 0.2, go: 0.8, goS: 1.6 };
+/* Last 1 also brings the inspector out: as the front door's page leaves and its light comes on (`walk0` s in) he steps
+   out of the lit doorway and walks home to the truck's door at his own pace (WAYS.home, MAN.walkPlan), and Last 1
+   lasts as long as his walk; hurried, he fades where he is over `fade` s and is next seen in the cab. Last 2 (`l2`
+   s): he gets in (`getIn` s), the door shuts and the truck rocks `rockPx` px on its springs over `rockS` s from
+   `rock`; its lights come on from `lit` over `litS` s; it pulls away to the left from `go` over `goS` s, slowly at
+   first, and is gone. The ladder is put away from film time LADDER_AWAY on (the evening). */
+var LADDER_AWAY = 4.46;
+/* The headlights' beams on the road: [rows above the ground line, how flat it lies, strength, length, half width] in
+   the truck's units. */
+var TRUCK_BEAMS = [[-1, 0.2, 0.5, 230, 42], [-5, 0.16, 0.32, 200, 36]];
 /* The pictures the pages' faces are cut from (_repPics), each with the page's own jpg where webp is refused; how many
-   of the page's frames rest() waits for them at most (about 3 s); a page's soft shadow, how far past the sheet it
+   of the page's frames rest() waits for them at most (about 5 s: a busy machine can take more than 3 s to bring three
+   local pictures in, and a refused picture ends the wait at once); a page's soft shadow, how far past the sheet it
    spreads (in px of a page 122 wide) and how dark it is laid; the hour's tint on the white (at most 8%). */
 var REPORT_PICS = { web: ['/assets/report-web.webp', '/assets/report-web.jpg'], leak: ['/assets/report-leak.webp', '/assets/report-leak.jpg'], sig: ['/assets/report-signature.png'] };
-var PICS_WAIT = 180;
+var PICS_WAIT = 300;
 var PAGE_PLATE = 9, PAGE_SHADOW = 0.5, PAGE_TINT = 0.08;
 var SUN_SET = [4.5, 4.7, 4.8];
 /* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
@@ -4652,13 +4664,13 @@ if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
 /* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
-for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
+if (this._ladderOn) for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
-const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - TRUCK_DEPTH, X = G.xF;
+const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - TRUCK_DEPTH, X = G.xF + this._truckDx(), gone = !!(this._driveNow && this._driveNow.gone);
 const prism = (prof) => { const t = []; for (const p of prof) t.push([X + p[0], vF, p[1]], [X + p[0], vT, p[1]]); return t; };
-cast('truck', box(X + 1, X + 74, vF, vT), prism([[3, 40], [13, 52], [74, 57]]));
-cast('truck', box(X + 74, X + 182, vF, vT), prism([[74, 57], [100, 90], [109, 93], [174, 93], [182, 86], [182, 58]]));
-cast('truck', box(X + 182, X + 300, vF, vT), prism([[182, 58], [298, 58], [300, 52]]));
+if (!gone) cast('truck', box(X + 1, X + 74, vF, vT), prism([[3, 40], [13, 52], [74, 57]]));
+if (!gone) cast('truck', box(X + 74, X + 182, vF, vT), prism([[74, 57], [100, 90], [109, 93], [174, 93], [182, 86], [182, 58]]));
+if (!gone) cast('truck', box(X + 182, X + 300, vF, vT), prism([[182, 58], [298, 58], [300, 52]]));
 /* the near plane's things while they are in the picture (see _nearSee), on their own ground, `near` (_castDraw
    leaves them to _near, which lays them over the truck) */
 const NS = this._nearSeen || {};
@@ -4853,6 +4865,7 @@ this._screen(ctx);
 }
 
 _world(ctx, W, H, t, T) {
+this._ladderOn = T < LADDER_AWAY;
 const L = this._L, P = this._P, G = this._G, me = this;
 const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
 const sd = (al) => me._shadow(al);
@@ -5073,6 +5086,8 @@ ctx.globalCompositeOperation = 'lighter';
 for (const d of DEW.at) { const sb = shrubs[d[0]], q = 0.78 * sb[1]; this._glow(ctx, dew, sb[0] + lean[d[0]] + d[1] * q, 2 - 0.55 * sb[1] - d[2] * q, r, this._dewA); }
 ctx.globalCompositeOperation = 'source-over';
 }
+/* (the ladder, put away from the evening on: LADDER_AWAY) */
+if (this._ladderOn) {
 ctx.strokeStyle = sd(L.shA * 0.7); ctx.lineWidth = 2;
 /* (the ladder's rails on the wall behind it: out to the sun's far side at the foot, where the ladder stands off the
    wall, meeting it at the eave) */
@@ -5086,6 +5101,7 @@ ctx.lineWidth = 1.5;
 ctx.beginPath();
 for (let y = LADDER.rung0; y > LADDER.end; y -= LADDER.step) { ctx.moveTo(LADDER.rail[0], y); ctx.lineTo(LADDER.rail[1], y); }
 ctx.stroke();
+}
 /* (the man standing on the ground or on the ladder: over the ladder, under the shrub at its foot) */
 if (this._manUp) this._upDraw(ctx, 'ground');
 /* the low shrub at the ladder's foot (LADDER_SHRUB), over the ladder's feet, with its crown toward the sun */
@@ -5119,7 +5135,8 @@ ctx.restore();
 
 /* the mist's front bank, with its even veil, before the truck */
 this._bank(ctx, W, H, t, T, 2);
-this._truck(ctx, t, T);
+/* (once it has left in Last 2 the kerb is empty: nothing of it, nor of its light) */
+if (!(this._driveNow && this._driveNow.gone)) this._truck(ctx, t, T); else { this._ovalNow = 0; this._dash = 0; this._driveBoxes = []; }
 if (this._manUp) this._upDraw(ctx, 'front');
 /* nearest: the near plane, over the truck (see NEAR_K) */
 this._near(ctx);
@@ -5266,7 +5283,7 @@ out.touch = { rails: LADDER.rail, rungs: [on(j.p.AL), on(j.p.AR)] };
 } else { out.k = 1; out.o = [KNEEL_AT[0], KNEEL_AT[1]]; out.where = 'roof'; }
 } else if (q.pose === 'cab') {
 /* the driver's seat behind the side window, his hands on the wheel ahead of him (in the truck's units, see _truck) */
-out.k = G.k; out.o = [G.xF + CAB_SEAT.hip[0], G.yG + CAB_SEAT.hip[1]]; out.where = 'cab'; out.seat = CAB_SEAT.hip;
+out.k = G.k; out.o = [G.xF + this._truckDx() + CAB_SEAT.hip[0], G.yG + CAB_SEAT.hip[1]]; out.where = 'cab'; out.seat = CAB_SEAT.hip;
 out.p = MAN.seatPose([-21, -9], br);
 } else return null;
 return out;
@@ -5445,7 +5462,8 @@ X = Math.round(sx * d);
 }
 /* (a man walking is a moment playing: drawn every frame while the clock runs, not at the slower pace of what only
    lives by itself) */
-if ((u.pose === 'walk' || (u.journey && (this._manUp.t || 0) < u.journey.dur)) && !this._still()) this._moving = true;
+/* (a walk played to its end leaves him standing: nothing moves any more) */
+if (((u.pose === 'walk' && !(u.plan && (this._manUp.t || 0) >= u.plan.dur)) || (u.journey && (this._manUp.t || 0) < u.journey.dur)) && !this._still()) this._moving = true;
 ctx.save();
 if (cut) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); if (cut < 0) ctx.rect(-1e4, -1e4, X + 1e4, 3e4); else ctx.rect(X, -1e4, 3e4, 3e4); ctx.clip(); }
 /* (going in at the front door, see DOWN.fade: drawn fainter to nothing) */
@@ -5454,7 +5472,7 @@ if (fade != null && fade < 1) ctx.globalAlpha = fade;
 const alpha = ctx.globalAlpha;
 if (where === 'cab') {
 /* behind the side window: cut to the glass, then the glass laid back over him, as the film dims what is behind it */
-this._layer(ctx, G.k); ctx.translate(G.xF, G.yG);
+this._layer(ctx, G.k); ctx.translate(G.xF + this._truckDx(), G.yG + ((this._driveNow && this._driveNow.rock) || 0) / (this._cam.z * G.k));
 this._poly(ctx, CAB_GLASS); ctx.clip();
 ctx.translate(u.seat[0], u.seat[1]);
 } else {
@@ -5760,7 +5778,9 @@ return this._groundAt0(x, y);
 }
 _groundAt0(x, y) {
 const P = this._P, G = this._G, cam = this._cam, W = this._W, H = this._Hh, R = this._roadRows(H);
-const z = cam.z * G.k, lx = cam.x + (x - W / 2) / z - G.xF, ly = cam.y + (y - H / 2) / z - G.yG;
+const z = cam.z * G.k, lx = cam.x + (x - W / 2) / z - G.xF - this._truckDx(), ly = cam.y + (y - H / 2) / z - G.yG;
+/* (once the truck has left, the kerb is empty: none of what it carries) */
+if (!(this._driveNow && this._driveNow.gone)) {
 for (const wx of [52, 232]) {
 const d = Math.hypot(lx - wx, ly + 19);
 if (d < 11.5) return [this._rgb(P.rim), false];
@@ -5784,6 +5804,7 @@ const B = [23, 25, 29], lit = this._tabLit == null ? 0.45 : this._tabLit;
    which makes the screen's mean as drawn, 153, 152, 157 at the evening's 0.45) */
 if (this._inPoly([[312, -58], [331.4, -56.6], [333.8, -75], [314.4, -76.4]], [lx, ly])) return [B.map((v, i) => { const g = v + ([214, 234, 255][i] - v) * lit; return g + ([207, 192, 189][i] - g) * lit; }), false];
 if (this._inPoly([[310, -56.2], [333, -54.5], [336, -77], [313, -78.7]], [lx, ly])) return [B, false];
+}
 }
 if (y >= R.vt) return [this._rgb(y < R.vt + 1.5 ? P.lawnA : P.lawnB, y < R.vt + 1.5 ? 0.1 : 0.35), true];
 if (y >= R.k0) return [this._rgb(P.curbTop, 0.15), true];
@@ -5814,7 +5835,9 @@ const c = (b, sh, dp, a) => me._c(b, sh, dp, a);
 const sd = (al) => me._shadow(al);
 this._layer(ctx, G.k);
 ctx.save();
-ctx.translate(G.xF, G.yG);
+/* (pulling away in Last 2, see _repTruck: moved along, rocked on its springs, its wheels turning) */
+const DR = this._driveNow || {}, tdx = this._truckDx(), spin = tdx / 19;
+ctx.translate(G.xF + tdx, G.yG + (DR.rock || 0) / (this._cam.z * G.k));
 /* (its shadow is cast on the ground with the rest, see _casters; with the sun below half strength the old soft oval
    comes back in its place, whole once the sun is gone, so it still stands on the road after sunset) */
 this._ovalNow = this._sun.oval;
@@ -5830,7 +5853,7 @@ ctx.fillStyle = c(P.tire); ctx.beginPath(); ctx.arc(x, -19, 19, 0, 6.2832); ctx.
 ctx.fillStyle = c(P.rim); ctx.beginPath(); ctx.arc(x, -19, 11.5, 0, 6.2832); ctx.fill();
 ctx.strokeStyle = c(P.bumper, 0.2); ctx.lineWidth = 1.6;
 ctx.beginPath();
-for (let i = 0; i < 5; i++) { const an = i * 1.2566 + 0.3; ctx.moveTo(x, -19); ctx.lineTo(x + Math.cos(an) * 10.5, -19 + Math.sin(an) * 10.5); }
+for (let i = 0; i < 5; i++) { const an = i * 1.2566 + 0.3 + spin; ctx.moveTo(x, -19); ctx.lineTo(x + Math.cos(an) * 10.5, -19 + Math.sin(an) * 10.5); }
 ctx.stroke();
 ctx.fillStyle = c(P.bumper); ctx.beginPath(); ctx.arc(x, -19, 3.4, 0, 6.2832); ctx.fill();
 };
@@ -5924,6 +5947,27 @@ ctx.fillStyle = c(P.bumper, 0.2); this._rr(ctx, TRUCK_HANDLE[0], TRUCK_HANDLE[1]
 ctx.fillStyle = c(P.bumper); this._rr(ctx, -2, -27, 13, 10, 3); ctx.fill(); this._rr(ctx, 294, -27, 11, 10, 3); ctx.fill();
 ctx.fillStyle = '#FFF4CF'; this._rr(ctx, 1.5, -47, 9, 7, 2); ctx.fill();
 ctx.fillStyle = '#B3261E'; this._rr(ctx, 296, -53, 4.2, 13, 1.2); ctx.fill();
+/* its lights in Last 2 (see _repTruck): the lamps lit, a small kept glow on each, and the headlights' two beams lying
+   on the road ahead of it, to the left: the light kit's kept wedge laid flat, never a gradient under a blend */
+const DL = DR.lights || 0;
+this._driveBoxes = [];
+if (DL > 0) {
+ctx.globalAlpha = DL;
+ctx.fillStyle = '#FFFBEA'; this._rr(ctx, 1.5, -47, 9, 7, 2); ctx.fill();
+ctx.fillStyle = '#FF3B2F'; this._rr(ctx, 296, -53, 4.2, 13, 1.2); ctx.fill();
+ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = 'lighter';
+this._glow(ctx, this._lightBmp('tail', 32, [[0, 0.9], [1, 0]], [255, 48, 36]), 299, -46, 11, 0.55 * DL);
+this._glow(ctx, this._lightBmp('head', 32, [[0, 1], [1, 0]], [255, 244, 214]), 5, -43, 13, 0.7 * DL);
+const wb = this._wedgeBmp([255, 238, 200]);
+for (const b of TRUCK_BEAMS) { ctx.save(); ctx.translate(0, b[0]); ctx.scale(-1, b[1]); ctx.globalAlpha = b[2] * DL; ctx.drawImage(wb, 0, -b[4], b[3], 2 * b[4]); ctx.restore(); }
+ctx.globalCompositeOperation = 'source-over';
+/* (where its lights lie on the screen, for the page's self-checks: the tail's glow and each beam's box) */
+const M = ctx.getTransform(), d = this._dpr, sp = (x, y) => [(M.a * x + M.c * y + M.e) / d, (M.b * x + M.d * y + M.f) / d];
+const box = (pts) => { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+this._driveBoxes.push(box([sp(288, -57), sp(310, -35)]), box([sp(-8, -56), sp(18, -30)]));
+for (const b of TRUCK_BEAMS) this._driveBoxes.push(box([sp(0, b[0] - b[4] * b[1]), sp(-b[3], b[0] + b[4] * b[1])]));
+}
 ctx.strokeStyle = c(P.bumper); ctx.lineWidth = 2.4;
 ctx.beginPath(); ctx.moveTo(182, -58.5); ctx.lineTo(298, -58.5); ctx.stroke();
 /* the light along the truck's roof line, and on its end toward the sun */
@@ -8698,10 +8742,73 @@ R.pg.push(g);
 
 /* When moment 1 has finished: the last page down and the cover's sheen over. */
 _repEnd1() {
-const R = this._rep;
+const R = this._rep, m0 = R.m[0];
 let e = -Infinity;
 for (const g of R.pg) e = Math.max(e, g.b);
-return Math.max(e, R.pg[5].land + REP.sheen);
+e = Math.max(e, R.pg[5].land + REP.sheen);
+if (m0.s != null && m0.s !== -Infinity) e = Math.max(e, m0.h == null ? m0.s + REP.walk0 + this._homeDur() : m0.h + REP.fade);
+return e;
+}
+
+/* How long his walk home takes at his own pace, s (WAYS.home, as _upPlace lays it). */
+_homeDur() {
+if (this._homeD) return this._homeD;
+/* (it is laid out through the camera's depth: before the first frame has a camera, the walk's length as measured) */
+if (!this._cam) return 8.72;
+const q = this._manUp;
+this._manUp = { pose: 'walk', way: 'home', t: 0 };
+const u = this._upPlace();
+this._manUp = q;
+return (this._homeD = u && u.plan ? u.plan.dur : 8.72);
+}
+
+/* The inspector in the two moments (see REP), set in film._manUp as a tool would set it, marked act: 'home' (any
+   other _manUp, a tool's or another act's, is never touched): walking home in Last 1, standing at the truck's door
+   once it is finished, fading as he gets in, seated in the cab while it leaves; scrolled back above Last 1 he fades
+   where he is. One man in every frame, never one left on the lawn. */
+_repMan(n) {
+const R = this._rep, m0 = R.m[0], m1 = R.m[1], dur = this._homeDur();
+if (this._manUp && this._manUp.act !== 'home') return;
+const walk = (t, fade) => ({ pose: 'walk', way: 'home', t: Math.max(0, Math.min(t, dur)), act: 'home', fade: fade });
+let q = null;
+if (m1.s != null && (m1.s === -Infinity || n >= m1.s)) {
+const y = m1.s === -Infinity ? Infinity : n - m1.s;
+if (y < REP.getIn && m0.h == null) q = walk(dur, 1 - y / REP.getIn);
+else if (!(this._driveNow && this._driveNow.gone)) q = { pose: 'cab', act: 'home' };
+} else if (m0.s === -Infinity) q = walk(dur, 1);
+else if (m0.s != null) {
+const t = n - m0.s - REP.walk0;
+if (m0.h != null) { const th = m0.h - m0.s - REP.walk0; if (th > 0 && n < m0.h + REP.fade) q = walk(t, 1 - (n - m0.h) / REP.fade); }
+else if (t >= 0) q = walk(t, 1);
+} else if (R.manBack && n < R.manBack.t + REP.fade) q = Object.assign({}, R.manBack.q, { fade: (R.manBack.q.fade == null ? 1 : R.manBack.q.fade) * (1 - (n - R.manBack.t) / REP.fade) });
+this._manUp = q;
+}
+
+/* The truck in Last 2 (see REP), in this._driveNow: how far it has pulled away (u, 0 to 1, eased in: slowly at
+   first), its rock on its springs (px, + down), its lights (0 to 1), and whether it is gone. Parked and dark before
+   Last 2; scrolled back above Last 2 it is simply there again. */
+_repTruck(n) {
+const m1 = this._rep.m[1], D = this._driveNow = { u: 0, rock: 0, lights: 0, gone: false };
+if (m1.s == null) return;
+if (m1.s === -Infinity) { D.gone = true; return; }
+const y = n - m1.s;
+if (y < 0) return;
+const r = y - REP.rock;
+if (r > 0 && r < REP.rockS) D.rock = REP.rockPx * Math.sin(r / REP.rockS * 3 * Math.PI) * (1 - r / REP.rockS);
+const l = Math.max(0, Math.min(1, (y - REP.lit) / REP.litS));
+D.lights = l * l * (3 - 2 * l);
+const g = (y - REP.go) / REP.goS;
+if (g > 0) D.u = Math.pow(Math.min(1, g), 2.2);
+if (g >= 1) D.gone = true;
+}
+
+/* How far the truck stands left of its place this frame, in its own units: as it pulls away, until its tailgate's end
+   is past the screen's left edge. */
+_truckDx() {
+const D = this._driveNow;
+if (!D || !(D.u > 0) || !this._cam) return 0;
+const G = this._G, z = this._cam.z * G.k, xs = this._pt(G.k, G.xF + 340, G.yG)[0];
+return -D.u * (xs + 40) / z;
 }
 
 /* Once a frame, after the film's time: which moments the scroll has reached, and where each stands. */
@@ -8712,7 +8819,7 @@ const on = [this._on('rep.0', st, mk[0], REP.give), this._on('rep.1', st, mk[1],
 const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
 const m0 = R.m[0], m1 = R.m[1];
 if (this._snap) {
-R.back = null;
+R.back = null; R.manBack = null;
 m0.s = on[0] ? -Infinity : null; m0.h = null;
 m1.s = on[1] ? -Infinity : null; m1.h = null;
 this._repPlan(m0.s == null ? Infinity : m0.s, null);
@@ -8722,6 +8829,7 @@ if (m0.s == null) R.pg = [];
 if (!on[0] && m0.s != null) {
 const p = []; for (let i = 0; i < 6; i++) p.push(this._repP(i, prev));
 R.back = p.some((v) => v > 0) ? { t: prev, p: p } : null;
+R.manBack = this._manUp && this._manUp.act === 'home' ? { t: prev, q: this._manUp } : null;
 m0.s = null; m0.h = null; R.pg = [];
 }
 if (on[0] && m0.s == null) {
@@ -8737,7 +8845,7 @@ else if (m1.s == null) {
 /* Last 2 waits for Last 1: hurried in short form if it still plays, and Last 2 starts once its last page is down */
 if (m0.s != null && m0.s !== -Infinity && this._repEnd1() > prev) {
 if (m0.h == null) { m0.h = prev; this._repPlan(m0.s, m0.h); }
-let e = -Infinity; for (const g of R.pg) e = Math.max(e, g.b);
+let e = m0.h + REP.fade; for (const g of R.pg) e = Math.max(e, g.b);
 m1.s = Math.max(prev, e);
 } else m1.s = prev;
 m1.h = fast ? m1.s : null;
@@ -8746,6 +8854,8 @@ if (R.back && n - R.back.t >= REP.back) R.back = null;
 }
 const playing = !this._snap && ((m0.s != null && m0.s !== -Infinity && n < this._repEnd1()) || !!R.back || (m1.s != null && m1.s !== -Infinity && n < m1.s + REP.l2));
 if (playing) this._moving = true;
+this._repTruck(n);
+this._repMan(n);
 this._repNow = { marks: mk, on: on, s: [m0.s, m1.s], h: [m0.h, m1.h], back: !!R.back, playing: playing };
 }
 
