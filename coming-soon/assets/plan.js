@@ -32,6 +32,7 @@
   var appInstallModes = all('[data-app-mode]');
   var miaCard = main.querySelector('[data-mia-section]');
   var miaLineEls = all('[data-mia-line]');
+  var miaAreaNote = main.querySelector('[data-mia-area-note]');
   var miaAreaBox = main.querySelector('[data-mia-area]');
   var miaAreaInput = main.querySelector('#mia-area-code');
   var miaNext = main.querySelector('[data-mia-next]');
@@ -116,14 +117,16 @@
   }
   function miaOf(m) {
     if (!m || typeof m !== 'object' || typeof m.status !== 'string') {
-      return { status: 'none', hasPlan: false, periodEnd: null, ending: false, number: null };
+      return { status: 'none', hasPlan: false, periodEnd: null, ending: false, number: null, areaNote: null };
     }
     return {
       status: m.status,
       hasPlan: m.has_plan === true,
       periodEnd: when(m.current_period_end),
       ending: m.cancel_at_period_end === true,
-      number: formatPhone(m.number)
+      number: formatPhone(m.number),
+      // The server's sentence when the area code asked for wasn't the one given (billing's area_note); shown as text only.
+      areaNote: typeof m.area_note === 'string' && m.area_note.length > 0 && m.area_note.length <= 300 ? m.area_note : null
     };
   }
   function miaStanding(plan) {
@@ -265,6 +268,11 @@
       p.hidden = !on;
       if (on && plan.mia.number) fill(p, 'phone', plan.mia.number);
     });
+    if (miaAreaNote) {
+      var saying = plan && plan.mia.hasPlan && plan.mia.number && plan.mia.areaNote ? plan.mia.areaNote : '';
+      miaAreaNote.textContent = saying;
+      miaAreaNote.hidden = saying === '';
+    }
     var needsStep1 = !!(plan && want === 'both' && !plan.hasPlan && !plan.mia.hasPlan && !plan.locked && plan.level !== null);
     var needsStep2 = !!(plan && want === 'both' && plan.hasPlan && !plan.mia.hasPlan && !plan.locked);
     var needsPlanStep2 = !!(plan && want === 'both' && !plan.hasPlan && plan.mia.hasPlan && !plan.locked && plan.level !== null);
