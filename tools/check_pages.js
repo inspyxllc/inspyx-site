@@ -16,14 +16,17 @@ const path = require('path');
 const url = process.env.URL || 'http://localhost:4173/';
 const keep = process.argv.includes('--keep');
 const FILE = path.join(__dirname, 'page_words.json');
-const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', 'no-such-page'];   // the last is answered by 404.html
+// The two answer pages for search and AI answers (2026-12-11, Moises: "Yes, publish both").
+const ANSWERS = ['voice-inspection-reports', 'ai-receptionist-for-home-inspectors'];
+const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', ...ANSWERS, 'no-such-page'];   // the last is answered by 404.html
 const POLICIES = ['refunds', 'terms', 'privacy'];
 // The pages laid out as a policy is: a list of headings beside the text.
-const DOCS = [...POLICIES, 'about', 'support'];
+const DOCS = [...POLICIES, 'about', 'support', ...ANSWERS];
 // The footer's links, on every page: who we are and how to reach us first, then the four pages of the top bar, then
 // Sign in (2026-11-15, Moises: "Unhide the web dash"; the way in to the dashboard for inspectors who have an account).
-// Switch to Inspyx sits before Sign in (2026-12-10, Moises: "Yes, publish" for the /switch page and its footer link).
-const FOOT = [['/about', 'About'], ['/support', 'Support'], ['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/switch', 'Switch to Inspyx'], ['/signin', 'Sign in']];
+// Switch to Inspyx sits before Sign in (2026-12-10, Moises: "Yes, publish" for the /switch page and its footer link),
+// then the two answer pages (2026-12-11, Moises: "Yes, publish both"; the plan he approved links them from the footer).
+const FOOT = [['/about', 'About'], ['/support', 'Support'], ['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/switch', 'Switch to Inspyx'], ['/voice-inspection-reports', 'Inspect by voice'], ['/ai-receptionist-for-home-inspectors', 'AI receptionist'], ['/signin', 'Sign in']];
 const NAV = [['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
 // The two windows the pages are looked at in. Widths are compared with these numbers, never with the window's own
 // report of itself: a phone's browser zooms out to fit a page that is too wide, and then says the window is that wide.
@@ -117,7 +120,7 @@ async function open(browser, name, opts) {
         };
       });
       ok(name + ': nothing scrolls sideways on a phone', r.sw <= PHONE, r.sw + ' wide in a ' + PHONE + ' window');
-      ok(name + ', phone: the top keeps to the logo, and the footer has its eight links', !!r.logo && r.logo.name === 'Inspyx, home' && r.logo.mark && r.nav.length === 4 && r.nav.every((h) => h === 0) && same(r.footNav, FOOT), JSON.stringify([r.logo, r.nav, r.footNav]));
+      ok(name + ', phone: the top keeps to the logo, and the footer has its ten links', !!r.logo && r.logo.name === 'Inspyx, home' && r.logo.mark && r.nav.length === 4 && r.nav.every((h) => h === 0) && same(r.footNav, FOOT), JSON.stringify([r.logo, r.nav, r.footNav]));
       ok(name + ', phone: the logo, the buttons and the footer links are big enough to tap', r.logo && r.logo.h >= 44 && r.foot.length >= 8 && r.foot.every((h) => h >= 44) && r.btn.every((h) => h >= 44), JSON.stringify({ logo: r.logo && r.logo.h, foot: r.foot, btn: r.btn }));
       ok(name + ': the type is the home page\'s own (nothing is fetched for it), and there is one main heading', /^-apple-system/.test(r.font) && r.h1 === 1, r.font + ' / h1: ' + r.h1);
       await ctx.close();

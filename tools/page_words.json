@@ -87,7 +87,7 @@
    "h3: Can I cancel, and what happens to my data?",
    "p: You can cancel any time at inspyx.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.",
    "p: Write to support@inspyx.com or call (888) 772-2919.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "/signup?want=plan&tier=founder | Start Founding plan",
@@ -113,6 +113,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -155,7 +157,7 @@
    "li: If the payment still hasn't gone through after two weeks, your plan is canceled. You can start it again anytime.",
    "h2: Questions about a charge",
    "p: Please talk to us before disputing a charge with your bank. Write to support@inspyx.com or call (888) 772-2919, and we'll make it right.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -171,6 +173,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -267,7 +271,7 @@
    "li: Stopping. Reply STOP to any text to stop all texts from this number. You'll get one text confirming it, and no more after that. Reply HELP for help, or write to support@inspyx.com.",
    "li: Your number. We use it only to text you about your inspection, and we never share it for anyone's marketing. See our Privacy Policy.",
    "li: Carriers aren't responsible for texts that are delayed or not delivered.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "/privacy | Privacy Policy",
@@ -288,6 +292,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -390,7 +396,7 @@
    "p: Inspyx is for professionals, and it isn't meant for children under 13. We don't knowingly collect their information.",
    "h2: Changes",
    "p: We'll post changes on this page, and tell you in the app when a change matters.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -408,6 +414,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -452,7 +460,7 @@
    "li: Email: support@inspyx.com",
    "li: Phone: (888) 772-2919",
    "p: For help with the app or your plan, see Support.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "https://apps.apple.com/app/id6834978525 | download the app",
@@ -469,6 +477,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -508,7 +518,7 @@
    "li: what you expected, and what happened instead,",
    "li: your iPhone model.",
    "p: A screenshot or a screen recording helps us most.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "mailto:support@inspyx.com | support@inspyx.com",
@@ -527,6 +537,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
@@ -542,12 +554,119 @@
    "lang": "en"
   }
  },
+ "voice-inspection-reports": {
+  "words": [
+   "h1: Can you write a home inspection report by voice?",
+   "p: Yes. With Inspyx, an iPhone app for home inspectors, you say what you see as you walk the house, and its voice companion, Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home.",
+   "h2: How does it work during the inspection?",
+   "p: You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving. Spex turns what you say into clear report wording, so by the time you leave, the report is mostly written.",
+   "h2: What do you say to Spex?",
+   "p: You talk to Spex the way you’d talk to a helper. For example:",
+   "li: You: “Spex, open the camera.” Spex: “Camera open.”",
+   "li: You: “Spex, put the flash on, put the light on, and zoom in 4×.” Spex: “Flash on, light on, 4×.”",
+   "li: You: “Take it.” Spex: “Got it.”",
+   "p: The photo is filed under Attic, taken at 4×.",
+   "h2: Does Spex write the whole report?",
+   "p: Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.",
+   "h2: What does your client get?",
+   "p: Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.",
+   "h2: How much faster are reports?",
+   "p: We don’t promise a set number of minutes. Our promise is: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. If they don’t take less time, you choose: three months free, or walk away. It covers inspection businesses Inspyx sets up.",
+   "h2: What does it cost?",
+   "p: The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free.",
+   "p: Start your plan Download on the App Store",
+   "p: Questions? Write to support@inspyx.com or call (888) 772-2919.",
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
+  ],
+  "links": [
+   "/pricing | Start your plan",
+   "https://apps.apple.com/app/id6834978525 | Download on the App Store",
+   "mailto:support@inspyx.com | support@inspyx.com",
+   "tel:+18887722919 | (888) 772-2919",
+   "mailto:support@inspyx.com | support@inspyx.com",
+   "tel:+18887722919 | (888) 772-2919",
+   "/about | About",
+   "/support | Support",
+   "/pricing | Pricing",
+   "/refunds | Cancellation and refunds",
+   "/terms | Terms",
+   "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
+   "/signin | Sign in"
+  ],
+  "head": {
+   "title": "Writing a home inspection report by voice — Inspyx",
+   "description": "Yes, you can. With Inspyx, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.",
+   "canonical": "https://inspyx.com/voice-inspection-reports",
+   "robots": null,
+   "ogTitle": "Writing a home inspection report by voice — Inspyx",
+   "ogDescription": "Yes, you can. With Inspyx, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.",
+   "ogUrl": "https://inspyx.com/voice-inspection-reports",
+   "ogImage": "https://inspyx.com/assets/share.jpg",
+   "card": "summary_large_image",
+   "lang": "en"
+  }
+ },
+ "ai-receptionist-for-home-inspectors": {
+  "words": [
+   "h1: Is there an AI receptionist for home inspectors?",
+   "p: Yes. Mia, the AI phone receptionist from Inspyx, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with an Inspyx plan or on her own.",
+   "h2: Why would a home inspector need one?",
+   "p: Your phone rings while you’re on a roof or in a crawlspace. Mia answers it, so the call doesn’t go to voicemail, and the job lands on your calendar without you stopping work.",
+   "h2: What does a call with Mia sound like?",
+   "li: The caller: “How much for a 2,000-square-foot house?” Mia: “A house that size is $425.”",
+   "li: The caller: “Can you come tomorrow morning?” Mia: “Yes. You’re booked for 9:00 AM.”",
+   "p: The job is on your calendar: tomorrow at 9:00 AM. (The house and price are an example.)",
+   "h2: How do you set Mia up?",
+   "p: When you start Mia, you get a dedicated Mia phone number. You can ask for a local US area code. We email you as soon as your line is ready. Then forward your business calls to that number, or manage Mia in the Inspyx app.",
+   "h2: What does Mia cost?",
+   "p: $24.95 a month, with 100 minutes included every month, then $0.15 a minute. She’s paid from day one, and you can cancel any time, separately from your Inspyx plan.",
+   "h2: Do you need the Inspyx app to use Mia?",
+   "p: No. You can get Mia on her own, or add her to an Inspyx plan.",
+   "h2: What about requests that come in by email?",
+   "p: Spex Business, coming soon, reads requests that arrive by email or through your website form, books the job on your calendar and writes back with a time and your price.",
+   "p: Get Mia ($24.95/mo) Start plan + Mia",
+   "p: Want to hear her first? Call (888) 772-2919. Mia answers our line.",
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
+  ],
+  "links": [
+   "/pricing#mia | Get Mia ($24.95/mo)",
+   "/pricing#mia | Start plan + Mia",
+   "tel:+18887722919 | (888) 772-2919",
+   "mailto:support@inspyx.com | support@inspyx.com",
+   "tel:+18887722919 | (888) 772-2919",
+   "/about | About",
+   "/support | Support",
+   "/pricing | Pricing",
+   "/refunds | Cancellation and refunds",
+   "/terms | Terms",
+   "/privacy | Privacy",
+   "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
+   "/signin | Sign in"
+  ],
+  "head": {
+   "title": "AI phone receptionist for home inspectors — Inspyx",
+   "description": "Yes. Mia, the AI receptionist from Inspyx, answers your calls in your business’s name, answers pricing and availability questions and books inspections on your calendar. $24.95 a month.",
+   "canonical": "https://inspyx.com/ai-receptionist-for-home-inspectors",
+   "robots": null,
+   "ogTitle": "AI phone receptionist for home inspectors — Inspyx",
+   "ogDescription": "Yes. Mia, the AI receptionist from Inspyx, answers your calls in your business’s name, answers pricing and availability questions and books inspections on your calendar. $24.95 a month.",
+   "ogUrl": "https://inspyx.com/ai-receptionist-for-home-inspectors",
+   "ogImage": "https://inspyx.com/assets/share.jpg",
+   "card": "summary_large_image",
+   "lang": "en"
+  }
+ },
  "no-such-page": {
   "words": [
    "h1: That page isn't here.",
    "p: The link may be old, or the address may have a typo.",
    "a: Go to the home page",
-   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxSign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@inspyx.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to InspyxInspect by voiceAI receptionistSign in"
   ],
   "links": [
    "/ | Go to the home page",
@@ -560,6 +679,8 @@
    "/terms | Terms",
    "/privacy | Privacy",
    "/switch | Switch to Inspyx",
+   "/voice-inspection-reports | Inspect by voice",
+   "/ai-receptionist-for-home-inspectors | AI receptionist",
    "/signin | Sign in"
   ],
   "head": {
