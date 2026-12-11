@@ -5653,7 +5653,10 @@ async function evePages(browser, url, ok) {
   const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } });
   const r = await page.evaluate(async () => {
     const f = window.__inspyxFilm, { steps } = window.__t, m = f._repMarks(), F = 1000 / 60;
-    window.scrollTo(0, m[0] - 200); await steps(30, F);
+    // (a reader's stop, not a jump: a jump past the mark plays the short form, whose pages leave at REP.sgap)
+    window.scrollTo(0, m[0] - 400); await steps(30, F);
+    for (let y = m[0] - 400; y <= m[0] - 1; y += 20) { window.scrollTo(0, Math.min(y, m[0] - 1)); await steps(1, F); }
+    window.scrollTo(0, m[0] - 1); await steps(60, F);
     window.scrollTo(0, m[0] + 40);
     const page = [null, null, null, null, null, null], light = [null, null, null, null, null, null];
     for (let k = 0; k < 180; k++) {
