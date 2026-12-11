@@ -205,53 +205,19 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the waitlist form
+  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons and the App Store link stay
   {
     const { ctx, page, calls } = await open(browser);
-    await page.click('[data-submit]');
-    let s = await page.evaluate(() => ({ err: !document.getElementById('ix-err').hidden, inv: document.getElementById('ix-email').getAttribute('aria-invalid'), focus: document.activeElement.id }));
-    ok('empty email: the error shows, the field is marked and gets the cursor, nothing is sent', s.err && s.inv === 'true' && s.focus === 'ix-email' && calls.length === 0);
-    await page.fill('#ix-email', 'not-an-email');
-    s = await page.evaluate(() => ({ err: !document.getElementById('ix-err').hidden }));
-    ok('typing clears the error', !s.err);
-    await page.click('[data-submit]');
-    ok('a wrong email is stopped on the page, nothing is sent', calls.length === 0);
-    await page.click('[data-pick="who"][data-val="team"]');
-    await page.click('[data-pick="who"][data-val="solo"]');
-    await page.click('[data-pick="uses"][data-val="spectora"]');
-    await page.click('[data-pick="uses"][data-val="spectora"]');
-    await page.click('[data-pick="uses"][data-val="other"]');
-    const pills = await page.evaluate(() => Array.from(document.querySelectorAll('[data-pick]')).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-val')).join(','));
-    ok('taps: one choice per row, a second tap takes it back', pills === 'solo,other', pills);
-    await page.fill('#ix-email', '  Pat@Example.com ');
-    await page.click('[data-submit]');
-    await page.waitForTimeout(300);
-    const c = calls[0] || { body: {}, headers: {} };
-    ok('a good email is sent once, with the two taps and the page', calls.length === 1 && c.body.p_email === 'Pat@Example.com' && c.body.p_who === 'solo' && c.body.p_uses === 'other' && c.body.p_page === new URL(url).host + '/' && c.body.p_source === '', JSON.stringify(c.body));
-    ok('the call carries the public key', /^sb_publishable_/.test(c.headers.apikey || ''));
-    s = await page.evaluate(() => ({ form: document.querySelector('[data-join]').hidden, done: !document.querySelector('[data-joined]').hidden, text: document.querySelector('[data-joined]').textContent.replace(/\s+/g, ' ').trim(), focus: document.activeElement.hasAttribute('data-joined') }));
-    ok('then: "You\'re on the list." replaces the form and takes the focus', s.form && s.done && s.text === "You're on the list. We'll email you when the pilot opens." && s.focus, s.text);
-    await ctx.close();
-  }
-  for (const [mode, want] of [['busy', 'A lot of people are joining right now.'], ['http500', "That didn't go through."], ['offline', "That didn't go through."], ['invalid', null]]) {
-    const { ctx, page, calls } = await open(browser, { answer: () => mode, query: '?utm_source=facebook&utm_campaign=pilot' });
-    await page.fill('#ix-email', 'pat@example.com');
-    await page.click('[data-submit]');
-    await page.waitForTimeout(400);
-    const s = await page.evaluate(() => ({ fail: document.querySelector('[data-fail]').hidden ? '' : document.querySelector('[data-fail]').textContent, err: !document.getElementById('ix-err').hidden, form: document.querySelector('[data-join]').hidden, btn: document.querySelector('[data-submit]').disabled, label: document.querySelector('[data-submit]').textContent }));
-    if (want) ok('answer "' + mode + '": the form stays, with the right message, and the button works again', !s.form && s.fail.startsWith(want) && !s.btn && s.label === 'Join the waitlist', s.fail);
-    else ok('answer "invalid": the email error shows', !s.form && s.err);
-    if (mode === 'busy') ok('the ad that brought them is sent along', calls[0] && calls[0].body.p_source === 'source=facebook campaign=pilot', calls[0] && calls[0].body.p_source);
-    await ctx.close();
-  }
-  {
-    const { ctx, page, calls } = await open(browser);
-    await page.fill('#ix-email', 'bot@example.com');
-    await page.evaluate(() => { document.querySelector('input[name="website"]').value = 'http://spam.example'; });
-    await page.click('[data-submit]');
-    await page.waitForTimeout(200);
-    const done = await page.evaluate(() => !document.querySelector('[data-joined]').hidden);
-    ok('a robot that fills the hidden field is told "ok" and nothing is sent', done && calls.length === 0);
+    const s = await page.evaluate(() => {
+      const sec = document.getElementById('waitlist');
+      const links = sec ? Array.from(sec.querySelectorAll('a')).map((a) => a.getAttribute('href')) : [];
+      return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
+        text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
+    });
+    ok('the last section keeps its #waitlist anchor and its three plan buttons, and adds the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links === '/signup?want=plan /signup?want=both /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
+    ok('the promise and its terms sit under the buttons', /Faster reports, or three months free\./.test(s.text) && /you choose: three months free, or walk away\./.test(s.text));
     await ctx.close();
   }
 
@@ -307,7 +273,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Inspyx, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Inspyx plan', 'Start plan + Mia', 'Get Mia only ($24.95/mo)', 'email', 'Solo inspector', 'Team owner', 'Agent', 'Investor', 'Spectora', 'Another app', 'Nothing yet', 'Join the waitlist', 'Pricing', 'About', 'Support', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@inspyx.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Inspyx, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Inspyx plan', 'Start plan + Mia', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Inspyx', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@inspyx.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -506,7 +472,7 @@ async function open(browser, opts) {
     ok('the phone stands at an angle with the three cards floating in front of it, all drawn in 3D, and the phone is the largest', /^matrix3d/.test(r.turn) && r.cards.every((c) => /^matrix3d/.test(c)) && [r.clip, r.sign, r.pdf].every((b) => area(b) < area(r.ph)) && r.drift === 'shot-drift', 'phone ' + r.turn.slice(0, 9) + ', cards ' + r.cards.map((c) => c.slice(0, 9)).join(' ') + ', drift ' + r.drift);
     ok('on a phone, at rest: the phone and the three cards are whole on the screen, and the page does not scroll sideways', whole(r, wide), places(r));
     ok('the cards\' words can be read: a video of 12 seconds, the finding, the inspector of record, the PDF', JSON.stringify(r.words) === JSON.stringify(['Video', '0:12', 'RecommendationActive leakAttic', 'Inspector of record', 'Moises AvilaLicense HI18352', 'Download the PDF']), r.words.join(' | '));
-    ok('the section\'s words, each where it can be seen: what the web report does, that it arrives with the pilot, and where the sample comes from', r.say === 'Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.' && r.tag === 'Arrives with the pilot' && r.note === 'From a real Inspyx report, with the details anonymized.', [r.say, r.tag, r.note].join(' | '));
+    ok('the section\'s words, each where it can be seen: what the web report does, that it is available now, and where the sample comes from', r.say === 'Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.' && r.tag === 'Available now' && r.note === 'From a real Inspyx report, with the details anonymized.', [r.say, r.tag, r.note].join(' | '));
     ok('the phone turns toward the reader as the stage scrolls in, and the page stays as wide as the screen on the way', parseFloat(way.p) > 0 && parseFloat(way.p) < 0.5 && r.p === '1.000' && way.turn !== r.turn && way.sw <= wide && way.iw === wide, 'on the way in --p ' + way.p + ', at rest ' + r.p + '; page ' + way.sw + ' wide on the way');
     ok('on its way in, the phone never covers the film\'s last card', covers.length === 0, covers.slice(0, 3).join('; '));
     await page.mouse.move(300, 400); await page.waitForTimeout(120);
