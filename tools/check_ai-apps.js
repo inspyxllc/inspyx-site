@@ -20,6 +20,7 @@ const kept = JSON.stringify({ access: 'test-access-1', renew: 'test-renew-1', en
 
 const CLAUDE = { client: { client_id: 'client-claude-1', client_name: 'Claude' }, scopes: ['openid', 'email'], granted_at: '2026-12-01T15:00:00Z' };
 const CHATGPT = { client: { client_id: 'client-chatgpt-1', client_name: 'ChatGPT' }, scopes: ['openid'], granted_at: '2026-12-03T15:00:00Z' };
+const GEMINI = { client: { client_id: 'client-gemini-1', client_name: 'Google' }, scopes: ['openid'], granted_at: '2026-12-10T15:00:00Z' };
 const SLY = { client: { client_id: 'client-sly-1', client_name: '<img src=x onerror="window.__ran=1">Sly' }, granted_at: 'not a date' };
 const CH_ADD = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000000000:i:f1', when: '2026-12-10T14:00:00Z', app: 'Claude', kind: 'added_finding', part: 'finding', name: 'Loose faucet', can_undo: true, undo_status: 'can_undo' };
 const CH_EDIT = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000001000:i:f2', when: '2026-12-10T14:05:00Z', app: 'Gemini', kind: 'edited_finding', part: 'finding', name: 'Double tap', can_undo: false, undo_status: 'published' };
@@ -112,6 +113,13 @@ const settle = (page, gets, n) => page.waitForFunction(() => true).then(async ()
     await page.waitForFunction(() => !document.querySelector('[data-ai-none]').hidden);
     ok('the last one gone: says none are connected, with the address to connect one', (await vis(page, '[data-ai-none]')).join().includes(CONNECTOR) && (await vis(page, '[data-ai-list] li')).length === 0);
     ok('no errors, and asks nobody else', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    await ctx.close();
+  });
+
+  await group('Gemini registers its client as "Google"', async () => {
+    const { page, ctx, errs } = await open(browser, { apps: [GEMINI, CLAUDE, CHATGPT] });
+    await page.waitForSelector('[data-ai]:not([hidden])');
+    ok('shows Gemini, not Google, and leaves other names alone', JSON.stringify(await vis(page, '[data-ai-list] [data-v="name"]')) === JSON.stringify(['Gemini', 'Claude', 'ChatGPT']) && errs.length === 0, errs.join(' | '));
     await ctx.close();
   });
 
