@@ -25,6 +25,12 @@ const SLY = { client: { client_id: 'client-sly-1', client_name: '<img src=x oner
 const CH_ADD = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000000000:i:f1', when: '2026-12-10T14:00:00Z', app: 'Claude', kind: 'added_finding', part: 'finding', name: 'Loose faucet', can_undo: true, undo_status: 'can_undo' };
 const CH_EDIT = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000001000:i:f2', when: '2026-12-10T14:05:00Z', app: 'Gemini', kind: 'edited_finding', part: 'finding', name: 'Double tap', can_undo: false, undo_status: 'published' };
 const CH_SLY = { inspection_id: 'insp-1', inspection: '<b>Oak</b>', address: '123 Oak', change_id: '1765000002000:i:f3', when: 'not-a-date', app: 'Claude', kind: 'added_finding', part: 'finding', name: '<img src=x onerror="window.__ran=1">$&Trap', can_undo: true, undo_status: 'can_undo' };
+const CH_DETAIL = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000003000:f:fa1', when: '2026-12-10T14:10:00Z', app: 'ChatGPT', kind: 'changed_detail', part: 'detail', name: 'Year built', can_undo: true, undo_status: 'can_undo' };
+const CH_REINSP = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000004000:q:f1', when: '2026-12-10T14:15:00Z', app: 'Claude', kind: 'recorded_reinspection', part: 'recheck', name: 'Leak under sink', can_undo: true, undo_status: 'can_undo' };
+const CH_MOVE = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000005000:p:p1', when: '2026-12-10T14:20:00Z', app: 'Gemini', kind: 'moved_photo', part: 'photo', name: 'Rusty pipe', can_undo: true, undo_status: 'can_undo' };
+const CH_MOVE_BARE = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000006000:p:p2', when: '2026-12-10T14:25:00Z', app: 'Gemini', kind: 'moved_photo', part: 'photo', can_undo: true, undo_status: 'can_undo' };
+const CH_REINSP_SUMMARY = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000007000:r:insp-1', when: '2026-12-10T14:30:00Z', app: 'Claude', kind: 'recorded_reinspection', part: 'reinspection', can_undo: true, undo_status: 'can_undo' };
+const CH_OTHER = { inspection_id: 'insp-1', inspection: '123 Oak St', address: '123 Oak St, Tampa', change_id: '1765000008000:n:insp-1', when: '2026-12-10T14:35:00Z', app: 'Claude', kind: 'other', part: 'inspection', can_undo: false, undo_status: 'not_undoable' };
 
 // state.apps: what the list answers (an array, or a number for a status, or 'offline'); state.off: Disconnect's answer;
 // state.after: what the list answers once Disconnect has gone through (by default, the list without that app).
@@ -185,6 +191,16 @@ const settle = (page, gets, n) => page.waitForFunction(() => true).then(async ()
     await page.waitForFunction(() => document.querySelectorAll('[data-ai-changes-list] [data-ai-undo]:not([hidden])').length === 0);
     const undoReq = changeCalls.find((c) => c.action === 'undo');
     ok('Undo sends inspection_id and change_id, then marks the row Undone', undoReq && undoReq.inspection_id === 'insp-1' && undoReq.change_id === CH_ADD.change_id && (await vis(page, '[data-ai-changes-list] [data-v="state"]'))[0] === 'Undone' && errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+    await ctx.close();
+  });
+
+  await group('recent AI changes: words for each kind', async () => {
+    const state = { apps: [CLAUDE], changes: [CH_ADD, CH_EDIT, CH_DETAIL, CH_REINSP, CH_REINSP_SUMMARY, CH_MOVE, CH_MOVE_BARE, CH_OTHER] };
+    const { page, ctx, errs } = await open(browser, state);
+    await page.waitForSelector('[data-ai-changes]:not([hidden])');
+    const got = await vis(page, '[data-ai-changes-list] [data-v="what"]');
+    const want = ['Added finding “Loose faucet”', 'Changed finding “Double tap”', 'Changed a detail: Year built', 'Recorded a reinspection result: Leak under sink', 'Recorded a reinspection result', 'Moved photo “Rusty pipe”', 'Moved a photo', 'Updated an inspection'];
+    ok('the three new kinds have their own words, named and unnamed; existing kinds and other are as before', JSON.stringify(got) === JSON.stringify(want) && errs.length === 0, got.join(' | '));
     await ctx.close();
   });
 
