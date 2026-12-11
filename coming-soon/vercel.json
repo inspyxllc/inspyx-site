@@ -83,7 +83,7 @@
       ]
     },
     {
-      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms)",
+      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors)",
       "headers": [
         {
           "key": "Content-Security-Policy",
