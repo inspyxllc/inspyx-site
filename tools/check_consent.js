@@ -68,6 +68,7 @@ const details = (body, status) => () => ({ status: status || 200, body: body ===
     ok('lists what it can do, with the email it asked for and not the name it didn\'t', JSON.stringify(await vis(page, '.consent-list:not(.not) li')) === JSON.stringify([
       'read your inspections: their rooms, items, findings, notes, flags and photos, and your templates with their saved comments;',
       'when you ask it to: add a finding or change its words or rating; mark an item checked, not inspected or not present; add a limitation; take a finding out of the report or put it back; caption a photo; flag an item or finding to come back to, or clear the flag; and undo a change it made;',
+      'ask Inspyx to describe one of your photos in words (to do this, Inspyx sends the photo to Google’s Gemini AI);',
       'see your email address;']));
     ok('lists what it can\'t do', (await vis(page, '.consent-list.not li')).length === 4);
     ok('names who is signed in', (await vis(page, '.who strong')).join() === WHO);
