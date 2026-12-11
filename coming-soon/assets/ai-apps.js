@@ -28,6 +28,11 @@
   function put(template, token, val) {
     return template.replace(token, function () { return val; });
   }
+  /* The list gives each app's name only (no redirect addresses), so the name is all there is to go by. Gemini's own
+     registration names its client "Google" (seen 2026-12-10): shown as Gemini. Exact match only. */
+  function shown(name) {
+    return name === 'Google' ? 'Gemini' : name;
+  }
   /* One app as the server lists it: its client id, its name, when it was let in. The server's exact shape is read
      loosely: the client's fields under "client" or on the grant itself. */
   function appOf(g) {
@@ -37,7 +42,7 @@
     if (!id) return null;
     var name = [c.name, c.client_name].filter(function (v) { return typeof v === 'string' && v.trim(); })[0];
     var at = Date.parse(g.granted_at || g.created_at || '');
-    return { id: id, name: name ? name.trim().slice(0, 60) : 'An app', at: isFinite(at) ? at : null };
+    return { id: id, name: name ? shown(name.trim().slice(0, 60)) : 'An app', at: isFinite(at) ? at : null };
   }
   function draw(apps) {
     list.textContent = '';
