@@ -179,7 +179,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
         };
       });
       ok('plan page, ' + label + ': nothing scrolls sideways, and nothing is written into the page as a script or a style', r.sw <= w && r.inline === 0, r.sw + ' wide in ' + w + '; written in: ' + r.inline);
-      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s six pages', r.robots === 'noindex' && r.title === 'Inspyx — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
+      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s seven pages', r.robots === 'noindex' && r.title === 'Inspyx — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
       ok('plan page, ' + label + ': the button, the logo and the link to the account page are big enough to tap; the heading stands clear of the card under it', r.btn >= 44 && r.logo >= 44 && r.more >= 44 && r.moreTo === '/account' && r.plan.t - r.h1box.b >= 12, JSON.stringify({ btn: r.btn, logo: r.logo, more: r.more, gap: r.plan.t - r.h1box.b }));
       ok('plan page, ' + label + ': names who is signed in, on the page and on the card', r.who === 'Signed in as ' + WHO && r.holder === WHO, r.who + ' / ' + r.holder);
       const a = r.art, inside = a.card.l >= a.hero.l - 2 && a.card.r <= a.hero.r + 2 && a.card.t >= a.hero.t - 2 && a.card.b <= a.hero.b + 2;
@@ -942,6 +942,24 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     });
     ok('active Mia without a number yet shows the pending setup message and hides area-code picker', await d3.page.isVisible('[data-mia-line="pending"]') && !(await d3.page.isVisible('[data-mia-line="ready"]')) && !(await d3.page.isVisible('[data-mia-area]')));
     await d3.ctx.close();
+
+    // 2026-12-11: when the asked area code wasn't free, the server's sentence shows beside the number (as text, never markup).
+    const NOTE = '305 numbers weren\'t available, so Mia\'s number uses 786, which covers the same area.';
+    const n1 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+17865550101', area_note: NOTE }
+      }))
+    });
+    const noteText = await n1.page.locator('[data-mia-area-note]').innerText();
+    ok('an area-code note from the server is shown beside the Mia number', await n1.page.isVisible('[data-mia-area-note]') && noteText === NOTE && (await n1.page.isVisible('[data-mia-line="ready"]')), noteText);
+    await n1.ctx.close();
+    const n2 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+13055550194' }
+      }))
+    });
+    ok('no area-code note when the server sends none', !(await n2.page.isVisible('[data-mia-area-note]')));
+    await n2.ctx.close();
 
     // Preferred 3-digit US local area-code picker on Mia checkout: validates client-side and passes area_code to billing.
     const miaStarts = [];
