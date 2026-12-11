@@ -384,6 +384,12 @@ var PANES_ON = [4, 2, 6, 0, 3, 7, 1, 5];
    page's start, read by the pages and by the house's lights alike): the first leaves at film time `from`, they are
    all on their way by `to`, and each leaves `step` of that stretch after the one before. */
 var PAGES_OUT = { from: 4.58, to: 4.97, step: 0.115 };
+/* The pictures the pages' faces are cut from (_repPics), each with the page's own jpg where webp is refused; how many
+   of the page's frames rest() waits for them at most (about 3 s); a page's soft shadow, how far past the sheet it
+   spreads (in px of a page 122 wide) and how dark it is laid; the hour's tint on the white (at most 8%). */
+var REPORT_PICS = { web: ['/assets/report-web.webp', '/assets/report-web.jpg'], leak: ['/assets/report-leak.webp', '/assets/report-leak.jpg'], sig: ['/assets/report-signature.png'] };
+var PICS_WAIT = 180;
+var PAGE_PLATE = 9, PAGE_SHADOW = 0.5, PAGE_TINT = 0.08;
 var SUN_SET = [4.5, 4.7, 4.8];
 /* The ground the street's shadows lie on (see _gp): the lawn is LAWN of the house's units deep, from the foot of the
    house's wall to the back of the sidewalk; beyond it the street's layer has ROW of its rows to a unit of depth.
@@ -2548,7 +2554,7 @@ return new Promise((kept) => { (this._resting || (this._resting = [])).push(kept
 
 /* The end of a frame: whoever waits for the film to be at rest is told, once nothing is on its way. */
 _done(more) {
-if (this._resting && !this._moving && !this._opening && !(DOOR_ACT && this._act && !this._act.done)) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
+if (this._resting && !this._moving && !this._opening && !(DOOR_ACT && this._act && !this._act.done) && !this._picsWaiting()) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
 return more;
 }
 
@@ -2958,6 +2964,7 @@ if (!this._ctx) { this._ctx = cv.getContext('2d'); resized = true; }
 if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
 const T = this._filmTime(st, still);
+this._repPics();
 this._downStep(now, T);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -2971,13 +2978,14 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
    - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
      slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
-const changed = resized || settle || stirred || this._opening || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+const changed = resized || settle || stirred || !!this._picsNew || this._opening || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
 this._drawnSt = st; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
+this._picsNew = false;
 if (this._O < OPEN.develop) this._develop(this._ctx, W, Hc, dpr, this._O / OPEN.develop);
 this._cards.end();
 this._top(this._cutNow);
@@ -8518,6 +8526,118 @@ ctx.moveTo(x0 + nx * 0.375, y0 + ny * 0.375); ctx.lineTo(x1 + nx, y1 + ny); ctx.
 ctx.closePath(); ctx.fill();
 }
 
+/* The three pictures the report's pages are cut from (see _faceBmps): the same files the page's 3D report scene shows
+   further down, asked for by their site addresses once the visitor is within two screens of the last scene, so they
+   add no request the page does not make anyway. A picture the browser refuses in webp is asked for again as the
+   page's own jpg. Until all three are in, the pages wear their plain faces; never an empty sheet. */
+_repPics() {
+const R = this._rp || (this._rp = { ask: false, n: 0, ready: false, failed: false, ticks: 0, img: {} });
+if (R.ask || !(this._e4 >= -2 * (this._V || 800))) return R;
+R.ask = true;
+for (const k in REPORT_PICS) {
+const src = REPORT_PICS[k], im = new Image();
+let j = 0;
+im.onload = () => { if (++R.n === 3) { R.ready = true; this._picsNew = true; this.wake(); } };
+im.onerror = () => { if (++j < src.length) im.src = src[j]; else { R.failed = true; this.wake(); } };
+im.src = src[0];
+R.img[k] = im;
+}
+return R;
+}
+
+/* For rest(): the pictures asked for and not yet in (for at most PICS_WAIT frames of the page), or in and not yet worn
+   by pages that are drawn, so a still of the last scene always shows the real pages. */
+_picsWaiting() {
+const R = this._rp;
+if (!R || !R.ask || R.failed) return false;
+if (!R.ready) return ++R.ticks < PICS_WAIT;
+return !!this._picsNew || (this._pagesShown && this._faceKind !== 'real');
+}
+
+/* The six faces, each drawn once into a small kept bitmap the size the page is drawn at (w by h, at d px a px): `plain`,
+   the white slips with grey bars the pages wore before the pictures came; `real`, cut from the report's own pictures:
+   the cover is the top of its web page (the company's bar, the house, the address), the vent's page carries the
+   circled leak, the truck's the signature under the inspector's card, and the other three are cuts of the web page
+   from lower down. Only pixels of those pictures: no letter is drawn here. Made again only for a new size. */
+_faceBmps(kind, w, h, d) {
+const key = kind + ':' + Math.round(w * d) + 'x' + Math.round(h * d);
+const F = this._faces || (this._faces = {});
+if (F.key === key) return F.c;
+this._faceMade = (this._faceMade || 0) + 1;
+const R = this._rp, out = [];
+for (let i = 0; i < 6; i++) {
+const c = F.c && F.c[i] ? F.c[i] : doc.createElement('canvas');
+c.width = Math.round(w * d); c.height = Math.round(h * d);
+const x = c.getContext('2d');
+x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+x.setTransform(d, 0, 0, d, w * d / 2, h * d / 2);
+x.save();
+this._rr(x, -w / 2, -h / 2, w, h, 0.05 * w); x.fillStyle = '#FFFFFF'; x.fill(); x.clip();
+if (kind === 'real') this._faceReal(x, i, w, h, R.img);
+else this._facePlain(x, i, w, h);
+x.restore();
+out.push(c);
+}
+F.key = key; F.c = out;
+return out;
+}
+
+/* A real face: strips of the report's web page (600 px wide, its rows `y0` to `y1` laid at `at`, all in the web
+   page's own px, the face being 600 of them across) and, on two pages, the leak photo and the signature. */
+_faceReal(x, i, w, h, img) {
+const f = w / 600, L = -w / 2, Tp = -h / 2, web = img.web;
+const strip = (y0, y1, at) => x.drawImage(web, 0, y0, 600, y1 - y0, L, Tp + at * f, w, (y1 - y0) * f);
+const pic = (im, px, py, pw) => x.drawImage(im, L + px * f, Tp + py * f, pw * f, pw * f * im.naturalHeight / im.naturalWidth);
+if (i === 5) strip(0, 777, 0);
+else if (i === 0) strip(464, 1241, 0);
+else if (i === 1) { strip(0, 464, 0); strip(896, 1209, 464); }
+else if (i === 2) { strip(0, 88, 0); strip(680, 1298, 88); }
+else if (i === 3) { strip(0, 88, 0); strip(680, 920, 88); pic(img.sig, 90, 470, 420); }
+else { strip(0, 88, 0); pic(img.leak, 24, 110, 552); strip(924, 1194, 548); }
+}
+
+/* A plain face, as the pages were drawn before the pictures: the cover with a blue band and a tan block, the others
+   grey bars. */
+_facePlain(x, i, w, h) {
+const s = w / 122;
+if (i === 5) {
+x.fillStyle = '#1F4E79'; x.fillRect(-w / 2, -h / 2, w, 26 * s);
+x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(-w / 2 + 10 * s, -h / 2 + 9 * s, 38 * s, 3.4 * s); x.fillRect(-w / 2 + 10 * s, -h / 2 + 16 * s, 24 * s, 2 * s);
+x.fillStyle = '#C8B49A'; this._rr(x, -w / 2 + 10 * s, -h / 2 + 34 * s, w - 20 * s, 40 * s, 3 * s); x.fill();
+x.fillStyle = '#8FB3D6'; x.fillRect(-w / 2 + 10 * s, -h / 2 + 34 * s, w - 20 * s, 13 * s);
+x.fillStyle = '#1F4E79'; x.fillRect(-w / 2 + 10 * s, -h / 2 + 82 * s, 46 * s, 4 * s);
+x.fillStyle = 'rgba(0,0,0,0.16)';
+for (let k = 0; k < 4; k++) x.fillRect(-w / 2 + 10 * s, -h / 2 + (96 + k * 9) * s, (w - 20 * s) * (k === 3 ? 0.55 : 1), 2.6 * s);
+} else {
+x.fillStyle = 'rgba(31,78,121,0.85)'; x.fillRect(-w / 2 + 10 * s, -h / 2 + 12 * s, 40 * s, 3.4 * s);
+x.fillStyle = 'rgba(0,0,0,0.15)';
+for (let k = 0; k < 9; k++) x.fillRect(-w / 2 + 10 * s, -h / 2 + (26 + k * 9) * s, (w - 20 * s) * ((k + i) % 4 === 3 ? 0.6 : 1), 2.6 * s);
+if (i % 2 === 0) { x.fillStyle = '#C9A98A'; this._rr(x, -w / 2 + 10 * s, -h / 2 + 112 * s, 44 * s, 32 * s, 3 * s); x.fill(); }
+}
+}
+
+/* A page's soft shadow, made once for the page's size: the sheet's shape in rings that fade outward, so no blur is
+   ever asked of the canvas while the film draws. `m` is how far it spreads past the sheet, in the page's px. */
+_platePage(w, h, d) {
+const m = PAGE_PLATE * w / 122, key = Math.round(w * d) + 'x' + Math.round(h * d);
+const P = this._plate || (this._plate = {});
+if (P.key === key) return P;
+const c = P.c || doc.createElement('canvas');
+c.width = Math.round((w + 2 * m) * d); c.height = Math.round((h + 2 * m) * d);
+const x = c.getContext('2d');
+x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w + 2 * m, h + 2 * m);
+x.fillStyle = 'rgba(0,0,0,0.075)';
+for (let k = 0; k < 12; k++) { const g = m * (1 - k / 12); this._rr(x, m - g, m - g, w + 2 * g, h + 2 * g, 0.05 * w + g); x.fill(); }
+this._faceMade = (this._faceMade || 0) + 1;
+P.key = key; P.c = c; P.m = m;
+return P;
+}
+
+/* The report's pages, as sheets: each a kept face (_faceBmps) on a thin darker edge (its underside), over a kept soft
+   shadow (_platePage) that falls the way the hour's light falls: away from the sun while it has strength, straight
+   under the sheet after, further the higher the page flies. While the sun is up the sheet's edge on its side takes a
+   warm rim; the white takes at most 8% of the hour's tint; and as the places light up the stack's underside catches
+   their warm colour. No blur and no filter: plain bitmaps and flat fills. */
 _pagesE(ctx, W, H, t, T) {
 const ramp = this._ramp, ease = this._ease, G = this._G;
 const d = this._dpr;
@@ -8527,40 +8647,49 @@ const a = ramp(this._pageStart(0), PAGES_OUT.to, T);
 /* (how far each page is on its way, 0 to 1, for the page's self-checks: a page and its light must start together) */
 const U = this._pageU || (this._pageU = [0, 0, 0, 0, 0, 0]);
 U.fill(0);
+this._pagesShown = false;
 if (a <= 0) return;
+this._pagesShown = true;
 this._screen(ctx);
 /* (where they gather: lower by as much as the evening's pose stands its ground line lower on a short window) */
 const ex = W / 2, ey = top + (H - top) * 0.56 + ((this._ayE || 0.82) - 0.82) * H;
 const from = [this._pt(1, 115, -73), this._pt(1, -37, -60), this._pt(1, -245, -55), this._pt(G.k, G.xF + 118, G.yG - 75), this._pt(1, VENT.aim[0], VENT.aim[1]), this._pt(1, 70, -175)];
 const w = 122 * s, h = 158 * s;
+for (let i = 0; i < 6; i++) U[i] = ease(ramp(i * PAGES_OUT.step, i * PAGES_OUT.step + 0.42, a));
+/* (the faces change from plain to real only at a moment no page is in flight, or in a picture that lands finished) */
+const R = this._rp;
+if (this._snap || !U.some((u) => u > 0 && u < 1)) this._faceKind = R && R.ready ? 'real' : 'plain';
+const faces = this._faceBmps(this._faceKind || 'plain', w, h, d), plate = this._platePage(w, h, d);
+const sun = this._sun || { k: 0, dir: [0, 1], side: 0 }, kk = Math.min(1, Math.max(0, sun.k) * 2);
+const L = this._L, tint = 'rgba(' + L.tint.map((v) => Math.round(v)).join(',') + ',' + PAGE_TINT + ')';
+let lit = 0;
+for (let i = 0; i < 6; i++) lit += (this._lite && this._lite[i]) || 0;
+lit /= 6;
+const edge = 'rgb(' + [168, 160, 150].map((v, j) => Math.round(v + ([255, 184, 112][j] - v) * 0.75 * lit)).join(',') + ')';
 for (let i = 0; i < 6; i++) {
-const u = ease(ramp(i * PAGES_OUT.step, i * PAGES_OUT.step + 0.42, a));
-U[i] = u;
+const u = U[i];
 if (u <= 0) continue;
 const f = from[i];
 const x = f[0] + (ex + (i - 2.5) * 2.2 * s - f[0]) * u, y = f[1] + (ey - i * 2.4 * s - f[1]) * u - Math.sin(Math.PI * u) * 46 * s;
 const sc = 0.22 + 0.78 * u, rot = (1 - u) * (i % 2 ? 0.7 : -0.7) + (i - 2.5) * 0.022;
+const lift = (5 + 26 * Math.sin(Math.PI * u)) * s;
+const shx = kk * sun.dir[0] * lift * 1.3, shy = (1 - kk) * lift + kk * sun.dir[1] * lift * 1.3;
+const al = Math.min(1, u * 4);
 ctx.save();
-ctx.globalAlpha = Math.min(1, u * 4);
-ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
-ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 20 * d; ctx.shadowOffsetY = 9 * d;
-ctx.fillStyle = '#FFFFFF'; this._rr(ctx, -w / 2, -h / 2, w, h, 6 * s); ctx.fill();
-ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-if (i === 5) {
-ctx.save(); this._rr(ctx, -w / 2, -h / 2, w, h, 6 * s); ctx.clip();
-ctx.fillStyle = '#1F4E79'; ctx.fillRect(-w / 2, -h / 2, w, 26 * s);
-ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(-w / 2 + 10 * s, -h / 2 + 9 * s, 38 * s, 3.4 * s); ctx.fillRect(-w / 2 + 10 * s, -h / 2 + 16 * s, 24 * s, 2 * s);
+ctx.translate(x + shx, y + shy); ctx.rotate(rot); ctx.scale(sc, sc);
+ctx.globalAlpha = al * PAGE_SHADOW * (1 - 0.45 * Math.sin(Math.PI * u));
+ctx.drawImage(plate.c, -w / 2 - plate.m, -h / 2 - plate.m, w + 2 * plate.m, h + 2 * plate.m);
 ctx.restore();
-ctx.fillStyle = '#C8B49A'; this._rr(ctx, -w / 2 + 10 * s, -h / 2 + 34 * s, w - 20 * s, 40 * s, 3 * s); ctx.fill();
-ctx.fillStyle = '#8FB3D6'; ctx.fillRect(-w / 2 + 10 * s, -h / 2 + 34 * s, w - 20 * s, 13 * s);
-ctx.fillStyle = '#1F4E79'; ctx.fillRect(-w / 2 + 10 * s, -h / 2 + 82 * s, 46 * s, 4 * s);
-ctx.fillStyle = 'rgba(0,0,0,0.16)';
-for (let k = 0; k < 4; k++) ctx.fillRect(-w / 2 + 10 * s, -h / 2 + (96 + k * 9) * s, (w - 20 * s) * (k === 3 ? 0.55 : 1), 2.6 * s);
-} else {
-ctx.fillStyle = 'rgba(31,78,121,0.85)'; ctx.fillRect(-w / 2 + 10 * s, -h / 2 + 12 * s, 40 * s, 3.4 * s);
-ctx.fillStyle = 'rgba(0,0,0,0.15)';
-for (let k = 0; k < 9; k++) ctx.fillRect(-w / 2 + 10 * s, -h / 2 + (26 + k * 9) * s, (w - 20 * s) * ((k + i) % 4 === 3 ? 0.6 : 1), 2.6 * s);
-if (i % 2 === 0) { ctx.fillStyle = '#C9A98A'; this._rr(ctx, -w / 2 + 10 * s, -h / 2 + 112 * s, 44 * s, 32 * s, 3 * s); ctx.fill(); }
+ctx.save();
+ctx.globalAlpha = al;
+ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
+ctx.fillStyle = edge; this._rr(ctx, -w / 2, -h / 2 + 1.4 * s, w, h, 0.05 * w); ctx.fill();
+ctx.drawImage(faces[i], -w / 2, -h / 2, w, h);
+ctx.fillStyle = tint; this._rr(ctx, -w / 2, -h / 2, w, h, 0.05 * w); ctx.fill();
+if (kk > 0 && Math.abs(sun.side) > 0.05) {
+ctx.globalAlpha = al * Math.min(0.55, kk * Math.abs(sun.side) * 0.8);
+ctx.fillStyle = 'rgb(255,206,150)';
+ctx.fillRect(sun.side > 0 ? -w / 2 : w / 2 - 1.3 * s, -h / 2 + 0.05 * w, 1.3 * s, h - 0.1 * w);
 }
 ctx.restore();
 }

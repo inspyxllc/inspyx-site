@@ -789,6 +789,7 @@ async function film(browser, url, ok) {
   await shortPhones(browser, url, ok);
   await downAct(browser, url, ok);
   await evening(browser, url, ok);
+  await reportPages(browser, url, ok);
   await readOrder(browser, url, ok);
 }
 // The first screen's words are read in the order they are seen: a screen reader reads the page's source, and the
@@ -5732,8 +5733,121 @@ async function eveRows(browser, url, ok) {
     out.length === 10 && out.every((q) => q.lidOff <= 6 && q.groundOff <= 16) && errAll.length === 0, JSON.stringify({ out, errs: errAll.slice(0, 2) }));
 }
 
+// ---- the report's pages (part `pages`): real pages cut from the report's own pictures, with weight
+async function reportPages(browser, url, ok) {
+  await pageFaces(browser, url, ok);
+  await pagePlain(browser, url, ok);
+  await pageCost(browser, url, ok);
+  await pagePics(browser, url, ok);
+}
+// Where a film time is first reached on the scroll (whole px), and the place past every page's flight.
+const PAGES_HELP = () => {
+  window.__rp = {
+    yAt: (T) => { const f = window.__inspyxFilm; let y = 0; while (y < document.documentElement.scrollHeight && f._filmTime(y, false) < T) y += 2; while (y > 0 && f._filmTime(y - 1, false) >= T) y--; return y; },
+    // the cover's place on the screen (it lands last, on top): its middle, and a point 8% of its height under its top edge
+    cover: () => {
+      const f = window.__inspyxFilm, W = f._W, H = f._Hh, top = f._tops[4], s = Math.min(W / 390, (H - top) / 492);
+      const ex = W / 2, ey = top + (H - top) * 0.56 + ((f._ayE || 0.82) - 0.82) * H, x = ex + 2.5 * 2.2 * s, y = ey - 5 * 2.4 * s;
+      return { x, y, band: y - 158 * s / 2 + 0.06 * 158 * s, s };
+    },
+  };
+};
+// (1) a still of the last scene shows the real pages: held clock, a place past every page's flight reached in one jump,
+//     rest() kept only once the faces are the real ones; the cover's top band is the report's white bar, not the plain
+//     face's blue (393x852 at 2x)
+async function pageFaces(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 }, 'act=none');
+  await page.evaluate(PAGES_HELP);
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, d = f._dpr, g = f._cv.getContext('2d');
+    window.scrollTo(0, window.__rp.yAt(4.99));
+    await f.rest();
+    const c = window.__rp.cover(), px = [-0.4, -0.2, 0, 0.2, 0.4].map((k) => Array.from(g.getImageData(Math.round((c.x + k * 122 * c.s) * d), Math.round(c.band * d), 1, 1).data.slice(0, 3)));
+    return { kind: f._faceKind, ready: !!(f._rp && f._rp.ready), T: f._lastT, px };
+  });
+  await ctx.close();
+  const lum = r.px.filter((p) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] >= 170).length;
+  ok('a still of the last scene shows the real pages: past every page\'s flight, reached in one jump with the clock held, rest() is kept once the faces are cut from the report\'s pictures, and the cover\'s top band is the report\'s white bar, not the plain blue, at three or more of five points across it (393x852 at 2x)',
+    r.kind === 'real' && r.ready && lum >= 3 && errs.length === 0, JSON.stringify({ r, lum: Math.round(lum), errs: errs.slice(0, 2) }));
+}
+// (2) the pictures refused: rest() is still kept (after about 3 s), and the pages wear their plain faces, never an empty
+//     sheet: the cover's top band is the plain face's blue
+async function pagePlain(browser, url, ok) {
+  const { ctx, page } = await opener(browser, url)(HELD, undefined, { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 }, 'act=none');
+  await page.route(/\/assets\/report-/, (r) => r.abort());
+  await page.evaluate(PAGES_HELP);
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, d = f._dpr, g = f._cv.getContext('2d');
+    window.scrollTo(0, window.__rp.yAt(4.99));
+    const kept = await Promise.race([f.rest().then(() => 1), new Promise((k) => setTimeout(() => k(0), 12000))]);
+    const c = window.__rp.cover(), px = [-0.4, -0.2, 0, 0.2, 0.4].map((k) => Array.from(g.getImageData(Math.round((c.x + k * 122 * c.s) * d), Math.round(c.band * d), 1, 1).data.slice(0, 3)));
+    return { kept, kind: f._faceKind, px };
+  });
+  await ctx.close();
+  ok('with the report\'s pictures refused, rest() is still kept and the pages wear their plain faces, never an empty sheet: the cover\'s top band is the plain blue at three or more of five points across it (393x852 at 2x, clock held)',
+    r.kept === 1 && r.kind === 'plain' && r.px.filter((p) => p[2] >= p[0] + 40 && p[2] <= 200).length >= 3, JSON.stringify(r));
+}
+// (3) the pages cost little: over a pass through their flights (stepped clock, 20 px a frame) the pages' routine sets no
+//     shadowBlur, and then, at rest past them for 5 s of the clock with the film still drawing, no face and no shadow
+//     plate is made again (each is made once for the size: plain, plate, real)
+async function pageCost(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 }, 'act=none');
+  await page.evaluate(PAGES_HELP);
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { frame, steps } = window.__t, g = f._cv.getContext('2d');
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(g), 'shadowBlur');
+    let inside = false, sets = 0, calls = 0;
+    Object.defineProperty(g, 'shadowBlur', { configurable: true, get() { return desc.get.call(this); }, set(v) { if (inside && v) sets++; desc.set.call(this, v); } });
+    const own = f._pagesE;
+    f._pagesE = function () { inside = true; calls++; try { return own.apply(this, arguments); } finally { inside = false; } };
+    const y0 = window.__rp.yAt(4.5), y1 = window.__rp.yAt(4.99);
+    window.scrollTo(0, y0 - 200); await frame(); f.settle(); await steps(30, 1000 / 60);
+    for (let y = y0; y <= y1; y += 20) { window.scrollTo(0, y); await steps(1, 1000 / 60); }
+    window.scrollTo(0, y1); await steps(120, 1000 / 60);
+    const made = f._faceMade, c0 = calls;
+    await steps(300, 1000 / 60);
+    return { sets, calls: c0, made, madeAfter: f._faceMade, drawnAtRest: calls - c0, kind: f._faceKind };
+  });
+  await ctx.close();
+  ok('the pages cost little: through their flights the pages\' routine sets no shadowBlur, and at rest past them for 5 s of the clock, with the film drawing, no face and no shadow plate is made again (393x852 at 2x, stepped clock)',
+    r.sets === 0 && r.calls > 20 && r.made <= 3 && r.madeAfter === r.made && r.drawnAtRest > 0 && r.kind === 'real' && errs.length === 0, JSON.stringify({ r, errs: errs.slice(0, 2) }));
+}
+// (4) the three pictures add no request: none is asked for until the visitor is within two screens of the last scene
+//     (40 px short of it: none; 40 px into it: the three), and over a visit down to the end of the white sheet no
+//     report picture is asked for but the three the 3D report scene shows (by their addresses as the page names them),
+//     each of which loads (393x852)
+async function pagePics(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  const asked = [];
+  page.on('request', (q) => { if (/\/assets\/report-/.test(q.url())) asked.push(q.url().replace(/^.*\/assets\//, '')); });
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps } = window.__t, s4 = f._scn.find((x) => x.n === 4), at = s4.top - f._V - 2 * f._V;
+    for (let y = 0; y <= at - 40; y += 300) { window.scrollTo(0, y); await steps(1, 1000 / 60); }
+    window.scrollTo(0, at - 40); await steps(2, 1000 / 60);
+    const before = !!(f._rp && f._rp.ask);
+    window.scrollTo(0, at + 40); await steps(2, 1000 / 60);
+    const after = !!(f._rp && f._rp.ask);
+    return { before, after };
+  });
+  await page.waitForTimeout(1500);
+  const mid = asked.slice();
+  const s = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps } = window.__t;
+    for (let y = window.scrollY; y <= f._marks.foot; y += 200) { window.scrollTo(0, y); await steps(1, 1000 / 60); }
+    await new Promise((k) => setTimeout(k, 1500));
+    const imgs = Array.from(document.querySelectorAll('[data-shot] img')).map((i) => ({ src: (i.currentSrc || i.src).replace(/^.*\/assets\//, ''), ok: i.complete && i.naturalWidth > 0 }));
+    return { imgs };
+  });
+  await ctx.close();
+  const names = s.imgs.map((i) => i.src);
+  ok('the pages\' three pictures add no request: none is asked for until the visitor is within two screens of the last scene, then the three are, and over the whole visit no report picture is asked for but the three the 3D report scene shows, each loading (393x852)',
+    !r.before && r.after && mid.length === 3 && asked.every((a) => names.includes(a)) && new Set(asked).size === 3 && s.imgs.length === 3 && s.imgs.every((i) => i.ok) && errs.length === 0,
+    JSON.stringify({ r, mid, asked, names, errs: errs.slice(0, 2) }));
+}
+
 module.exports = film;
 module.exports.evening = evening;
+module.exports.pages = reportPages;
 module.exports.readorder = readOrder;
 module.exports.attic = atticStage;
 module.exports.acts = inspectorActs;

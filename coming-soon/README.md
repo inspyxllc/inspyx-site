@@ -845,6 +845,27 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       For that the page's ground counts the sun's wash, laid over the street after its shadows (`_washAt`), from
       the cut to the street at 4.46: at night the dark street lets its warm light be a good share of the bottom
       rows; before 4.46 the ground keeps the colours it always had.
+  - **The report's pages are real pages** (`_pagesE`). Each of the six faces is drawn once into a small kept bitmap
+    the size the page is drawn at (`_faceBmps`; made again only for a new size, `_faceMade` counts it): the cover is
+    the top of the report's web page (`/assets/report-web.webp`: the company's bar, the house, the address), the
+    vent's page carries the leak photo with its red circle (`report-leak.webp`), the truck's the signature
+    (`report-signature.png`) under the inspector's card, and the other three are cuts of the web page from lower
+    down (`_faceReal`: strips of the web page, in its own px). Only pixels of those pictures: no letter is drawn. The
+    pictures are the same files the 3D report scene shows, asked for by their addresses (`REPORT_PICS`, `_repPics`,
+    plain `Image` objects, the page's own jpg where webp is refused) once the visitor is within two screens of the
+    last scene, so the page asks for nothing more. Until all three are in the pages wear their plain faces
+    (`_facePlain`, the white slips with grey bars of before), never an empty sheet, and they change over only at a
+    moment no page is in flight (or in a picture that lands finished). rest() waits for them (at most `PICS_WAIT`,
+    180 of the page's frames, about 3 s), so a still of the last scene shows the real pages. A page is a sheet: its
+    face, a thin darker edge under it (the stack's underside, warming as the places light: the mean of their
+    lights), and a soft shadow laid from one kept plate (`_platePage`, rings that fade outward; no shadowBlur is
+    ever set while the pages are drawn) that falls away from the sun while it has strength (`_sun.k`, `_sun.dir`)
+    and straight under the sheet after, further the higher the page flies. While the sun is up the sheet's edge on
+    its side takes a warm rim; the white takes `PAGE_TINT` (8%) of the hour's tint. The checks (part `pages`): a
+    still past the flights reached in one jump shows the real faces (the cover's top band the report's white bar);
+    with the pictures refused rest() is still kept and the faces are the plain ones; through the flights no
+    shadowBlur is set by the pages, and at rest no face or plate is made again in 5 s; no report picture is asked for
+    before two screens from the last scene, and none but the three the 3D scene shows over a whole visit.
   - **One glass card at a time.** On a phone the page's cards lie over the film; two of them used to stand over it
     at each change of scene and hid most of the flight into the attic. Now each card comes in and steps back on its
     own range:

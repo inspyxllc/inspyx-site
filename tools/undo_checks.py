@@ -37,6 +37,28 @@ PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
 
 MUTATIONS = [
+    # ---- the report's pages (the part `pages`)
+    ("the report's pages: a face is drawn again every frame", JS,
+     "if (F.key === key) return F.c;",
+     "if (false) return F.c;"),
+    ("the report's pages: their shadows are blurred live again", JS,
+     "ctx.fillStyle = edge; this._rr(ctx, -w / 2, -h / 2 + 1.4 * s, w, h, 0.05 * w); ctx.fill();",
+     "ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 20 * d; ctx.fillStyle = edge; this._rr(ctx, -w / 2, -h / 2 + 1.4 * s, w, h, 0.05 * w); ctx.fill(); ctx.shadowBlur = 0;"),
+    ("the report's pages: rest() is kept before their pictures are in", JS,
+     " && !this._picsWaiting()) {",
+     ") {"),
+    ("the report's pages: they keep their plain faces for good", JS,
+     "this._faceKind = R && R.ready ? 'real' : 'plain';",
+     "this._faceKind = 'plain';"),
+    ("the report's pages: empty sheets until their pictures come", JS,
+     "else this._facePlain(x, i, w, h);",
+     "else x.fillRect(0, 0, 0, 0);"),
+    ("the report's pages: their pictures are asked for from the first screen", JS,
+     "if (R.ask || !(this._e4 >= -2 * (this._V || 800))) return R;",
+     "if (R.ask) return R;"),
+    ("the report's pages: a fourth picture is asked for", JS,
+     "leak: ['/assets/report-leak.webp', '/assets/report-leak.jpg']",
+     "leak: ['/assets/report-leak.jpg', '/assets/report-leak.webp']"),
     # ---- the evening (the part `evening`)
     ("the truck's glass warms like a lit room at night", JS,
      "const L = this._L, e = this._ease(this._ramp(0.84, 0.90, this._dNow || 0));",
