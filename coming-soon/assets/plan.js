@@ -20,8 +20,8 @@
   // minute.", 2026-11-16); it was off from 2026-11-15 until then. Off, whatever the server says, no button, sheet or
   // line about it shows, as with the app's INSPYX_PLAN_MONEY_BACK. The free days (items 1 to 3) follow the server either way.
   var MONEY_BACK_ON = true;
-  // Flip to true the moment Apple approves Inspyx 1.0 to switch the install card from TestFlight to the App Store.
-  var APP_STORE_LIVE = false;
+  // The App Store release is live (2026-12-11): the install card shows the App Store, not TestFlight.
+  var APP_STORE_LIVE = true;
   var SETTLE = 2000, MORE = 3;   // after a checkout Stripe's notice can take a moment: three more looks, two seconds apart
   var STRIPE = ['checkout.stripe.com', 'billing.stripe.com'];   // the only places this page ever sends anyone
 

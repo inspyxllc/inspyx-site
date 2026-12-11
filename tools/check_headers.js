@@ -101,14 +101,12 @@ async function walk(page) {
     await ctx.close();
   }
 
-  // ---- the waitlist's call still leaves, to Inspyx's server only (answered here)
+  // ---- the waitlist form is gone (launch day, 2026-12-11): the home page makes no waitlist call, and nothing is refused
   {
     const { ctx, page, calls, said } = await open(browser, '');
-    await page.fill('[data-join] input[type=email]', 'checks@example.com');
-    await page.evaluate(() => { const f = document.querySelector('[data-join]'); (f.requestSubmit ? f.requestSubmit() : f.submit()); });
     await page.waitForTimeout(800);
     const refused = await page.evaluate(() => window.__refused);
-    ok('the waitlist form\'s call reaches Inspyx\'s server, and nothing is refused', calls.length === 1 && calls[0].startsWith(SUPA + '/rest/v1/rpc/join_waitlist') && refused.length === 0 && said.length === 0, JSON.stringify({ calls, refused, said }));
+    ok('the home page has no waitlist form, makes no waitlist call, and nothing is refused', !(await page.$('[data-join]')) && calls.length === 0 && refused.length === 0 && said.length === 0, JSON.stringify({ calls, refused, said }));
     await ctx.close();
   }
 

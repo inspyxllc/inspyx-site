@@ -923,7 +923,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     });
     const installHref = await d1.page.locator('[data-app-install] a:visible').getAttribute('href');
     const miaLineText = await d1.page.locator('[data-mia-line="ready"]').innerText();
-    ok('active plan shows the iPhone install card with the TestFlight link', await d1.page.isVisible('[data-app-install]') && /testflight\.apple\.com\/join\/hvjKtPqx/.test(installHref || ''), installHref || '');
+    ok('active plan shows the iPhone install card with the App Store link (and no TestFlight link)', await d1.page.isVisible('[data-app-install]') && /^https:\/\/apps\.apple\.com\/app\/id6834978525$/.test(installHref || '') && !(await d1.page.locator('[data-app-install] a:visible[href*="testflight"]').count()), installHref || '');
     ok('active Mia with a provisioned number formats and shows the US phone number', await d1.page.isVisible('[data-mia-line="ready"]') && miaLineText.includes('(305) 555-0194'), miaLineText);
     await d1.ctx.close();
 
