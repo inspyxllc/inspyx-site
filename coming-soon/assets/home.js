@@ -429,6 +429,9 @@ var REPORT_3D_CARDS = ['clip', 'sign', 'pdf'];
    and never larger than `most` of the real one; the group's height (without the shadows' faintest tails), width and
    middle in the table's px. */
 var REP3D_AT = { gap: 10, side: 8, most: 0.62 }, REPORT_3D_TALL = 582, REPORT_3D_WIDE = 445, REPORT_3D_MID = 294;
+/* How it leaves before the real scene comes in (_rep3dLeave): from `from` px of scroll before the real phone's top
+   enters the screen to `to` px before it, sinking `sink` of its height. */
+var REP3D_GO = { from: 150, to: 30, sink: 0.3 };
 /* The cards' drift as the page's stylesheet has it (shot-drift): each rises DRIFT px and comes back over its period
    (s), easing in and out each way; here each starts from its rest, so a held clock shows them where the stills do. */
 var DRIFT = 7, DRIFT_S = { clip: 6.6, sign: 7.8, pdf: 5.8 };
@@ -5980,7 +5983,7 @@ ctx.fillStyle = '#B3261E'; this._rr(ctx, 296, -53, 4.2, 13, 1.2); ctx.fill();
 /* its lights in Last 2 (see _repTruck): the lamps lit, a small kept glow on each, and the headlights' two beams lying
    on the road ahead of it, to the left: the light kit's kept wedge laid flat, never a gradient under a blend */
 const DL = DR.lights || 0;
-this._driveBoxes = [];
+if (!this._driveBoxes || this._driveBoxes.length) this._driveBoxes = [];
 if (DL > 0) {
 ctx.globalAlpha = DL;
 ctx.fillStyle = '#FFFBEA'; this._rr(ctx, 1.5, -47, 9, 7, 2); ctx.fill();
@@ -8613,12 +8616,13 @@ ctx.closePath(); ctx.fill();
 
 /* The pictures of the last scene: the three the report's pages are cut from (see _faceBmps), the same files the
    page's 3D report scene shows further down, and the four photographs of that scene (REPORT_3D), asked for by their
-   site addresses once the visitor is within two screens of the last scene. A picture the browser refuses in webp is
+   site addresses once the visitor is within two screens of the last scene: two screens above the place where its
+   stretch stands at the top of the screen, which is one screen before its stretch first shows at the bottom. A picture the browser refuses in webp is
    asked for again as the page's own jpg where it has one. Until all are in, the pages wear their plain faces, never an
    empty sheet, and the small scene is not drawn. */
 _repPics() {
 const R = this._rp || (this._rp = { ask: false, n: 0, ready: false, failed: false, ticks: 0, img: {} });
-if (R.ask || !(this._e4 >= -2 * (this._V || 800))) return R;
+if (R.ask || !(this._e4 >= -(this._V || 800))) return R;
 R.ask = true;
 const all = Object.assign({}, REPORT_PICS, REPORT_3D_PICS), count = Object.keys(all).length;
 for (const k in all) {
@@ -8832,7 +8836,11 @@ return -D.u * (xs + 40) / z;
 /* Once a frame, after the film's time: which moments the scroll has reached, and where each stands. */
 _repStep(now, st) {
 const R = this._rep || (this._rep = { m: [{ s: null, h: null }, { s: null, h: null }], pg: [], back: null });
-const n = now / 1000, prev = n - (this._dt || 0), mk = this._repMarks();
+const n = now / 1000, prev = n - (this._dt || 0);
+/* (more than two screens from the last scene, with nothing of its moments still under way, there is nothing to step:
+   the earlier scenes' frames pay nothing for the last scene) */
+if (!(this._e4 >= -2 * (this._V || 800)) && R.m[0].s == null && R.m[1].s == null && !R.back && !(R.off && n < R.off.t + REP.away) && !(R.manBack && n < R.manBack.t + REP.fade) && !(this._manUp && this._manUp.act === 'home')) return;
+const mk = this._repMarks();
 const on = [this._on('rep.0', st, mk[0], REP.give), this._on('rep.1', st, mk[1], REP.give)];
 const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
 const m0 = R.m[0], m1 = R.m[1];
@@ -8893,6 +8901,18 @@ return R.pg[i].out;
    further down, stood over the house at the end of the day. The pages fly into its screen, which fills from the top as
    they go in; then the phone settles, a shine crosses its glass, and its three cards spring out. At rest it is the
    photographs of the real scene and nothing else. */
+
+/* How the small scene leaves before the page's own 3D report scene comes in, by the scroll position alone (so a place
+   has one picture however it is reached, and scrolling back up brings it back by the same path): whole up to
+   REP3D_GO.from px before the real phone's top enters the screen, then sinking toward the bottom of the canvas, where
+   the real one is about to come from, by `sink` of its own height, slowly at first and falling faster, and fading
+   faster than it sinks, so that it is under half strength before it could reach the front door; from REP3D_GO.to px
+   before, not drawn. Never two phones on the screen. `a` its strength, `sink` how far it has gone in its heights. */
+_rep3dLeave() {
+const P = this._phTop != null ? this._phTop - (this._Hs || this._V) : Infinity, k0 = ((this._drawnSt || 0) - (P - REP3D_GO.from)) / (REP3D_GO.from - REP3D_GO.to);
+const k = k0 < 0 ? 0 : k0 > 1 ? 1 : k0;
+return { a: k >= 1 ? 0 : (1 - k) * (1 - k), sink: REP3D_GO.sink * k * k };
+}
 
 /* Where it stands on a W by H screen: its scale g (canvas px to a page px) and where the table's origin (the middle
    of the stage's top edge) falls, in canvas px. Over the house, rising into the sky above the roof, clear of the front
@@ -8967,6 +8987,15 @@ if (R.off && n - R.off.t < REP.away) { z.rv = R.off.z.rv; z.cards = R.off.z.card
 return z;
 }
 z.a = m0.s === -Infinity || (m0.h != null && n >= m0.h) ? 1 : ss(cl((n - m0.s) / REP.arrive));
+/* (pictures that come in late, while the moment plays or after it has gone by for a visitor who stopped past its
+   mark: the scene could first be drawn only now, and it comes in as at the moment's start, never in one frame) */
+const pk = !!(this._rp && this._rp.ready);
+if (pk && !this._picsSeen) {
+this._picsSeen = true;
+if (m0.s !== -Infinity && m0.h == null && n > m0.s && !this._snap && !this._still() && !this._held) R.late = { t: n, s: m0.s };
+}
+const late = R.late && R.late.s === m0.s && m0.h == null ? n - R.late.t : Infinity;
+if (late < Infinity) z.a = Math.min(z.a, ss(cl(late / REP.arrive)));
 const pg = R.pg;
 let fin = pg.length === 6 ? -Infinity : Infinity;
 let k6 = 0;
@@ -8976,6 +9005,11 @@ const q = n - fin;
 if (q >= 0 && q < REP.settleS) z.dip = REP.settle * Math.sin(Math.PI * q / REP.settleS);
 if (q > 0 && q < REP.shine) z.shine = q / REP.shine;
 for (let k = 0; k < 3; k++) z.cards[k] = fin === -Infinity ? 1 : cl((q - REP.card0 - REP.cardGap * k) / REP.cardS);
+/* (come in late, its cards spring out once it is in, in their order, as at the moment's end) */
+if (late < Infinity) {
+for (let k = 0; k < 3; k++) z.cards[k] = Math.min(z.cards[k], cl((late - REP.arrive - REP.card0 - REP.cardGap * k) / REP.cardS));
+if (late < REP.arrive + REP.card0 + REP.cardGap * 2 + REP.cardS) this._moving = true;
+}
 return z;
 }
 
@@ -9004,15 +9038,16 @@ this._pagesShown = false; this._rep3d = null;
 if (this._snap || !U.some((u) => u > 0 && u < 1)) this._faceKind = this._rp && this._rp.ready ? 'real' : 'plain';
 const z = this._rep3dZ = this._rep3dState(n);
 const pics = !!(this._rp && this._rp.ready);
-this._repDrawn = { a: z.a, rv: z.rv, dip: z.dip, shine: z.shine, cards: z.cards.slice() };
+const L = this._rep3dLeave(), za = z.a * L.a;
+this._repDrawn = { a: z.a, rv: z.rv, dip: z.dip, shine: z.shine, cards: z.cards.slice(), leave: L.a, sink: L.sink };
 if (!U.some((u) => u > 0) && !(z.a > 0 && pics)) return;
 this._pagesShown = true;
 this._screen(ctx);
-const A = this._rep3dAt(W, H), g = A.g, ox = A.ox, oy = A.oy + (1 - z.a) * REP.rise + z.dip;
+const A = this._rep3dAt(W, H), g = A.g, ox = A.ox, oy = A.oy + (1 - z.a) * REP.rise + z.dip + L.sink * REPORT_3D_TALL * g;
 const at = (q) => [ox + q[0] * g, oy + q[1] * g];
 const C = this._rep3dCorners().map(at), lerp = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
 const snap = (v) => Math.round(v * d) / d;
-const B = pics && z.a > 0 && !this._rep3dOff ? this._rep3dBmps(g, d) : null;
+const B = pics && za > 0 && !this._rep3dOff ? this._rep3dBmps(g, d) : null;
 /* (a card stands where the page lays it out at this width: moved from its photographed place by as much, as the
    stage's perspective shows that move) */
 const lay = this._r3lay || {}, mv = (k) => (k in REPORT_3D.lay && lay[k] != null ? (lay[k] - REPORT_3D.lay[k]) * REPORT_3D.mag[k] : 0);
@@ -9020,7 +9055,7 @@ const box = (k, dy) => { const b = REPORT_3D[k]; return [snap(ox + (b[0] + mv(k)
 const drawn = {};
 if (B) {
 ctx.save();
-ctx.globalAlpha = z.a;
+ctx.globalAlpha = za;
 const pb = drawn.phone = box('phone');
 ctx.drawImage(B.phone, pb[0], pb[1], pb[2], pb[3]);
 if (z.rv < 1) {
@@ -9034,7 +9069,7 @@ const ua = u0 + BAND * j / 4, ub = u0 + BAND * (j + 1) / 4;
 let pts = this._cutPoly(scr, cut(j < 4 ? ua : u0 + BAND));
 if (j < 4) { const c2 = cut(ub); pts = pts.length > 2 ? this._cutPoly(pts, (p) => -c2(p)) : pts; }
 if (pts.length < 3) continue;
-ctx.globalAlpha = z.a * (j < 4 ? (j + 1) / 5 : 1);
+ctx.globalAlpha = za * (j < 4 ? (j + 1) / 5 : 1);
 this._poly(ctx, pts); ctx.fill();
 }
 }
@@ -9045,7 +9080,7 @@ const lo = Math.min.apply(null, scr.map(pr)), hi = Math.max.apply(null, scr.map(
 const c = lo - bw + z.shine * (hi - lo + 2 * bw);
 let pts = this._cutPoly(scr, (p) => pr(p) - (c - bw / 2));
 if (pts.length > 2) pts = this._cutPoly(pts, (p) => c + bw / 2 - pr(p));
-if (pts.length > 2) { ctx.globalAlpha = z.a * 0.3 * Math.sin(Math.PI * z.shine); ctx.fillStyle = '#FFFFFF'; this._poly(ctx, pts); ctx.fill(); }
+if (pts.length > 2) { ctx.globalAlpha = za * 0.3 * Math.sin(Math.PI * z.shine); ctx.fillStyle = '#FFFFFF'; this._poly(ctx, pts); ctx.fill(); }
 }
 ctx.restore();
 }
@@ -9102,11 +9137,11 @@ ctx.save();
 if (e < 1) {
 const o = this._repEase(e), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, k2 = 0.5 + 0.5 * o;
 const px = sc0[0] + (cx - sc0[0]) * o, py = sc0[1] + (cy - sc0[1]) * o;
-ctx.globalAlpha = z.a * Math.min(1, e * 3);
+ctx.globalAlpha = za * Math.min(1, e * 3);
 ctx.translate(px, py); ctx.scale(k2, k2);
 ctx.drawImage(B[k], -b[2] / 2, -b[3] / 2, b[2], b[3]);
 } else {
-ctx.globalAlpha = z.a;
+ctx.globalAlpha = za;
 ctx.drawImage(B[k], b[0], b[1], b[2], b[3]);
 }
 ctx.restore();
@@ -9114,7 +9149,7 @@ ctx.restore();
 }
 /* (what this frame drew, for the page's self-checks and the tools: the group's scale and origin, and each picture's
    box in canvas px as it stands at rest) */
-if (B) this._rep3d = { g: g, ox: ox, oy: oy, a: z.a, boxes: drawn };
+if (B) this._rep3d = { g: g, ox: ox, oy: oy, a: za, boxes: drawn };
 }
 }
 

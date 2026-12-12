@@ -868,7 +868,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     of the phone's screen, and where each card is laid out (`lay`) and how far its picture moves for a px it moves
     there (`mag`). The film reads where the page lays the cards out at its own width with the layout (`_r3lay`) and
     moves each card by as much, so at 375 wide it stands where the real one stands there. The four are asked for with
-    the pages' pictures (`REPORT_3D_PICS`, `_repPics`, within two screens of the last scene; rest() waits for all
+    the pages' pictures (`REPORT_3D_PICS`, `_repPics`, within two screens of the last scene, that is two screens above
+    the place where its stretch stands at the top of the screen, at 3956 on a 393 x 852 phone; rest() waits for all
     seven, a refused one ends the wait and the small scene is then not drawn), made once for the size the group is
     drawn at (halved step by step, then drawn one device px to one each frame, `_rep3dBmps`) and drawn in the page's
     order, phone first. It stands between the card of words and the top of the front door, 10 px clear of each, as
@@ -900,7 +901,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     apart on flights of 0.38 s (never more than two part-way at once), what is in the air goes in within 0.3 s, and
     the small scene stands at once. Scrolled back above the mark the pages go home in 0.5 s, their places go dark and
     the small scene goes as it stood in 0.25 s; reached again on their way home the pages turn back from where they
-    are. Past Last 2 it stays, its screen bright, while the dusk falls and the truck leaves. With the clock held, with
+    are. Past Last 2 it stays, its screen bright, while the dusk falls and the truck leaves. Pictures that come in
+    late (the moment played with plain faces, nothing in the small scene's place) bring it in as at the moment's
+    start, over 0.3 s with its screen full, its cards then springing out in order (`this._rep.late`), never in one
+    frame. **Never two phones** (`_rep3dLeave`, `REP3D_GO`): by the scroll position alone, from 150 px before the
+    real phone's top enters the screen it sinks toward the bottom of the canvas by up to 0.3 of its height, slowly at
+    first, fading faster than it sinks (under half strength before it could reach the door), and from 30 px before it
+    is not drawn; scrolled back up it comes back by the same path. `_repDrawn.leave` and `.sink` say where it is.
+    More than two screens from the last scene, with nothing of its moments still under way, `_repStep` steps
+    nothing: the earlier scenes' frames pay nothing for the last scene. With the clock held, with
     reduce motion and at a jump the scene is finished at every place past the mark and no page is out before it.
     State for the tools: `this._rep` (`m[k]` each moment's start `s` and hurry `h`, `pg[i]` each page's flight,
     `back`, `off` the small scene going), `_repNow` (marks, which are reached, playing), `_pageU[i]` (how far page i
@@ -921,7 +930,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     paints the page's 3D scene flatter than its own layout boxes say, so there the pixels are reported, not judged); and with the film from before the small
     scene served in the film's place (from the repository at a1e07e3, or the copy beside the stage's notes) the real
     scene and the white sheet have the same boxes, transforms, opacities and progress at the end of the last scene
-    plus 0, 250 and 500 px and at the page's bottom.
+    plus 0, 250 and 500 px and at the page's bottom. Two more: stepping from Last 2 to the real scene and back by
+    10 px at four phone sizes, the small scene is never drawn above 0.02 while any px of the real phone or its cards
+    is on the screen, is whole at rest 40 px past Last 2, is gone from P - 30, and has one picture at P - 90 from
+    above and below (`pageLeave`); with the pictures held back and let through after the moment, it rises over at
+    least 0.25 s and its cards come after, in order (`pageLate`). `pagePics` places each request on the scroll by the
+    browser's own record and counts that nothing of the moments is stepped in the earlier scenes.
   - **The day ends with a person.** Last 1 also brings the inspector out (`_repMan`, in `film._manUp` marked
     `act: 'home'`; any other `_manUp`, a tool's or another act's, is left alone): `REP.walk0` s after the moment
     starts he steps out of the lit front door and walks home to the truck's door along `WAYS.home` at his own pace

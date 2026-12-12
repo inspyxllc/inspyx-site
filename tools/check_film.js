@@ -5761,6 +5761,8 @@ async function reportPages(browser, url, ok) {
   await pageDrive(browser, url, ok);
   await pageSame(browser, url, ok);
   await pageReal(browser, url, ok);
+  await pageLeave(browser, url, ok);
+  await pageLate(browser, url, ok);
 }
 // Where a film time is first reached on the scroll (whole px), and the place past every page's flight.
 const PAGES_HELP = () => {
@@ -5784,7 +5786,8 @@ async function pageFaces(browser, url, ok) {
   await page.evaluate(PAGES_HELP);
   const r = await page.evaluate(async () => {
     const f = window.__inspyxFilm, d = f._dpr, g = f._cv.getContext('2d');
-    window.scrollTo(0, window.__rp.yAt(4.99));
+    // (past every page's flight, and short of where the small scene leaves for the real one: 40 px past Last 2)
+    window.scrollTo(0, Math.min(window.__rp.yAt(4.99), f.repMark(1, 40)));
     await f.rest();
     if (!f._rep3d) return { kind: f._faceKind, none: true };
     const px = [0.04, 0.3, 0.5, 0.7, 0.96].map((u) => { const p = window.__rp.screen(u, 0.045); return Array.from(g.getImageData(Math.round(p[0] * d), Math.round(p[1] * d), 1, 1).data.slice(0, 3)); });
@@ -5847,15 +5850,29 @@ async function pagePics(browser, url, ok) {
   const asked = [];
   page.on('request', (q) => { if (/\/assets\/report-/.test(q.url())) asked.push(q.url().replace(/^.*\/assets\//, '')); });
   const r = await page.evaluate(async () => {
-    const f = window.__inspyxFilm, { steps } = window.__t, s4 = f._scn.find((x) => x.n === 4), at = s4.top - f._V - 2 * f._V;
-    for (let y = 0; y <= at - 40; y += 300) { window.scrollTo(0, y); await steps(1, 1000 / 60); }
-    window.scrollTo(0, at - 40); await steps(2, 1000 / 60);
+    // (two screens above the place where the last scene's stretch stands at the top of the screen; each scroll is
+    // logged with the page's own time, so every request can be placed on the scroll by the browser's own record of it)
+    const f = window.__inspyxFilm, { steps } = window.__t, s4 = f._scn.find((x) => x.n === 4), at = s4.top - 2 * f._V;
+    const log = [], go = (y) => { window.scrollTo(0, y); log.push([performance.now(), window.scrollY]); };
+    // (and nothing of the last scene's moments is stepped in the frames of the earlier scenes, more than two screens
+    // before the last scene first shows)
+    const c = window.__t.count('_repMarks'), far = s4.top - 3 * f._V - 40;
+    let early = -1;
+    for (let y = 0; y <= at - 40; y += 60) { go(y); await steps(1, 1000 / 60); if (y <= far) early = c.n; }
+    go(at - 40); await steps(2, 1000 / 60);
     const before = !!(f._rp && f._rp.ask);
-    window.scrollTo(0, at + 40); await steps(2, 1000 / 60);
+    go(at + 40); await steps(2, 1000 / 60);
     const after = !!(f._rp && f._rp.ask);
-    return { before, after };
+    await new Promise((k) => setTimeout(k, 1500));
+    const where = {};
+    for (const e of performance.getEntriesByType('resource')) {
+      const k = e.name.replace(/^.*\/assets\//, '');
+      if (!/^report-3d-/.test(k) || k in where) continue;
+      let y = 0; for (const q of log) if (q[0] <= e.startTime) y = q[1];
+      where[k] = y;
+    }
+    return { before, after, at, where, early };
   });
-  await page.waitForTimeout(1500);
   const mid = asked.slice();
   const s = await page.evaluate(async () => {
     const f = window.__inspyxFilm, { steps } = window.__t;
@@ -5867,9 +5884,79 @@ async function pagePics(browser, url, ok) {
   await ctx.close();
   const names = s.imgs.map((i) => i.src);
   const shots = ['report-3d-phone.webp', 'report-3d-clip.webp', 'report-3d-sign.webp', 'report-3d-pdf.webp'];
-  ok('the last scene\'s pictures: none is asked for until the visitor is within two screens of the last scene, then the seven are, and over the whole visit no report picture is asked for but the three the 3D report scene shows, each loading, and the four photographs of that scene, each once (393x852)',
-    !r.before && r.after && mid.length === 7 && asked.every((a) => names.includes(a) || shots.includes(a)) && shots.every((a) => asked.filter((b) => b === a).length === 1) && new Set(asked).size === 7 && s.imgs.length === 3 && s.imgs.every((i) => i.ok) && errs.length === 0,
+  ok('the last scene\'s pictures: the film asks for none until the visitor is within two screens of the last scene (the four photographs, which only the film shows, first asked there, by the browser\'s own record), then the seven are asked for, nothing of the last scene\'s moments is stepped in the frames of the earlier scenes, and over the whole visit no report picture is asked for but the three the 3D report scene shows, each loading, and the four photographs of that scene, each once (393x852)',
+    !r.before && r.after && r.early === 0 && Object.keys(r.where).length === 4 && Object.values(r.where).every((y) => y >= r.at) && mid.length === 7 && asked.every((a) => names.includes(a) || shots.includes(a)) && shots.every((a) => asked.filter((b) => b === a).length === 1) && new Set(asked).size === 7 && s.imgs.length === 3 && s.imgs.every((i) => i.ok) && errs.length === 0,
     JSON.stringify({ r, mid, asked, names, errs: errs.slice(0, 2) }));
+}
+// (4b) never two phones: the small scene leaves before the page's own 3D report scene is seen, by the scroll alone
+//      (clock held, so a place has one picture). P is where the real phone's top enters the screen (from the layout).
+//      Stepping the scroll by 10 px from Last 2 to P + 900 and back: at no place is the small scene drawn stronger than
+//      0.02 while any px of the real phone or of its three cards is inside the screen; it stands whole at its place
+//      at rest at Last 2 + 40; it is not drawn from P - 30 on; and the picture at P - 90 reached from above is the
+//      picture reached from below. At 393x852, 393x659, 375x667 and 320x568.
+async function pageLeave(browser, url, ok) {
+  const out = [];
+  let errAll = [];
+  for (const [w, h] of [[393, 852], [393, 659], [375, 667], [320, 568]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h } }, 'act=none');
+    out.push(await page.evaluate(async (L) => {
+      const f = window.__inspyxFilm, { frame, picture } = window.__t, m = f._repMarks();
+      const real = ['.ph', '.fl-clip', '.fl-sign', '.fl-pdf'].map((q) => document.querySelector('[data-shot] ' + q));
+      const seen = () => real.some((e) => { const b = e && e.getBoundingClientRect(); return b && b.width > 0 && b.height > 0 && b.top < innerHeight && b.bottom > 0 && b.left < innerWidth && b.right > 0; });
+      const P = Math.round(f._phTop - (f._Hs || f._V)), a = () => (f._rep3d ? f._rep3d.a : 0);
+      window.scrollTo(0, m[1] + 40); await f.rest(); await frame();
+      const A = f._rep3dAt(f._W, f._Hh), q = f._rep3d || {}, whole = a() === 1 && Math.abs(q.oy - A.oy) < 0.01 && Math.abs(q.ox - A.ox) < 0.01;
+      let both = [], late = [], firstSeen = null;
+      const at = async (y) => { window.scrollTo(0, y); await frame(); const s = seen(), k = a(); if (s && firstSeen == null) firstSeen = y; if (s && k > 0.02) both.push([y, Math.round(k * 1000) / 1000]); if (y >= P - 30 && f._rep3d) late.push(y); };
+      for (let y = m[1]; y <= P + 900; y += 10) await at(y);
+      for (let y = P + 900; y >= m[1]; y -= 10) await at(y);
+      window.scrollTo(0, P - 300); await frame(); window.scrollTo(0, P - 90); await frame(); const down = picture(), kd = a();
+      window.scrollTo(0, P + 300); await frame(); window.scrollTo(0, P - 90); await frame(); const up = picture(), ku = a();
+      return { size: L, m, P, whole, firstSeen, both: both.slice(0, 4), nBoth: both.length, late: late.slice(0, 4), same: down === up, k90: [kd, ku] };
+    }, w + 'x' + h));
+    errAll = errAll.concat(errs);
+    await ctx.close();
+  }
+  ok('never two phones: from Last 2 to the real 3D report scene and back, in steps of 10 px, the small scene is never drawn stronger than 0.02 while any px of the real phone or its cards is on the screen; it stands whole at its place at rest 40 px past Last 2, is not drawn from 30 px before the real phone enters, and the picture 90 px before is the same reached from above or below (393x852, 393x659, 375x667, 320x568, clock held)',
+    out.length === 4 && out.every((q) => q.whole && q.nBoth === 0 && q.late.length === 0 && q.same && q.k90[0] > 0 && q.k90[0] < 1 && q.firstSeen != null) && errAll.length === 0, JSON.stringify({ out, errs: errAll.slice(0, 2) }));
+}
+// (4c) pictures that come in late never pop: with the last scene's pictures held back, a visitor comes onto Last 1
+//      slowly and stops; the pages play with their plain faces; once the moment has gone by the pictures are let
+//      through, and the small scene comes in as at the moment's start: its strength rises from nothing to whole over
+//      at least 0.25 s, and only then do its three cards spring out, in their order (393x852, stepped clock)
+async function pageLate(browser, url, ok) {
+  let open = null;
+  const gate = new Promise((k) => { open = k; });
+  const { ctx, page, errs } = await opener(browser, url)(STEPPED, undefined, { viewport: { width: 393, height: 852 } }, 'act=none');
+  // (held from the page's load on: the film asks for them only far down, and the page's load does not wait for them)
+  await page.route(/\/assets\/report-/, async (rt) => { await gate; await rt.continue(); });
+  const r1 = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, { steps } = window.__t, m = f._repMarks(), F = 1000 / 60;
+    window.scrollTo(0, m[0] - 300); await steps(30, F);
+    for (let y = m[0] - 300; y <= m[0] + 40; y += 10) { window.scrollTo(0, y); await steps(1, F); }
+    await steps(360, F);
+    return { asked: !!(f._rp && f._rp.ask), ready: !!(f._rp && f._rp.ready), kind: f._faceKind, drawn: !!f._rep3d, U: (f._pageU || []).slice() };
+  });
+  open();
+  const r2 = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, F = 1000 / 60, t0 = performance.now();
+    while (!(f._rp && f._rp.ready) && performance.now() - t0 < 8000) await new Promise((k) => setTimeout(k, 20));
+    const a = [], cards = [null, null, null];
+    let first = null, whole = null;
+    for (let k = 0; k < 180; k++) {
+      window.__clk += F; await window.__t.frame();
+      const v = f._rep3d ? f._rep3d.a : 0, D = f._repDrawn || {};
+      a.push(Math.round(v * 1000) / 1000);
+      if (first == null && v > 0) first = k;
+      if (whole == null && v === 1) whole = k;
+      (D.cards || []).forEach((e, j) => { if (cards[j] == null && e > 0 && f._rep3d) cards[j] = k; });
+    }
+    return { first, whole, cards, a: a.slice(0, 30), kind: f._faceKind, D: f._repDrawn };
+  });
+  await ctx.close();
+  ok('pictures that come in late never pop: the moment played with plain faces and nothing in the small scene\'s place; when the pictures come, its strength rises from nothing to whole over at least 0.25 s, and its three cards spring out only after, in their order (393x852, stepped clock)',
+    r1.asked && !r1.ready && r1.kind === 'plain' && !r1.drawn && r1.U.every((v) => v === 1) && r2.first != null && r2.whole != null && (r2.whole - r2.first) >= 14 && r2.cards.every((v) => v != null) && r2.cards[0] >= r2.whole && r2.cards[0] < r2.cards[1] && r2.cards[1] < r2.cards[2] && r2.kind === 'real' && errs.length === 0,
+    JSON.stringify({ r1, r2, errs: errs.slice(0, 2) }));
 }
 // (5) the report writes itself on the clock (Last 1), read from the film's state (393x852, stepped clock): no page is
 //     out one frame before the mark, nor for 1 s on it, and the small scene is not there; a stop 40 px past it: the
@@ -5942,7 +6029,8 @@ async function pageHurry(browser, url, ok) {
     window.scrollTo(0, m[0] - 500); await frame(); f.settle(); await steps(30, F);
     const px = Math.round(8 * window.innerHeight / 60);
     let most = 0;
-    for (let y = m[0] - 500; y <= m[1] + 500; y += px) { window.scrollTo(0, y); await steps(1, F); most = Math.max(most, U().filter((v) => v > 0 && v < 1).length); }
+    // (on to 60 px past Last 2, short of where the small scene leaves for the real one)
+    for (let y = m[0] - 500; y <= m[1] + 60; y += px) { window.scrollTo(0, y); await steps(1, F); most = Math.max(most, U().filter((v) => v > 0 && v < 1).length); }
     for (let k = 0; k < 240; k++) { await steps(1, F); most = Math.max(most, U().filter((v) => v > 0 && v < 1).length); }
     const pick = () => ({ pages: (f._pagesOut || []).map((q) => [q.i, q.landed, Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, Math.round(q.rot * 1000) / 1000]), done: window.__rp.done(), boxes: f._rep3d && f._rep3d.boxes });
     const flown = pick(); f.settle(); await frame(); const jump = pick();
