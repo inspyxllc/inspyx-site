@@ -849,22 +849,32 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     the top of the report's web page (`/assets/report-web.webp`: the company's bar, the house, the address), the
     vent's page carries the leak photo with its red circle (`report-leak.webp`), the truck's the signature
     (`report-signature.png`) under the inspector's card, and the other three are cuts of the web page from lower
-    down (`_faceReal`: strips of the web page, in its own px). Only pixels of those pictures: no letter is drawn. The
-    pictures are the same files the 3D report scene shows, asked for by their addresses (`REPORT_PICS`, `_repPics`,
-    plain `Image` objects, the page's own jpg where webp is refused) once the visitor is within two screens of the
-    last scene, so the page asks for nothing more. Until all three are in the pages wear their plain faces
-    (`_facePlain`, the white slips with grey bars of before), never an empty sheet, and they change over only at a
-    moment no page is in flight (or in a picture that lands finished). rest() waits for them (at most `PICS_WAIT`,
-    300 of the page's frames, about 5 s; a refused picture ends it at once), so a still of the last scene shows the real pages. A page is a sheet: its
-    face, a thin darker edge under it (the stack's underside, warming as the places light: the mean of their
-    lights), and a soft shadow laid from one kept plate (`_platePage`, rings that fade outward; no shadowBlur is
-    ever set while the pages are drawn) that falls away from the sun while it has strength (`_sun.k`, `_sun.dir`)
-    and straight under the sheet after, further the higher the page flies. While the sun is up the sheet's edge on
-    its side takes a warm rim; the white takes `PAGE_TINT` (8%) of the hour's tint. The checks (part `pages`): a
-    still past the flights reached in one jump shows the real faces (the cover's top band the report's white bar);
-    with the pictures refused rest() is still kept and the faces are the plain ones; through the flights no
-    shadowBlur is set by the pages, and at rest no face or plate is made again in 5 s; no report picture is asked for
-    before two screens from the last scene, and none but the three the 3D scene shows over a whole visit.
+    down (`_faceReal`: strips of the web page, in its own px, each beginning and ending in the white between two of
+    its blocks). Only pixels of those pictures: no letter is drawn. They are the same files the 3D report scene
+    shows. The pages are seen only in flight: they end in the small 3D report scene's screen (below), and nothing of
+    a stack is drawn. The checks (part `pages`): a still past the flights reached in one jump shows the real faces and
+    the small scene finished, the top of its screen the phone's white bar; with the pictures refused rest() is still
+    kept, the kept faces are the plain ones and the small scene is not drawn; through the flights no shadowBlur is set
+    by the pages, and at rest no face or picture of the small scene is made again in 5 s.
+  - **The small 3D report scene** (`REPORT_3D`, `_rep3dAt`, `_rep3dBmps`, `_rep3dState`, drawn in `_pagesE`). At the
+    end of the day the report stands over the house as the page's own 3D report scene, the same object the visitor
+    meets a little further down: the phone tilted as it rests, the report on its screen, its three cards. A canvas
+    cannot tilt a picture in perspective, so it is made of photographs of the real one: `tools/shot-pictures.js`
+    (run by hand: `node tools/shot-pictures.js`, the page served at 4402) opens the page in Chromium with "reduce
+    motion" on (the scene at its resting pose, the cards' drift at its start), hides everything but the object, and
+    photographs at three device px to one, on a clear ground, the phone whole and each card with its shadow
+    (`assets/report-3d-phone.webp`, `-clip`, `-sign`, `-pdf`, about 159 KB together); it prints the table pasted over
+    `REPORT_3D`: each picture's box in the page's px at 393 wide from the middle of the stage's top edge, the outline
+    of the phone's screen, and where each card is laid out (`lay`) and how far its picture moves for a px it moves
+    there (`mag`). The film reads where the page lays the cards out at its own width with the layout (`_r3lay`) and
+    moves each card by as much, so at 375 wide it stands where the real one stands there. The four are asked for with
+    the pages' pictures (`REPORT_3D_PICS`, `_repPics`, within two screens of the last scene; rest() waits for all
+    seven, a refused one ends the wait and the small scene is then not drawn), made once for the size the group is
+    drawn at (halved step by step, then drawn one device px to one each frame, `_rep3dBmps`) and drawn in the page's
+    order, phone first. It stands between the card of words and the top of the front door, 10 px clear of each, as
+    large as that room allows (never wider than the screen less 8 px a side, never larger than 0.62 of the real one):
+    0.51 of the real one at 393 x 852 (32% of the canvas's height), 0.33 at 393 x 659, 0.35 at 375 x 667 and 0.12 at
+    320 x 568, where the card of words leaves little room. `film._rep3dOff` leaves it out of the picture (for the tools).
   - **The report writes itself, on the clock** (`_repStep`, `REP`). The six flights are one moment (Last 1): it
     begins when the scroll reaches its mark and then plays to its end by itself, whether the visitor goes on scrolling
     slowly or stops. The marks follow the 3D report scene's phone (`_repMarks`; `repMark(k, px)` for the tools): with
@@ -872,26 +882,42 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     screen taken as the small one), Last 1 is the later of 700 px into the last scene's stretch and P - 460, Last 2
     the later of Last 1 + 200 and P - 220. On phones of 393 x 852, 393 x 659, 375 x 667 and 320 x 568 that puts Last 1
     752 px into the stretch and Last 2 at 992, and the finished report stands 460 px before the phone reaches it.
-    The first page leaves 0.3 s after the mark is reached, each next 0.22 s later, each on a flight of 0.9 s that
-    lifts off slowly, carries on 7% past its place and settles back, its spin dying in a wobble (`_repEase`); the
-    vent's page first rises face up for a third of a second, so the circled leak is seen, then turns to join the
-    others and lands as far into its flight as every page. Each landing (98% of the way) dips the stack 3 px and
-    it recovers in 0.22 s; the cover lands last, on top, and one sheen crosses it (0.6 s, a band cut to the sheet by
-    geometry, `_sheenPoly`); the finished stack then floats 2 px up and down over 5 s on the film's life time, so it
-    comes to rest with the picture. Hurried (Last 2 reached while it plays, or begun at a fly-past) what has not
-    left leaves in short form, 0.2 s apart on flights of 0.38 s (never more than two part-way at once), and what is in
-    the air lands within 0.3 s. Scrolled back above the mark the pages go home in 0.5 s and their places go dark;
-    reached again on their way home they turn back from where they are. With the clock held, with reduce motion and
-    at a jump the stack is finished at every place past the mark and no page is out before it. State for the tools:
-    `this._rep` (`m[k]` each moment's start `s` and hurry `h`, `pg[i]` each page's flight, `back`), `_repNow`
-    (marks, which are reached, playing), `_pageU[i]` (how far page i is on its way, 0 to 1), `_pagesOut` (each drawn
-    page's `i`, `p`, `x`, `y`, `rot`, `sc`, `face`, `landed`, in drawing order: the last is on top), `_repDrawn` (the
-    frame's dip, float and sheen). The checks (part `pages`): no page is out one frame before the mark; 3 s after a
-    stop past it all six are landed, the cover on top; the landings 0.22 s apart within 2 frames, each with its dip;
-    the vent's page face up 0.25 to 0.45 s; a stop 0.5 s into the moment still finishes; scrolled back, no page out
-    within 1 s and the places dark; a fly-past at eight screens a second never has more than two part-way and ends as
-    a jump does; with the clock held one picture three ways at four places; the marks at four phone sizes from the
-    layout; with reduce motion a still.
+    The small scene comes first (`arrive`, 0.3 s, rising 12 px as it fades in, its glass dark). The first page leaves
+    0.3 s after the mark is reached, each next 0.22 s later, each on a flight of 0.9 s that lifts off slowly, carries
+    on 7% past its place and settles back, its spin dying in a wobble (`_repEase`); the vent's page first rises face
+    up for a third of a second, so the circled leak is seen, then turns to join the others. Each page comes down onto
+    the top of the phone's screen, as wide as the screen and tipped as its top edge lies, and fades into it as the
+    screen's report comes up under it: the dark glass is a polygon cut from the screen's outline below a line that
+    runs as the screen's own edges run, each page going in uncovering a sixth in 0.3 s, its edge softened in four
+    steps (no clip, no blend, no blur). When the cover, the last, is in, the phone settles 2 px and back (0.3 s), one
+    shine crosses its glass (0.6 s), and the three cards spring out of the screen's plane 0.12 s apart, the leak's
+    card first, then the signature, then the chip, each with one soft overshoot (0.5 s). At rest the cards drift as
+    the page's own do (7 px over 6.6, 7.8 and 5.8 s, eased as the stylesheet eases them, a little more for a nearer
+    card) on the film's life time; with the clock held or with reduce motion they stand at the drift's start.
+    Hurried (Last 2 reached while it plays, or begun at a fly-past) what has not left leaves in short form, 0.2 s
+    apart on flights of 0.38 s (never more than two part-way at once), what is in the air goes in within 0.3 s, and
+    the small scene stands at once. Scrolled back above the mark the pages go home in 0.5 s, their places go dark and
+    the small scene goes as it stood in 0.25 s; reached again on their way home the pages turn back from where they
+    are. Past Last 2 it stays, its screen bright, while the dusk falls and the truck leaves. With the clock held, with
+    reduce motion and at a jump the scene is finished at every place past the mark and no page is out before it.
+    State for the tools: `this._rep` (`m[k]` each moment's start `s` and hurry `h`, `pg[i]` each page's flight,
+    `back`, `off` the small scene going), `_repNow` (marks, which are reached, playing), `_pageU[i]` (how far page i
+    is on its way, 0 to 1), `_pagesOut` (each page's `i`, `p`, `x`, `y`, `rot`, `sc`, `face`, `landed` = in the
+    screen), `_repDrawn` (the small scene's `a`, `rv` how much of its screen is uncovered, `dip`, `shine`, `cards`),
+    `_rep3d` (its scale `g`, origin `ox`, `oy` and each picture's box as drawn; null where it is not drawn). The checks
+    (part `pages`): no page out and no small scene one frame before the mark; the small scene there within 2 frames
+    and whole before the first page is in; 3 s after a stop past it all six in, the cover last, the screen full, the
+    cards out; the pages in 0.22 s apart within 2 frames, each uncovering its sixth; the cards after the cover, in
+    order, 0.12 s apart; the vent's page face up 0.25 to 0.45 s; a stop 0.5 s into the moment still finishes;
+    scrolled back, no page out within 1 s, the places dark, the small scene gone within 0.3 s; a fly-past at eight
+    screens a second never has more than two part-way and ends as a jump does; with the clock held one picture three
+    ways at four places; the marks at four phone sizes from the layout; with reduce motion a still. And two that hold
+    it to the real one: 40 px past each mark (393 x 852 and 375 x 667) fresh photographs of the real scene at rest,
+    laid at the film's scale on the film drawn without the small one, stand at its four pictures' places within 1 px
+    and differ from the canvas by less than `SAME_LIMIT` a channel on average; and with the film from before the small
+    scene served in the film's place (from the repository at a1e07e3, or the copy beside the stage's notes) the real
+    scene and the white sheet have the same boxes, transforms, opacities and progress at the end of the last scene
+    plus 0, 250 and 500 px and at the page's bottom.
   - **The day ends with a person.** Last 1 also brings the inspector out (`_repMan`, in `film._manUp` marked
     `act: 'home'`; any other `_manUp`, a tool's or another act's, is left alone): `REP.walk0` s after the moment
     starts he steps out of the lit front door and walks home to the truck's door along `WAYS.home` at his own pace
