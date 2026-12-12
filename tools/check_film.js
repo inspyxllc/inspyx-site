@@ -5960,7 +5960,8 @@ async function pageLate(browser, url, ok) {
 }
 // (5) the report writes itself on the clock (Last 1), read from the film's state (393x852, stepped clock): no page is
 //     out one frame before the mark, nor for 1 s on it, and the small scene is not there; a stop 40 px past it: the
-//     small scene comes first (there within 2 frames, whole in REP.arrive, 0.3 s, before any page is in); within 4 s
+//     small scene comes first (its pictures in before the stop: there in the moment's own first frame, whole in
+//     REP.arrive, 0.3 s, before any page is in); within 4 s
 //     all six pages are in its screen, the cover last, the screen full and its three cards out; the six go in REP.gap
 //     (0.22 s) apart within 2 frames, each uncovering its sixth of the screen; the cards spring out after the cover,
 //     clip, signature, chip, REP.cardGap (0.12 s) apart within 2 frames; the vent's page is face up from its start for
@@ -5977,6 +5978,10 @@ async function pageMoment(browser, url, ok) {
     for (let y = m[0] - 400; y <= m[0] - 1; y += 20) { window.scrollTo(0, Math.min(y, m[0] - 1)); await steps(1, F); before = Math.max(before, ...U()); }
     window.scrollTo(0, m[0] - 1); await steps(60, F); before = Math.max(before, ...U());
     const aBefore = (f._repDrawn && f._repDrawn.a) || 0;
+    // (the pictures in before the stop, as for any visitor who came down the page at a reader's pace)
+    const t0 = performance.now();
+    while (!(f._rp && f._rp.ready) && performance.now() - t0 < 8000) await new Promise((k) => setTimeout(k, 20));
+    const inBefore = !!(f._rp && f._rp.ready);
     window.scrollTo(0, m[0] + 40);
     const land = [null, null, null, null, null, null], start = [null, null, null, null, null, null], rv0 = [null, null, null, null, null, null], rise = [null, null, null, null, null, null], cards = [null, null, null];
     let face = 0, faceOn = true, a0 = null, a1 = null;
@@ -5998,15 +6003,15 @@ async function pageMoment(browser, url, ok) {
     let back = null, gone = null;
     for (let k = 0; k < 60; k++) { await steps(1, F); if (back == null && U().every((v) => v === 0)) back = k; if (gone == null && !((f._repDrawn || {}).a > 0)) gone = k; }
     const lite = [0, 1, 2, 3, 4, 5].map((i) => Math.round(((f._lite || {})[i] || 0) * 100) / 100);
-    return { before, aBefore, a0, a1, start, land, rise, cards, face: Math.round(face / 6) / 10, end, back, gone, lite };
+    return { before, aBefore, inBefore, a0, a1, start, land, rise, cards, face: Math.round(face / 6) / 10, end, back, gone, lite };
   });
   await ctx.close();
   const gaps = r.land.slice(1).map((v, i) => v - r.land[i]), cgaps = r.cards.slice(1).map((v, i) => v - r.cards[i]);
   ok('the report writes itself on the clock: no page is out and no small scene stands one frame before Last 1\'s mark nor while the visitor stands just above it; 4 s after a stop 40 px past it all six pages are in the small 3D report scene\'s screen, the cover last, the screen full and the three cards out (393x852, stepped clock)',
     r.before === 0 && r.aBefore === 0 && r.end.U.every((v) => v === 1) && r.end.done && r.land[5] === Math.max(...r.land) && errs.length === 0, JSON.stringify({ before: r.before, aBefore: r.aBefore, land: r.land, end: r.end, errs: errs.slice(0, 2) }));
-  ok('the small scene comes first (there within 2 frames of the stop, whole within 0.3 s and before the first page is in), the six pages go into its screen 0.22 s apart within 2 frames, each uncovering its sixth of the screen, the three cards spring out after the cover in order 0.12 s apart within 2 frames, and the vent\'s page is face up from its start for 0.25 to 0.45 s (393x852, stepped clock)',
-    r.a0 != null && r.a0 <= 2 && r.a1 != null && r.a1 <= r.a0 + 20 && r.a1 < r.land[0] && r.land.every((v) => v != null) && gaps.every((g) => Math.abs(g - 13.2) <= 2) && r.rise.every((v) => v != null && v >= 0.16 && v <= 0.34) && r.cards.every((v) => v != null) && r.cards[0] > r.land[5] && cgaps.every((g) => Math.abs(g - 7.2) <= 2) && r.face >= 0.25 && r.face <= 0.45,
-    JSON.stringify({ a0: r.a0, a1: r.a1, land: r.land, gaps, rise: r.rise, cards: r.cards, cgaps, face: r.face, start: r.start }));
+  ok('the small scene comes first (with its pictures in before the stop, it is there in the moment\'s own first frame, whole within 0.3 s and before the first page is in), the six pages go into its screen 0.22 s apart within 2 frames, each uncovering its sixth of the screen, the three cards spring out after the cover in order 0.12 s apart within 2 frames, and the vent\'s page is face up from its start for 0.25 to 0.45 s (393x852, stepped clock)',
+    r.inBefore && r.a0 === 0 && r.a1 != null && r.a1 <= r.a0 + 20 && r.a1 < r.land[0] && r.land.every((v) => v != null) && gaps.every((g) => Math.abs(g - 13.2) <= 2) && r.rise.every((v) => v != null && v >= 0.16 && v <= 0.34) && r.cards.every((v) => v != null) && r.cards[0] > r.land[5] && cgaps.every((g) => Math.abs(g - 7.2) <= 2) && r.face >= 0.25 && r.face <= 0.45,
+    JSON.stringify({ inBefore: r.inBefore, a0: r.a0, a1: r.a1, land: r.land, gaps, rise: r.rise, cards: r.cards, cgaps, face: r.face, start: r.start }));
   ok('scrolled back above Last 1\'s mark, no page is out within 1 s, the six places are dark again and the small scene is gone within 0.3 s (393x852, stepped clock)',
     r.back != null && r.back <= 60 && r.gone != null && r.gone <= 19 && r.lite.every((v) => v <= 0.05), JSON.stringify({ back: r.back, gone: r.gone, lite: r.lite }));
 }

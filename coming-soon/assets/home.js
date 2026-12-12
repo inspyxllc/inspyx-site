@@ -8864,6 +8864,9 @@ if (on[0] && m0.s == null) {
 const bp = []; for (let i = 0; i < 6; i++) bp.push(this._repP(i, prev));
 R.back = null; R.off = null;
 m0.s = prev; m0.h = fast ? prev : null;
+/* (whether the pictures were in as the moment began: if so, the small scene comes in counted from the moment's own
+   first frame, and only pictures that come in later make it late) */
+R.inAtStart = !!(this._rp && this._rp.ready);
 this._repPlan(m0.s, m0.h);
 /* (reached again while pages are on their way home: those turn back from where they are, never from a jump) */
 for (let i = 0; i < 6; i++) if (bp[i] > 0) { const b = prev + REP.srest + REP.sfly * (1 - bp[i]); R.pg[i] = { a: prev, pa: bp[i], b: b, land: bp[i] >= REP.p98 ? prev : prev + (REP.p98 - bp[i]) / (1 - bp[i]) * (b - prev), short: true, out: -Infinity }; }
@@ -8992,7 +8995,7 @@ z.a = m0.s === -Infinity || (m0.h != null && n >= m0.h) ? 1 : ss(cl((n - m0.s) /
 const pk = !!(this._rp && this._rp.ready);
 if (pk && !this._picsSeen) {
 this._picsSeen = true;
-if (m0.s !== -Infinity && m0.h == null && n > m0.s && !this._snap && !this._still() && !this._held) R.late = { t: n, s: m0.s };
+if (m0.s != null && m0.s !== -Infinity && m0.h == null && !R.inAtStart && n > m0.s && !this._snap && !this._still() && !this._held) R.late = { t: n, s: m0.s };
 }
 const late = R.late && R.late.s === m0.s && m0.h == null ? n - R.late.t : Infinity;
 if (late < Infinity) z.a = Math.min(z.a, ss(cl(late / REP.arrive)));
