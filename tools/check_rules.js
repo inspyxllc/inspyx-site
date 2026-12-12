@@ -157,6 +157,17 @@ ok('a photo view link is passed on to the function\'s photo route', landsAt('/mc
 const notAi = ['/mcp/photo', '/mcp/photo/a/b', '/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
 ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p).startsWith(AI)), notAi.filter((p) => goesTo(p).startsWith(AI)).join(' '));
 
+// The site's own Vercel address (2026-12-11, the SEO audit): inspyx-coming-soon.vercel.app served every page as
+// well, a second copy of the whole site for search engines to find. Every address there now goes for good (308) to
+// the same address on inspyx.com, the home page too: the usual "/:path*" pattern misses "/" in Vercel's own reader,
+// so the rule's pattern is "(.*)". No other rule looks at the host, so nothing on inspyx.com itself moves.
+const VAPP = 'inspyx-coming-soon.vercel.app';
+const byHost = (out.routes || []).filter((r) => (r.has || []).some((h) => h.type === 'host'));
+const moved = (p) => { const r = byHost.find((x) => x.has.some((h) => h.value === VAPP) && new RegExp(x.src).test(p)); return r && r.status === 308 ? p.replace(new RegExp(r.src), r.headers.Location) : ''; };
+const VPATHS = ['/', '/pricing', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/assets/page.css', '/r/' + key, '/mcp', '/.well-known/apple-app-site-association'];
+ok('every address on ' + VAPP + ', the home page too, goes for good (308) to the same one on inspyx.com', VPATHS.every((p) => moved(p) === 'https://inspyx.com' + p), VPATHS.filter((p) => moved(p) !== 'https://inspyx.com' + p).join(' '));
+ok('that move is the only rule that looks at the host', byHost.length === 1 && byHost[0].has.length === 1 && byHost[0].has[0].value === VAPP);
+
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
 
