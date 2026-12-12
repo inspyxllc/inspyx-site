@@ -1653,6 +1653,20 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   (`backend/spex_relay/relay/spex.py` in the app's repo, read on 2026-11-11 at 7e35c44): it opens
   the camera when asked, sets zoom, light and flash by voice, never takes the photo by itself,
   and says back only what was really set.
+- **The voices** (local branch only). The thirteen spoken lines (the call's four, the attic's nine) have
+  recordings; the film can say them once the visitor asks for sound, and never before.
+  - **The packs.** `node tools/voice_build.js <folder of the recordings>` (the folder holds `lines.final.json`
+    and one `<line>.wav` per line, 24 kHz, one channel) writes `assets/voice/call.js` and `assets/voice/talk.js`:
+    each scene's lines end to end in ONE strip of sound, 0.25 s of silence before, between and after them, as
+    MP3 (the call 32 kbit/s, heard through a phone; the attic 40), carried as text inside a script file, with
+    each line's place and length in the strip, its word times, its stretches of speech, its last sound and its
+    loudness fifty times a second in ten steps. The page's security header lets the page run its own scripts
+    but not fetch its own files, so the sound travels as a script; the header, `tools/serve.js` and the header
+    checks are unchanged. It also writes `tools/voice_manifest.json` (each line's words, speaker, voice, maker,
+    take, checksum, `stand_in`, `listen`). It refuses a recording whose words are not letter for letter the
+    page's (read from `index.html` the way the film reads them), a line of the page with no recording, a
+    recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 57,126 bytes,
+    talk.js 156,306 (213,432 together as sent uncompressed; 141 KB with Brotli, 145 KB with gzip).
 - **Safari's top bar follows the page (the lid; built 2026-11-12, published at his word).** On an iPhone
   the strip with the clock, the Wi-Fi and the battery takes the colour of what lies under it: the
   sky's blue at the top of the page, the dark of the attic, white over the white sheet, black over
