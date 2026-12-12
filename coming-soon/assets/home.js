@@ -2820,8 +2820,7 @@ if (p && p.then) p.then(null, () => this._vFail('the browser would not start the
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* none */ }
 V.on = true; V.failed = null; V.tapAt = (this._now || 0) / 1000;
 /* (the scenes the visitor is in at the tap: the one D7 answers) */
-V.tap = {};
-for (const sc of ['call', 'talk']) if (this._vNear(sc, 0)) V.tap[sc] = this._vReached(sc);
+V.tap = { call: this._vNear('call', 0), talk: this._vNear('talk', 0) };
 /* (a hidden tab draws no frames, so the director cannot see it go: the sound sleeps on the browser's own word) */
 if (!V.seen) { V.seen = true; doc.addEventListener('visibilitychange', () => { if (doc.hidden && V.pl) { this._vHush('hidden'); V.slept = true; V.pl.sleep(); } this.wake(); }); }
 if (!V.words) V.words = { call: this._callWords, talk: this._talkWords };
@@ -2988,17 +2987,17 @@ pl.add(V.data[sc], (err) => { V.adding = false; if (err) return this._vFail('a p
 for (const sc of ['call', 'talk']) {
 const want = V.on && V.ready[sc] ? 'voice' : 'silent';
 if (want === V.mode[sc]) continue;
-if (want === 'voice' && V.tap && V.tap[sc] != null && n - V.tapAt < 3 && this._vNear(sc, 0)) { const k = V.tap[sc]; V.tap = null; this._vSwap(sc, want); this._vReplay(sc, n, k); continue; }
+if (want === 'voice' && V.tap && V.tap[sc] && n - V.tapAt < 3 && this._vNear(sc, 0)) { V.tap = null; this._vSwap(sc, want); this._vReplay(sc, n); continue; }
 if (this._vIdle(sc, n)) this._vSwap(sc, want);
 }
 /* the line the voice has: over, or ended by the scroll (D3, D4, D5) */
 let c = V.now;
 if (c && !pl.busy()) { this._vEnded(c, c.fate || (pl.cur && pl.cur.cut) || 'whole'); c = null; }
-const gone = !V.on || doc.hidden || this._isOff || this._held;
-if (c && gone) { pl.hush(); this._vEnded(c, !V.on ? 'off' : doc.hidden ? 'hidden' : this._isOff ? 'sheet' : 'held'); c = null; }
+const hid = doc.hidden, gone = !V.on || hid || this._isOff || this._held;
+if (c && gone) { pl.hush(); this._vEnded(c, !V.on ? 'off' : hid ? 'hidden' : this._isOff ? 'sheet' : 'held'); c = null; }
 /* (a hidden tab or the film gone under the white sheet: the sound system sleeps; back, it wakes, and a browser that
    will not wake it turns the sound off) */
-const sleep = V.on && (doc.hidden || this._isOff);
+const sleep = V.on && (hid || this._isOff);
 if (sleep && !V.slept) { V.slept = true; pl.sleep(); }
 else if (!sleep && V.slept) { V.slept = false; if (V.on) pl.wake((ok) => { if (!ok) this._vFail('the browser would not wake the sound'); }); }
 if (gone || sleep) return;
@@ -3083,12 +3082,12 @@ V.now = { id: id, sc: best.sc, k: best.k, i: best.cd.i, cd: best.cd, t0: when, l
 
 /* D7: sound switched on in mid-scene: the newest moment reached is played again from its start, on the voice, so the
    tap is answered at once. */
-_vReplay(sc, n, at) {
+_vReplay(sc, n) {
 const Z = this._vScene(sc);
 if (!Z || this._still() || this._held) return;
-/* (only the moment the visitor was in at the tap, and is still in: one flown past since is not said again) */
+/* (a scene flown past to its put-away since the tap is not said again) */
 const k = this._vReached(sc);
-if (k < 0 || k !== at || Z.ch.m[Z.away].s != null || !Z.P[k].cards.some((cd) => typeof cd.i === 'number')) return;
+if (k < 0 || k >= Z.away || !Z.P[k].cards.some((cd) => typeof cd.i === 'number')) return;
 if (Math.abs(this._speed || 0) >= VOICE.fast) return;
 const q = Z.ch.m[k];
 q.s = n; q.h = null; q.w = false; q.skip = false; q.xh = 0; q.fast = false; q.vs = null;

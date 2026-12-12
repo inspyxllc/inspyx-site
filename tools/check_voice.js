@@ -179,30 +179,33 @@ async function voiceScenes(browser, url, ok) {
 }
 
 // (3) A flick past each scene (its whole stretch in 0.4 s, then a rest beyond it) starts no line, and the scene lands
-// finished as it does without sound.
+// finished as it does without sound. Once more for the call with sound asked for in the scene itself and its pack
+// slow to come (1.5 s): the flick is over before the voice is ready, and the tap is not answered by a scene flown past.
 async function voiceFlick(browser, url, ok) {
   const out = [];
-  for (const sc of ['call', 'talk']) {
-    const { ctx, page, errs } = await PAGE(browser, url)();
+  for (const sc of ['call', 'talk', 'call-late']) {
+    const late = sc === 'call-late';
+    const { ctx, page, errs } = await PAGE(browser, url)(late ? async (c) => { await c.route(/\/assets\/voice\/call\.js/, async (rt) => { await new Promise((k) => setTimeout(k, 1500)); await rt.continue(); }); } : null);
     await page.evaluate(WALKER);
-    const r = await page.evaluate(async (sc) => {
-      const w = window.__w, s = w[sc]();
-      await w.go(s[0] - 500, 40); await w.wait(500);
+    const r = await page.evaluate(async ({ sc, late }) => {
+      const w = window.__w, s = w[sc.slice(0, 4)]();
+      await w.go(s[0] - (late ? 150 : 500), 40); await w.wait(500);
       return s;
-    }, sc);
+    }, { sc, late });
     await page.click('#__vtap');
-    const q = await page.evaluate(async ({ s, sc }) => {
+    const q = await page.evaluate(async ({ s, sc, late }) => {
       const w = window.__w, f = window.__inspyxFilm;
-      await w.wait(900);
-      const y0 = s[0] - 500, y1 = s[s.length - 1] + 300, n = 24;
+      sc = sc.slice(0, 4);
+      if (!late) await w.wait(900);
+      const y0 = window.scrollY, y1 = late ? s[s.length - 1] : s[s.length - 1] + 300, n = 24;
       for (let i = 1; i <= n; i++) { window.scrollTo(0, Math.round(y0 + (y1 - y0) * i / n)); await new Promise((k) => requestAnimationFrame(k)); }
       await w.wait(3000);
       return { log: w.log(), ready: f._vo && f._vo.ready[sc], top: sc === 'call' ? f._callNow && f._callNow.top : f._talkNow && f._talkNow.top };
-    }, { s: r, sc });
+    }, { s: r, sc, late });
     await ctx.close();
     out.push({ sc, said: q.log.map((e) => e.line), ready: q.ready, errs: errs.slice(0, 2) });
   }
-  ok('the voices: a flick past each scene (the call, the attic: its whole stretch in about 0.4 s) with sound on starts no line (393x852, real clock)',
+  ok('the voices: a flick past each scene (the call, the attic: its whole stretch in about 0.4 s) with sound on starts no line; nor does one past the call with sound asked for in it and its pack coming only after the flick (393x852, real clock)',
     out.every((o) => o.said.length === 0 && o.ready && o.errs.length === 0), JSON.stringify(out));
 }
 
@@ -233,13 +236,16 @@ async function voiceThumb(browser, url, ok) {
       if (e.how === 'dip') { const L = r.lines[e.line], said = L.len - e.left - 0.08, j = Math.round(said * 50); return !(L.words.some((wd) => Math.abs(wd[1] - said) < 0.02) || (L.loud[j] <= '1' && L.loud[j + 1] <= '1')); }
       return !(e.left <= 0.7);
     }).map((e) => [e.line, e.how, e.left]);
+    // (after a line that gave way, the next starts no sooner than 0.15 s after it is silent: a breath between them)
+    const breath = [];
+    for (let j = 1; j < r.log.length; j++) if (r.log[j - 1].how === 'dip' || r.log[j - 1].how === 'finish') breath.push(Math.round((r.log[j].start - r.log[j - 1].ended) * 1000) / 1000);
     let wait = 0, most = 0;
     for (let j = 1; j < r.rec.length; j++) { if (r.rec[j].due && !r.rec[j].busy) { wait += r.rec[j].t - r.rec[j - 1].t; most = Math.max(most, wait); } else wait = 0; }
     const fw = firstWords(r.rec, sc), late = r.log.map((e) => [e.line, fw[e.line] == null ? null : Math.round((fw[e.line] - e.start) * 1000)]);
-    out.push({ sc, said: r.log.map((e) => [e.line, e.how, e.left]), bad, most: Math.round(most * 1000) / 1000, late, errs: errs.slice(0, 2) });
+    out.push({ sc, said: r.log.map((e) => [e.line, e.how, e.left]), bad, breath, most: Math.round(most * 1000) / 1000, late, errs: errs.slice(0, 2) });
   }
-  ok('the voices: a thumb\'s pass with sound on (250 px drags, 1.5 s rests) through the call and through the attic chops no word (each line ended early ends at the end of a word or leaves at most 0.7 s unsaid), never leaves a line due with nothing sounding for more than 1 s, and starts each line within 50 ms of the frame its card shows its first word (393x852, real clock)',
-    out.every((o) => o.said.length > 0 && o.bad.length === 0 && o.most <= 1 && o.late.every((x) => x[1] == null || Math.abs(x[1]) <= 50) && o.errs.length === 0), JSON.stringify(out));
+  ok('the voices: a thumb\'s pass with sound on (250 px drags, 1.5 s rests) through the call and through the attic chops no word (each line ended early ends at the end of a word or leaves at most 0.7 s unsaid), leaves a breath (0.12 s at least) before the line that took the voice, never leaves a line due with nothing sounding for more than 1 s, and starts each line within 50 ms of the frame its card shows its first word (393x852, real clock)',
+    out.every((o) => o.said.length > 0 && o.bad.length === 0 && o.breath.every((b) => b >= 0.12) && o.most <= 1 && o.late.every((x) => x[1] == null || Math.abs(x[1]) <= 50) && o.errs.length === 0), JSON.stringify(out));
 }
 
 // (5) Switching off, failing, hiding: sound(false) in the middle of a line silences it within 150 ms; a pack the
