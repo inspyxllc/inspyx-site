@@ -1,9 +1,14 @@
 # usage: python3 tools/build_answer_pages.py .   (from the repo root; rewrites coming-soon/<slug>.html for both pages)
 # Builds coming-soon/<slug>.html for the SEO/AEO answer pages from one data block, so the visible words and the
-# FAQPage markup are always the same words. Words approved by Moises 2026-12-11: "Yes, publish both".
+# FAQPage markup are always the same words. Words approved by Moises 2026-12-11: "Yes, publish both"; the shorter
+# descriptions and the author line, the same evening: "Yes, publish all of it and turn on visit counting".
 import json, html, re, sys
 ROOT = sys.argv[1]
 APP = 'https://apps.apple.com/app/id6834978525'
+# Who wrote the page, shown under its answer and given in its markup (Google's guide on AI search puts first-hand
+# expertise first). Update the date, here and in DATE, when a page's words change.
+BYLINE = 'Written by Moises Avila, licensed Florida home inspector and founder of Inspyx. Updated December 11, 2026.'
+DATE = '2026-12-11'
 LOGO = open(ROOT + '/coming-soon/switch.html').read()
 header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('</header>')]
 footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
@@ -11,7 +16,7 @@ footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
 PAGES = [
  dict(slug='voice-inspection-reports',
   title='Writing a home inspection report by voice — Inspyx',
-  desc='Yes, you can. With Inspyx, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
+  desc='Yes. With Inspyx, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
   a='Yes. With Inspyx, an iPhone app for home inspectors, you say what you see as you walk the house, and its voice companion, Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home.',
   sections=[
@@ -28,7 +33,7 @@ PAGES = [
   close='Questions? Write to <a href="mailto:support@inspyx.com">support@inspyx.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
  dict(slug='ai-receptionist-for-home-inspectors',
   title='AI phone receptionist for home inspectors — Inspyx',
-  desc='Yes. Mia, the AI receptionist from Inspyx, answers your calls in your business’s name, answers pricing and availability questions and books inspections on your calendar. $24.95 a month.',
+  desc='Yes. Mia, the AI receptionist from Inspyx, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.',
   q='Is there an AI receptionist for home inspectors?',
   a='Yes. Mia, the AI phone receptionist from Inspyx, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with an Inspyx plan or on her own.',
   sections=[
@@ -60,7 +65,9 @@ def body_of(parts):
 
 for P in PAGES:
     url = 'https://inspyx.com/' + P['slug']
-    faq = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity':
+    faq = {'@context': 'https://schema.org', '@type': 'FAQPage',
+           'author': {'@type': 'Person', 'name': 'Moises Avila', 'description': 'Licensed Florida home inspector and founder of Inspyx'},
+           'datePublished': '2026-12-11', 'dateModified': DATE, 'mainEntity':
            [{'@type': 'Question', 'name': P['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': P['a']}}] +
            [{'@type': 'Question', 'name': h, 'acceptedAnswer': {'@type': 'Answer', 'text': text_of(parts)}} for _, h, parts in P['sections']]}
     e = lambda s: html.escape(s, quote=True)
@@ -87,8 +94,10 @@ for P in PAGES:
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
 <script src="/assets/page.js" defer></script>
+<script src="/_vercel/insights/script.js" defer></script>
 <!-- An answer page for search and AI answers (SEO/AEO, 2026-12-11). Its words are Moises's approved ones
-     ("Yes, publish both", 2026-12-11); the questions below repeat the page's own words, word for word. -->
+     ("Yes, publish both", 2026-12-11; the shorter description and the author line: "Yes, publish all of it and
+     turn on visit counting", the same evening); the questions below repeat the page's own words, word for word. -->
 <script type="application/ld+json">
 {json.dumps(faq, ensure_ascii=False, indent=2)}
 </script>
@@ -100,6 +109,7 @@ for P in PAGES:
 <section class="title">
 <h1>{html.escape(P['q'])}</h1>
 <p class="answer">{html.escape(P['a'], quote=False)}</p>
+<p class="updated">{html.escape(BYLINE, quote=False)}</p>
 </section>
 
 <div class="cols">
