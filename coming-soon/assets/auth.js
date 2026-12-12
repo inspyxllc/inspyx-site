@@ -272,7 +272,7 @@
      plan is no longer locked. */
   var HOLD = 'inspyx.on-hold';
   var PLAN_WANT = 'inspyx.plan.want';
-  function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' ? v : null; }
+  function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' || v === 'ownai' ? v : null; }
   function readSessionWant() {
     try {
       var raw = root.sessionStorage.getItem(PLAN_WANT);
@@ -405,7 +405,7 @@
     var k = joinKept();
     if (k) return '/join#' + k;
     var w = planWant();
-    if (w) return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
+    if (w) return w === 'both' || w === 'mia' || w === 'ownai' ? '/plan?want=' + w : '/plan';
     return '/today';
   }
   function invitation(key) {

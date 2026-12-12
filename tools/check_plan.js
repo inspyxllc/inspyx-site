@@ -64,6 +64,8 @@ const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
 // 2026-11-14: "Yes, keep it").
 const ENDED = 'Your plan has ended. Start it again anytime: $74.95 a month.';
+const OFFER_OWN_AI = '$29.99 a month or $323 a year, first charged when you start.';
+const ENDED_OWN_AI = 'Your plan has ended. Start it again anytime: $29.99 a month.';
 const NOT_SET_UP = 'Billing isn\'t set up yet.';
 // No level (sign-up never finished, or a level this page doesn't know): no price, and the way to finish (2026-11-23;
 // draft words, the lead's OK).
@@ -71,12 +73,12 @@ const FINISH = 'Finish signing up to see your plan and its price.';
 const FAILED = 'Couldn\'t check your plan. Check your connection and try again.';
 const PAGE_FAILED = 'Couldn\'t open the page. Try again.';
 const CHECKING = 'Checking your plan…';
-const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Inspyx plan'];
+const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Inspyx plan', 'span: Your own AI plan'];
 const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No charge was made.', 'p: ' + refundedWords('{amount}'),
-  'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR,
+  'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR, 'p: ' + OFFER_OWN_AI,
   'p: Free until {date}, then {amount} a {every}.', 'p: Free until {date}.', 'p: In your free days. Then {amount} a {every}.', 'p: In your free days.',
   'p: Active. Next payment on {date}.', 'p: Active.', 'p: Ends {date}. Nothing more will be charged.', 'p: Ending. Nothing more will be charged.',
-  'p: ' + LOCKED, 'p: ' + LOCKED_ENDED, 'p: ' + LOCKED_MEMBER, 'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
+  'p: ' + LOCKED, 'p: ' + LOCKED_ENDED, 'p: ' + LOCKED_MEMBER, 'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + ENDED_OWN_AI, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
   'p: Free until {date}.', 'p: ' + MONEY_OVER, 'p: ' + MONEY_USED,
   'p: ' + PAGE_FAILED, 'p: ' + NOT_SET_UP, 'p: ' + REFUND_FAILED,
   'button: Start your plan', 'button: Finish sign-up', 'button: Manage billing', 'button: Update card', 'button: Try again', 'button: ' + MONEY_BACK, 'button: Sign out',
@@ -226,6 +228,9 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       ['the next 100, never started', plan({ tier: 'early', free_month: false }), OFFER_EARLY, 'Start your plan'],
       ['the next 100, never started, an older server still saying a free month', plan({ tier: 'early' }), OFFER_EARLY, 'Start your plan'],
       ['everyone after, never started', plan({ tier: 'regular', free_month: false }), OFFER_REGULAR, 'Start your plan'],
+      ['Your own AI plan, never started: its own price, no free days even for a founder', plan({ tier: 'founder', plan_kind: 'own_ai' }), OFFER_OWN_AI, 'Start your plan'],
+      ['Your own AI plan, no level at all: its own price, not "finish signing up"', plan({ tier: null, plan_kind: 'own_ai' }), OFFER_OWN_AI, 'Start your plan'],
+      ['Your own AI plan, ended: its own price', plan({ tier: 'regular', status: 'canceled', has_plan: true, plan_kind: 'own_ai', free_month: false }), ENDED_OWN_AI, 'Start your plan'],
       ['the next 100, ended: the regular price', plan({ tier: 'early', status: 'canceled', free_month: false }), ENDED, 'Start your plan'],
       ['the next 100, a first payment never finished', plan({ tier: 'early', status: 'incomplete_expired', free_month: false }), OFFER_EARLY, 'Start your plan'],
       // An unknown level never names a price (2026-11-23: no sign-up record showed one account two prices).
@@ -248,6 +253,25 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       ok('the plan\'s name for ' + (tier || 'no level') + (name ? ' is "' + name + '"' : ': none, and no price anywhere') + ', on the page and on the card',
         (name ? same(names, [name, name]) : names.length === 0 && !/\$\d/.test(text)) && errs.length === 0, JSON.stringify(names));
       await ctx.close();
+    }
+    // The Your own AI plan: its name, whatever the level; and its start asks for plan "own_ai" (from the server's plan_kind, or from ?want=ownai before any plan).
+    {
+      const { ctx, page, errs } = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'founder', plan_kind: 'own_ai' })), settle: 300 });
+      const names = await page.evaluate(() => [...document.querySelectorAll('.badge[data-level], .name[data-level]')].filter((e) => !e.hidden).map((e) => e.textContent.trim()));
+      ok('the plan\'s name for plan_kind own_ai is "Your own AI plan", on the page and on the card, not a level', same(names, ['Your own AI plan', 'Your own AI plan']) && errs.length === 0, JSON.stringify(names));
+      await ctx.close();
+      for (const [label, where, json] of [['plan_kind own_ai', 'plan', plan({ tier: 'regular', plan_kind: 'own_ai', free_month: false })], ['?want=ownai before any plan', 'plan?want=ownai', plan({ tier: 'regular', plan_kind: 'spex', free_month: false })]]) {
+        const o = await open(browser, where, { answers: () => bill(json), settle: 300, stripe: true });
+        await o.page.click('[data-do="start"]'); await o.page.waitForTimeout(400);
+        const starts = o.calls.filter((c) => c.path === BILLING && /"action":"start"/.test(c.body || '')).map((c) => c.body);
+        ok('starting from ' + label + ' asks billing for {"action":"start","plan":"own_ai"}', starts.length === 1 && JSON.parse(starts[0]).plan === 'own_ai', JSON.stringify(starts));
+        await o.ctx.close();
+      }
+      const sp = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'regular', free_month: false })), settle: 300, stripe: true });
+      await sp.page.click('[data-do="start"]'); await sp.page.waitForTimeout(400);
+      const sb = sp.calls.filter((c) => c.path === BILLING && /"action":"start"/.test(c.body || '')).map((c) => c.body);
+      ok('starting an ordinary plan sends no plan name (unchanged)', sb.length === 1 && JSON.parse(sb[0]).plan === undefined, JSON.stringify(sb));
+      await sp.ctx.close();
     }
     // The date is the day on the inspector's own calendar, as in the app. 03:00 in London on the 9th is still the 8th in New York.
     const early = plan({ status: 'trialing', has_plan: true, trial_end: '2026-12-09T03:00:00+00:00', free_month: false });
