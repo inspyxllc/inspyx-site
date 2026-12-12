@@ -873,8 +873,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     drawn at (halved step by step, then drawn one device px to one each frame, `_rep3dBmps`) and drawn in the page's
     order, phone first. It stands between the card of words and the top of the front door, 10 px clear of each, as
     large as that room allows (never wider than the screen less 8 px a side, never larger than 0.62 of the real one):
-    0.51 of the real one at 393 x 852 (32% of the canvas's height), 0.33 at 393 x 659, 0.35 at 375 x 667 and 0.12 at
-    320 x 568, where the card of words leaves little room. `film._rep3dOff` leaves it out of the picture (for the tools).
+    0.52 of the real one at 393 x 852 (35% of the canvas's height), 0.34 at 393 x 659 (30%), 0.36 at 375 x 667 (31%),
+    0.13 at 320 x 568 (13%: the card of words leaves little room there) and 0.62 in the desktop's film card (48%). The
+    room is measured on the evening's last pose without the camera's breath (`_camEnd`), so the scene keeps one size
+    and one place while the street breathes and the scroll goes on. `film._rep3dOff` leaves it out of the picture (for the tools).
   - **The report writes itself, on the clock** (`_repStep`, `REP`). The six flights are one moment (Last 1): it
     begins when the scroll reaches its mark and then plays to its end by itself, whether the visitor goes on scrolling
     slowly or stops. The marks follow the 3D report scene's phone (`_repMarks`; `repMark(k, px)` for the tools): with
