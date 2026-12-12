@@ -94,7 +94,7 @@
       ]
     },
     {
-      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software)",
+      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
       "headers": [
         {
           "key": "Content-Security-Policy",

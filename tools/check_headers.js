@@ -23,7 +23,7 @@ const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsaf
 // Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
 // site itself, so the public pages may send to it (connect-src 'self'), and only to it.
 const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software'];
+const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software', 'home-inspection-comment-library'];
 
 // Every refusal the page reports, kept from before its first script runs.
 const LISTEN = () => {

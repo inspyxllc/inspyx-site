@@ -19,7 +19,7 @@ const FILE = path.join(__dirname, 'page_words.json');
 // The two answer pages for search and AI answers (2026-12-11, Moises: "Yes, publish both").
 // Answer pages 3 and 4 (2026-12-12, Moises approved their words).
 const ANSWERS = ['voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software'];
-const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', ...ANSWERS, 'no-such-page'];   // the last is answered by 404.html
+const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', ...ANSWERS, 'home-inspection-comment-library', 'no-such-page'];   // the last is answered by 404.html
 const POLICIES = ['refunds', 'terms', 'privacy'];
 // The pages laid out as a policy is: a list of headings beside the text.
 const DOCS = [...POLICIES, 'about', 'support', ...ANSWERS];

@@ -94,7 +94,7 @@ const onlyOurs = (c) => !/'unsafe-eval'|\*|'unsafe-hashes'|'strict-dynamic'|\bht
 // Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
 // site itself, so the public pages may send to it (connect-src 'self'), and only to it.
 const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['/about', '/founders', '/pricing', '/privacy', '/refunds', '/support', '/terms', '/switch', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software'];
+const POLICY = ['/about', '/founders', '/pricing', '/privacy', '/refunds', '/support', '/terms', '/switch', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library'];
 const PUBLIC = ['/'].concat(POLICY);
 const PRIVATE = ['/signin', '/account', '/plan', '/reset', '/signup', '/today', '/numbers', '/reports', '/inspections', '/calendar', '/people', '/r', '/r/' + key, '/report', '/a', '/agent'];
 ok('the home page: scripts from this site only; its own inline styles; it may send only to this site (the visit counter), Inspyx\'s server (the waitlist) and the Spex relay (Try Spex)', got('/')['Content-Security-Policy'] === HOME_CSP, got('/')['Content-Security-Policy']);
