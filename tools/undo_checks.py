@@ -35,8 +35,32 @@ HTML = 'coming-soon/index.html'
 HEAD_JS = 'coming-soon/assets/home-early.js'
 PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
+VOICE_JS = 'coming-soon/assets/voice/voice.js'
 
 MUTATIONS = [
+    # ---- the voices (the part `voice`, tools/check_voice.js)
+    ("the voices: the film keeps voice state before the visitor asks for sound", JS,
+     "if (this._vo) this._voiceStep(now, st);\nthis._downStep",
+     "if (this._vo || !this.sound(false)) this._voiceStep(now, st);\nthis._downStep"),
+    ("the voices: an answer starts half a second after its question", JS,
+     "lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3,",
+     "lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.5,"),
+    ("the voices: a card's first word shows a fifth of a second before it is heard", JS,
+     "lead: 0.06, late: 0.3,", "lead: 0.2, late: 0.3,"),
+    ("the voices: a line starts while the one before still sounds", JS,
+     "if (pl.busy() || (V.free && pl.t() < V.free)) {", "if (false) {"),
+    ("the voices: a scene flown past since the tap is said again", JS,
+     "if (k < 0 || k !== at || Z.ch.m[Z.away].s != null", "if (k < 0 || Z.ch.m[Z.away].s != null"),
+    ("the voices: a line that gives way is cut in the middle of a word", JS,
+     "else { pl.cut(c.id, 'dip'); c.fate = 'dip'; }", "else { pl.cut(c.id, 'now'); c.fate = 'now'; }"),
+    ("the voices: a hidden tab goes on speaking", JS,
+     "const gone = !V.on || doc.hidden || this._isOff || this._held;", "const gone = !V.on || this._isOff || this._held;"),
+    ("the voices: a pack that does not load leaves the sound on", JS,
+     "if (V.on) { V.on = false; this._vHush('failed'); }", "if (false) { V.on = false; this._vHush('failed'); }"),
+    ("the voices: switched off, a line fades over 0.4 s", VOICE_JS,
+     "FADE_CUT = 0.08,", "FADE_CUT = 0.4,"),
+    ("the voices: the light comes on a word late", JS,
+     "const lit = on(1, TP[1].fx.light) && !dark;", "const lit = on(1, TP[1].fx.light + 0.3) && !dark;"),
     # ---- the report's pages (the part `pages`)
     ("the report's pages: a face is drawn again every frame", JS,
      "if (F.key === key) return F.c;",
@@ -1025,8 +1049,8 @@ MUTATIONS = [
      "const alive = !still && this._life > 0 &&",
      "const alive = false && this._life > 0 &&"),
     ('while a card lands the film draws only now and then', JS,
-     "if (!changed && !(this._moving && gapMs > 0) && !alive) return",
-     "if (!changed && !alive) return"),
+     "if (!changed && !(this._moving && gapMs > 0) && !alive && !(this._vBusy",
+     "if (!changed && !alive && !(this._vBusy"),
     ("the film's loop keeps turning under the white sheet", JS,
      "this._cards.begin(null); this._cards.end(); return this._done(false); }",
      "this._cards.begin(null); this._cards.end(); return this._done(true); }"),
@@ -1272,7 +1296,7 @@ MUTATIONS = [
      "[tick + 0.3, 1.25], [M[2].end, 1.3 + BOOKED_S]];",
      "[tick + 0.3, 1.25], [M[2].end, 1.3]];"),
     ("Mia's price is put away in short form before it can be read", JS,
-     "[a + wl(1), 0.95], [M[1].end, 0.95 + M[1].end - a - wl(1)]];",
+     "[a + fin(1), 0.95], [M[1].end, 0.95 + M[1].end - a - fin(1)]];",
      "[M[1].end, 1.05]];"),
     ("the pill's \"Mia answered\" is put away in short form before it can be read", JS,
      "[answer, 0.4], [M[0].end, 0.4 + M[0].end - answer]];",

@@ -793,6 +793,23 @@ async function film(browser, url, ok) {
   await evening(browser, url, ok);
   await reportPages(browser, url, ok);
   await readOrder(browser, url, ok);
+  await voiceScene(browser, url, ok);
+}
+
+// ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
+// of its own here, so a round runs them side by side)
+const VOICE_CHECKS = require('./check_voice.js');
+async function voiceSilent(browser, url, ok) { await VOICE_CHECKS.voiceSilent(browser, url, ok); }
+async function voiceScenes(browser, url, ok) { await VOICE_CHECKS.voiceScenes(browser, url, ok); }
+async function voiceFlick(browser, url, ok) { await VOICE_CHECKS.voiceFlick(browser, url, ok); }
+async function voiceThumb(browser, url, ok) { await VOICE_CHECKS.voiceThumb(browser, url, ok); }
+async function voiceGuards(browser, url, ok) { await VOICE_CHECKS.voiceGuards(browser, url, ok); }
+async function voiceScene(browser, url, ok) {
+  await voiceSilent(browser, url, ok);
+  await voiceScenes(browser, url, ok);
+  await voiceFlick(browser, url, ok);
+  await voiceThumb(browser, url, ok);
+  await voiceGuards(browser, url, ok);
 }
 // The first screen's words are read in the order they are seen: a screen reader reads the page's source, and the
 // promise is seen above the buttons on a phone and under them on a wide screen, so its place in the source must
@@ -6365,6 +6382,7 @@ module.exports.dooract = doorAct;
 module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
+module.exports.voice = voiceScene;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {
