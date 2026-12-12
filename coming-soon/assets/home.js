@@ -3068,8 +3068,9 @@ V.free = 0;
 /* too late for it (the voice could not take it within VOICE.late of its due time): it is dropped, and the card says
    its words at the film's own pace */
 if (best.d < n - VOICE.late) { (best.q.vs || (best.q.vs = {}))[best.cd.i] = 'late'; return; }
-/* (the page moving fast: the line waits for it to slow, its card showing no word yet) */
-if (fast) { best.q.s = Math.max(best.q.s, n - best.cd.say); V.due = id; return; }
+/* (the page moving fast, or the attic's cards not drawn yet on the way in through the vent: the line waits, its
+   card showing no word yet) */
+if (fast || (best.sc === 'talk' && this._talkShown === false)) { best.q.s = Math.max(best.q.s, n - best.cd.say); V.due = id; return; }
 const when = pl.t() + Math.max(0, best.d - n), r = pl.say(id, when);
 if (!r) return;
 (best.q.vs || (best.q.vs = {}))[best.cd.i] = 'said';
@@ -8507,8 +8508,9 @@ if (fT >= 0.12 && !this._posed) this._ghostCopy(ctx, this._shots['talk.flash'].t
 
 const cf = this._camFrame(room, s, 1, 0), slope = { c: Z(cf.c), a: [cf.a[0] * zoom, cf.a[1] * zoom], b: [cf.b[0] * zoom, cf.b[1] * zoom] };
 /* The conversation's cards, laid out in the free part of the screen from the scene's anchors (see _talkCards); none
-   while the attic is seen through the vent on the way in */
-if (!way || way.out) this._talkCards(ctx, this._free(3), {
+   while the attic is seen through the vent on the way in (the voice waits for them: _vStart) */
+this._talkShown = !way || !!way.out;
+if (this._talkShown) this._talkCards(ctx, this._free(3), {
 s: s, cs: Math.max(s, 0.9), top: Y(18), t: t,
 head: Z([X(272), Y(300 - 49 * f + rise)]), phone: Z([X(hx), Y(hy) - ph / 2]),
 /* the camera's hand-held sway alone (not its creep with the scroll, nor its push as the light strikes): the cards

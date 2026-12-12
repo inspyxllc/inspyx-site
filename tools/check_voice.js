@@ -80,8 +80,9 @@ function firstWords(rec, sc) {
   const out = {}, seen = {};
   let ask = 6;
   for (let j = 1; j < rec.length; j++) {
-    const a = rec[j - 1][sc], b = rec[j][sc];
-    if (!a || !b) continue;
+    // (a scene the film has only just started to draw counts as showing nothing the frame before)
+    const a = rec[j - 1][sc] || [], b = rec[j][sc];
+    if (!b) continue;
     for (let x = 0; x < b.length; x++) {
       const was = typeof a[x] === 'number' ? a[x] : a[x] === 'all' ? 99 : 0, now = typeof b[x] === 'number' ? b[x] : 0;
       if (!(now >= 1 && was < 1)) continue;
