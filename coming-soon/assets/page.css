@@ -154,6 +154,7 @@ main{max-width:1240px; margin:0 auto; padding:6px var(--gr) 30px var(--gl); disp
 .updated{position:relative; z-index:1; font-size:16px; color:#1D2B3A}
 /* The answer pages (SEO/AEO, 2026-12-11): the question's short answer right under it, and the two buttons side by side. */
 .title .answer{position:relative; z-index:1; max-width:760px; margin-top:6px; font-size:19px; line-height:1.55; color:#1D2B3A}
+.doc article .faq > p:last-child{margin-top:12px; padding-top:0; border-top:0}   /* the answer pages' FAQ: no rule above its last answer */
 .doc article .acts{display:flex; flex-wrap:wrap; gap:12px; margin-top:32px}
 .cols{display:flex; flex-wrap:wrap; align-items:flex-start; gap:24px}
 .toc{flex:0 1 250px; min-width:200px; position:sticky; top:20px; max-height:calc(100vh - 40px); overflow:auto; padding:14px; border-radius:22px; background:var(--card); display:flex; flex-direction:column; gap:2px}
