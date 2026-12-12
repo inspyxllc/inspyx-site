@@ -309,14 +309,56 @@ async function voiceGuards(browser, url, ok) {
   }
 }
 
+// (6) Sound switched on in the middle of a scene answers the tap at once: the newest moment reached is played again
+// from its start, on the voice. And a moment left while its line sounds (the page taken on to the next moment): the
+// line ends at its next quiet place (or finishes, with 0.7 s or less of it left), and the next moment's line comes
+// on its own cue after it, never on top of it. (In both scenes the next moment begins well after the one before is
+// left, so the breath the director keeps after a line that gave way, VOICE.gap, is not reached by any visitor's path
+// here; the thumb's pass checks it all the same.)
+async function voiceTurns(browser, url, ok) {
+  const P = PAGE(browser, url);
+  {
+    const { ctx, page, errs } = await P();
+    await page.evaluate(WALKER);
+    await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[1], 30); await w.wait(2500); });
+    const t = await page.evaluate(() => (window.__inspyxFilm._now || 0) / 1000);
+    await page.click('#__vtap');
+    const r = await page.evaluate(async () => { await window.__w.wait(4000); return window.__w.log(); });
+    await ctx.close();
+    ok('the voices: sound switched on at rest in the call\'s second moment, after its words were shown, says that moment\'s line again from its start, within 1.5 s of the tap (393x852, real clock)',
+      r.length > 0 && r[0].moment === 1 && r[0].start - t <= 1.5 && errs.length === 0, JSON.stringify({ tap: t, log: r.map((e) => [e.line, e.moment, e.start, e.how]), errs: errs.slice(0, 2) }));
+  }
+  {
+    const { ctx, page, errs } = await P();
+    await page.evaluate(WALKER);
+    const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 300, 40); await w.wait(500); return s; });
+    await page.click('#__vtap');
+    const r = await page.evaluate(async (s) => {
+      const w = window.__w, f = window.__inspyxFilm;
+      await w.wait(1200);
+      await w.go(s[1], 30);
+      // (0.6 s into her first line, on to the next moment in a tenth of a second)
+      for (let i = 0; i < 200 && !(f._vo.now && f._vo.pl.clock(f._vo.now.id) > 0.6); i++) await w.wait(25);
+      await w.go(s[2], Math.ceil((s[2] - s[1]) / 6));
+      await w.wait(5000);
+      return w.log();
+    }, s);
+    await ctx.close();
+    const a = r[0] || {}, b = r[1] || {};
+    ok('the voices: a moment left while its line sounds: the line ends at its next quiet place (or finishes, 0.7 s or less left), and the next moment\'s line comes after it (the call, 393x852, real clock)',
+      (a.how === 'dip' || (a.how === 'finish' && a.left <= 0.7)) && a.left > 0 && b.moment === 2 && b.start - a.ended >= 0.12 && errs.length === 0, JSON.stringify({ log: r.map((e) => [e.line, e.moment, e.start, e.ended, e.how, e.left]), errs: errs.slice(0, 2) }));
+  }
+}
+
 module.exports = async (browser, url, ok) => {
   await voiceSilent(browser, url, ok);
   await voiceScenes(browser, url, ok);
   await voiceFlick(browser, url, ok);
   await voiceThumb(browser, url, ok);
   await voiceGuards(browser, url, ok);
+  await voiceTurns(browser, url, ok);
 };
-Object.assign(module.exports, { voiceSilent, voiceScenes, voiceFlick, voiceThumb, voiceGuards, PAGE, WALKER, firstWords });
+Object.assign(module.exports, { voiceSilent, voiceScenes, voiceFlick, voiceThumb, voiceGuards, voiceTurns, PAGE, WALKER, firstWords });
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
