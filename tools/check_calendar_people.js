@@ -91,6 +91,7 @@ async function open(browser, o) {
   await page.clock.setFixedTime(NOW);
   page.setDefaultTimeout(8000);
   const s = o.server, errs = [], away = [], calls = [], sockets = [], bookingCalls = [];
+  o.feedCalls = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
   await page.routeWebSocket(/realtime\/v1\/websocket/, (ws) => {
@@ -130,6 +131,18 @@ async function open(browser, o) {
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({ applied, skipped: [], rows: list, next: list.length ? { at: 'z', kind: 'bookings', id: 'z' } : b.after || null, more: false }) });
     }
+    // The owner's calendar link (calendar-feed): o.feed is { status, url, role }; each ask is kept in o.feedCalls.
+    if (u === SERVER + '/functions/v1/calendar-feed') {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const b = JSON.parse(req.postData() || '{}');
+      o.feedCalls.push({ action: b.action, auth: req.headers().authorization });
+      const f = o.feed || { status: 200 };
+      if (f.status !== 200) return route.fulfill({ status: f.status, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'x' }) });
+      const n = f.n = (f.n || 0) + (b.action === 'new_link' ? 1 : 0);
+      const url = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/calendar-feed/TOKEN' + n + '.ics';
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ url, webcal: url.replace(/^https:/, 'webcal:') }) });
+    }
     if (!u.startsWith(SERVER + SYNC)) { away.push(u); return route.abort(); }
     const body = JSON.parse(req.postData() || '{}');
     calls.push({ headers: req.headers(), body });
@@ -147,7 +160,7 @@ async function open(browser, o) {
   const res = await page.goto(url + o.path + (o.hash || ''), { waitUntil: 'load' });
   await page.waitForTimeout(500);
   const ping = () => sockets[sockets.length - 1].ws.send(JSON.stringify({ topic: 'realtime:insp:' + ME, event: 'broadcast', ref: null, payload: { type: 'broadcast', event: 'changed', payload: { seq: s.seq } } }));
-  return { ctx, page, errs, away, calls, sockets, res, ping, bookingCalls };
+  return { ctx, page, errs, away, calls, sockets, res, ping, bookingCalls, feedCalls: o.feedCalls };
 }
 
 const vis = (page, sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => !e.hidden && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()), sel);
@@ -634,6 +647,41 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await ctx.close();
   });
 
+  await group('the calendar: the calendar link (add to your phone\'s calendar)', async () => {
+    const s = server(); seed(s);
+    const feed = { status: 200 };
+    const r = await open(browser, { server: s, path: 'calendar', feed });
+    const sel = (q) => r.page.evaluate((x) => { const e = document.querySelector(x); return e && !e.hidden && e.getClientRects().length > 0; }, q);
+    ok('calendar link: closed at first, and nothing is asked of the server until it is opened', (await sel('[data-sync]')) && !(await r.page.evaluate(() => document.querySelector('[data-sync]').open)) && r.feedCalls.length === 0);
+    await r.page.click('[data-sync] summary');
+    ok('calendar link: opened, it asks once for the link, signed in', await until(async () => r.feedCalls.length === 1) && r.feedCalls[0].action === 'link' && r.feedCalls[0].auth === 'Bearer test-access-1', JSON.stringify(r.feedCalls));
+    ok('calendar link: shows the link', await until(async () => (await r.page.inputValue('[data-sync-url]')).endsWith('/calendar-feed/TOKEN0.ics')));
+    const hrefs = await r.page.evaluate(() => ({ g: document.querySelector('[data-sync-google]').href, a: document.querySelector('[data-sync-apple]').href }));
+    const webcal = 'webcal://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/calendar-feed/TOKEN0.ics';
+    ok('calendar link: Google gets the encoded webcal address, Apple the webcal address', hrefs.g === 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal) && hrefs.a === webcal, JSON.stringify(hrefs));
+    r.page.once('dialog', (d) => d.dismiss());
+    await r.page.click('[data-sync-new]');
+    await r.page.waitForTimeout(300);
+    ok('calendar link: "New link" asks first, and a no changes nothing', r.feedCalls.length === 1 && (await r.page.inputValue('[data-sync-url]')).endsWith('TOKEN0.ics'));
+    r.page.once('dialog', (d) => d.accept());
+    await r.page.click('[data-sync-new]');
+    ok('calendar link: a yes asks for a new link and shows it', await until(async () => (await r.page.inputValue('[data-sync-url]')).endsWith('TOKEN1.ics')) && r.feedCalls[1].action === 'new_link', JSON.stringify(r.feedCalls));
+    ok('calendar link: nothing left the site but the stand-ins', r.away.length === 0, r.away.join());
+    await r.ctx.close();
+    // Not an owner (403): the box goes away. A failure says so and Try again asks again.
+    let q = await open(browser, { server: s, path: 'calendar', feed: { status: 403 } });
+    await q.page.click('[data-sync] summary');
+    ok('calendar link: a member who isn\'t the owner has no box', await until(() => q.page.evaluate(() => document.querySelector('[data-sync]').hidden)));
+    await q.ctx.close();
+    const bad = { status: 503 };
+    q = await open(browser, { server: s, path: 'calendar', feed: bad });
+    await q.page.click('[data-sync] summary');
+    ok('calendar link: when it can\'t be had, it says so', await until(async () => (await vis(q.page, '[data-sync-state]')).join() === 'Couldn\'t get your link. Try again'), JSON.stringify(await vis(q.page, '[data-sync-state]')));
+    bad.status = 200;
+    await q.page.click('[data-sync-retry]');
+    ok('calendar link: and Try again gets it', await until(async () => (await q.page.inputValue('[data-sync-url]')).endsWith('TOKEN0.ics')));
+    await q.ctx.close();
+  });
   await group('the pages say no words', async () => {
     const fs = require('fs'), pathm = require('path');
     const code = ['insp-read', 'calendar', 'people'].map((f) => fs.readFileSync(pathm.join(__dirname, '..', 'coming-soon', 'assets', f + '.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n');

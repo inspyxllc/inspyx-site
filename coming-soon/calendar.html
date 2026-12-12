@@ -58,6 +58,20 @@
 </div>
 <ol class="cal-days" data-days aria-label="Days"></ol>
 <div class="cal-grid" data-grid hidden></div>
+<details class="cal-sync" data-owner-only data-sync>
+<summary>Add to your phone's calendar</summary>
+<div class="cal-sync-body">
+<p>Your booked inspections show in Google, Apple or Outlook Calendar. Add this link once and it keeps up to date.</p>
+<p data-sync-state="loading">Getting your link…</p>
+<p data-sync-state="failed" hidden>Couldn't get your link. <button class="btn quiet small" type="button" data-sync-retry>Try again</button></p>
+<div data-sync-ready hidden>
+<label class="cal-sync-label" for="cal-feed-url">Your calendar link</label>
+<div class="cal-sync-row"><input id="cal-feed-url" type="text" readonly data-sync-url><button class="btn small" type="button" data-sync-copy>Copy</button><span class="cal-sync-ok" role="status" data-sync-copied hidden>Copied</span></div>
+<p class="cal-sync-add"><a class="btn small" data-sync-google target="_blank" rel="noopener noreferrer" href="#">Add to Google Calendar</a> <a class="btn small" data-sync-apple href="#">Add to Apple Calendar</a> <button class="btn quiet small" type="button" data-sync-new data-confirm="Make a new link? The old link stops working, so you add the new one to your calendar again.">New link</button></p>
+<p class="cal-note">Keep this link private: anyone who has it can see your jobs. If it gets out, make a new link. For Outlook, add a calendar from the internet and paste the link.</p>
+</div>
+</div>
+</details>
 <p class="cal-note">Each inspection sits on the day it started, or else the day it's booked for, as on your phone. In a day or a week it shows at its start time. Open one to work on it.</p>
 </main>
 <noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
