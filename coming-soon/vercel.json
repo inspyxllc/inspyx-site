@@ -3,6 +3,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inspyx-coming-soon.vercel.app"
+        }
+      ],
+      "destination": "https://inspyx.com/:path",
+      "permanent": true
+    },
+    {
       "source": "/people-import",
       "destination": "/bring-business",
       "permanent": false
