@@ -571,6 +571,8 @@
 
   function open(opener) {
     if (S) return;
+    // the film's voices stop as the demo opens: never two Spexes heard at once
+    if (window.__inspyxFilm && window.__inspyxFilm.sound) window.__inspyxFilm.sound(false);
     S = fresh(); S.opener = opener || null;
     screen = null;
     build();

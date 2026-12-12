@@ -337,7 +337,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **One clock.** Everything in the film that takes time reads one clock, in one place (`_tick`): the moments,
     what moves by itself in the picture (wind, voices, dust), and how often the film draws. Nothing in the film
     asks the browser for the time in any other way (no `performance.now`, `Date.now`, `setTimeout` or
-    `setInterval` in the class `Film`).
+    `setInterval` in the class `Film`). ONE named exception: while a recorded line is heard (sound switched on),
+    that line's clock is the sound system's own time, the place the voice has reached less the output delay (see
+    "The voices").
     - For a visitor the clock is the time stamp the browser hands to each frame. A frame counts for 50 ms at
       most: a stutter slows a moment, it does not make it leap.
     - A tool can hand the film a clock of its own, before the page's scripts run:
@@ -1667,6 +1669,62 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     page's (read from `index.html` the way the film reads them), a line of the page with no recording, a
     recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 57,126 bytes,
     talk.js 156,306 (213,432 together as sent uncompressed; 141 KB with Brotli, 145 KB with gzip).
+  - **The player** (`assets/voice/voice.js`, 5.7 KB, loaded after the tap): it is handed the sound system the
+    film made and decodes each pack once. The browsers' decoders leave different silences before the sound
+    (WebKit 24 ms more than Chromium here): it finds the first sound again in what it decoded and shifts every
+    line's place by the difference. `say(line, when)` plays that slice at an exact time of the sound system, with
+    6 ms fades in and out; `cut(line, 'now' | 'dip')` ends it with an 80 ms fade at once, or at the end of the word
+    being said (from the word times; at once if that is more than 0.6 s away); `clock(line)` the seconds of it heard
+    so far (the output delay taken off); `level(line)` its loudness now, from the curve; `hush()`, `sleep()`,
+    `wake()`. It never plays two lines at once (`say` is refused while another sounds), and keeps no timer. A
+    recorder that steps the film's clock gets a player that keeps the film's time and makes no sound
+    (`virtual`): the log then says where the film said each line, and the recorder lays the recordings there.
+  - **The switch.** `film.sound(true)` is the only way in (the next stage's button calls it from inside the
+    visitor's tap): it makes the sound system inside that call, sets the audio session to "playback" where the
+    browser has it, and loads the player by a script tag. Each scene's pack follows by its own script tag once the
+    visitor is within two screens of the scene. `film.sound(false)`: silent within 80 ms, the session back to
+    "auto". Until `sound(true)` nothing under `/assets/voice/` is asked for, no sound system exists and the film
+    keeps no voice state (`film._vo` is undefined): the film is today's to the frame. Any failure (no sound system,
+    the browser refusing it, the player or a pack not loading or not decoding) turns the sound off; the film goes on
+    silent and nothing is retried by itself. A hidden tab and the white sheet over the film put the sound system to
+    sleep (the hidden tab on the browser's own event: it draws no frames); the Try Spex overlay switches the sound
+    off as it opens (its one line in `try-app.js`).
+  - **One table, two clocks.** With sound on and a scene's pack decoded, its lines' tables of word times are the
+    recordings' (`_vTable`: the words' starts, the last word, the phrase ends, and `end`, the last sound); with
+    sound off they are today's. `_setWords` is the one place that changes a scene's tables, and it throws the kept
+    plan away with them. A scene changes tables only when none of its moments is under way (what it had reached
+    then stands finished), so a moment that began on one clock finishes on it. A voiced answer starts 0.3 s after
+    the question's last sound; Spex marks the photo 0.15 s after his line's last sound; the flash goes 0.12 s after
+    the end of "Take it."; the moment runs on from a line's last sound. Silent tables have no `end`, and the
+    plans work them out exactly as before. **The one exception to the one clock:** while a line sounds, its
+    clock is the sound system's own (where the voice has reached, less the output delay): the card's words (a
+    word shows 0.06 s before it is heard), its bars (`level`), the caller's rings (one on each peak of his
+    loudness) and the moment's cues (the moment's start is held where the voice says it is, never moved back)
+    read it. Everything else reads the film's clock, and nothing calls `performance.now`, `Date.now`,
+    `setTimeout` or `setInterval`.
+  - **The director** (`_voiceStep`, once a frame before the draw; `VOICE` holds its numbers; `film._vo.log` its
+    log: line, start, due, end, how it ended (`whole`, `finish`, `dip`, `now`, `off`, `hidden`, `sheet`), what was
+    left unsaid, the frame, the page's speed). A person's line starts when its card's first word is due, at that
+    time of the sound system, never while the page moves faster than 900 px a second (the line waits, its card
+    showing no word) and never later than 0.3 s after it was due (then it is dropped and its card says its words
+    at the film's pace). Only the newest moment speaks: a newer moment reached while a line sounds takes the voice:
+    the line finishes if 0.7 s or less of it is left, else it ends with the word being said; the newer line waits
+    (its moment held, its card showing no word) and starts 0.15 s after the voice is silent. A line of an older
+    moment that has not started is dropped. Scrolled back above its moment, a line stops at once and nothing is
+    said on the way up; coming down again it is said again. The office says nothing. A flick past a scene is
+    silent: its moments land finished as today. Sound switched on while the visitor is in a scene plays the newest
+    moment reached again from its start, on the voice (the tap is answered at once). With motion off a still's
+    lines are said once each as it is reached, all its words shown. With the clock held, nothing is said. While a
+    line sounds the film draws every frame.
+  - **Checks:** `tools/check_voice.js` (the film's part `voice`): nothing asked and no sound system before the
+    tap; each scene's lines in order, one at a time, each within 50 ms of the frame its first word shows, the words
+    never ahead of the voice, the answers 0.3 s after the question, "booked" and "light on" on the word; the office
+    silent; a flick silent; a thumb's pass chopping no word and never waiting over 1 s; sound off within 150 ms; a
+    pack answering 404; a hidden tab. Every other check runs with sound never switched on.
+  - **Known limits:** Mia's voice is a stand-in (`stand_in` in the manifest). The inner word times of call0,
+    call1, talk6 and talk7 are good to a fifth of a second (`listen`); their words show one by one all the same.
+    Not verified without a real phone: the tap rule, the silent switch with "playback", a call coming in, a locked
+    screen, the delay with wireless earphones.
 - **Safari's top bar follows the page (the lid; built 2026-11-12, published at his word).** On an iPhone
   the strip with the clock, the Wi-Fi and the battery takes the colour of what lies under it: the
   sky's blue at the top of the page, the dark of the attic, white over the white sheet, black over

@@ -25,6 +25,14 @@ var TALK_ASK = [6, 7, 8];
 /* How speech is paced while no voice plays: a word every 150 ms, longer after a comma and a full stop; an answer
    starts no sooner than 0.4 s after the question's last word. */
 var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
+/* The voices, once the visitor has asked for sound (see "The voices" in the manual, and sound()), in seconds: a word
+   shows `lead` before it is heard; a line may start at most `late` after its first word was due, and never while the
+   page moves faster than `fast` px a second; a newer moment takes the voice: the line sounding finishes if `finish` or
+   less of it is left, else it stops at the end of the word being said, and the newer line starts `gap` after it is
+   silent; a voiced answer starts `answer` after the question's last sound; Spex marks the photo `heard` after his
+   line's last sound; the flash goes `shutter` after the end of "Take it."; a scene's pack is asked for once the
+   visitor is within `near` screens of it. */
+var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
 var PHOTO_LIFT = 0.55, PHOTO_CIRCLE = 0.45, PHOTO_WHITE = 0.3, PHOTO_CAPTION = 0.6, PHOTO_FLY = 0.42;
@@ -2768,7 +2776,8 @@ return -1;
 
 /* When each word of a line is said, in seconds from its first word: ONE table per line (`at`), with `last` (its last
    word) and `ends` (the words that end a phrase, at a comma or a full stop). With no voice playing it is paced by
-   WORD_S, COMMA_S and STOP_S; a recorded voice would fill the same table from its own times. */
+   WORD_S, COMMA_S and STOP_S; with sound on, the recording fills the same table from its own times (_vTable) and adds
+   `end`, its last sound, which only a voiced table has (so the silent numbers are worked out as they always were). */
 _wordTimes(text) {
 const words = text.split(/\s+/).filter(Boolean), at = [], ends = [];
 let t = 0;
@@ -2778,6 +2787,338 @@ t += WORD_S;
 if (/[.?!]["\u201D]?$/.test(words[i])) { t += STOP_S; ends.push(i); } else if (/,$/.test(words[i])) { t += COMMA_S; ends.push(i); }
 }
 return { at: at, last: at.length ? at[at.length - 1] : 0, ends: ends };
+}
+
+/* ---- the voices ----
+   The recordings of the thirteen spoken lines (the call's four, the attic's nine) are heard only once the visitor has
+   asked for sound: sound(true), called from inside the visitor's own tap. Until then nothing of them is asked for, no
+   sound system is made, and the film is the silent film to the frame. See "The voices" in the manual.
+   this._vo: on (the switch), ac (the sound system), pl (the player, assets/voice/voice.js), asked/data/ready (each
+   scene's pack: asked for, arrived, decoded), mode (each scene's tables: 'silent' or 'voice'), now (the line the voice
+   has: its scene, moment, card and table), log (what was said: line, start, end, how it ended, the frame). */
+
+/* The one switch. On: makes the sound system inside the caller's tap, sets the audio session to playback where the
+   browser has it (so a phone's silent switch does not mute what the visitor asked to hear), and loads the player;
+   the packs follow by scene (_voiceStep). Off: silent within 80 ms, and the film is the silent film again from the
+   next line. Returns whether sound is on. Any failure leaves the film silent and says off; nothing is retried by
+   itself. */
+sound(on) {
+const V = this._vo || (this._vo = { on: false, ac: null, pl: null, asked: {}, data: {}, ready: {}, mode: { call: 'silent', talk: 'silent' }, now: null, log: [], failed: null, tap: false, words: null });
+if (!on) {
+if (V.on) { V.on = false; this._vHush('off'); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { /* none */ } }
+this.wake();
+return false;
+}
+if (V.on) return true;
+const AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) { V.failed = 'no sound system'; return false; }
+try {
+if (!V.ac) V.ac = new AC();
+const p = V.ac.resume();
+if (p && p.then) p.then(null, () => this._vFail('the browser would not start the sound'));
+} catch (e) { V.failed = 'the browser would not start the sound'; return false; }
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* none */ }
+V.on = true; V.failed = null; V.tapAt = (this._now || 0) / 1000;
+/* (the scenes the visitor is in at the tap: the one D7 answers) */
+V.tap = {};
+for (const sc of ['call', 'talk']) if (this._vNear(sc, 0)) V.tap[sc] = this._vReached(sc);
+/* (a hidden tab draws no frames, so the director cannot see it go: the sound sleeps on the browser's own word) */
+if (!V.seen) { V.seen = true; doc.addEventListener('visibilitychange', () => { if (doc.hidden && V.pl) { this._vHush('hidden'); V.slept = true; V.pl.sleep(); } this.wake(); }); }
+if (!V.words) V.words = { call: this._callWords, talk: this._talkWords };
+if (!V.asked.player) {
+V.asked.player = true;
+this._vScript('voice.js', () => {
+if (!window.__inspyxVoicePlayer) return this._vFail('the player did not load');
+V.pl = window.__inspyxVoicePlayer(V.ac);
+this.wake();
+}, () => this._vFail('the player did not load'));
+}
+this.wake();
+return V.on;
+}
+
+/* Whatever fails turns the sound off and leaves the film silent and whole. */
+_vFail(why) {
+const V = this._vo;
+if (!V) return;
+V.failed = why; V.asked = { player: !!V.pl }; V.data = {};
+if (V.on) { V.on = false; this._vHush('failed'); }
+this.wake();
+}
+
+/* A script of assets/voice/ asked for by a script tag (the page's security header lets the page run its own scripts,
+   not fetch its own files). */
+_vScript(name, ok, bad) {
+const el = doc.createElement('script');
+el.src = '/assets/voice/' + name; el.async = true;
+el.onload = ok; el.onerror = bad;
+doc.head.appendChild(el);
+}
+
+/* Whether the visitor is within `screens` screens of a scene (`call` or `talk`). */
+_vNear(sc, screens) {
+const a = (this._scn || []).find((x) => x.n === VOICE.scenes[sc]), V = this._V || 800, st = this._lastSt || 0;
+return !!a && st + V + screens * V > a.top && st - screens * V < a.top + a.h;
+}
+
+/* A line's table of word times from its recording: the times its words start (`at`, from its own first sound), its
+   last word, its phrase ends as the page's words have them, and its last sound (`end`). */
+_vTable(sc, i, silent) {
+const L = this._vo.pl.lines[sc + i];
+if (!L || !silent) return silent;
+const at = L.words.map((w) => w[0]);
+return { at: at, last: at[at.length - 1], ends: silent.ends, end: L.end, line: sc + i };
+}
+
+/* The ONE place where a scene's tables change: the plan worked out from them and kept is thrown away with them. */
+_setWords(sc, W) {
+if (sc === 'call') { this._callWords = W; this._cPlans = {}; } else { this._talkWords = W; this._plan = null; }
+}
+
+/* A scene's plan and chain as they stand. */
+_vScene(sc) {
+const ch = this._chains && this._chains[sc];
+if (!ch) return null;
+const P = sc === 'call' ? this._callPlan(!this._callRoomy) : this._talkPlan();
+return { ch: ch, P: P, away: (sc === 'call' ? CALL_MOMENTS : TALK_MOMENTS).length };
+}
+
+/* The newest moment of a scene reached (-1: none; the put-away counts as one). */
+_vReached(sc) {
+const S = this._vScene(sc);
+if (!S) return -1;
+let k = -1;
+for (let j = 0; j <= S.away; j++) if (S.ch.m[j] && S.ch.m[j].s != null) k = j;
+return k;
+}
+
+/* No moment of a scene under way (a moment that began on one clock finishes on it). */
+_vIdle(sc, n) {
+const S = this._vScene(sc);
+if (!S) return true;
+for (let k = 0; k < S.ch.m.length; k++) { const q = S.ch.m[k]; if (q.s != null && q.s !== -Infinity && !q.skip && S.ch.due(k, S.P[k].end) > n) return false; }
+return true;
+}
+
+/* A scene takes the other tables: what it had reached stands finished, as a place reached in one jump. */
+_vSwap(sc, to) {
+const V = this._vo, S = this._vScene(sc);
+if (S) for (const q of S.ch.m) if (q.s != null) { q.s = -Infinity; q.h = null; q.w = false; q.skip = false; q.vs = null; }
+const W0 = V.words[sc];
+this._setWords(sc, to === 'voice' ? W0.map((w, i) => this._vTable(sc, i, w)) : W0);
+V.mode[sc] = to;
+}
+
+/* When a line said from `say` is over: a voiced one at its last sound, a silent one a word after its last word. */
+_lineTo(say, w) {
+return w && w.end != null ? say + w.end : say + (w ? w.last : 0) + WORD_S;
+}
+
+/* What a voiced line's card shows while it sounds: its words as far as the voice has said them (a word shows VOICE.lead
+   before it is heard), its bars as loud as the voice is, and the caller's rings on the stresses of his voice; null
+   when the card's words are the film clock's (no voice, or this line not sounding). */
+_vSaid(sc, i, now) {
+const V = this._vo, c = V && V.now;
+if (!c || !V.pl || c.sc !== sc || c.i !== i || c.fate || this._still() || this._held || !V.pl.busy()) return null;
+const k = V.pl.clock(c.id);
+if (k == null) return null;
+if (k + VOICE.lead < c.at[0]) return { said: 0, n: -1 };
+let n = 0;
+while (n < c.at.length && c.at[n] <= k + VOICE.lead) n++;
+return { said: n, n: Math.max(1, n), kick: V.pl.level(c.id), t0: now - k, last: c.last, k: k, peaks: c.peaks };
+}
+
+/* The loudness of the line a scene is saying now, 0 to 1; null when none of its lines sounds. */
+_vLevel(sc) {
+const V = this._vo, c = V && V.now;
+if (!c || !V.pl || c.sc !== sc || this._still() || this._held || !V.pl.busy()) return null;
+return V.pl.level(c.id);
+}
+
+/* The stresses of a line: the peaks of its loudness curve (50 a second), a quarter second apart at least. */
+_vPeaks(L) {
+const d = L.loud, out = [];
+for (let i = 1; i + 1 < d.length; i++) {
+const v = d.charCodeAt(i) - 48;
+if (v >= 6 && v >= d.charCodeAt(i - 1) - 48 && v > d.charCodeAt(i + 1) - 48 && (!out.length || i / 50 - out[out.length - 1] >= 0.25)) out.push(i / 50);
+}
+return out;
+}
+
+/* The voice ends the line it has: the log says when and how (`whole`, `finish`, `dip`, `now`, `off`, `hidden`...) and
+   how much of it was left unsaid. */
+_vEnded(c, how) {
+const V = this._vo, pl = V.pl, end = pl.cur && pl.cur.id === c.id ? pl.cur.end : pl.t();
+const e = c.log;
+if (e && e.ended == null) { e.ended = Math.round(((this._now || 0) / 1000 + (end - pl.t())) * 1000) / 1000; e.how = how; e.left = Math.round(Math.max(0, c.t0 + c.len - end) * 1000) / 1000; }
+V.now = null;
+}
+
+/* Silences whatever sounds (within 80 ms). */
+_vHush(why) {
+const V = this._vo;
+if (!V || !V.pl) return;
+if (V.now) { V.pl.hush(); this._vEnded(V.now, why); }
+V.queue = null;
+}
+
+/* THE DIRECTOR, once a frame before the draw (rules D1 to D9 of the design, as the manual has them). */
+_voiceStep(now, st) {
+const V = this._vo, n = now / 1000;
+this._vBusy = false;
+if (!V) return;
+/* the packs: the scene the visitor is in, and a scene within VOICE.near screens, each by its own script tag */
+if (V.on) for (const sc of ['call', 'talk']) {
+if (!V.asked[sc] && this._vNear(sc, VOICE.near)) {
+V.asked[sc] = true;
+this._vScript(sc + '.js', () => { const p = window.__inspyxVoice && window.__inspyxVoice[sc]; if (!p) return this._vFail('a pack did not load'); V.data[sc] = p; this.wake(); }, () => this._vFail('a pack did not load'));
+}
+}
+const pl = V.pl;
+if (!pl) return;
+/* (a recorder steps the film's clock: the voice then keeps the film's time and makes no sound, so what is laid under
+   the picture afterwards from the log is where the film said it) */
+if (this._mode === 'step' && !pl.mute) pl.virtual(() => (this._now || 0) / 1000);
+for (const sc of ['call', 'talk']) if (V.data[sc] && !V.ready[sc] && !V.adding) {
+V.adding = true;
+pl.add(V.data[sc], (err) => { V.adding = false; if (err) return this._vFail('a pack would not decode'); V.ready[sc] = true; this.wake(); });
+}
+/* each scene's tables: the recording's while sound is on and its pack decoded, today's otherwise; they change only
+   when no moment of the scene is under way, except at the tap that switched sound on (D7, below) */
+for (const sc of ['call', 'talk']) {
+const want = V.on && V.ready[sc] ? 'voice' : 'silent';
+if (want === V.mode[sc]) continue;
+if (want === 'voice' && V.tap && V.tap[sc] != null && n - V.tapAt < 3 && this._vNear(sc, 0)) { const k = V.tap[sc]; V.tap = null; this._vSwap(sc, want); this._vReplay(sc, n, k); continue; }
+if (this._vIdle(sc, n)) this._vSwap(sc, want);
+}
+/* the line the voice has: over, or ended by the scroll (D3, D4, D5) */
+let c = V.now;
+if (c && !pl.busy()) { this._vEnded(c, c.fate || (pl.cur && pl.cur.cut) || 'whole'); c = null; }
+const gone = !V.on || doc.hidden || this._isOff || this._held;
+if (c && gone) { pl.hush(); this._vEnded(c, !V.on ? 'off' : doc.hidden ? 'hidden' : this._isOff ? 'sheet' : 'held'); c = null; }
+/* (a hidden tab or the film gone under the white sheet: the sound system sleeps; back, it wakes, and a browser that
+   will not wake it turns the sound off) */
+const sleep = V.on && (doc.hidden || this._isOff);
+if (sleep && !V.slept) { V.slept = true; pl.sleep(); }
+else if (!sleep && V.slept) { V.slept = false; if (V.on) pl.wake((ok) => { if (!ok) this._vFail('the browser would not wake the sound'); }); }
+if (gone || sleep) return;
+const S = { call: this._vScene('call'), talk: this._vScene('talk') };
+if (c && !c.still) {
+const sc = S[c.sc], q = sc && sc.ch.m[c.k];
+if (!q || q.s == null || q.s === -Infinity) { pl.cut(c.id, 'now'); c.fate = 'now'; }
+else if (!c.fate && ((q.h != null && n >= q.h) || q.skip || sc.ch.m.some((p, j) => j > c.k && p.s != null && p.s <= n))) this._vYield(c);
+else if (!c.fate) {
+/* (the moment follows the voice: its cues are counted from where the line really is, heard) */
+const k = pl.clock(c.id);
+q.s = Math.max(q.s, n - c.cd.say - Math.max(0, k == null ? 0 : k));
+}
+}
+if (this._still()) this._vStill(S, n);
+else this._vStart(S, n);
+this._vBusy = pl.busy();
+if (this._vBusy) this._moving = true;
+}
+
+/* R10: the voice gives way. The line finishes if VOICE.finish or less of it is left, else it ends with the word being
+   said (the player's 'dip'); the next line may start VOICE.gap after it is silent. */
+_vYield(c) {
+const pl = this._vo.pl, k = pl.clock(c.id) || 0, left = c.len - k;
+if (left <= VOICE.finish) c.fate = 'finish';
+else { pl.cut(c.id, 'dip'); c.fate = 'dip'; }
+this._vo.free = pl.free() + VOICE.gap;
+}
+
+/* D1, D2, D3: the newest moment's next line starts when its card's first word is due, at the voice's exact time. */
+_vStart(S, n) {
+const V = this._vo, pl = V.pl;
+let best = null;
+/* (for the checks: a line that is due and waits, for the voice to be free or the page to slow) */
+V.due = null;
+for (const sc of ['call', 'talk']) {
+const Z = S[sc];
+if (!Z || V.mode[sc] !== 'voice') continue;
+/* (only the newest moment reached speaks; a moment with a newer one reached, the put-away included, is flown past) */
+let top = -1;
+for (let j = 0; j <= Z.away; j++) if (Z.ch.m[j] && Z.ch.m[j].s != null) top = j;
+for (let k = 0; k < Z.away; k++) {
+const q = Z.ch.m[k];
+if (q.s == null) { q.vs = null; continue; }
+if (q.s === -Infinity || q.skip || (q.h != null && n >= q.h) || k < top) continue;
+for (const cd of Z.P[k].cards) {
+if (typeof cd.i !== 'number' || (q.vs && q.vs[cd.i]) || !pl.has(sc + cd.i)) continue;
+const d = Z.ch.due(k, cd.say);
+if (!(d <= n + 0.03)) continue;
+/* (an older moment's line that has not started is dropped: only the newest moment speaks) */
+if (best && (best.sc !== sc || best.k !== k)) (best.q.vs || (best.q.vs = {}))[best.cd.i] = 'dropped';
+best = { sc: sc, k: k, q: q, cd: cd, d: d };
+break;
+}
+}
+}
+if (!best) return;
+const id = best.sc + best.cd.i, c = V.now, fast = Math.abs(this._speed || 0) >= VOICE.fast;
+/* the voice still has a line: it gives way to the newer one, which waits for it, its card showing no word yet */
+if (pl.busy() || (V.free && pl.t() < V.free)) {
+if (c && !c.fate && (c.sc !== best.sc || c.k !== best.k)) this._vYield(c);
+best.q.s = Math.max(best.q.s, n - best.cd.say);
+V.due = id;
+return;
+}
+V.free = 0;
+/* too late for it (the voice could not take it within VOICE.late of its due time): it is dropped, and the card says
+   its words at the film's own pace */
+if (best.d < n - VOICE.late) { (best.q.vs || (best.q.vs = {}))[best.cd.i] = 'late'; return; }
+/* (the page moving fast: the line waits for it to slow, its card showing no word yet) */
+if (fast) { best.q.s = Math.max(best.q.s, n - best.cd.say); V.due = id; return; }
+const when = pl.t() + Math.max(0, best.d - n), r = pl.say(id, when);
+if (!r) return;
+(best.q.vs || (best.q.vs = {}))[best.cd.i] = 'said';
+const L = pl.lines[id], W = (best.sc === 'call' ? this._callWords : this._talkWords)[best.cd.i];
+const log = { line: id, scene: best.sc, moment: best.k, start: Math.round((n + (when - pl.t())) * 1000) / 1000, due: Math.round(best.d * 1000) / 1000, fc: this._fc, speed: Math.round(this._speed || 0), ended: null, how: null, left: null };
+V.log.push(log);
+if (V.log.length > 200) V.log.shift();
+V.now = { id: id, sc: best.sc, k: best.k, i: best.cd.i, cd: best.cd, t0: when, len: L.len, at: W.at, last: W.last, peaks: this._vPeaks(L), log: log, fate: null };
+}
+
+/* D7: sound switched on in mid-scene: the newest moment reached is played again from its start, on the voice, so the
+   tap is answered at once. */
+_vReplay(sc, n, at) {
+const Z = this._vScene(sc);
+if (!Z || this._still() || this._held) return;
+/* (only the moment the visitor was in at the tap, and is still in: one flown past since is not said again) */
+const k = this._vReached(sc);
+if (k < 0 || k !== at || Z.ch.m[Z.away].s != null || !Z.P[k].cards.some((cd) => typeof cd.i === 'number')) return;
+if (Math.abs(this._speed || 0) >= VOICE.fast) return;
+const q = Z.ch.m[k];
+q.s = n; q.h = null; q.w = false; q.skip = false; q.xh = 0; q.fast = false; q.vs = null;
+}
+
+/* D8: with motion off a still's lines are said once each, in order, as its still is reached, all its words shown;
+   the answer VOICE.answer after the question's last sound. */
+_vStill(S, n) {
+const V = this._vo, pl = V.pl;
+for (const sc of ['call', 'talk']) {
+const Z = S[sc];
+if (!Z || V.mode[sc] !== 'voice') continue;
+let k = -1;
+for (let j = 0; j < Z.away; j++) if (Z.ch.m[j].s != null) k = j;
+const was = V.stillAt && V.stillAt[sc];
+if (k === was) continue;
+(V.stillAt || (V.stillAt = {}))[sc] = k;
+if (k < 0 || (was != null && k < was)) { if (V.now && V.now.sc === sc) { pl.cut(V.now.id, 'now'); V.now.fate = 'now'; } continue; }
+const ids = Z.P[k].cards.filter((cd) => typeof cd.i === 'number' && pl.has(sc + cd.i)).map((cd) => cd.i);
+if (V.now && pl.busy()) pl.cut(V.now.id, 'now');
+let at = Math.max(pl.t(), pl.free());
+for (const i of ids) {
+const r = pl.say(sc + i, at);
+if (!r) break;
+const log = { line: sc + i, scene: sc, moment: k, start: Math.round((n + at - pl.t()) * 1000) / 1000, due: null, fc: this._fc, speed: 0, ended: null, how: null, left: null, still: true };
+if (V.now && V.now.log && V.now.log.ended == null) { V.now.log.ended = Math.round((n + V.now.t0 + V.now.len - pl.t()) * 1000) / 1000; V.now.log.how = 'whole'; V.now.log.left = 0; }
+V.log.push(log);
+V.now = { id: sc + i, sc: sc, k: k, i: i, cd: null, t0: at, len: pl.lines[sc + i].len, at: [], last: 0, peaks: [], log: log, fate: null, still: true };
+at = r.t0 + pl.lines[sc + i].end + VOICE.answer;
+}
+}
 }
 
 /* The Spex scene's three moments as cues on the clock, in seconds from the moment's start, worked out once from the
@@ -2797,22 +3138,25 @@ _talkPlan() {
 if (this._plan) return this._plan;
 const W = this._talkWords || [], wl = (i) => (W[i] ? W[i].last : 0), said = (i, k) => (W[i] && W[i].ends.length ? W[i].at[W[i].ends[Math.min(k, W[i].ends.length - 1)]] : 0);
 const tail = WORD_S + STOP_S, land = 0.45, M = [];
+/* (a voiced line: the answer starts VOICE.answer after its last sound, and the moment runs on from that sound; a
+   silent one: ANSWER_S after its last word begins, as always) */
+const vo = (i) => !!(W[i] && W[i].end != null), fin = (i) => (vo(i) ? W[i].end : wl(i)), ans = (i, at) => (vo(i) ? at + W[i].end + VOICE.answer : at + wl(i) + ANSWER_S);
 /* open the camera */
-let q = 0.25 + wl(0), raise = q + 0.2, a = Math.max(q + ANSWER_S, raise + 0.7);
-M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx: { raise: raise }, end: a + wl(1) + tail });
+let q = 0.25 + wl(0), raise = q + 0.2, a = Math.max(ans(0, 0.25), raise + 0.7);
+M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx: { raise: raise }, end: a + fin(1) + tail });
 /* light it up */
-q = 0.3 + wl(2); a = q + ANSWER_S;
-M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + wl(3) + tail, a + said(3, 2) + 0.55) });
-/* take it */
-q = 0.25 + wl(4); const flash = Math.max(q + 0.5, 0.9); a = Math.max(flash + 0.8, q + ANSWER_S);
+a = ans(2, 0.3);
+M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + fin(3) + tail, a + said(3, 2) + 0.55) });
+/* take it (voiced: the flash VOICE.shutter after the end of his "Take it.") */
+q = 0.25 + wl(4); const flash = vo(4) ? 0.25 + W[4].end + VOICE.shutter : Math.max(q + 0.5, 0.9); a = Math.max(flash + 0.8, ans(4, 0.25));
 /* the photo is taken: it lifts off the roof (PHOTO_LIFT s) and rests, plain, held where it can be read */
 const lift = flash + 0.1;
-M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }], fx: { flash: flash, lift: lift }, end: Math.max(a + wl(5) + tail, lift + PHOTO_LIFT) + land });
+M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }], fx: { flash: flash, lift: lift }, end: Math.max(a + fin(5) + tail, lift + PHOTO_LIFT) + land });
 let T = SHORT_TAKE;
 M[2].short = [[flash, 0], [lift, T[0]], [lift + PHOTO_LIFT, T[1]], [M[2].end, T[2]]];
 /* a circle round the pipe (PHOTO_CIRCLE s, red), and once it has been seen his next line comes into the same card:
    white (PHOTO_WHITE s) */
-const heard = (i, say) => say + wl(i) + WORD_S + 0.1;
+const heard = (i, say) => (vo(i) ? say + W[i].end + VOICE.heard : say + wl(i) + WORD_S + 0.1);
 const circle = heard(6, 0.25), say7 = circle + PHOTO_CIRCLE + 0.7, white = heard(7, say7);
 M.push({ cards: [{ i: 6, in: 0, say: 0.25 }, { i: 7, in: say7 - 0.25, say: say7 }], fx: { circle: circle, white: white }, end: white + PHOTO_WHITE + land });
 T = SHORT_MARK;
@@ -2995,7 +3339,7 @@ const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
 this._hintAt(st);
-if (off) { this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
+if (off) { if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away;
@@ -3011,6 +3355,7 @@ const still = this._still();
 const T = this._filmTime(st, still);
 this._repPics();
 this._repStep(now, st);
+if (this._vo) this._voiceStep(now, st);
 this._downStep(now, T);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -3027,7 +3372,7 @@ const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
 const changed = resized || settle || stirred || !!this._picsNew || this._opening || st !== this._drawnSt || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
-if (!changed && !(this._moving && gapMs > 0) && !alive) return this._done(true);
+if (!changed && !(this._moving && gapMs > 0) && !alive && !(this._vBusy && gapMs > 0)) return this._done(true);
 this._drawnSt = st; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
@@ -6303,6 +6648,8 @@ _callPlan(tight) {
 const C = this._cPlans || (this._cPlans = {});
 if (C[tight]) return C[tight];
 const W = this._callWords || [], wl = (i) => (W[i] ? W[i].last : 0), tail = WORD_S + STOP_S, land = 0.35, M = [];
+/* (voiced lines as in _talkPlan: the answer VOICE.answer after the question's last sound) */
+const vo = (i) => !!(W[i] && W[i].end != null), fin = (i) => (vo(i) ? W[i].end : wl(i)), ans = (i, at) => (vo(i) ? at + W[i].end + VOICE.answer : at + wl(i) + ANSWER_S);
 /* it rings and Mia picks up */
 const ring = 0.08, rang = ring + 2 * RING[0] + RING[1], answer = rang + RING[2];
 /* (an answer is whole once its last word is said, or the pill has flipped and sprung to its width, 0.3 s; from
@@ -6310,19 +6657,19 @@ const ring = 0.08, rang = ring + 2 * RING[0] + RING[1], answer = rang + RING[2];
 M.push({ cards: [{ key: 'call.pill', kind: 'pill', in: 0, outs: [], slot: 1 }], fx: { ring: ring, answer: answer }, end: answer + 0.3 + HEARD_S });
 M[0].short = [[0, 0], [ring, 0.02], [rang, 0.3], [answer, 0.4], [M[0].end, 0.4 + M[0].end - answer]];
 /* the price */
-let a = 0.25 + wl(0) + ANSWER_S;
+let a = ans(0, 0.25);
 const pillOut = a - 0.5;
 M[0].cards[0].outs = [[1, tight ? 0 : pillOut]];
 M.push({ cards: [{ key: 'call.pop0', i: 0, in: 0, say: 0.25, outs: [tight ? [1, a - 0.25] : [2, 0]], slot: 0 },
-{ key: 'call.pop1', i: 1, in: a - 0.25, say: a, outs: [[2, 0]], slot: tight ? 0 : 1 }], fx: { pillOut: pillOut }, end: a + wl(1) + Math.max(tail + land, 0.1 + HEARD_S) });
-M[1].short = [[0, 0], [pillOut, 0.45], [a - 0.25, 0.65], [a + wl(1), 0.95], [M[1].end, 0.95 + M[1].end - a - wl(1)]];
+{ key: 'call.pop1', i: 1, in: a - 0.25, say: a, outs: [[2, 0]], slot: tight ? 0 : 1 }], fx: { pillOut: pillOut }, end: a + fin(1) + Math.max(tail + land, 0.1 + HEARD_S) });
+M[1].short = [[0, 0], [pillOut, 0.45], [a - 0.25, 0.65], [a + fin(1), 0.95], [M[1].end, 0.95 + M[1].end - a - fin(1)]];
 /* booked: on Mia's word that starts with "booked" (the end of her line if the words ever change) */
-a = 0.25 + wl(2) + ANSWER_S;
+a = ans(2, 0.25);
 const words = this._call ? this._call.say[3].text.split(/\s+/) : [], bw = words.findIndex((w) => /^booked/i.test(w));
 const booked = a + (W[3] && bw >= 0 ? W[3].at[bw] : wl(3)), tick = booked + 0.4, bead = booked + 0.55, dim = bead + 0.5;
 M.push({ cards: [{ key: 'call.pop2', i: 2, in: 0, say: 0.25, outs: [[2, tight ? a - 0.25 : booked]], slot: 0 },
 { key: 'call.pop3', i: 3, in: a - 0.25, say: a, outs: tight ? [[2, booked]] : [], slot: tight ? 0 : 1, up: tight ? null : booked },
-{ key: 'call.booked', kind: 'booked', in: booked, outs: [], slot: tight ? 0 : 1 }], fx: { booked: booked, tick: tick, bead: bead, dim: dim }, end: Math.max(a + wl(3) + tail, dim) + BOOKED_S });
+{ key: 'call.booked', kind: 'booked', in: booked, outs: [], slot: tight ? 0 : 1 }], fx: { booked: booked, tick: tick, bead: bead, dim: dim }, end: Math.max(a + fin(3) + tail, dim) + BOOKED_S });
 M[2].short = [[0, 0], [a - 0.25, 0.4], [booked, 0.75], [tick, 1.05], [tick + 0.3, 1.25], [M[2].end, 1.3 + BOOKED_S]];
 /* the put-away: as long as the job takes to go into the phone and the phone to answer (see CALL_CAP) */
 M.push({ cards: [], fx: {}, end: Math.max(0.45, CALL_CAP[2]), cascade: true });
@@ -6683,6 +7030,8 @@ mia: kind === 'say' && D.say[cd.i].who === 'mia', home: kind !== 'say' });
    says what it has left at once) */
 const voice = (it) => {
 if (it.kind !== 'say') return { said: null, n: -1 };
+const vv = this._vSaid('call', it.cd.i, now);
+if (vv) return vv;
 const wt = WT[it.cd.i], t0 = ch.due(it.k, it.cd.say), hu = M[it.k].h;
 if (!wt || !(now - t0 < wt.last + 0.3) || (hu != null && now >= hu)) return { said: null, n: -1 };
 if (now < t0) return { said: 0, n: -1 };
@@ -6755,7 +7104,16 @@ if (it.v.n >= 0) { sign = 'speak'; kick = it.v.kick; beat = it.v.n; }
 else if (!it.mia) { const ans = cards.find((c) => c.mia && c.k === it.k && c.v && c.v.n >= 0 && c.a * c.p > 0.004); if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; } }
 st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = sign; st.kick = kick; st.beat = beat;
 /* the caller speaks far away: ripples leave the phone while the words come */
-if (!it.mia && it.v.n >= 0) {
+if (!it.mia && it.v.n >= 0 && it.v.peaks) {
+/* (his voice heard: a ring leaves on each stress of it, the peaks of its loudness) */
+for (const pk of it.v.peaks) {
+const ph = (it.v.k - pk) / 0.8;
+if (ph < 0 || ph >= 1) continue;
+ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * (1 - ph) * it.a).toFixed(3) + ')'; ctx.lineWidth = 1.8 * s;
+ctx.beginPath(); ctx.arc(pp[0], pp[1], (8 + ph * 30) * s, 0, TP); ctx.stroke();
+}
+this._life = 2;
+} else if (!it.mia && it.v.n >= 0) {
 const age = now - it.v.t0, fade = Math.max(0, Math.min(1, (it.v.last + 0.3 - age) / 0.3));
 for (let i = 0; i < 2; i++) {
 if (age < i * 0.4) continue;
@@ -7704,7 +8062,7 @@ const lock = this._to('talk.lock', up ? 1 : 0, 16, 0.55), bolt = this._to('talk.
 const WS = this._talkWords || [];
 /* (and while Spex marks the photo: what it does is its answer) */
 const acts = [[3, 'circle', PHOTO_CIRCLE], [3, 'white', PHOTO_WHITE], [4, 'caption', PHOTO_CAPTION]];
-const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd.i === 'number' && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + (WS[cd.i] ? WS[cd.i].last : 0) + WORD_S))) ||
+const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd.i === 'number' && now >= ch.due(k, cd.say) && now < ch.due(k, this._lineTo(cd.say, WS[cd.i])))) ||
   acts.some(([k, c, d]) => plays(k) && now >= ch.due(k, TP[k].fx[c]) && now < ch.due(k, TP[k].fx[c] + d));
 const voiceA = this._to('talk.voice', speaking ? 1 : 0, 12, 1);
 /* (for the page's self-checks: the voice bars, and the room's plates as the camera saw them) */
@@ -7839,7 +8197,7 @@ const fs = fPose != null ? fPose : plays(2) && !M[2].fast ? since(2, TP[2].fx.fl
 const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const holdA = this._still() ? 0 : fs >= -ATTIC_ACT.hold && fs < 0 ? sm((fs + ATTIC_ACT.hold) / 0.15) : fs >= 0 && fs < ATTIC_ACT.kick + ATTIC_ACT.relax ? 1 - sm((fs - ATTIC_ACT.kick) / ATTIC_ACT.relax) : 0;
 const kick = this._still() || fs < 0 || fs >= ATTIC_ACT.kick ? 0 : Math.sin(Math.PI * fs / ATTIC_ACT.kick);
-const says = !this._still() && M.some((mm, k) => plays(k) && !mm.fast && TP[k].cards.some((cd) => typeof cd.i === 'number' && this._say[cd.i] && this._say[cd.i].who === 'you' && WS[cd.i] && now >= ch.due(k, cd.say) && now < ch.due(k, cd.say + WS[cd.i].last + WORD_S)));
+const says = !this._still() && M.some((mm, k) => plays(k) && !mm.fast && TP[k].cards.some((cd) => typeof cd.i === 'number' && this._say[cd.i] && this._say[cd.i].who === 'you' && WS[cd.i] && now >= ch.due(k, cd.say) && now < ch.due(k, this._lineTo(cd.say, WS[cd.i]))));
 const dip = this._to('talk.dip', says ? ATTIC_ACT.dip : 0, 14, 1);
 const acting = M.some((mm, k) => plays(k) && now < ch.due(k, TP[k].end)) || (arr >= 0 && arr < ARRIVE) || (lv >= 0 && lv < LEAVE.gone);
 /* (how fast his weight shifts, not a thing drawn: the shift itself is life at rest, so this spring coming back after a
@@ -8106,9 +8464,10 @@ ctx.globalAlpha = raise;
 this._camView(ctx, pw, ph, 0.11 * (1 + 3 * zin) * s, 0, -ph * 0.07, torch, shutter === 'photo', 0.5 * s);
 ctx.globalAlpha = 1;
 }
-/* Spex listening: its voice, low on the screen */
+/* Spex listening: its voice, low on the screen (a voice heard: its loudness) */
+const vl = this._vLevel('talk');
 for (let i = 0; i < 5; i++) {
-const hh = (1.6 + 3.2 * voiceA * Math.abs(Math.sin(t * 6 + i * 0.9))) * s;
+const hh = (1.6 + 3.2 * voiceA * (vl == null ? Math.abs(Math.sin(t * 6 + i * 0.9)) : vl * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.9 + 0.4))))) * s;
 ctx.fillStyle = 'rgba(255,255,255,0.92)'; this._rr(ctx, (-5.6 + i * 2.5) * s, ph / 2 - 7.5 * s - hh / 2, 1.3 * s, hh, 0.65 * s); ctx.fill();
 }
 /* the shutter: black for the first frame of the flash */
@@ -8295,6 +8654,8 @@ const yUp = (it) => fr.y - it.box.h - 10 * cs;
 /* who is speaking: a card's words are said from its cue on; its sign speaks while they come, and his listens while
    Spex answers him */
 const voice = (it) => {
+const vv = this._vSaid('talk', it.cd.i, now);
+if (vv) return vv;
 const wt = WT[it.cd.i], t0 = ch.due(it.k, it.cd.say), hu = M[it.k].h;
 /* a hurried moment says what it has left at once */
 if (!wt || !(now - t0 < wt.last + 0.3) || (hu != null && now >= hu)) return { said: null, n: -1 };
