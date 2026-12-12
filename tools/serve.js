@@ -53,6 +53,15 @@ http.createServer((req, res) => {
     res.end('Bad request');
     return;
   }
+  // Vercel's visit counter (Web Analytics, switched on 2026-12-12): on Vercel, /_vercel/insights/script.js is its
+  // script, which reports each page view to /_vercel/insights/view on this same site. Here a stand-in makes the same
+  // report, so every page is checked under its real rule (connect-src 'self') with nothing missing.
+  if (asked === '/_vercel/insights/script.js') {
+    res.writeHead(200, Object.assign({ 'Content-Type': types['.js'], 'Cache-Control': 'no-store' }, extra(asked)));
+    res.end("fetch('/_vercel/insights/view', { method: 'POST', body: '{}', keepalive: true }).catch(() => {});\n");
+    return;
+  }
+  if (asked.startsWith('/_vercel/insights/')) { res.writeHead(204, Object.assign({ 'Cache-Control': 'no-store' }, extra(asked))); res.end(); return; }
   const away = redirected(asked);
   if (away) { const q = req.url.indexOf('?'); res.writeHead(away.code, { Location: away.to + (q >= 0 ? req.url.slice(q) : '') }); res.end(); return; }
   let p = rewritten(asked);

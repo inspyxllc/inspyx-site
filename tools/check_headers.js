@@ -19,9 +19,11 @@ const SUPA = 'https://btxlrfvqifnrnxffohsz.supabase.co';
 // TRY SPEX (2026-11-23): the home page may also reach the Spex relay (its demo challenge and voice session), run
 // the challenge's Web Worker from this site, and play media from this site.
 const TRY_RELAY = 'chat---spex-relay-yu5bdad2fa-uc.a.run.app';
-const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src " + SUPA + " https://" + TRY_RELAY + " wss://" + TRY_RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms'];
+const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' " + SUPA + " https://" + TRY_RELAY + " wss://" + TRY_RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
+// site itself, so the public pages may send to it (connect-src 'self'), and only to it.
+const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'voice-inspection-reports', 'ai-receptionist-for-home-inspectors'];
 
 // Every refusal the page reports, kept from before its first script runs.
 const LISTEN = () => {
