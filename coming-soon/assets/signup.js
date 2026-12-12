@@ -10,7 +10,7 @@
   'use strict';
   var A = window.InspyxAuth;
   if (!A || !A.signUp) return;
-  var WANT_VALUES = ['plan', 'both', 'mia'];
+  var WANT_VALUES = ['plan', 'both', 'mia', 'ownai'];
   function cleanWant(v) { return WANT_VALUES.indexOf(v) >= 0 ? v : 'plan'; }
   var qs = null;
   try { qs = new URLSearchParams(window.location.search); } catch (e) { qs = null; }
@@ -30,8 +30,8 @@
     if (next.indexOf('/join#') === 0) return next;
     var me = email || (A.who() && A.who().email) || '';
     var w = cleanWant(want || savedWant(me));
-    if (A.planWant) A.planWant(w === 'both' || w === 'mia' ? w : null);
-    return w === 'both' || w === 'mia' ? '/plan?want=' + w : '/plan';
+    if (A.planWant) A.planWant(w === 'both' || w === 'mia' || w === 'ownai' ? w : null);
+    return w === 'both' || w === 'mia' || w === 'ownai' ? '/plan?want=' + w : '/plan';
   }
   var TERMS_VERSION = '2026-12-05';
   var q = function (s) { return document.querySelector(s); };
@@ -95,13 +95,13 @@
     if (!form) return;
     var w = pickedWant(form);
     var m = form.querySelector('[name="metrics"]');
-    var founder = !joiningInvite && w !== 'mia' && !!(m && m.checked);
-    var hideFounder = joiningInvite || w === 'mia';
+    var founder = !joiningInvite && w !== 'mia' && w !== 'ownai' && !!(m && m.checked);
+    var hideFounder = joiningInvite || w === 'mia' || w === 'ownai';
     [].slice.call(form.querySelectorAll('[data-founder-only]')).forEach(function (el) { el.hidden = hideFounder; });
     var box = form.querySelector('[data-signup-summary]');
     if (!box) return;
     box.hidden = joiningInvite;
-    var key = w === 'mia' ? 'mia' : (w === 'both' ? (founder ? 'both-founder' : 'both-early') : (founder ? 'plan-founder' : 'plan-early'));
+    var key = w === 'mia' ? 'mia' : w === 'ownai' ? 'ownai' : (w === 'both' ? (founder ? 'both-founder' : 'both-early') : (founder ? 'plan-founder' : 'plan-early'));
     [].slice.call(box.querySelectorAll('[data-sum]')).forEach(function (p) { p.hidden = p.getAttribute('data-sum') !== key; });
   }
   // Pre-select the plan / Mia choice from the link that brought the visitor here (e.g. /pricing).
@@ -174,7 +174,7 @@
     say(create, '');
     var email = create.querySelector('[name="email"]').value.trim(), password = create.querySelector('[name="password"]');
     var want = pickedWant(create);
-    remember(email, (joiningInvite || want === 'mia') ? false : create.querySelector('[name="metrics"]').checked, want);
+    remember(email, (joiningInvite || want === 'mia' || want === 'ownai') ? false : create.querySelector('[name="metrics"]').checked, want);
     working(create, true);
     A.signUp(email, password.value).then(function (how) {
       password.value = '';
@@ -194,7 +194,7 @@
     var want = pickedWant(finish);
     explicitUrlWant = null;
     if (A.planWant && !joiningInvite) A.planWant(want);
-    var metrics = (joiningInvite || want === 'mia') ? false : finish.querySelector('[name="metrics"]').checked;
+    var metrics = (joiningInvite || want === 'mia' || want === 'ownai') ? false : finish.querySelector('[name="metrics"]').checked;
     var me = A.who();
     if (me) remember(me.email, metrics, want);
     working(finish, true);
@@ -228,7 +228,7 @@
       var terms = create.querySelector('[name="terms"]');
       if (!terms.checked) { terms.reportValidity ? terms.reportValidity() : terms.focus(); return; }
       var want = pickedWant(create);
-      remember('', want === 'mia' ? false : create.querySelector('[name="metrics"]').checked, want);
+      remember('', want === 'mia' || want === 'ownai' ? false : create.querySelector('[name="metrics"]').checked, want);
       say(create, '');
       google.disabled = true;
       A.googleStart('/signup').then(function () {}, function () { google.disabled = false; say(create, 'google'); });

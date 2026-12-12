@@ -63,7 +63,7 @@
   } catch (e) { back = null; miaBack = null; want = null; }
   if (back !== 'done' && back !== 'canceled' && back !== 'back') back = null;
   if (miaBack !== 'done' && miaBack !== 'canceled') miaBack = null;
-  if (want !== 'plan' && want !== 'both' && want !== 'mia') want = null;
+  if (want !== 'plan' && want !== 'both' && want !== 'mia' && want !== 'ownai') want = null;
   if (want && auth.planWant) auth.planWant(want);
   else if (auth.planWant) want = auth.planWant();
   if (back || miaBack) {
@@ -97,6 +97,9 @@
       every: every === 'month' || every === 'year' ? every : null,
       // The inspector's level (2026-11-14): founder, early (the next 100) or regular. Anything else (no sign-up
       // record yet, or a level this page doesn't know) is no level, and no price is named (2026-11-23).
+      // The plan's kind (the Your own AI plan has no free days and no founder or early place): the server's plan_kind,
+      // or, before any plan exists, the one this inspector chose on /signup (?want=ownai).
+      ownAi: json.plan_kind === 'own_ai' || (json.has_plan !== true && want === 'ownai'),
       level: json.tier === 'founder' || json.tier === 'early' || json.tier === 'regular' ? json.tier : null,
       // A founder's free days start with their own app invite (2026-11-15): before it, no plan can start; after
       // it, the days left and when they end.
@@ -180,11 +183,11 @@
     // A plan whose time ran out gave its place back: starting again is the regular price, for every level
     // (Moises, 2026-11-14: "Yes, keep it"). One that never began keeps its own offer.
     // No level (sign-up never finished: its Terms and metrics ticks give the level): no price, and the way to finish.
-    if (plan.level === null && !plan.hasPlan) return { line: 'finish', button: 'finish' };
+    if (plan.level === null && !plan.hasPlan && !plan.ownAi) return { line: 'finish', button: 'finish' };
     if (s === 'canceled') return { line: 'ended', button: 'start' };
     if (s === 'incomplete_expired') return { line: 'offer', button: 'start' };
     // Free days are a founder's only. Theirs start with their own app invite: until it is sent, no plan starts.
-    if (plan.freeMonth && plan.level === 'founder') {
+    if (plan.freeMonth && plan.level === 'founder' && !plan.ownAi) {
       if (plan.waits) return { line: 'waits', button: '' };
       return { line: 'offer-free', days: plan.freeDays || 30, under: plan.freeUntil ? 'free-until' : '', underDate: plan.freeUntil, button: 'start' };
     }
@@ -194,12 +197,13 @@
   function fill(p, hole, text) { [].forEach.call(p.querySelectorAll('[data-fill="' + hole + '"]'), function (e) { e.textContent = text; }); }
   function show(what, plan) {
     // Each level is told its own name and price (Codex on #398); none at all until the server says one (2026-11-23).
-    var level = plan && plan.level ? plan.level : null;
+    var level = plan && plan.ownAi ? 'ownai' : plan && plan.level ? plan.level : null;
     levels.forEach(function (e) { e.hidden = e.getAttribute('data-level') !== level; });
     var need = [what.date ? 'date' : '', what.price ? 'price' : ''].filter(Boolean).join(' ');
     lines.forEach(function (p) {
       var on = p.getAttribute('data-stands') === what.line && (p.getAttribute('data-with') || '') === need &&
-        (!p.hasAttribute('data-level') || p.getAttribute('data-level') === level);
+        (!p.hasAttribute('data-level') || p.getAttribute('data-level') === level) &&
+        !(level === 'ownai' && p.hasAttribute('data-not-ownai'));
       p.hidden = !on;
       if (!on) return;
       fill(p, 'date', what.date ? longDate(what.date) : '');
@@ -292,7 +296,7 @@
       if (bothSkipButton) { bothSkipButton.hidden = bothMode !== 'step1'; bothSkipButton.disabled = busy; }
       if (planSkipButton) { planSkipButton.hidden = bothMode !== 'need-plan'; planSkipButton.disabled = busy; }
     }
-    var doneWant = !!(plan && ((want === 'both' && plan.hasPlan && plan.mia.hasPlan) || (want === 'mia' && plan.mia.hasPlan) || (want === 'plan' && plan.hasPlan)));
+    var doneWant = !!(plan && ((want === 'both' && plan.hasPlan && plan.mia.hasPlan) || (want === 'mia' && plan.mia.hasPlan) || (want === 'plan' && plan.hasPlan) || (want === 'ownai' && plan.hasPlan)));
     if (doneWant) {
       want = null;
       if (auth.planWant) auth.planWant(null);
@@ -479,7 +483,10 @@
       var what = b.getAttribute('data-do');
       if (what === 'finish') { toSignup(); return; }
       if (what !== 'again') {
-        open(what === 'start' ? 'start' : 'portal', false, what === 'start' && want === 'both' ? { want: 'both' } : undefined);
+        var more = what === 'start' && want === 'both' ? { want: 'both' } : undefined;
+        // The Your own AI plan starts with its own plan name; the server's {action:"start", plan:"own_ai"}.
+        if (what === 'start' && lastPlan && lastPlan.ownAi) more = { plan: 'own_ai' };
+        open(what === 'start' ? 'start' : 'portal', false, more);
         return;
       }
       // The button that was pressed goes away while the plan is looked at, and the keyboard's place with it:
