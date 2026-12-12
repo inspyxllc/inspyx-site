@@ -416,7 +416,85 @@
     });
   }
 
+  // ---- "Ask a question" (Spex Business, piece 3): hidden, and asking no server, until spex-biz.js says on ---------------
+  // The only place this form's server calls are written: the booking function's ask_token and ask actions. A change in
+  // their shape is a change in this one adapter. ask_token {slug} -> {token, bits}; ask {slug, token, pow, name?, email,
+  // message, website} -> {state:"sent"} (the same answer when the server quietly drops it, so the page can't be probed).
+  var askApi = {
+    token: function () { return call({ action: 'ask_token', slug: slug }); },
+    send: function (token, pow, v) {
+      var b = { action: 'ask', slug: slug, token: token, pow: pow, email: v.email, message: v.message, website: v.website };
+      if (v.name) b.name = v.name;
+      return call(b);
+    },
+    // What an answer means: 'sent', 'gone' (the page is off), or 'down' (anything else, a limit included).
+    outcome: function (r) {
+      if (r.status === 200 && r.body && r.body.state === 'sent') return 'sent';
+      if (r.status === 404) return 'gone';
+      return 'down';
+    },
+  };
+  var MIN_TOKEN_AGE = 5000, TOKEN_LIFE = 50 * 60 * 1000;   // the server wants a token 4 s to 1 h old
+  var askToken = null;   // {token, bits, at} once fetched
+  function askSay(which) { all('[data-qsay]', main).forEach(function (el) { el.hidden = el.getAttribute('data-qsay') !== which; }); }
+  function askFresh() {
+    if (askToken && Date.now() - askToken.at < TOKEN_LIFE) return Promise.resolve(askToken);
+    return askApi.token().then(function (r) {
+      var b = r.body || {};
+      if (r.status !== 200 || typeof b.token !== 'string' || !(b.bits >= 0)) return null;
+      askToken = { token: b.token, bits: b.bits, at: Date.now() };
+      return askToken;
+    });
+  }
+  function askStart() {
+    if (!window.SpexBiz || !window.SpexBiz.on || preview || !window.InspyxPow) return;
+    var box = $('[data-qform]', main), form = $('[data-qform-form]', box), send = $('[data-qform-send]', form);
+    box.hidden = false;
+    // The token is fetched when the section is opened, so its first seconds pass while the person types.
+    $('[data-qform-box]', box).addEventListener('toggle', function () { if (this.open) askFresh(); });
+    var busy = false;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      busy = true; send.disabled = true; form.setAttribute('aria-busy', 'true'); askSay(null);
+      var v = { name: val('ask-name'), email: $('#ask-email').value.trim(), message: $('#ask-message').value.trim(), website: $('#ask-site').value };
+      var end = function (which) {
+        busy = false; send.disabled = false; form.removeAttribute('aria-busy');
+        if (which === 'gone') { state('gone'); return; }
+        if (which === 'sent') { $('[data-qform-fields]', form).hidden = true; $('#ask-message').value = ''; }
+        askSay(which);
+      };
+      askFresh().then(function (t) {
+        if (!t) { end('down'); return; }
+        var wait = Math.max(0, MIN_TOKEN_AGE - (Date.now() - t.at));
+        setTimeout(function () {
+          window.InspyxPow.find(t.token, v.email, t.bits, function (pow) {
+            askApi.send(t.token, pow, v).then(function (r) {
+              askToken = null;   // a token works once
+              end(askApi.outcome(r));
+            });
+          });
+        }, wait);
+      });
+    });
+  }
+
+  // A link from Spex's reply (?at=<utc ms>&svc=<service id>): that service and time are picked when the page opens.
+  function preselect() {
+    var at = Number((location.search.match(/[?&]at=(\d{10,15})(?:&|$)/) || [])[1] || 0);
+    var svc = (location.search.match(/[?&]svc=([A-Za-z0-9_-]{1,64})(?:&|$)/) || [])[1] || null;
+    var main1 = svc ? servicesOf(null).filter(function (s) { return s.id === svc; })[0] : null;
+    if (main1) mainId = main1.id;
+    var days = page.days || [];
+    if (at && days.some(function (d) { return (d.times || []).indexOf(at) >= 0; })) pickedTime = at;
+    if (!main1 && pickedTime === null) return false;
+    drawServices(); drawDays();
+    return !!main1;
+  }
+
   // ---- the page -------------------------------------------------------------------------------------------------------
+  var askStarted = false;
   function show(p) {
     page = p;
     setAll('company', (p.inspector && (p.inspector.company || p.inspector.name)) || '');
@@ -426,6 +504,8 @@
     drawDays(); drawServices();
     $('[data-code]', main).hidden = !(p.services && p.services.length);
     state('open');
+    if (!askStarted) { askStarted = true; askStart(); }
+    if (!preview && preselect()) changed();
   }
   function sample() {
     var day = 86400000, base = Date.UTC(2026, 11, 2, 14);
