@@ -6114,14 +6114,16 @@ async function realShots(browser, url, w, h, dsf) {
 // boxes say it stands (they agree with Chromium's to a hundredth of a px), so its photographs are not the scene a
 // phone shows: there the places are read from the layout boxes and the pixels' difference is reported, not judged.
 const SAME_LIMIT = 6;
+// Each photograph's top left from its element's own top left (its shadow's reach), as tools/shot-pictures.js measured
+// them in Chromium: kept here, apart from the film's table, so that a place moved in the table is seen as moved.
+// (Run the tool again and these follow its table: photograph x and y less rect x and y.)
+const SHOT_MARGIN = {"phone":[-39.081,0.671],"clip":[-36.546,-1.114],"sign":[-35.428,0.032],"pdf":[-7.464,-0.657]};
 // (11) the small scene is the real one: with the clock held, 40 px past Last 1 and 40 px past Last 2 (393x852 and
 //      375x667, at 2x), the canvas's region of the small 3D report scene is compared with fresh photographs of the
 //      page's own 3D report scene at rest in the same engine (realShots), laid at the film's scale on the canvas drawn
 //      without the small scene: each of the four pictures stands at the real scene's place within 1 px, and the mean
 //      difference a channel over the scene's region is under SAME_LIMIT
 async function pageSame(browser, url, ok) {
-  // (the film's own table, as the page serves it)
-  const table = JSON.parse((await (await fetch(new URL('/assets/home.js', url))).text()).match(/var REPORT_3D = (\{.*\});/)[1]);
   const out = [];
   let errAll = [];
   for (const [w, h] of [[393, 852], [375, 667]]) {
@@ -6143,7 +6145,7 @@ async function pageSame(browser, url, ok) {
       // (a picture's side the screen's edge cuts in the photograph is not measured: its other side is)
       // (where the page lays each element out here, from its own box, moved from where it stood when photographed: so
       // the place is judged by the layout in every engine)
-      const place = Object.keys(real).map((n) => { const q = real[n], b = r.boxes[n], T = table, ex = r.ox + (T[n][0] + q.rect[0] - T.rect[n][0]) * r.g, ey = r.oy + (T[n][1] + q.rect[1] - T.rect[n][1]) * r.g; return [n, Math.round(Math.max(Math.abs(b[0] - ex), Math.abs(b[1] - ey)) * 100) / 100]; });
+      const place = Object.keys(real).map((n) => { const q = real[n], b = r.boxes[n], ex = r.ox + (q.rect[0] + SHOT_MARGIN[n][0]) * r.g, ey = r.oy + (q.rect[1] + SHOT_MARGIN[n][1]) * r.g; return [n, Math.round(Math.max(Math.abs(b[0] - ex), Math.abs(b[1] - ey)) * 100) / 100]; });
       const blank = await ctx.newPage();
       const diff = await blank.evaluate(async ([r, real]) => {
         const load = async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); return im; };

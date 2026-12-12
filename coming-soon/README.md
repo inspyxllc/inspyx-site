@@ -913,8 +913,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     screens a second never has more than two part-way and ends as a jump does; with the clock held one picture three
     ways at four places; the marks at four phone sizes from the layout; with reduce motion a still. And two that hold
     it to the real one: 40 px past each mark (393 x 852 and 375 x 667) fresh photographs of the real scene at rest,
-    laid at the film's scale on the film drawn without the small one, stand at its four pictures' places within 1 px
-    and differ from the canvas by less than `SAME_LIMIT` a channel on average; and with the film from before the small
+    laid at the film's scale on the film drawn without the small one, stand at its four pictures' places within 1 px (each place read from the real element's own box plus its photograph's
+    margin, `SHOT_MARGIN` in the check, kept apart from the film's table)
+    and differ from the canvas by less than `SAME_LIMIT` a channel on average (judged in Chromium: WebKit run headless
+    paints the page's 3D scene flatter than its own layout boxes say, so there the pixels are reported, not judged); and with the film from before the small
     scene served in the film's place (from the repository at a1e07e3, or the copy beside the stage's notes) the real
     scene and the white sheet have the same boxes, transforms, opacities and progress at the end of the last scene
     plus 0, 250 and 500 px and at the page's bottom.
