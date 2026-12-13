@@ -501,7 +501,7 @@ async function voiceButtonClear(browser, url, ok) {
 
 // (10) The invitation (393x852, real clock): once, when the phone on the dash first rings with sound off: it starts
 // within 50 ms of the phone's first ring, its two rings leave the disc, it lasts 3.2 s (3.1 to 3.3), and it never comes
-// again on a second walk through the call. It does not come with sound on, nor once the button has been pressed (on
+// again on a second walk through the call. It does not come (no state, no ring) with sound on, nor once the button has been pressed (on
 // and off again), nor when the page passes the phone's ring at 1,500 px a second.
 async function voiceInvite(browser, url, ok) {
   const out = {};
@@ -522,12 +522,12 @@ async function voiceInvite(browser, url, ok) {
     }, { s, how });
     await ctx.close();
     const inv = runs(R, STATE).filter((x) => x[0] === 's-invite'), rang = R.find((x) => x.rang);
-    out[how] = { inv: inv.map((x) => [x[1], Math.round((x[2] - x[1]) * 1000) / 1000]), rang: rang ? rang.t : null, rings: R.filter((x) => /-s-invite/.test('-' + x.cls) || STATE.exec(x.cls)[0] === 's-invite').filter((x) => /scale/.test(x.r)).length, errs: errs.slice(0, 2) };
+    out[how] = { inv: inv.map((x) => [x[1], Math.round((x[2] - x[1]) * 1000) / 1000]), rang: rang ? rang.t : null, rings: R.filter((x) => /scale/.test(x.r)).length, errs: errs.slice(0, 2) };
   }
   const p = out.plain, i0 = p.inv[0] || [0, 0];
   ok('the sound button\'s invitation: once, on the phone\'s first ring with sound off (within 50 ms of it), its rings leaving the disc, 3.2 s long, not again on a second walk; never with sound on, after the button was pressed, or at 1,500 px a second past the ring (393x852, real clock)',
     p.inv.length === 1 && p.rang != null && Math.abs(i0[0] - p.rang) <= 0.05 && Math.abs(i0[1] - 3.2) <= 0.1 && p.rings > 20 &&
-    ['sound on', 'pressed', 'fast'].every((k) => out[k].inv.length === 0 && out[k].rang != null) && Object.values(out).every((o) => o.errs.length === 0), JSON.stringify(out));
+    ['sound on', 'pressed', 'fast'].every((k) => out[k].inv.length === 0 && out[k].rings === 0 && out[k].rang != null) && Object.values(out).every((o) => o.errs.length === 0), JSON.stringify(out));
 }
 
 // (11) With reduce motion (393x852, real clock): a press switches the voices on and each still's line sounds once, in
