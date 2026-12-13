@@ -24,6 +24,48 @@ GitHub changed nothing live.
 
 ## The home page (index.html)
 
+- **The wide layout (from 960 px wide and 520 px tall).** The window is the film: its box is fixed to the
+  whole window (`width:100%`, not `100vw`, so a scroll bar never makes the page scroll sideways), with no
+  radius and no shadow, under the words. The words stand in a column on the left: the first screen's words,
+  then each scene's card in the phone's own glass. Four properties in the wide rule size it: `--m` the side
+  margin (the words' left edge and the header's two ends), `--cw` a scene's card, `--hw` the first screen's
+  words, `--g` the gap between the words and the part of the window the film composes into; the type follows
+  the window's width and, on a short window, its height (`min(3.6vw, 6.4vh)` and the like). The rule is written
+  the same way in the stylesheet and once in the film (`WIDE_Q`); 521 to 959 px wide is the tablet's column.
+  The root's ground is the sky's blue; below the film the body's ground follows the sheet, the waitlist and the
+  footer (`_bars`), as on a phone. With scripts off the film's box shows its sky across the window under the
+  words; a browser without backdrop blur keeps the cards' white ground.
+  - **The free rectangles.** `_layout` reads, when the layout changes and never in a frame, two rectangles from
+    the page's own boxes (`_frees`, from their offsets, so the words' entrance does not move them): `_frH` beside
+    the first screen's words and `_frC` beside a scene's card, each from the words' right edge plus `--g` (read
+    resolved as the story's `column-gap`, which a block box does not use otherwise) to 24 px from the window's
+    right edge, and from 88 px (the header's bottom plus 16) to 24 px from its bottom. `_free(n)` gives a scene
+    `_frC` on wide and exactly what it gave before on a phone.
+  - **A camera told what must be seen.** `_fit(k, px, py, fx, fy, z, F)` places the point (px, py) of plane k at
+    (fx, fy) of the rectangle F at a zoom of z px a unit. `_wideShots` builds the wide poses with it, in place of
+    the phone's at the same keys (`_camKeys`, `_streetCam`, `_camPath`) and film times: the first screen (A: the
+    garage's gable starts `--g` to the right of the headline's longest line, and the zoom brings the truck's
+    tailgate to 8 px inside the window's right edge), Mia's close-up and its closer twin (B, B2: the phone on the
+    dash at 0.36, 0.73 of the free part), the office's (C, C2: the tablet at 0.52, 0.75), dusk and its wider twin
+    (E, E2: the whole house from the gable at the free part's left edge to the tailgate 8 px inside its right).
+    The close-ups show 480 units top to bottom on a usual window, never under 1.6 px a unit and never over 2.6.
+    The creeps slide across the free part's width. The timeline and `_mixPose` are as on a phone. The call's cards
+    keep to the free part's band across (`_reception`), and the small copy of the report stands in it (`_rep3dAt`).
+    Where the picture is wider than the travel along the truck carries the near plane across it, the post is left
+    out (`_postFits`): it would stand in the picture at both of the travel's rests.
+  - **The words' mist.** Over the street's left part the first screen's words stand in a bank of the morning's
+    mist (`_wordsMist`, `WORDS_MIST` 0.7 of its strength, in `_mist`'s colour): across the words' box, fading out
+    from 60 px inside its right edge to 110 px past it and over 80 px above and below (`MIST_FADE`), riding up
+    with the words. Without it the lines under the headline read at 2.7 to 1 against the trees and the garage at
+    1440 x 900, and the promise at 1.2 to 1 against the mailbox at 960 x 600; with it the worst line reads at 5.0
+    to 1. It is one 128 px bitmap, made again only when the mist's colour or the box changes, drawn stretched.
+  - **Checks:** `wideonce` (one text block at a time, an even sweep and a thumb's pass, 1440 x 900 and 960 x 600),
+    `widefree` (what each shot must show lies inside the free part, at six wide sizes), `widecontrast` (every line
+    of the words against the picture under it, measured on a picture taken with the words made transparent: 4.5 to
+    1, the headline 3 to 1, the worst 5% of each line's box aside), and in `check_home.js` the window at six
+    sizes (with the first screen's house to the right of the headline), the grounds and the tablet column's rows
+    at 900 and 959 px.
+
 **Live on inspyx.com since 2026-11-12, 11:58:20Z.** Moises said "Publish" that day, and the page
 took the place of "Pilot coming soon". How it was published, and what was checked, is under
 "How it was published" below.
@@ -878,7 +920,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     order, phone first. It stands between the card of words and the top of the front door, 10 px clear of each, as
     large as that room allows (never wider than the screen less 8 px a side, never larger than 0.62 of the real one):
     0.52 of the real one at 393 x 852 (35% of the canvas's height), 0.34 at 393 x 659 (30%), 0.36 at 375 x 667 (31%),
-    0.13 at 320 x 568 (13%: the card of words leaves little room there) and 0.62 in the desktop's film card (48%). The
+    0.13 at 320 x 568 (13%: the card of words leaves little room there); on a wide screen it is centred across the
+    free part beside the card (`_frC`), 0.62 at 1440 x 900 and 2560 x 1440 and 0.50 at 960 x 600. The
     room is measured on the evening's last pose without the camera's breath (`_camEnd`), so the scene keeps one size
     and one place while the street breathes and the scroll goes on. `film._rep3dOff` leaves it out of the picture (for the tools).
   - **The report writes itself, on the clock** (`_repStep`, `REP`). The six flights are one moment (Last 1): it
@@ -970,8 +1013,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       the layout changes and hands them to the CSS as `--card-in` and `--card-out`.
     - `_cardFade`: where the view timelines run (`CARD_CSS`, read once) the script writes nothing to the cards. A
       phone without them gets the same opacity from the same ranges, frame by frame, but not the scale and drop (the
-      script moving a card of blurred glass would cost a new blur each frame). The wide layout keeps its fade as the
-      next section pushes a card.
+      script moving a card of blurred glass would cost a new blur each frame). The wide layout takes its turns the
+      same way (`CARD_AT_WIDE`): there the words stand in one column over the film, so the first scene's card waits
+      until the first screen's words have left the screen (`clear`, from the words' box in the layout), each later
+      card until the one before it is out, and the column never shows two blocks of words at once (checked by
+      `wideonce`). A card's way in there is 200 px at most (`CARD_WIDE_IN`), so on a tall window it has landed
+      before its scene's film begins.
     - Two cards wait for the film, by one mechanism (`_wait(n, on)`, touched only when it changes). The attic and
       Mia's call finish their moments on the clock, so on a steady scroll the film is behind the thumb (about 2.5 s
       at 250 px a second) and the next card would come in over the scene's own cards. The evening's card waits while
@@ -1703,8 +1750,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     no request). On a phone it is fixed 86 px from the top (plus the safe area) and 22 px from the right, so a
     docked card's rounded corner (28 px) wraps it 8 px from both edges, as that card's own control; on the first
     screen it floats clear of the headline. On a tablet it keeps that place in the centred column; on a wide
-    screen it rides 16 px inside the top right corner of the film's window (sticky with it; a later stage gives
-    the wide screen its own layout). It hides with the film under the white sheet (`gone`) and comes back on the
+    screen its disc stands 16 px inside the top right corner of the film's free part of the window (from 88 px
+    down, under the header, to 24 px from the window's right edge: fixed, 102 px from the top and 38 px from the
+    right, its 2 px inset making the 16). It hides with the film under the white sheet (`gone`) and comes back on the
     way up; with scripts off the noscript rule hides it; with no film it is `hidden`. Its state is a class the
     film's frame sets, and `aria-pressed` follows it in the same frame:
     `s-off` (white glass, speaker with a cross), `s-invite` (the same, with two rings), `s-load` (black, its two
