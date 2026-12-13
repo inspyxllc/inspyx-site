@@ -796,6 +796,7 @@ async function film(browser, url, ok) {
   await voiceScene(browser, url, ok);
   await wideOnce(browser, url, ok);
   await wideFree(browser, url, ok);
+  await wideContrast(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -4265,7 +4266,8 @@ async function morningOpening(browser, url, ok) {
   //      next one, its part of no 40 px cell changes by more than CLOUD_STEP levels from one frame to the next (three
   //      times the largest step measured on the film that glides, 0.487; one that jumps in steps some 29 at once);
   //      (iii) never two are drawn;
-  //      and it does come: by 16 s it darkens a cell by 3 levels or more.
+  //      and it does come: somewhere along the frames measured it darkens a cell by 3 levels or more (on a wide
+//      screen at 16 s it is still under the mist that keeps the words readable, which softens it there).
   for (const [w, h] of [[393, 852], [1440, 900]]) {
     const L = w + 'x' + h, CLOUD_STEP = 1.46;
     const run = async (plan, without) => {
@@ -4308,7 +4310,7 @@ async function morningOpening(browser, url, ok) {
       const a = A.out[i], b = B.out[i];
       if (a.seen > 1) two++;
       if (a.t < 11.9 && (a.pic !== b.pic || a.seen > 0)) early.push(a.t);
-      if (Math.abs(a.t - 16) < 0.01) for (let k = 0; k < a.cells.length; k++) dark = Math.max(dark, b.cells[k] - a.cells[k]);
+      if (a.cells && b.cells) for (let k = 0; k < a.cells.length; k++) dark = Math.max(dark, b.cells[k] - a.cells[k]);
       if (i === 0 || !a.fine || !A.out[i - 1].fine || Math.abs(a.t - A.out[i - 1].t - 1 / 60) > 0.002) continue;
       const a0 = A.out[i - 1].cells, b0 = B.out[i - 1].cells;
       for (let k = 0; k < a.cells.length; k++) { const d = Math.abs((a.cells[k] - b.cells[k]) - (a0[k] - b0[k])); if (d > worst) { worst = d; worstAt = a.t; } }
@@ -6433,6 +6435,62 @@ async function wideFree(browser, url, ok) {
   }
 }
 
+// The words over the picture: at the first screen, at noon (the office), in the attic and at dusk, at 1440 x 900 and
+// 960 x 600, each line of the column's words (its box, on a screenshot taken with the words made transparent, so the
+// picture and the glass under them stay) against its colour: at most the worst 5% of the box's pixels may fall under
+// 4.5 to 1 (the headline 3 to 1).
+async function wideContrast(browser, url, ok) {
+  for (const [w, h] of [[1440, 900], [960, 600]]) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const dec = await ctx.newPage();
+    const out = [], low = [];
+    for (const place of ['first', 'noon', 'attic', 'dusk']) {
+      const lines = await page.evaluate(async (place) => {
+        const f = window.__inspyxFilm, y = { first: 0, noon: f.deskMoment(1), attic: f.talkScroll(0.352), dusk: Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900) }[place];
+        window.scrollTo(0, y); f.settle(); await f.rest();
+        // (the cards' words change colour with the light over 0.28 s: read them once they have)
+        await new Promise((r) => setTimeout(r, 600));
+        const H = window.innerHeight, sel = place === 'first' ? '.hero-in .eyebrow, .hero-in h1, .hero-in .sub, .hero-in .promise, .hero .hint' : '[data-card] .tag, [data-card] .kicker, [data-card] h2, [data-card] .say';
+        const L = [];
+        for (const el of document.querySelectorAll(sel)) {
+          const card = el.closest('[data-card]');
+          if (card && parseFloat(getComputedStyle(card).opacity) < 0.99) continue;
+          const b0 = el.getBoundingClientRect(); if (b0.bottom < 0 || b0.top > H || b0.height === 0) continue;
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+            if (!n.textContent.trim()) continue;
+            const rg = document.createRange(); rg.selectNodeContents(n);
+            const col = getComputedStyle(n.parentElement).color;
+            for (const b of rg.getClientRects()) if (b.width > 2 && b.top >= 0 && b.bottom <= H) L.push({ what: el.tagName === 'H1' ? 'h1' : el.className || el.tagName, col, x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) });
+          }
+        }
+        const st = document.createElement('style'); st.id = '__words'; st.textContent = '.hero-in *, .hero .hint, [data-card] *{color:transparent !important; text-shadow:none !important; transition:none !important} .hero .hint svg{visibility:hidden}'; document.head.appendChild(st);
+        return L;
+      }, place);
+      await page.waitForTimeout(100);
+      const shot = (await page.screenshot()).toString('base64');
+      await page.evaluate(() => document.getElementById('__words').remove());
+      const res = await dec.evaluate(async ([s, lines]) => {
+        const img = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const lum = (p) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2]); };
+        return lines.map((l) => {
+          const m = l.col.match(/[\d.]+/g).map(Number), a = m.length > 3 ? m[3] : 1, d = g.getImageData(l.x, l.y, Math.max(1, l.w), Math.max(1, l.h)).data, cs = [];
+          for (let i = 0; i < d.length; i += 4) { const bg = [d[i], d[i + 1], d[i + 2]], fg = [0, 1, 2].map((j) => m[j] * a + bg[j] * (1 - a)); const A = lum(fg), B = lum(bg); cs.push((Math.max(A, B) + 0.05) / (Math.min(A, B) + 0.05)); }
+          cs.sort((p, q) => p - q);
+          return Object.assign(l, { p5: Math.round(cs[Math.floor(cs.length * 0.05)] * 100) / 100 });
+        });
+      }, [shot, lines]);
+      for (const l of res) { const need = l.what === 'h1' ? 3 : 4.5; if (!(l.p5 >= need)) low.push(place + ' ' + l.what + ' at ' + l.x + ',' + l.y + ': ' + l.p5); }
+      const worst = res.reduce((m, l) => Math.min(m, l.p5), 99);
+      out.push(place + ' ' + res.length + ' lines, worst ' + worst);
+      if (!res.length) low.push(place + ': no line measured');
+    }
+    ok('wide (' + w + ' x ' + h + '): every line of the column\'s words stands out from the picture under it, at the first screen, at noon, in the attic and at dusk (4.5 to 1, the headline 3 to 1, the worst 5% of each line\'s box aside)', low.length === 0 && errs.length === 0, out.join('; ') + (low.length ? ' | short: ' + low.slice(0, 8).join('; ') : ''));
+    await ctx.close();
+  }
+}
+
 module.exports = film;
 module.exports.evening = evening;
 module.exports.pages = reportPages;
@@ -6484,7 +6542,8 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); };
+module.exports.widecontrast = wideContrast;
 module.exports.widefree = wideFree;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };

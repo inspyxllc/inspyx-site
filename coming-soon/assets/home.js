@@ -41,6 +41,8 @@ var SND_ASK = { dur: 3.2, life: 1.2, rings: [[0, 1.6], [0.4, 2]], dip: 0.06, sha
 /* The wide layout's rule, as the page's stylesheet writes it (min-width:960px and min-height:520px): from here the
    window is the film and the words stand in a column over it; under it a phone's or a tablet's column. */
 var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
+/* the strength of the mist the wide layout's first screen's words stand in (see _wordsMist) */
+var WORDS_MIST = 0.7, MIST_FADE = [60, 110, 80];
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
@@ -5698,6 +5700,8 @@ if (!(this._driveNow && this._driveNow.gone)) this._truck(ctx, t, T); else { thi
 if (this._manUp) this._upDraw(ctx, 'front');
 /* nearest: the near plane, over the truck (see NEAR_K) */
 this._near(ctx);
+/* and in the wide layout, over it all, the mist the first screen's words stand in (see _wordsMist) */
+if (this._isWide) this._wordsMist(ctx);
 }
 
 /* What the man on the roof is handed at the film's time t and film time T (see MAN.roof): the same for his
@@ -6742,6 +6746,39 @@ g.addColorStop(0, this._rgba(col, 0)); g.addColorStop(p1, this._rgba(col, al)); 
 ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
 /* (where its full strength ends, where it is gone, and that strength, for the page's self-checks) */
 this._veilNow = [hy + 2, y1, al];
+}
+
+/* The wide layout's first screen: its words stand over the street's left part, the trees, the garage and the road,
+   which are darker than its lines under the headline can be read against. A bank of the morning's mist lies there,
+   in the mist's own colour (as _mist), at WORDS_MIST of its strength across the words' box, fading out from
+   MIST_FADE[0] px inside its right edge to MIST_FADE[1] px past it (so it has no edge of its own beside the house) and
+   over MIST_FADE[2] px above and below it; it rides up the screen with the words as the page
+   scrolls. It is one small bitmap, made again only when the mist's colour or the box's size changes, and drawn
+   stretched: no gradient and no clip in the frame. */
+_wordsMist(ctx) {
+const B = this._heroBox, st = this._lastSt || 0;
+if (!B) return;
+const x1 = B[2] + MIST_FADE[1], y0 = B[1] - MIST_FADE[2] - st, y1 = B[3] + MIST_FADE[2] - st;
+if (y1 <= 0 || y0 >= this._Hh) return;
+const L = this._L, col = [(L.hor[0] + 510) / 3, (L.hor[1] + 510) / 3, (L.hor[2] + 510) / 3].map((v) => Math.round(v));
+const key = col.join() + '|' + Math.round(x1) + '|' + Math.round(y1 - y0) + '|' + Math.round(B[2]);
+let M = this._wMist;
+if (!M || M.key !== key) {
+const c = (M && M.cv) || doc.createElement('canvas'), w = 128, h = 128, g = c.getContext('2d');
+c.width = w; c.height = h;
+const gx = g.createLinearGradient(0, 0, w, 0), px = Math.min(0.99, (B[2] - MIST_FADE[0]) / x1);
+gx.addColorStop(0, this._rgba(col, 1)); gx.addColorStop(px, this._rgba(col, 1)); gx.addColorStop(1, this._rgba(col, 0));
+g.fillStyle = gx; g.fillRect(0, 0, w, h);
+const py = Math.min(0.49, MIST_FADE[2] / (y1 - y0)), gy = g.createLinearGradient(0, 0, 0, h);
+gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(py, 'rgba(0,0,0,1)'); gy.addColorStop(1 - py, 'rgba(0,0,0,1)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
+g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h);
+M = this._wMist = { cv: c, key: key };
+}
+this._screen(ctx);
+ctx.save();
+ctx.globalAlpha = WORDS_MIST;
+ctx.drawImage(M.cv, 0, y0, x1, y1 - y0);
+ctx.restore();
 }
 
 /* ---- small interface pieces laid over the film ---- */
@@ -8781,7 +8818,7 @@ ctx.fillStyle = 'rgba(255,194,52,' + b0.toFixed(3) + ')'; ctx.fill();
    its bottom. Read from the page's own boxes as they stand in the layout (their offsets, so the words' entrance and
    a card's own way in, which move them for a moment, are not read), when the layout changes, never in a frame. */
 _frees(wide, cards) {
-this._frH = this._frC = null;
+this._frH = this._frC = this._heroBox = null;
 if (!wide) return;
 const left = (el) => { let x = 0; for (let e = el; e; e = e.offsetParent) x += e.offsetLeft; return x; };
 const hi = doc.querySelector('.hero-in'), story = doc.querySelector('[data-story]'), cd = cards && cards.length ? cards[0] : null;
@@ -8790,6 +8827,9 @@ const g = story ? parseFloat(window.getComputedStyle(story).columnGap) || 24 : 2
 const Wv = this._cv.clientWidth || doc.documentElement.clientWidth, Hv = this._cv.clientHeight || window.innerHeight;
 const F = (r) => [Math.min(Wv - 24 - 200, r + g), 88, Wv - 24, Math.max(88 + 200, Hv - 24)];
 this._frH = F(hi ? left(hi) + hi.offsetWidth : Wv * 0.42);
+/* (the first screen's words' box in px of the page: where the mist they stand in lies, see _wordsMist) */
+let ht = 0; for (let e = hi; e; e = e.offsetParent) ht += e.offsetTop;
+this._heroBox = hi ? [left(hi), ht, left(hi) + hi.offsetWidth, ht + hi.offsetHeight] : null;
 /* (the headline's own right edge, its longest line's: the first screen's house starts a gap to the right of it) */
 const h1 = hi && hi.querySelector('h1');
 let hr = 0;
