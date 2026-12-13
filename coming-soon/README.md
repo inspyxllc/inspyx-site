@@ -1690,6 +1690,35 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     silent and nothing is retried by itself. A hidden tab and the white sheet over the film put the sound system to
     sleep (the hidden tab on the browser's own event: it draws no frames); the Try Spex overlay switches the sound
     off as it opens (its one line in `try-app.js`).
+  - **The button** (`.snd`, `[data-snd]`, in `index.html` just before the film's box, which is hidden from screen
+    readers; `_sndInit` and `_sndStep` in `home.js`). The visitor's one control of the voices: its click calls
+    `film.sound(true)` inside the tap (a phone's browser starts sound only there), and again `sound(false)`. Its
+    name for screen readers is "Play the voices", with `aria-pressed` saying on or off; no visible word. In the tab
+    order right after "Try Spex now"; Space and Enter press it; the page's focus ring. A 44 px touch area round a
+    40 px disc of the scroll hint's white glass (no blur behind it: the film moves its disc, and a blur would be
+    worked out again at each step), the speaker drawn in the page's line style inside the page (no picture file,
+    no request). On a phone it is fixed 86 px from the top (plus the safe area) and 22 px from the right, so a
+    docked card's rounded corner (28 px) wraps it 8 px from both edges, as that card's own control; on the first
+    screen it floats clear of the headline. On a tablet it keeps that place in the centred column; on a wide
+    screen it rides 16 px inside the top right corner of the film's window (sticky with it; a later stage gives
+    the wide screen its own layout). It hides with the film under the white sheet (`gone`) and comes back on the
+    way up; with scripts off the noscript rule hides it; with no film it is `hidden`. Its state is a class the
+    film's frame sets, and `aria-pressed` follows it in the same frame:
+    `s-off` (white glass, speaker with a cross), `s-invite` (the same, with two rings), `s-load` (black, its two
+    waves drawing in one after the other until the player and the near scene's pack are ready), `s-on` (black,
+    two waves), `s-speak` (black, three bars on the line's loudness curve, resting 0.5 s between two lines),
+    `s-fail` (back to white with one shake of 0.42 s, then `s-off`, when a pack or the player failed; the film
+    goes on silent). In the attic's night glass the tones swap: dark glass when off, a white disc with dark marks
+    when on. A finger dips the disc to 94% and it springs back. What moves on it (the disc, the two rings, the
+    two waves, the three bars: eight elements) is written by the film's frame from its clock, transform and
+    opacity only, each only when it changes; no CSS transition or animation. `SND_ASK` holds its numbers.
+  - **The invitation.** Once a visit, when the phone on the dash first rings and sound is off: two rings leave
+    the disc in the phone's rhythm (ring, ring 0.4 s later, a pause, ring, ring), 3.2 s in all, starting with the
+    phone's first burst (`_sndBell`, set where the call works out its ring). Never with motion off, never while
+    the page moves at 900 px a second or more (it stops there for good), never once the button has been pressed,
+    never with sound on. It is the only moment the button asks for the eye.
+  - **With motion off** the button changes state at once and nothing on it moves: no dip, no rings, the waves
+    and the bars stand still (one pose a state).
   - **One table, two clocks.** With sound on and a scene's pack decoded, its lines' tables of word times are the
     recordings' (`_vTable`: the words' starts, the last word, the phrase ends, and `end`, the last sound); with
     sound off they are today's. `_setWords` is the one place that changes a scene's tables, and it throws the kept
@@ -1723,7 +1752,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     never ahead of the voice, the answers 0.3 s after the question, "booked" and "light on" on the word; the office
     silent; a flick silent (a pack that comes only after the flick too); a thumb's pass chopping no word and never
     waiting over 1 s; sound off within 150 ms; a pack answering 404; a hidden tab; the tap in mid-scene answered; a
-    moment left while its line sounds. They run on the browser's own clock (a voice runs on real time). Every other
+    moment left while its line sounds; the button (a real button named "Play the voices", 44 px, off at first;
+    one click loads and the next line sounds; a second click silent within 150 ms, saying off in the next frame; gone
+    at the white sheet and with scripts off; clear of the page's words by 8 px at seven phone widths, first screen
+    and docked cards; the invitation once, on the first ring, 3.2 s, never with sound on, after a press or at a fast
+    pass; with motion off nothing on it moves; Try Spex hushes the film and the button says so). They run on the browser's own clock (a voice runs on real time). Every other
     check runs with sound never switched on. A recorder (`clip.js` steps the clock) gets the player's silent
     `virtual` mode: the director's log then says where each line goes under the picture.
   - **R10, the voice giving way, in numbers:** a line whose moment is left, or that a newer moment overtakes,
@@ -1731,6 +1764,12 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     at the bottom of its loudness curve), at most 0.6 s on; the next line may start 0.15 s after it is silent, and
     not later than 0.3 s after its due time, else its card says its words at the film's pace. In both scenes the
     next moment begins well after the one before is left, so on a visitor's path the 0.15 s is never the wait.
+  - **The release guard.** Before the voices go out, the release runs
+    `node tools/check_voice.js voiceRelease` (it is not in the everyday run): it fails while any line of
+    `tools/voice_manifest.json` is marked `stand_in`, while any spoken line of the page has no recording made from
+    the same words (in the manifest and in its pack), and while any recording (in `$VOICE_RECORDINGS`, by default
+    `notes/voice/final` beside the work tree) has a checksum other than the one the pack was built from. Today it
+    fails on Mia's two lines, call1 and call3 (a stand-in voice).
   - **Known limits:** Mia's voice is a stand-in (`stand_in` in the manifest). The inner word times of call0,
     call1, talk6 and talk7 are good to a fifth of a second (`listen`); their words show one by one all the same.
     Not verified without a real phone: the tap rule, the silent switch with "playback", a call coming in, a locked
