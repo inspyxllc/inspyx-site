@@ -38,7 +38,7 @@ var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
    not load; the speaking bars rest `rest` between two lines before the button says plain on, and stand at `bars`
    with motion off. */
 var SND_ASK = { dur: 3.2, life: 1.2, rings: [[0, 1.6], [0.4, 2]], dip: 0.06, shake: 0.42, rest: 0.5, bars: [0.55, 1, 0.75] };
-var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, near: 2, scenes: { call: 1, talk: 3 } };
+var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
 var PHOTO_LIFT = 0.55, PHOTO_CIRCLE = 0.45, PHOTO_WHITE = 0.3, PHOTO_CAPTION = 0.6, PHOTO_FLY = 0.42;
@@ -3154,8 +3154,9 @@ M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx
 /* light it up */
 a = ans(2, 0.3);
 M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + fin(3) + tail, a + said(3, 2) + 0.55) });
-/* take it (voiced: the flash VOICE.shutter after the end of his "Take it.") */
-q = 0.25 + wl(4); const flash = vo(4) ? 0.25 + W[4].end + VOICE.shutter : Math.max(q + 0.5, 0.9); a = Math.max(flash + 0.8, ans(4, 0.25));
+/* take it (voiced: the flash VOICE.shutter after the end of his "Take it.", and "Got it." VOICE.got after the flash,
+   so the answer still follows his words as an answer does, with the picture between them) */
+q = 0.25 + wl(4); const flash = vo(4) ? 0.25 + W[4].end + VOICE.shutter : Math.max(q + 0.5, 0.9); a = vo(4) ? flash + VOICE.got : Math.max(flash + 0.8, ans(4, 0.25));
 /* the photo is taken: it lifts off the roof (PHOTO_LIFT s) and rests, plain, held where it can be read */
 const lift = flash + 0.1;
 M.push({ cards: [{ i: 4, in: 0, say: 0.25 }, { i: 5, in: a - 0.25, say: a }], fx: { flash: flash, lift: lift }, end: Math.max(a + fin(5) + tail, lift + PHOTO_LIFT) + land });

@@ -165,15 +165,17 @@ async function voiceScenes(browser, url, ok) {
     const late = r.log.map((e) => [e.line, fw[e.line] == null ? null : Math.round((fw[e.line] - e.start) * 1000)]);
     const worst = ahead(r.rec, r.lines);
     const L = (id) => r.log.find((e) => e.line === id) || {};
-    const gaps = (sc === 'call' ? [['call0', 'call1'], ['call2', 'call3']] : [['talk2', 'talk3']]).map(([q, a]) => Math.round((L(a).start - L(q).ended) * 1000) / 1000);
+    // (each gap from the question's last sound, the line's start plus its last sound: an answer 0.25 to 0.4 s after
+    // it; "Got it." comes after the flash, which goes off 0.12 s after "Take it.", so 0.40 to 0.55 s there)
+    const pairs = sc === 'call' ? [['call0', 'call1', 0.25, 0.4], ['call2', 'call3', 0.25, 0.4]] : [['talk0', 'talk1', 0.25, 0.4], ['talk2', 'talk3', 0.25, 0.4], ['talk4', 'talk5', 0.4, 0.55]];
+    const gaps = pairs.map(([q, a]) => (L(a).start != null && L(q).start != null && r.lines[q] ? Math.round((L(a).start - (L(q).start + r.lines[q].end)) * 1000) / 1000 : null));
+    const gapsOk = pairs.every((p, k) => gaps[k] != null && gaps[k] >= p[2] && gaps[k] <= p[3]);
     // the event's frame against the word as heard (the line's start, the output delay, the word's own time)
     const ev = (key, id, word) => { const f = r.rec.find((x) => x[key]); const e = L(id); return f && e.start != null ? Math.round((f.t - (e.start + r.lat + r.lines[id].words[word][0])) * 1000) : null; };
     const evd = sc === 'call' ? ev('booked', 'call3', 2) : ev('lit', 'talk3', 3);
     const inOffice = sc === 'call' ? r.log.filter((e) => e.start >= r.after).length : 0;
-    // (the answer that follows a question at rest; on the call's first moment and the attic's photo his question has
-    // a picture between it and the answer, so the gap is longer there by design)
-    ok('the voices with sound on, ' + (sc === 'call' ? 'the call' : 'the attic') + ', at a visitor\'s stops: every line of the scene starts once, in order, never two at once; each within 50 ms of the frame its card shows its first word; the card\'s words never more than one ahead of the voice; an answer 0.25 to 0.4 s after its question\'s last sound' + (sc === 'call' ? '; the calendar chip lands on "booked" (within 60 ms of the word as heard); and walking on through the office no line starts' : '; the light comes on at "light on" (within 60 ms of the word as heard)') + ' (393x852, real clock)',
-      r.on === true && order.all && order.one && late.every((x) => x[1] != null && Math.abs(x[1]) <= 50) && worst <= 1 && gaps.every((g) => g >= 0.25 && g <= 0.4) && evd != null && Math.abs(evd) <= 60 && inOffice === 0 && errs.length === 0 && asked.includes(sc + '.js'),
+    ok('the voices with sound on, ' + (sc === 'call' ? 'the call' : 'the attic') + ', at a visitor\'s stops: every line of the scene starts once, in order, never two at once; each within 50 ms of the frame its card shows its first word; the card\'s words never more than one ahead of the voice; an answer 0.25 to 0.4 s after its question\'s last sound' + (sc === 'talk' ? ', "Got it." 0.40 to 0.55 s after "Take it."' : '') + (sc === 'call' ? '; the calendar chip lands on "booked" (within 60 ms of the word as heard); and walking on through the office no line starts' : '; the light comes on at "light on" (within 60 ms of the word as heard)') + ' (393x852, real clock)',
+      r.on === true && order.all && order.one && late.every((x) => x[1] != null && Math.abs(x[1]) <= 50) && worst <= 1 && gapsOk && evd != null && Math.abs(evd) <= 60 && inOffice === 0 && errs.length === 0 && asked.includes(sc + '.js'),
       JSON.stringify({ on: r.on, said: r.log.map((e) => e.line), order, late, worst, gaps, event: evd, inOffice, lat: r.lat, asked, errs: errs.slice(0, 2) }));
   }
 }
