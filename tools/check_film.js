@@ -797,6 +797,8 @@ async function film(browser, url, ok) {
   await wideOnce(browser, url, ok);
   await wideFree(browser, url, ok);
   await wideContrast(browser, url, ok);
+  await wideMist(browser, url, ok);
+  await wideSky(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6362,6 +6364,76 @@ async function pageReal(browser, url, ok) {
 const WIDE_SIZES = [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]];
 const wideOpen = (browser, url, w, h, init) => opener(browser, url)(init || HELD, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
 
+// The first screen's mist on wide (_wordsMist): one plate made for the window's size, at load, and not made again
+// while the page is scrolled down through the first screen and back; it reaches MIST_FADE[0] (70) px into the free part
+// beside the words and no further; it thins as the first screen scrolls away (gone by 0.7 of the window's height) and
+// comes back whole at the top; a new size of the window makes one new plate (1440 x 900, then 2560 x 1440).
+async function wideMist(browser, url, ok) {
+  const { ctx, page, errs } = await wideOpen(browser, url, 1440, 900);
+  const r = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, at = async (y) => { window.scrollTo(0, y); await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))); };
+    await f.rest();
+    const made0 = f._wMistMade, reach = f._wMistNow && Math.round(f._wMistNow[2] - f._frH[0]), a0 = f._wMistNow && f._wMistNow[4], H = window.innerHeight, al = [];
+    for (let y = 0; y <= H; y += 30) { await at(y); al.push(f._wMistNow ? Math.round(f._wMistNow[4] * 1000) / 1000 : 0); }
+    for (let y = H; y >= 0; y -= 30) await at(y);
+    await at(0); await f.rest();
+    return { made0, made1: f._wMistMade, reach, a0, a1: f._wMistNow && f._wMistNow[4], al, gone: (await (async () => { await at(Math.round(H * 0.72)); const g = f._wMistNow; await at(0); return g; })()) };
+  });
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await page.waitForTimeout(400);
+  const r2 = await page.evaluate(async () => { const f = window.__inspyxFilm; f.settle(); await f.rest(); return { made: f._wMistMade, reach: f._wMistNow && Math.round(f._wMistNow[2] - f._frH[0]) }; });
+  await ctx.close();
+  const thins = r.al.slice(0, 22).every((a, i, A) => i === 0 || a <= A[i - 1] + 1e-6) && r.al[0] > 0.6 && r.al[3] >= r.al[0] - 0.001;
+  ok('wide: the first screen\'s mist is one plate made once for the window\'s size (not again through a scroll down the first screen and back), reaching 70 px into the free part beside the words, thinning as the first screen scrolls away and gone by 0.7 of the window\'s height, whole again at the top; a new size makes one new plate (1440 x 900, 2560 x 1440)',
+    r.made0 === 1 && r.made1 === 1 && r.reach === 70 && r.a0 > 0.6 && Math.abs(r.a1 - r.a0) < 1e-6 && thins && r.gone === null && r2.made === 2 && r2.reach === 70 && errs.length === 0,
+    JSON.stringify({ r, r2, errs: errs.slice(0, 2) }));
+}
+
+// The wide layout's sky. At the six wide sizes, at eight places from the first screen to the film's end (the first
+// screen, Mia's close-up, noon in the office, the attic, the way out of it, dusk, the film's end, the white sheet risen),
+// and every 10 px of the pull-back out of the attic to dusk (where the camera brings the evening sun in from the
+// window's right), the sun's disc and the moon's are never drawn cut by the window's edge (a disc drawn at all stands
+// whole inside it),
+// and where the sun stands clearly to one side (the street's shadows' side, _sun.side, beyond 0.3) and its disc is
+// drawn with the house's middle in the window, it is on that side of the house's middle. The clouds (at the first screen) and the stars (at the film's end)
+// are counted by the window's area: a phone's 5 and 46 at 393 x 852, never fewer on a wide window, more on a larger
+// one, the stars within one of 46 times the window's area over the phone's.
+async function wideSky(browser, url, ok) {
+  const sizes = [[393, 852]].concat(WIDE_SIZES), rows = [], bad = [];
+  for (const [w, h] of sizes) {
+    const phone = w < 960;
+    const { ctx, page, errs } = phone ? await opener(browser, url)(HELD, null, { viewport: { width: w, height: h } }) : await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async (phone) => {
+      const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, out = { cut: [], side: [] };
+      const places = [['first', 0], ['call', f.callMoment(1)], ['noon', f.deskMoment(1)], ['attic', f.talkScroll(0.352)], ['wayOut', Math.round((f.talkScroll(1) + f.repMark(1, 40)) / 2)], ['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)], ['end', f.repMark(1, 40)], ['sheet', f.repMark(1, 400)]];
+      if (!phone) for (let y = f.talkScroll(1); y < places[5][1]; y += 10) places.push(['pull-back ' + y, y]);
+      for (const [n, y] of places) {
+        window.scrollTo(0, y); f.settle(); await f.rest();
+        if (n === 'first') out.clouds = f._skyN && f._skyN.clouds;
+        if (n === 'end') out.stars = f._skyN && f._skyN.stars;
+        if (phone) continue;
+        for (const [who, d] of [['sun', f._discNow], ['moon', f._moonAt]]) {
+          if (!d || !(d[3] > 0)) continue;
+          const [x, yy, r] = d;
+          if (x - r < 0 || x + r > W || yy - r < 0 || yy + r > H) out.cut.push(n + ' ' + who + ' at ' + Math.round(x) + ',' + Math.round(yy) + ' r ' + Math.round(r));
+        }
+        const d = f._discNow, sd = f._sun.side, mid = f._pt(1, 100, 0)[0];
+        if (d && d[3] > 0 && Math.abs(sd) > 0.3 && mid > 0 && mid < W && (sd > 0 ? d[0] >= mid : d[0] <= mid)) out.side.push(n + ': shadows\' side ' + sd.toFixed(2) + ', disc at ' + Math.round(d[0]) + ', house\'s middle ' + Math.round(mid));
+      }
+      return out;
+    }, phone);
+    await ctx.close();
+    rows.push({ size: w + 'x' + h, area: w * h, clouds: r.clouds, stars: r.stars });
+    if (r.cut.length || r.side.length || errs.length) bad.push(w + 'x' + h + ': ' + r.cut.concat(r.side).concat(errs.slice(0, 1)).join('; '));
+  }
+  rows.sort((a, b) => a.area - b.area);
+  const ph = rows.find((q) => q.size === '393x852');
+  const grows = rows.every((q, i) => i === 0 || (q.clouds >= rows[i - 1].clouds && q.stars >= rows[i - 1].stars)) && rows[rows.length - 1].clouds > ph.clouds && rows[rows.length - 1].stars > ph.stars;
+  const near = rows.every((q) => q === ph || Math.abs(q.stars - Math.max(46, 46 * q.area / (393 * 852))) <= 1 + 10 * q.area / (393 * 852));
+  ok('wide: the sun\'s and the moon\'s discs are never cut by the window\'s edge and the sun stands on the side of the street\'s shadows, at eight places from the first screen to the film\'s end and every 10 px of the pull-back out of the attic, at the six wide sizes; the clouds and the stars are counted by the window\'s area (a phone\'s 5 and 46 at 393 x 852, never fewer, more on a larger window)',
+    bad.length === 0 && ph.clouds === 5 && ph.stars === 46 && grows && near, JSON.stringify({ rows, bad: bad.slice(0, 6) }));
+}
+
 // One text block at a time: an even sweep (250 px a second) and a thumb's pass (drags of 250 px in 0.5 s, rests of
 // 1.5 s) from the top of the page to the white sheet: never two of the column's text blocks (the first screen's words
 // and the four scenes' cards) above 0.05 opacity on the screen at once. On the clock the check steps.
@@ -6436,15 +6508,21 @@ async function wideFree(browser, url, ok) {
 }
 
 // The words over the picture: at the first screen, at noon (the office), in the attic and at dusk, at 1440 x 900 and
-// 960 x 600, each line of the column's words (its box, on a screenshot taken with the words made transparent, so the
-// picture and the glass under them stay) against its colour: at most the worst 5% of the box's pixels may fall under
-// 4.5 to 1 (the headline 3 to 1).
+// 960 x 600, and at the first screen also at 1280 x 600, 1920 x 1080, 2560 x 1440 and 1600 x 1900, each line of the
+// column's words (its box, on a screenshot taken with the words made transparent, so the picture and the glass under
+// them stay) against its colour: at most the worst 5% of the box's pixels may fall under 4.5 to 1 (the headline 3 to
+// 1). At the first screen nothing but the film's mist is under the words: no element of the page with a background,
+// a shadow or a backdrop filter behind the headline.
 async function wideContrast(browser, url, ok) {
-  for (const [w, h] of [[1440, 900], [960, 600]]) {
+  for (const [w, h] of [[1440, 900], [960, 600], [1280, 600], [1920, 1080], [2560, 1440], [1600, 1900]]) {
     const { ctx, page, errs } = await wideOpen(browser, url, w, h);
     const dec = await ctx.newPage();
     const out = [], low = [];
-    for (const place of ['first', 'noon', 'attic', 'dusk']) {
+    const bare = await page.evaluate(() => { const h1 = document.querySelector('.hero-in h1'), r = h1.getBoundingClientRect(), hit = [];
+      for (let e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); e && e !== document.body && e !== document.documentElement; e = e.parentElement) { if (e.tagName === 'CANVAS') continue; const cs = getComputedStyle(e); if ((cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none') || cs.boxShadow !== 'none') hit.push(e.tagName + '.' + e.className); }
+      return hit; });
+    if (bare.length) low.push('first: the headline stands on ' + bare.join(', '));
+    for (const place of w === 1440 || w === 960 ? ['first', 'noon', 'attic', 'dusk'] : ['first']) {
       const lines = await page.evaluate(async (place) => {
         const f = window.__inspyxFilm, y = { first: 0, noon: f.deskMoment(1), attic: f.talkScroll(0.352), dusk: Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900) }[place];
         window.scrollTo(0, y); f.settle(); await f.rest();
@@ -6486,7 +6564,7 @@ async function wideContrast(browser, url, ok) {
       out.push(place + ' ' + res.length + ' lines, worst ' + worst);
       if (!res.length) low.push(place + ': no line measured');
     }
-    ok('wide (' + w + ' x ' + h + '): every line of the column\'s words stands out from the picture under it, at the first screen, at noon, in the attic and at dusk (4.5 to 1, the headline 3 to 1, the worst 5% of each line\'s box aside)', low.length === 0 && errs.length === 0, out.join('; ') + (low.length ? ' | short: ' + low.slice(0, 8).join('; ') : ''));
+    ok('wide (' + w + ' x ' + h + '): every line of the column\'s words stands out from the picture under it, ' + (w === 1440 || w === 960 ? 'at the first screen, at noon, in the attic and at dusk' : 'at the first screen') + ' (4.5 to 1, the headline 3 to 1, the worst 5% of each line\'s box aside); at the first screen on the film\'s mist alone', low.length === 0 && errs.length === 0, out.join('; ') + (low.length ? ' | short: ' + low.slice(0, 8).join('; ') : ''));
     await ctx.close();
   }
 }
@@ -6542,8 +6620,10 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); };
 module.exports.widecontrast = wideContrast;
+module.exports.widemist = wideMist;
+module.exports.widesky = wideSky;
 module.exports.widefree = wideFree;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };

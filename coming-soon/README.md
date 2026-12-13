@@ -53,16 +53,37 @@ GitHub changed nothing live.
     keep to the free part's band across (`_reception`), and the small copy of the report stands in it (`_rep3dAt`).
     Where the picture is wider than the travel along the truck carries the near plane across it, the post is left
     out (`_postFits`): it would stand in the picture at both of the travel's rests.
-  - **The words' mist.** Over the street's left part the first screen's words stand in a bank of the morning's
-    mist (`_wordsMist`, `WORDS_MIST` 0.7 of its strength, in `_mist`'s colour): across the words' box, fading out
-    from 60 px inside its right edge to 110 px past it and over 80 px above and below (`MIST_FADE`), riding up
-    with the words. Without it the lines under the headline read at 2.7 to 1 against the trees and the garage at
-    1440 x 900, and the promise at 1.2 to 1 against the mailbox at 960 x 600; with it the worst line reads at 5.0
-    to 1. It is one 128 px bitmap, made again only when the mist's colour or the box changes, drawn stretched.
+  - **The words' mist.** Over the street's left part the first screen's words stand on a plate of the morning's
+    mist (`_wordsMist`), in the colour `_mist` has at first light: full from the window's left edge to the words'
+    column's right edge, then a cosine fall to nothing `MIST_FADE[0]` (70) px into the free part, its edge wavering
+    a little along the rows so the bank has no straight edge beside the house; it thins out over `MIST_FADE[1]`
+    (90) px above and below the words, and lies thicker toward the ground (`MIST_LOW` 0.78 of `WORDS_MIST` 0.95 at
+    the words' top, all of it at their foot, where the street is darkest). It rides up with the words and lifts
+    (thins away) from 0.1 to 0.7 of the first screen's scroll (`MIST_LIFT`). No glass card stands behind the
+    headline. The plate is one small canvas, a quarter of the size it is drawn at a side (`MIST_FADE[2]`), made once
+    for a size of the window and the words' box (`_wMistMade` counts them) and drawn stretched: no blur, no gradient
+    and no clip in a frame. With it the worst line at the first screen reads at 4.6 to 1 (1280 x 600) to 8.2 to 1
+    (1600 x 1900); without it, 2.7 to 1 against the trees and the garage at 1440 x 900.
+  - **The wide sky.** A phone's sky is measured by its screen; a wide window's by the scene. The sun's disc, its
+    glow and its wash keep the size they have beside the house on a phone (`_sunW`: `SKY_WIDE` 620 px times the
+    first screen's zoom, in place of the screen's width). The sun stands where a phone has it, but across the free
+    part beside the words (`_frC`), not across the whole window: by day at the hour's share of its width, at first
+    light at `DAWN.x` of the first screen's free part on the far trees' line, in the evening at `SUN_X` of it on the
+    far trees' layer; the moon at a tenth of it. A disc that would be cut by the window's edge fades out before it
+    touches it (`_skyIn`, over `SKY_EDGE` of its radius): the camera's pull-back out of the attic brings the evening
+    sun in from the right, and it is never seen cut. The clouds and the stars are counted by the window's area
+    (`SKY_PHONE`, 393 x 852, a phone's 5 and 46): `_wideClouds` makes five times the square root of the area's
+    ratio, each grown by its fourth root (as covered a sky as the phone's, and no phone's cloud stretched), spread
+    evenly along the sky's span from fixed numbers; the stars are 46 times the ratio (and the night's ten more the
+    same way). At 393 x 852 nothing of this changes the picture.
   - **Checks:** `wideonce` (one text block at a time, an even sweep and a thumb's pass, 1440 x 900 and 960 x 600),
     `widefree` (what each shot must show lies inside the free part, at six wide sizes), `widecontrast` (every line
     of the words against the picture under it, measured on a picture taken with the words made transparent: 4.5 to
-    1, the headline 3 to 1, the worst 5% of each line's box aside), and in `check_home.js` the window at six
+    1, the headline 3 to 1, the worst 5% of each line's box aside; at the first screen at the six sizes, on the
+    mist alone, no element with a background behind the headline), `widemist` (one plate a size, not made again in a
+    scroll; 70 px into the free part; it lifts), `widesky` (the sun's and the moon's discs never cut by the window's
+    edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
+    and the stars grow with the window's area)), and in `check_home.js` the window at six
     sizes (with the first screen's house to the right of the headline), the grounds and the tablet column's rows
     at 900 and 959 px.
 
