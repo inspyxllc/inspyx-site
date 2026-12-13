@@ -1766,6 +1766,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     at the bottom of its loudness curve), at most 0.6 s on; the next line may start 0.15 s after it is silent, and
     not later than 0.3 s after its due time, else its card says its words at the film's pace. In both scenes the
     next moment begins well after the one before is left, so on a visitor's path the 0.15 s is never the wait.
+    Scrolling back above a moment's mark is not leaving it forward: its line ends at once with an 80 ms fade
+    (`cut(line, 'now')`), even inside a word.
   - **The release guard.** Before the voices go out, the release runs
     `node tools/check_voice.js voiceRelease` (it is not in the everyday run): it fails while any line of
     `tools/voice_manifest.json` is marked `stand_in`, while any spoken line of the page has no recording made from
