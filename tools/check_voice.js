@@ -399,16 +399,17 @@ async function voiceButton(browser, url, ok) {
   const one = await page.evaluate(async (s) => {
     const w = window.__w, f = window.__inspyxFilm;
     await w.wait(1200); await w.go(s[0], 30); await w.wait(3500); await w.go(s[1], 30);
-    for (let i = 0; i < 160 && !(f._vo.now && f._vo.pl && f._vo.pl.busy() && f._vo.pl.clock(f._vo.now.id) > 0.5); i++) await w.wait(50);
+    // (read so that a page whose sound never came on fails these lines instead of throwing)
+    for (let i = 0; i < 160 && !(f._vo && f._vo.now && f._vo.pl && f._vo.pl.busy() && f._vo.pl.clock(f._vo.now.id) > 0.5); i++) await w.wait(50);
     await w.wait(2 * 16.7);
-    return { click: window.__clickAt, line: f._vo.now && f._vo.now.id, log: w.log().map((e) => e.line) };
+    return { click: window.__clickAt, line: f._vo && f._vo.now && f._vo.now.id, log: w.log().map((e) => e.line) };
   }, s);
   await page.click('[data-snd]');
   const two = await page.evaluate(async () => {
     const w = window.__w, f = window.__inspyxFilm;
     await w.wait(400);
-    const e = f._vo.log[f._vo.log.length - 1];
-    return { click: window.__clickAt, ended: e && e.ended, how: e && e.how, busy: f._vo.pl.busy(), on: f._vo.on, R: window.__brec };
+    const V = f._vo, pl = V && V.pl, e = V && V.log[V.log.length - 1];
+    return { click: window.__clickAt, ended: e && e.ended, how: e && e.how, busy: !!(pl && pl.busy()), on: !!(V && V.on), pl: !!pl, R: window.__brec };
   });
   await ctx.close();
   const R = two.R, after = (t) => R.find((x) => x.t > t + 1e-6) || {};
@@ -418,7 +419,7 @@ async function voiceButton(browser, url, ok) {
     asked.includes('voice.js') && asked.includes('call.js') && !asked.includes('talk.js') && one.line === 'call0' && one.log[0] === 'call0' && a1.pr === 'true' && STATE.exec(a1.cls || '')[0] === 's-load' && sounding > 10 && errs.length === 0,
     JSON.stringify({ asked, one, next: a1, sounding, errs: errs.slice(0, 2) }));
   ok('the sound button: a second click in the middle of a line silences it within 150 ms, and in the film\'s next frame the button says off (aria-pressed false, s-off) (393x852, real clock)',
-    two.ended != null && two.ended - two.click <= 0.15 && two.how === 'off' && !two.busy && two.on === false && a2.pr === 'false' && STATE.exec(a2.cls || '')[0] === 's-off' && errs.length === 0,
+    two.pl && two.ended != null && two.ended - two.click <= 0.15 && two.how === 'off' && !two.busy && two.on === false && a2.pr === 'false' && STATE.exec(a2.cls || '')[0] === 's-off' && errs.length === 0,
     JSON.stringify({ click: two.click, ended: two.ended, how: two.how, busy: two.busy, next: a2 }));
 }
 
