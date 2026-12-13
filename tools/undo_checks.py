@@ -301,7 +301,7 @@ MUTATIONS = [
      'root.classList.toggle("hero-short", h < 620);',
      'root.classList.toggle("hero-short", h < 9999);'),
     ('the short phones: the wide layout loses them too', HTML,
-     "@media not all and (min-width:860px) and (min-height:520px){\n  html.hero-short .hero .sub",
+     "@media not all and (min-width:960px) and (min-height:520px){\n  html.hero-short .hero .sub",
      "@media all{\n  html.hero-short .hero .sub"),
     ('the short phones: a change of the height alone turns the rule', HEAD_JS,
      "    if (vw === w) return;\n    w = vw;",

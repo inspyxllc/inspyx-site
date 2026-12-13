@@ -38,6 +38,9 @@ var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
    not load; the speaking bars rest `rest` between two lines before the button says plain on, and stand at `bars`
    with motion off. */
 var SND_ASK = { dur: 3.2, life: 1.2, rings: [[0, 1.6], [0.4, 2]], dip: 0.06, shake: 0.42, rest: 0.5, bars: [0.55, 1, 0.75] };
+/* The wide layout's rule, as the page's stylesheet writes it (min-width:960px and min-height:520px): from here the
+   window is the film and the words stand in a column over it; under it a phone's or a tablet's column. */
+var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
@@ -2546,7 +2549,7 @@ this._lidUse = !!this._lid && /iP(hone|od)/.test(navigator.userAgent || '');
 if (this._lidUse) doc.documentElement.classList.add('lid-on');
 this._groundCol = ''; this._marks = null;
 this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-height: 520px)') : null;
+this._wide = window.matchMedia ? window.matchMedia(WIDE_Q) : null;
 this._life = 0; this._lastFk = -1;
 this._initFilm();
 /* the attic's photo and its copy in the "filed" card: two small canvases (see _photoPic) */
@@ -9783,7 +9786,7 @@ showFail(MSG.fail);
 (function () {
 var p = doc.querySelector('.hero-in > .promise'), row = doc.querySelector('.hero-in > .cta');
 if (!p || !row || !window.matchMedia) return;
-var wide = window.matchMedia('(min-width: 860px) and (min-height: 520px)');
+var wide = window.matchMedia(WIDE_Q);
 function place() {
 if (wide.matches) { if (row.nextElementSibling !== p) row.parentNode.insertBefore(p, row.nextSibling); }
 else if (p.nextElementSibling !== row) row.parentNode.insertBefore(p, row);

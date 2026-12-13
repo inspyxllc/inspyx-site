@@ -591,10 +591,10 @@ async function open(browser, opts) {
 
     // -- on the narrowest desk screen: the stage's own cut must not shave the side cards
     {
-      const { ctx, page } = await open(browser, { w: 860, h: 700, desktop: true });
+      const { ctx, page } = await open(browser, { w: 960, h: 600, desktop: true });
       await bring(page, 40); await page.waitForTimeout(900);
       const n = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(); const s = b('[data-shot]'); return { l: Math.round(s.left), r: Math.round(s.right), sign: Math.round(b('.fl-sign').left), clip: Math.round(b('.fl-clip').right), sw: document.documentElement.scrollWidth }; });
-      ok('on the narrowest desk screen (860 px) the side cards are whole: neither stands out past the stage, which cuts off what does', n.sign >= n.l && n.clip <= n.r && n.sw <= 860, JSON.stringify(n));
+      ok('on the narrowest desk screen (960 x 600) the side cards are whole: neither stands out past the stage, which cuts off what does', n.sign >= n.l && n.clip <= n.r && n.sw <= 960, JSON.stringify(n));
       await ctx.close();
     }
 
@@ -831,14 +831,15 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- between the two: a tablet held upright, or a narrow window
-  {
-    const { ctx, page, errs } = await open(browser, { w: 768, h: 1024 });
+  // ---- between the two: a tablet held upright, or a narrow window (up to 959 px wide: the wide layout starts at 960)
+  for (const [w, h] of [[768, 1024], [900, 700], [959, 700]]) {
+    const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const edge = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return Math.round(b.left) + '-' + Math.round(b.right); };
       return { film: edge('.film'), sheet: edge('.sheet'), wait: edge('.wait'), foot: edge('.foot'), sw: document.documentElement.scrollWidth, pos: getComputedStyle(document.querySelector('.film')).position };
     });
-    ok('tablet: the film, the report sheet, the waitlist and the footer share one centred column', r.pos === 'fixed' && r.film === '124-644' && r.sheet === r.film && r.wait === r.film && r.foot === r.film && r.sw === 768 && errs.length === 0, JSON.stringify(r));
+    const col = Math.round((w - 520) / 2) + '-' + Math.round((w + 520) / 2);
+    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': the film, the report sheet, the waitlist and the footer share one centred column', r.pos === 'fixed' && r.film === col && r.sheet === r.film && r.wait === r.film && r.foot === r.film && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
