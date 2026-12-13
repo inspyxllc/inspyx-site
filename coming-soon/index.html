@@ -500,7 +500,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .bar-wrap{padding:0 var(--m)}
   .bar{max-width:none; margin-top:calc(16px + env(safe-area-inset-top, 0px))}
   .bar-link{display:flex}
-  .story{padding:0 var(--m)}
+  /* (the story carries --g as its column gap, unused by a block box, so the film can read it resolved) */
+  .story{padding:0 var(--m); column-gap:var(--g)}
   /* (the whole window: width 100%, not 100vw, so a scroll bar never makes the page scroll sideways) */
   .film{left:0; width:100%}
   /* (the sound button: its disc 16 px inside the top right corner of the part of the window the film composes into,

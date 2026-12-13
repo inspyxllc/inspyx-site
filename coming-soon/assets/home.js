@@ -3798,9 +3798,9 @@ if (n === 0) hero = secs[i];
 if (n >= 1 && secs[i].offsetHeight > 0) scn.push({ n: n, top: top(secs[i]), h: secs[i].offsetHeight });
 }
 const cards = doc.querySelectorAll('[data-card]');
-/* on a phone the cards lie over the film, so each scene keeps clear of its card;
-   in the wide layout nothing covers the film */
-const geo = [], tops = wide ? { 1: 20, 2: 20, 3: 20, 4: 20 } : { 1: 353, 2: 376, 3: 325, 4: 315 };
+/* on a phone the cards lie over the film, so each scene keeps clear of its card; in the wide layout the cards stand
+   beside the film's part of the window, which starts under the header (its bottom, 72 px, plus 16) */
+const geo = [], tops = wide ? { 1: 88, 2: 88, 3: 88, 4: 88 } : { 1: 353, 2: 376, 3: 325, 4: 315 };
 for (let i = 0; i < cards.length; i++) {
 const el = cards[i], sec = el.parentNode;
 if (!sec || !sec.getAttribute) continue;
@@ -3851,6 +3851,7 @@ const hin = doc.querySelector('.hero-in');
 let hy = null;
 if (hin) { hy = hin.offsetHeight; for (let e = hin; e; e = e.offsetParent) hy += e.offsetTop; }
 this._heroEnd = hy;
+this._frees(wide, cards);
 this._cardRanges(wide);
 }
 this._heroY = this._heroB0 - st;
@@ -7132,7 +7133,9 @@ const s = this._sB || Math.min(1.12, W / 390), cs = s, tight = cc.tight;
 this._screen(ctx);
 /* the phone on the dash (its top, where the strings and Mia's cards come from), and the bottom of the eave */
 const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1], phone = { x: pp[0], y: pp[1] - 6 * s };
-const maxW = Math.min(W - 24, 372 * s);
+/* (the band the cards may use across: the screen less 12 px each side on a phone, the free part in the wide layout) */
+const Fw = this._isWide && this._frC ? this._frC : null, lo = Fw ? Fw[0] : 12, hi = Fw ? Fw[2] : W - 12;
+const maxW = Math.min(hi - lo, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 /* the pill (the ringing call, then Mia's answer), and the job on the calendar */
 ctx.font = '600 ' + (15 * s) + 'px ' + F;
@@ -7148,7 +7151,7 @@ let widest = Math.max(wAns, wC);
 for (let i = 0; i < box.length; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone;
    the upper place under the eave, the lower one sitting on the truck's roof */
-const x0 = Math.max(12, Math.min(W - 12 - widest, pp[0] - 150 * s));
+const x0 = Math.max(lo, Math.min(hi - widest, pp[0] - 150 * s));
 const yTop = Math.max(this._tops[1] + 14, eave + 8), yBot = yTop + CALL_ROOMY * s;
 const fr = this._free(1), TP = 6.2832;
 /* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
@@ -8721,9 +8724,29 @@ ctx.strokeStyle = 'rgba(10,12,18,' + (0.45 * b0).toFixed(3) + ')'; ctx.lineWidth
 ctx.fillStyle = 'rgba(255,194,52,' + b0.toFixed(3) + ')'; ctx.fill();
 }
 
-/* The part of the screen a scene's cards may use: on a phone, the film under the page's card. The cards ask for this
-   rectangle and never for the canvas's size, so a wider layout changes this rectangle and not the scenes. */
+/* The wide layout's two free rectangles, [left, top, right, bottom] in px of the window, which is the film's: the part
+   of the window beside the first screen's words (_frH) and beside a scene's card (_frC), from the words' right edge
+   plus the page's gap (--g) to 24 px from the window's right edge, and from 88 px (under the header) to 24 px from
+   its bottom. Read from the page's own boxes as they stand in the layout (their offsets, so the words' entrance and
+   a card's own way in, which move them for a moment, are not read), when the layout changes, never in a frame. */
+_frees(wide, cards) {
+this._frH = this._frC = null;
+if (!wide) return;
+const left = (el) => { let x = 0; for (let e = el; e; e = e.offsetParent) x += e.offsetLeft; return x; };
+const hi = doc.querySelector('.hero-in'), story = doc.querySelector('[data-story]'), cd = cards && cards.length ? cards[0] : null;
+/* (--g, resolved: the story carries it as its column gap, which a block box does not use otherwise) */
+const g = story ? parseFloat(window.getComputedStyle(story).columnGap) || 24 : 24;
+const Wv = this._cv.clientWidth || doc.documentElement.clientWidth, Hv = this._cv.clientHeight || window.innerHeight;
+const F = (r) => [Math.min(Wv - 24 - 200, r + g), 88, Wv - 24, Math.max(88 + 200, Hv - 24)];
+this._frH = F(hi ? left(hi) + hi.offsetWidth : Wv * 0.42);
+this._frC = F(cd ? left(cd) + cd.offsetWidth : Wv * 0.4);
+}
+
+/* The part of the screen a scene's cards may use: on a phone, the film under the page's card; in the wide layout,
+   the part of the window beside the scene's card (see _frees). The cards ask for this rectangle and never for the
+   canvas's size, so a wider layout changes this rectangle and not the scenes. */
 _free(n) {
+if (this._isWide && this._frC) { const F = this._frC; return { x: F[0], y: F[1], w: F[2] - F[0], h: F[3] - F[1] }; }
 const y = this._tops[n] || 0;
 return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
 }
