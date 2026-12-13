@@ -93,6 +93,8 @@ MUTATIONS = [
      "FADE_CUT = 0.08,", "FADE_CUT = 0.4,"),
     ("the voices: \"Got it.\" waits most of a second after the flash", JS,
      "a = vo(4) ? flash + VOICE.got : Math.max(flash + 0.8, ans(4, 0.25));", "a = Math.max(flash + 0.8, ans(4, 0.25));"),
+    ("the voices: \"Camera open.\" waits for the phone to come up first", JS,
+     "if (vo(0) && vo(1)) { a = ans(0, 0.25); raise = a + W[1].at[0]; }", "if (false) { a = ans(0, 0.25); raise = a + W[1].at[0]; }"),
     ("the voices: the light comes on a word late", JS,
      "const lit = on(1, TP[1].fx.light) && !dark;", "const lit = on(1, TP[1].fx.light + 0.3) && !dark;"),
     # ---- the report's pages (the part `pages`)

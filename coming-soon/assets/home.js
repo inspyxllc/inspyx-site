@@ -3148,8 +3148,10 @@ const tail = WORD_S + STOP_S, land = 0.45, M = [];
 /* (a voiced line: the answer starts VOICE.answer after its last sound, and the moment runs on from that sound; a
    silent one: ANSWER_S after its last word begins, as always) */
 const vo = (i) => !!(W[i] && W[i].end != null), fin = (i) => (vo(i) ? W[i].end : wl(i)), ans = (i, at) => (vo(i) ? at + W[i].end + VOICE.answer : at + wl(i) + ANSWER_S);
-/* open the camera */
+/* open the camera: he raises the phone, then Spex answers; voiced, Spex answers VOICE.answer after his last sound,
+   as every answer does, and the phone starts coming up on her first word, up as "open." ends */
 let q = 0.25 + wl(0), raise = q + 0.2, a = Math.max(ans(0, 0.25), raise + 0.7);
+if (vo(0) && vo(1)) { a = ans(0, 0.25); raise = a + W[1].at[0]; }
 M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx: { raise: raise }, end: a + fin(1) + tail });
 /* light it up */
 a = ans(2, 0.3);
