@@ -794,6 +794,7 @@ async function film(browser, url, ok) {
   await reportPages(browser, url, ok);
   await readOrder(browser, url, ok);
   await voiceScene(browser, url, ok);
+  await wideOnce(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6346,6 +6347,39 @@ async function pageReal(browser, url, ok) {
     !!before && out.length === 2 && out.every((q) => q.both && q.els > 20 && q.diffs === 0) && errAll.length === 0, JSON.stringify({ out, before: !!before, errs: errAll.slice(0, 2) }));
 }
 
+
+// ---- the wide layout (from 960 px wide and 520 tall): the window is the film, the words stand in a column over it,
+// and each shot is composed into the free part of the window beside them (_frH beside the first screen's words, _frC
+// beside a scene's card). Each piece is a part of its own, and `wide` runs them all.
+const WIDE_SIZES = [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]];
+const wideOpen = (browser, url, w, h, init) => opener(browser, url)(init || HELD, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
+
+// One text block at a time: an even sweep (250 px a second) and a thumb's pass (drags of 250 px in 0.5 s, rests of
+// 1.5 s) from the top of the page to the white sheet: never two of the column's text blocks (the first screen's words
+// and the four scenes' cards) above 0.05 opacity on the screen at once. On the clock the check steps.
+async function wideOnce(browser, url, ok) {
+  for (const [w, h] of [[1440, 900], [960, 600]]) {
+    for (const how of ['sweep', 'thumb']) {
+      const { ctx, page, errs } = await wideOpen(browser, url, w, h, STEPPED);
+      const r = await page.evaluate(async (how) => {
+        const f = window.__inspyxFilm, { frame } = window.__t, F = 1000 / 60, H = window.innerHeight;
+        const blocks = [document.querySelector('.hero-in')].concat(Array.from(document.querySelectorAll('[data-card]')));
+        const seen = () => blocks.filter((el) => { const b = el.getBoundingClientRect(), o = parseFloat(getComputedStyle(el).opacity); return o > 0.05 && b.bottom > 0 && b.top < H && b.height > 0; }).length;
+        const end = document.querySelector('[data-sheet]').getBoundingClientRect().top + window.scrollY - H * 0.5;
+        let y = 0, worst = 0, at = null, frames = 0;
+        const step = async (dy) => { y = Math.min(end, y + dy); window.scrollTo(0, y); window.__clk += F; await frame(); frames++; const n = seen(); if (n > worst) { worst = n; at = Math.round(y); } };
+        while (y < end) {
+          if (how === 'sweep') await step(250 / 60);
+          else { for (let i = 0; i < 30 && y < end; i++) await step(250 / 30); for (let i = 0; i < 90; i++) await step(0); }
+        }
+        return { worst, at, frames };
+      }, how);
+      ok('wide (' + w + ' x ' + h + '), ' + (how === 'sweep' ? 'an even sweep at 250 px a second' : 'a thumb\'s pass (250 px in 0.5 s, rests of 1.5 s)') + ': one text block of the column at a time, never two above 0.05 opacity on the screen at once', r.worst <= 1 && r.frames > 100 && errs.length === 0, JSON.stringify(r));
+      await ctx.close();
+    }
+  }
+}
+
 module.exports = film;
 module.exports.evening = evening;
 module.exports.pages = reportPages;
@@ -6397,6 +6431,8 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); };
+module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

@@ -521,6 +521,13 @@ var CARD_AT = {
   3: { in: CARD_ABOVE_VENT, out: [0.02, 0.22] },
   4: { in: CARD_ABOVE_VENT, out: [0.02, 0.22] }
 };
+/* The same on a wide screen, where the words stand in one column over the film: the first scene's card waits until
+   the first screen's words have left the screen (`clear`, in px of the scene's way up the screen), so the column
+   never shows two blocks of words at once; the others come and go as on a phone. */
+var CARD_AT_WIDE = {
+  1: { in: function (g) { return [g.clear + 8, g.clear + Math.max(80, 0.2 * g.h)]; }, out: CARD_AT[1].out },
+  2: CARD_AT[2], 3: CARD_AT[3], 4: CARD_AT[4]
+};
 /* Read once: where the page's view timelines run the cards, the script never touches them; elsewhere it does it. */
 var CARD_CSS = false;
 try { CARD_CSS = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()')); } catch (e) { /* an old browser: the script fades the cards */ }
@@ -3839,6 +3846,11 @@ if (sig !== this._geoSig) { this._geoSig = sig; this._lastT = -1; }
 this._scn = scn; this._geo = geo; this._tops = tops; this._heroB0 = hb;
 const wait = doc.querySelector('.wait'), foot = doc.querySelector('.foot');
 this._marks = sheet && wait && foot ? { sheet: top(sheet), wait: top(wait), foot: top(foot) } : null;
+/* (the page y where the first screen's words end, from the offsets: the words' entrance does not move it) */
+const hin = doc.querySelector('.hero-in');
+let hy = null;
+if (hin) { hy = hin.offsetHeight; for (let e = hin; e; e = e.offsetParent) hy += e.offsetTop; }
+this._heroEnd = hy;
 this._cardRanges(wide);
 }
 this._heroY = this._heroB0 - st;
@@ -3854,13 +3866,19 @@ const cv = this._cv, hs = doc.documentElement.clientHeight || window.innerHeight
 const W = cv.clientWidth, Hc = cv.clientHeight, H = Math.min(Hc, this._Hs || Hc), r = cv.getBoundingClientRect();
 const af = W && H ? this._atticFrame(W, H) : null;
 this._ventPlace = af ? [r.left + af.ox + ATTIC_VP[0] * af.s, r.top + af.oy + (ATTIC_VP[1] - 22) * af.s] : [0, hs * 0.67];
+let outAt = null;
 for (let i = 0; i < this._geo.length; i++) {
-const g = this._geo[i], at = CARD_AT[g.n];
-if (!at || wide) { g.at = null; continue; }
-const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this._ventPlace[1] };
-const pin = typeof at.in === 'function' ? at.in(q) : [at.in[0] * hs, at.in[1] * hs];
+const g = this._geo[i], at = (wide ? CARD_AT_WIDE : CARD_AT)[g.n];
+if (!at) { g.at = null; continue; }
+/* (clear: where the first screen's words have left the screen, in px of this scene's way up it) */
+const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this._ventPlace[1], clear: this._heroEnd != null ? this._heroEnd - g.top + hs : 0 };
+let pin = typeof at.in === 'function' ? at.in(q) : [at.in[0] * hs, at.in[1] * hs];
 const pout = typeof at.out === 'function' ? at.out(q) : [g.end + at.out[0] * hs, g.end + at.out[1] * hs];
+/* (wide: the column holds one block of words at a time, so a card starts in only once the card before it is out;
+   both ranges are in px of a scene's way up the screen, the earlier one turned into this scene's terms) */
+if (wide && outAt != null) { const s0 = Math.max(pin[0], outAt - g.top + 8); pin = [s0, s0 + Math.max(pin[1] - pin[0], 80)]; }
 g.at = [pin[0], pin[1], pout[0], pout[1]].map((v) => Math.round(v));
+outAt = g.top + g.at[3];
 g.hs = hs;
 const ci = 'cover ' + g.at[0] + 'px cover ' + g.at[1] + 'px', co = 'cover ' + g.at[2] + 'px cover ' + g.at[3] + 'px';
 if (g.el.style.getPropertyValue('--card-in') !== ci) g.el.style.setProperty('--card-in', ci);
@@ -3874,13 +3892,13 @@ if (g.el.style.getPropertyValue('--card-out') !== co) g.el.style.setProperty('--
    new blur each frame, and the opacity alone decides when its words can be read. In the wide layout, where nothing
    covers the film, a card fades only as the next section pushes it away. */
 _cardFade(st) {
-const wide = this._isWide, css = CARD_CSS && !wide && !this._still();
+const wide = this._isWide, css = CARD_CSS && !this._still();
 const cl = (x) => Math.max(0, Math.min(1, x));
 for (let i = 0; i < this._geo.length; i++) {
 const g = this._geo[i];
 let op = '';
 if (css) { /* the view timelines do it */ }
-else if (wide || !g.at) { const pushed = st - g.limit; op = pushed <= 0 ? '' : String(Math.round(Math.max(0, 1 - pushed / 100) * 50) / 50); }
+else if (!g.at) { const pushed = st - g.limit; op = pushed <= 0 ? '' : String(Math.round(Math.max(0, 1 - pushed / 100) * 50) / 50); }
 else {
 /* as the keyframes card-in and card-out do it: in, the words whole by 60% of the way; out, laid over what in left */
 const e = st + g.hs - g.top, a = g.at, pi = cl((e - a[0]) / (a[1] - a[0])), po = cl((e - a[2]) / (a[3] - a[2]));
