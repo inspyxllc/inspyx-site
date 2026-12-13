@@ -1768,9 +1768,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     `node tools/check_voice.js voiceRelease` (it is not in the everyday run): it fails while any line of
     `tools/voice_manifest.json` is marked `stand_in`, while any spoken line of the page has no recording made from
     the same words (in the manifest and in its pack), and while any recording (in `$VOICE_RECORDINGS`, by default
-    `notes/voice/final` beside the work tree) has a checksum other than the one the pack was built from. Today it
-    fails on Mia's two lines, call1 and call3 (a stand-in voice).
-  - **Known limits:** Mia's voice is a stand-in (`stand_in` in the manifest). The inner word times of call0,
+    `notes/voice/final` beside the work tree) has a checksum other than the one the pack was built from. Mia's
+    voice (Sulafat) was chosen as the film's own: `tools/voice_build.js` names it among the chosen voices
+    (`CHOSEN`), so her two lines, call1 and call3, are not stand-ins whatever their recordings' entries say, and
+    the guard passes.
+  - **Known limits:** The inner word times of call0,
     call1, talk6 and talk7 are good to a fifth of a second (`listen`); their words show one by one all the same.
     Not verified without a real phone: the tap rule, the silent switch with "playback", a call coming in, a locked
     screen, the delay with wireless earphones.

@@ -11,9 +11,9 @@ line is one.
 | Line | Speaker | Voice | Made with | Take | Made (UTC) | Stand-in |
 |---|---|---|---|---|---|---|
 | call0 | caller | Zubenelgenubi | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | caller-zubenelgenubi-call0 | 2026-12-03T04:53Z | no |
-| call1 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | mia-sulafat-call1 | 2026-12-03T04:55Z | yes |
+| call1 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | mia-sulafat-call1 | 2026-12-03T04:55Z | no |
 | call2 | caller | Zubenelgenubi | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | caller-zubenelgenubi-call2 | 2026-12-03T04:53Z | no |
-| call3 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | mia-sulafat-call3 | 2026-12-03T04:55Z | yes |
+| call3 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | mia-sulafat-call3 | 2026-12-03T04:55Z | no |
 | talk0 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | inspector-algenib-talk0 | 2026-12-03T04:58Z | no |
 | talk1 | spex | Puck | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | spex-puck-talk1 | 2026-12-03T04:59Z | no |
 | talk2 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, inspyx-prod) | inspector-algenib-talk2 | 2026-12-03T05:07Z | no |

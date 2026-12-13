@@ -25,6 +25,9 @@ const die = (m) => { console.error('voice_build: ' + m); process.exit(1); };
 const args = process.argv.slice(2);
 const dir = args.find((a) => !a.startsWith('--'));
 if (!dir) die('usage: node tools/voice_build.js <folder of the recordings> [--kbps=N]');
+// The voices chosen as the film's own: a line spoken in one of them is no stand-in, whatever its recording's entry
+// says (Mia's voice was chosen as it is; her recordings were made while it was still a candidate).
+const CHOSEN = ['Sulafat'];
 // the call is heard through a phone, so it can be carried thinner than the attic's voices: both packs together stay
 // under 220 KB as sent uncompressed (and about two thirds of that compressed)
 const KBPS = { call: 32, talk: 40 }, kbpsArg = args.find((a) => a.startsWith('--kbps='));
@@ -115,7 +118,7 @@ for (const sc of Object.keys(SCENES)) {
       words: L.word_times.map((x) => [r3(x.s), r3(x.e)]), speech: L.speech.map((x) => [r3(x[0]), r3(x[1])]),
       loud, listen: !!L.listen
     };
-    manifest.lines[w.id] = { words: L.words, role: L.role, voice: L.voice, maker: L.maker, take: L.take, made: L.made, sha256: sum, stand_in: !!L.stand_in, listen: !!L.listen };
+    manifest.lines[w.id] = { words: L.words, role: L.role, voice: L.voice, maker: L.maker, take: L.take, made: L.made, sha256: sum, stand_in: !!L.stand_in && !CHOSEN.includes(L.voice), listen: !!L.listen };
     parts.push({ at: t, s: wv.s });
     t += len + GAP;
   }
