@@ -4385,6 +4385,36 @@ const W = this._W, H = this._Hh, z = W / vw;
 return { x: px - (ax * W - W / 2) / (z * k), y: py - (ay * H - H / 2) / (z * k), z: z };
 }
 
+/* The wide layout's camera: the point (px, py) of plane k lands at (fx, fy) of the free rectangle F ([left, top,
+   right, bottom]; fx and fy are fractions of its width and height), at a zoom of z px a unit. */
+_fit(k, px, py, fx, fy, z, F) {
+const W = this._W, H = this._Hh, sx = F[0] + fx * (F[2] - F[0]), sy = F[1] + fy * (F[3] - F[1]);
+return { x: px - (sx - W / 2) / (z * k), y: py - (sy - H / 2) / (z * k), z: z };
+}
+
+/* The wide layout's shots, each composed into the free part of the window (_frH beside the first screen's words, _frC
+   beside a scene's card), in place of the phone's poses at the same keys and film times. The wide shots show at least
+   620 units top to bottom and the whole house; on the first screen the garage's gable starts a gap (--g) to the right
+   of the headline's longest line (so the headline never runs onto the roof; the lines under it may stand over the
+   garage's wall) and the zoom is the one that brings the truck's tailgate to 8 px inside the window's right edge
+   (worked out across the truck's own plane, k); the close-ups 480
+   units top to bottom on a usual window, never under 1.6 px a unit (on a short window the question and its answer
+   still fit between the eave and the truck's roof) and never over 2.6 (on a big monitor more street shows, the
+   drawing is not blown up further); at dusk the whole house again, from the gable at the free part's left edge to
+   the tailgate 8 px inside its right edge. The twins are closer (wider at dusk) by the phone's own ratios. */
+_wideShots(W, H, G) {
+const Fh = this._frH, Fc = this._frC, aH = Fh[2] - Fh[0], aC = Fc[2] - Fc[0], k = G.k, mn = Math.min, mx = Math.max;
+const wr = this._heroR, T = G.xF + 340, zA = mn(H / 620, (W - 8 - wr + (1 - k) * (wr - W / 2)) / (k * (T + 408)), 2.4);
+const zB = mn(mx(H / 480, 1.6), aC / 330, 2.6), zC = mn(mx(H / 460, 1.6), aC / 330, 2.6), zE = mn(H / 640, (Fc[2] - 8 - Fc[0] + (1 - k) * (Fc[0] - W / 2)) / (k * (T + 408)), 2.3);
+const dash = [G.xF + 106, G.yG - 69], tab = [G.xF + 323, G.yG - 66];
+return {
+A: this._fit(1, -408, 0, (wr - Fh[0]) / aH, 0.735, zA, Fh),
+B: this._fit(k, dash[0], dash[1], 0.36, 0.73, zB, Fc), B2: this._fit(k, dash[0], dash[1], 0.36, 0.73, zB * 292 / 274, Fc),
+C: this._fit(k, tab[0], tab[1], 0.52, 0.75, zC, Fc), C2: this._fit(k, tab[0], tab[1], 0.52, 0.75, zC * 262 / 248, Fc),
+E: this._fit(1, -408, 0, 0, 0.76, zE, Fc), E2: this._fit(1, -408, 0, 0, 0.76, zE * 585 / 640, Fc)
+};
+}
+
 _mixPose(a, b, u) {
 return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z * Math.pow(b.z / a.z, u) };
 }
@@ -4714,12 +4744,12 @@ let ayB = downB(CALL_ROOMY * sB0, 45), sB = Math.min(sB0, gapB(ayB) / CALL_ROOMY
 const roomyB = sB >= 0.78;
 if (!roomyB) { ayB = downB(CALL_TIGHT * sB0, 30); sB = sB0; }
 this._sB = sB; this._callRoomy = roomyB;
-const A = this._pose(1, -40, 0, 0.5, ayA, 620);
-const B = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 292);
-const B2 = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 274);
+let A = this._pose(1, -40, 0, 0.5, ayA, 620);
+let B = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 292);
+let B2 = this._pose(G.k, G.xF + 118, G.yG - 75, 0.56, ayB, 274);
 const axC = 0.52 + (W < 600 ? DESK_MAN_IN / W : 0);
-const C = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 262);
-const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
+let C = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 262);
+let C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
 /* (on a short window the camera looks up to the sunset: the evening's pose stands its ground line lower, to 0.9 of
    the height by the window's height, so the sky over the trees has room for the setting sun under the page's card.
    It looks up as the sun comes down to the trees (4.25 to 4.55) and back down once the sun has gone (4.80 to 4.95):
@@ -4727,9 +4757,12 @@ const C2 = this._pose(G.k, G.xF + 318, G.yG - 52, axC, ayC, 248);
    lights along the street are the picture, so it is framed again as on every screen) */
 const ayE = 0.82 + 0.08 * ease(ramp(780, 700, H)) * ease(ramp(4.25, 4.55, T)) * (1 - ease(ramp(4.8, 4.95, T)));
 this._ayE = ayE;
-const E = this._pose(1, -40, 0, 0.5, ayE, 585);
-const E2 = this._pose(1, -40, 0, 0.5, ayE, 640);
-this._camKeys(W, H, A, B, B2, C, C2);
+let E = this._pose(1, -40, 0, 0.5, ayE, 585);
+let E2 = this._pose(1, -40, 0, 0.5, ayE, 640);
+/* (the wide layout composes the same shots into the free part of the window; its creeps slide across that part) */
+const wideShots = this._isWide && this._frH && this._frC ? this._wideShots(W, H, G) : null;
+if (wideShots) ({ A, B, B2, C, C2, E, E2 } = wideShots);
+this._camKeys(wideShots ? this._frC[2] - this._frC[0] : W, H, A, B, B2, C, C2);
 /* (the evening's last pose, without the camera's breath: where the small report scene is measured from, see _rep3dAt) */
 this._camEnd = E2;
 /* (the first screen's pose, which the clouds' drift is measured from, and where the near plane's things stand) */
@@ -6072,6 +6105,17 @@ if (Pm) {
 const row = (y) => H / 2 + (y - Pm.y) * Pm.z * G.k, belt = row(G.yG - 58.5), un = (s) => Pm.y + (s - H / 2) / (Pm.z * k);
 const y = un(row(G.yG) + POST[1]), h = Math.round((y - un(belt + POST[0] * (H - belt))) * 2) / 2;
 post = { x: Pm.x, y: y, top: y - h };
+/* (a wide picture can be wider than the camera's travel carries the near plane across it, and the post would then
+   stand in the picture at the travel's two rests: there it stands only where the travel brings it in past one
+   edge and takes it out past the other. Kept per layout, as this runs each frame) */
+if (this._isWide) {
+const key = W + ':' + H + ':' + ck.go + ':' + ck.office;
+if (this._postKey !== key) {
+const Pg = this._camPath(ck.go), Po = this._camPath(ck.office), m = 6;
+this._postKey = key; this._postFits = W / 2 + (Pm.x - Pg.x) * Pg.z * k >= W + m * Pg.z * k && W / 2 + (Pm.x - Po.x) * Po.z * k <= -m * Po.z * k;
+}
+if (!this._postFits) post = null;
+}
 }
 return { mail: mail, post: post };
 }
@@ -8746,6 +8790,11 @@ const g = story ? parseFloat(window.getComputedStyle(story).columnGap) || 24 : 2
 const Wv = this._cv.clientWidth || doc.documentElement.clientWidth, Hv = this._cv.clientHeight || window.innerHeight;
 const F = (r) => [Math.min(Wv - 24 - 200, r + g), 88, Wv - 24, Math.max(88 + 200, Hv - 24)];
 this._frH = F(hi ? left(hi) + hi.offsetWidth : Wv * 0.42);
+/* (the headline's own right edge, its longest line's: the first screen's house starts a gap to the right of it) */
+const h1 = hi && hi.querySelector('h1');
+let hr = 0;
+if (h1) { const rg = doc.createRange(); rg.selectNodeContents(h1); for (const q of rg.getClientRects()) hr = Math.max(hr, q.right + window.scrollX); }
+this._heroR = (hr || (hi ? left(hi) + hi.offsetWidth : Wv * 0.42)) + g;
 this._frC = F(cd ? left(cd) + cd.offsetWidth : Wv * 0.4);
 }
 
@@ -9457,8 +9506,10 @@ _rep3dAt(W, H) {
 /* (measured on the evening's last pose, without the camera's breath, so the scene keeps one size and one place while
    the street breathes and while the scroll goes on: its pictures are made once) */
 const E = this._camEnd || this._cam, top = this._tops[4] + REP3D_AT.gap, door = this._Hh / 2 + (-100 - E.y) * E.z - REP3D_AT.gap;
-const g = Math.max(0.05, Math.min((door - top) / REPORT_3D_TALL, (W - 2 * REP3D_AT.side) / REPORT_3D_WIDE, REP3D_AT.most));
-return { g: g, ox: W / 2, oy: (top + door) / 2 - REPORT_3D_MID * g };
+/* (in the wide layout it stands in the free part of the window beside the words, over the house there) */
+const F = this._isWide && this._frC ? this._frC : null, wd = F ? F[2] - F[0] : W;
+const g = Math.max(0.05, Math.min((door - top) / REPORT_3D_TALL, (wd - 2 * REP3D_AT.side) / REPORT_3D_WIDE, REP3D_AT.most));
+return { g: g, ox: F ? (F[0] + F[2]) / 2 : W / 2, oy: (top + door) / 2 - REPORT_3D_MID * g };
 }
 
 /* The four photographs at the size the group is drawn at, each made once for that size (halved step by step from the

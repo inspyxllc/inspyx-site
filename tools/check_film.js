@@ -795,6 +795,7 @@ async function film(browser, url, ok) {
   await readOrder(browser, url, ok);
   await voiceScene(browser, url, ok);
   await wideOnce(browser, url, ok);
+  await wideFree(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -4337,7 +4338,10 @@ async function morningOpening(browser, url, ok) {
 const MAN_TODAY = {
   '393x852': { roof: { head: [259.84, 557.52], neck: [263.31, 561.94], pelvis: [274.15, 576.44], knee: [262.42, 581.71], ankle: [276.05, 582.53], shoulder: [265.56, 564.1], elbow: [263.77, 574.92], hand: [253.38, 573.19] }, attic: { top: [276.13, 622.63], hand: [178.78, 697.95], phone: [169.48, 670.07] } },
   '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
-  '1440x900': { roof: { head: [342.49, 433.44], neck: [347.06, 439.26], pelvis: [361.35, 458.38], knee: [345.89, 465.32], ankle: [363.85, 466.4], shoulder: [350.02, 442.11], elbow: [347.66, 456.37], hand: [333.98, 454.09] }, attic: { top: [364.27, 447.68], hand: [235.96, 546.95], phone: [223.71, 510.21] } },
+  // 1440 x 900: the wide layout's film fills the window, so he stands elsewhere and larger: these are the places
+  // measured before his rig, carried through the camera and the attic's frame as they stand now (the street's zoom
+  // 1.3448 times, the attic's 1.3894 times what they were), and his 0.5 px is at the size he was measured at
+  '1440x900': { scale: { roof: 1.3448, attic: 1.3894 }, roof: { head: [1132.75, 448.43], neck: [1138.9, 456.25], pelvis: [1158.11, 481.96], knee: [1137.32, 491.3], ankle: [1161.48, 492.75], shoulder: [1142.88, 460.08], elbow: [1139.7, 479.26], hand: [1121.31, 476.2] }, attic: { top: [866.27, 575.91], hand: [687.99, 713.84], phone: [670.97, 662.79] } },
 };
 // ---- the inspector acts (a part of its own: `acts`), 393 x 852, the clock stepped at 60 fps. On the roof his act is
 // the call's: from the ring he stops his work and looks toward the truck (film._callNow.look), and when Mia picks up
@@ -4506,8 +4510,9 @@ async function inspectorRig(browser, url, ok) {
     await a.ctx.close();
     const off = [];
     let most = 0;
-    if (now.roof) for (const k in T.roof) { const d = dist(now.roof[k], T.roof[k]); most = Math.max(most, d); if (d > 0.5) off.push('roof ' + k + ' ' + d.toFixed(2)); }
-    if (now.attic && T.attic) for (const k in T.attic) { const d = dist(now.attic[k], T.attic[k]); most = Math.max(most, d); if (d > 0.5) off.push('attic ' + k + ' ' + d.toFixed(2)); }
+    const sc = T.scale || { roof: 1, attic: 1 };
+    if (now.roof) for (const k in T.roof) { const d = dist(now.roof[k], T.roof[k]) / sc.roof; most = Math.max(most, d); if (d > 0.5) off.push('roof ' + k + ' ' + d.toFixed(2)); }
+    if (now.attic && T.attic) for (const k in T.attic) { const d = dist(now.attic[k], T.attic[k]) / sc.attic; most = Math.max(most, d); if (d > 0.5) off.push('attic ' + k + ' ' + d.toFixed(2)); }
     ok('the inspector (' + L + '): at the clock\'s start he stands where he stood before his rig, to 0.5 px (on the roof every joint; in the attic his head\'s top, the raised hand and the phone)',
       !!now.roof && !!now.attic && !!T.attic && off.length === 0 && a.errs.length === 0,
       JSON.stringify({ most: Math.round(most * 100) / 100, off: off.slice(0, 6), roof: now.roof, attic: now.attic && { top: now.attic.top, hand: now.attic.hand, phone: now.attic.phone }, errs: a.errs.slice(0, 3) }));
@@ -4821,7 +4826,8 @@ async function upright(browser, url, ok) {
           if (!(u.feet && u.feet.length === 2 && u.feet.every((ft) => ft.down))) out.push([n, 'not both feet down']);
           else u.feet.forEach((ft, i) => { const e = d(ft.at, ft.ground); if (!(e <= 1.5)) out.push([n, 'foot ' + i + ' off ' + (q.pose === 'cab' ? "the cab's floor" : 'the ground'), String(+e.toFixed(2))]); });
         }
-        if (q.pose === 'door' && !(u.handle && d(u.fingers, u.handle) <= 1.5)) out.push([n, 'fingers off the handle', u.handle ? String(+d(u.fingers, u.handle).toFixed(2)) : null]);
+        // (the fingers to 1.5 px at his own size 1 or under: a wide screen draws him larger, his gap with him)
+        if (q.pose === 'door' && !(u.handle && d(u.fingers, u.handle) <= 1.5 * Math.max(1, u.k))) out.push([n, 'fingers off the handle', u.handle ? String(+d(u.fingers, u.handle).toFixed(2)) : null]);
         // (the seat is not drawn: he is placed at the seat's point, and this holds that he is placed there)
         if (q.pose === 'cab' && !(u.seat && d(u.hip, u.seat) <= 1.5)) out.push([n, "hip not at the seat's point"]);
         // (seated, his cap's top, his head and his shoulder inside the glass by CAB_ROOM of his units)
@@ -6380,6 +6386,53 @@ async function wideOnce(browser, url, ok) {
   }
 }
 
+// What each shot must show lies inside the free part of the window beside the words, at the six wide sizes, at a rest
+// of each shot that has a wide pose: on the first screen the whole house from the garage's gable (right of the
+// headline's longest line) to the truck's tailgate (inside the window); the phone on the dash and the film's cards in
+// Mia's close-up; the tablet in the office's; the house at dusk; the small report at the film's end.
+async function wideFree(browser, url, ok) {
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, G = f._G, bad = [], at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
+      // (the sound button's clearance: the gap from its box to the nearest word on the page or card of the film's,
+      // at every place below; at least 8 px)
+      let clear = 1e9, near = '';
+      const sndGap = (where) => {
+        const sb = document.querySelector('[data-snd]').getBoundingClientRect();
+        const boxes = [];
+        for (const el of document.querySelectorAll('.bar, .hero-in, [data-card]')) {
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (!n.textContent.trim()) continue; const pe = n.parentElement.closest('[data-card], .hero-in, .bar'); if (pe && parseFloat(getComputedStyle(pe).opacity) <= 0.05) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 0 && q.bottom > 0 && q.top < innerHeight) boxes.push(['words "' + n.textContent.trim().slice(0, 16) + '"', q.left, q.top, q.right, q.bottom]); }
+        }
+        for (const b of f._callBoxes || []) boxes.push(['call ' + b[0], b[1], b[2], b[1] + b[3], b[2] + b[4]]);
+        for (const [n, l, t, r, bt] of boxes) { const dx = Math.max(l - sb.right, sb.left - r, 0), dy = Math.max(t - sb.bottom, sb.top - bt, 0), d = Math.hypot(dx, dy); if (d < clear) { clear = d; near = where + ': ' + n; } }
+      };
+      const inside = (name, F, x, y) => { if (!(x >= F[0] - 0.5 && x <= F[2] + 0.5 && y >= F[1] - 0.5 && y <= F[3] + 0.5)) bad.push(name + ' at ' + Math.round(x) + ',' + Math.round(y) + ' outside ' + F.map(Math.round).join(',')); };
+      const house = (shot, F) => {
+        for (const [n, k, x, y] of [['the garage gable\'s left end', 1, -408, -128], ['the gable\'s peak', 1, -245, -229], ['the ground under the gable', 1, -408, 0], ['the tailgate\'s end', G.k, G.xF + 340, G.yG - 48], ['the ground under the tailgate', G.k, G.xF + 340, G.yG]]) { const p = f._pt(k, x, y); inside(shot + ': ' + n, F, p[0], p[1]); }
+      };
+      // (dusk and the film's end first, in a page not yet taken down to the office: on a held clock the camera never
+      // catches up with a thumb it waited for there)
+      { const s4 = f._scn.find((x) => x.n === 4); await at(Math.round(s4.top - f._V + 900)); house('dusk', f._frC); } sndGap('dusk');
+      await at(f.repMark(1, 40)); { const q = f._rep3dAt(f._W, f._Hh); const cy = q.oy + 294 * q.g; inside('the small report (left top)', f._frC, q.ox - 222.5 * q.g, cy - 291 * q.g); inside('the small report (right bottom)', f._frC, q.ox + 222.5 * q.g, cy + 291 * q.g); } sndGap('end');
+      await at(0); { const h1 = document.querySelector('h1'), rg = document.createRange(); rg.selectNodeContents(h1); let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right); house('first screen', [hr, 88, f._W, f._Hh - 24]); } sndGap('first screen');
+      // (Mia's close-up at each of the call's three rests, its cards drawn as the call's moments leave them)
+      let calls = 0;
+      for (const k of [0, 1, 2]) {
+        const fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.callMoment(k)); await fr(); f.settle(); await fr();
+        const p = f._pt(G.k, G.xF + 106, G.yG - 69); inside('Mia ' + k + ': the phone on the dash', f._frC, p[0], p[1]);
+        sndGap('Mia ' + k); for (const b of f._callBoxes || []) { calls++; inside('Mia ' + k + ': ' + b[0] + ' (left top)', f._frC, b[1], b[2]); inside('Mia ' + k + ': ' + b[0] + ' (right bottom)', f._frC, b[1] + b[3], b[2] + b[4]); }
+      }
+      await at(f.deskMoment(1)); { const p = f._pt(G.k, G.xF + 323, G.yG - 66); inside('office: the tablet', f._frC, p[0], p[1]); } sndGap('office');
+      return { bad, frH: (f._frH || []).map(Math.round), frC: (f._frC || []).map(Math.round), calls, snd: Math.round(clear * 10) / 10, sndNear: near };
+    });
+    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), and the sound button 8 px or more clear of every word', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+}
+
 module.exports = film;
 module.exports.evening = evening;
 module.exports.pages = reportPages;
@@ -6431,7 +6484,8 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); };
+module.exports.widefree = wideFree;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

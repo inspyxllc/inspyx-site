@@ -342,9 +342,12 @@ async function open(browser, opts) {
       const fl = document.querySelector('.film'), f = fl.getBoundingClientRect(), film = window.__inspyxFilm;
       film.settle(); await film.rest();
       const cs = getComputedStyle(fl);
-      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth };
+      // (the headline's longest line's right edge, and the house's left wall at the first screen's rest)
+      const rg = document.createRange(); rg.selectNodeContents(document.querySelector('.hero-in h1'));
+      let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right);
+      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, hr: Math.round(hr), gable: Math.round(film._pt(1, -408, -128)[0]) };
     });
-    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, and nothing scrolls sideways', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && errs.length === 0, JSON.stringify(r));
+    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, nothing scrolls sideways, and on the first screen the house stands to the right of the headline', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && r.gable >= r.hr && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
