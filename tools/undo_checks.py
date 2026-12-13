@@ -1168,8 +1168,8 @@ MUTATIONS = [
      'height:4px; z-index:7; pointer-events:none; background-color:var(--sky)}'),
     # ---- the colour of a phone browser's top bar (2026-11-12)
     ("the page's grounds on a phone are white again", HTML,
-     '  html,body{background:var(--sky)}',
-     '  html,body{background:var(--bg)}'),
+     '@media (max-width:520px){\n  html,body{background:var(--sky)}',
+     '@media (max-width:520px){\n  html,body{background:var(--bg)}'),
     ("the film's box has no colour of its own again, only its gradient", HTML,
      'z-index:0; background:var(--sky) linear-gradient(180deg, var(--sky) 0%, #D9E4EA 55%, #F8DDBE 100%)}',
      'z-index:0; background:linear-gradient(180deg, #A9CBE8 0%, #D9E4EA 55%, #F8DDBE 100%)}'),
