@@ -524,6 +524,8 @@ var CARD_AT = {
 /* The same on a wide screen, where the words stand in one column over the film: the first scene's card waits until
    the first screen's words have left the screen (`clear`, in px of the scene's way up the screen), so the column
    never shows two blocks of words at once; the others come and go as on a phone. */
+/* On a wide screen a card's way in, px at most (see _cardRanges). */
+var CARD_WIDE_IN = 200;
 var CARD_AT_WIDE = {
   1: { in: function (g) { return [g.clear + 8, g.clear + Math.max(80, 0.2 * g.h)]; }, out: CARD_AT[1].out },
   2: CARD_AT[2], 3: CARD_AT[3], 4: CARD_AT[4]
@@ -3876,8 +3878,13 @@ const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this.
 let pin = typeof at.in === 'function' ? at.in(q) : [at.in[0] * hs, at.in[1] * hs];
 const pout = typeof at.out === 'function' ? at.out(q) : [g.end + at.out[0] * hs, g.end + at.out[1] * hs];
 /* (wide: the column holds one block of words at a time, so a card starts in only once the card before it is out;
-   both ranges are in px of a scene's way up the screen, the earlier one turned into this scene's terms) */
-if (wide && outAt != null) { const s0 = Math.max(pin[0], outAt - g.top + 8); pin = [s0, s0 + Math.max(pin[1] - pin[0], 80)]; }
+   both ranges are in px of a scene's way up the screen, the earlier one turned into this scene's terms. Its way in
+   is CARD_WIDE_IN px at most: a phone's is a share of the screen's height, which on a tall window would leave a
+   card still coming in as its scene's film begins) */
+if (wide) {
+  const s0 = outAt != null ? Math.max(pin[0], outAt - g.top + 8) : pin[0];
+  pin = [s0, s0 + Math.max(80, Math.min(pin[1] - pin[0], CARD_WIDE_IN))];
+}
 g.at = [pin[0], pin[1], pout[0], pout[1]].map((v) => Math.round(v));
 outAt = g.top + g.at[3];
 g.hs = hs;
