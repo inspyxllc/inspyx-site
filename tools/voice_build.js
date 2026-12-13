@@ -5,7 +5,7 @@
 // Writes coming-soon/assets/voice/call.js and talk.js (each scene's lines end to end in ONE strip of sound, GAP s of
 // silence before, between and after them, encoded as MP3 and carried as text inside a script file, because the
 // page's security header lets the page run its own scripts but not fetch its own files), and tools/voice_manifest.json
-// (what each line is and where it came from).
+// (what each line is and where it came from) and tools/voice_licences.md (the same, as a table for maintainers).
 // It refuses: a line whose words are not letter for letter the words of that line on the page (read from index.html
 // as the film reads them: each [data-who] of the scene's block, the text of its <q>), a line of the page that has no
 // recording, a recording that has no line, and a recording whose checksum is not the one its entry names.
@@ -94,6 +94,9 @@ const onset = (s, rate) => {
   return null;
 };
 const r3 = (v) => Math.round(v * 1000) / 1000;
+// the maker as the files name it: the model and its service, never the cloud project it ran in (these files are
+// kept with the code, and a project's name says more than a maintainer needs)
+const maker = (m) => String(m || '').replace(/\((Vertex AI), [^)]*\)/, "($1, the company's own cloud project)");
 
 fs.mkdirSync(OUT, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'voice-build-'));
@@ -118,7 +121,7 @@ for (const sc of Object.keys(SCENES)) {
       words: L.word_times.map((x) => [r3(x.s), r3(x.e)]), speech: L.speech.map((x) => [r3(x[0]), r3(x[1])]),
       loud, listen: !!L.listen
     };
-    manifest.lines[w.id] = { words: L.words, role: L.role, voice: L.voice, maker: L.maker, take: L.take, made: L.made, sha256: sum, stand_in: !!L.stand_in && !CHOSEN.includes(L.voice), listen: !!L.listen };
+    manifest.lines[w.id] = { words: L.words, role: L.role, voice: L.voice, maker: maker(L.maker), take: L.take, made: L.made, sha256: sum, stand_in: !!L.stand_in && !CHOSEN.includes(L.voice), listen: !!L.listen };
     parts.push({ at: t, s: wv.s });
     t += len + GAP;
   }
@@ -142,6 +145,19 @@ for (const sc of Object.keys(SCENES)) {
   sizes[sc] = { mp3: fs.statSync(mp3).size, js: Buffer.byteLength(js), gzip: require('zlib').gzipSync(js, { level: 9 }).length, brotli: require('zlib').brotliCompressSync(js).length };
 }
 fs.writeFileSync(path.join(ROOT, 'tools', 'voice_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
+// where each recording came from, for maintainers: beside the code, never in the served folder
+const row = (id) => { const m = manifest.lines[id]; return '| ' + [id, m.role, m.voice, m.maker, m.take, m.made, m.stand_in ? 'yes' : 'no'].join(' | ') + ' |'; };
+fs.writeFileSync(path.join(ROOT, 'tools', 'voice_licences.md'), [
+  '# The film\'s recorded voices: where each recording came from', '',
+  'For maintainers; nothing here is shown on the page or served with it. Written by `tools/voice_build.js` from',
+  '`tools/voice_manifest.json` when it builds the packs (`coming-soon/assets/voice/call.js`, `talk.js`) from the recordings.', '',
+  'Every line was made with a text-to-speech model run in the company\'s own cloud project, from the page\'s own',
+  'words, letter for letter; no person\'s voice was recorded. "Stand-in" marks a voice kept only until the chosen',
+  'one is made: the release guard (`node tools/check_voice.js voiceRelease`) fails while any line is one.', '',
+  '| Line | Speaker | Voice | Made with | Take | Made (UTC) | Stand-in |', '|---|---|---|---|---|---|---|'
+].concat(Object.keys(manifest.lines).map(row), ['',
+  'Each recording\'s SHA-256 checksum is in the manifest (`sha256`); the packs were built from exactly those',
+  'files. When a recording changes, rebuild the packs: this table follows.', '']).join('\n'));
 fs.rmSync(tmp, { recursive: true, force: true });
 const stand = Object.keys(manifest.lines).filter((k) => manifest.lines[k].stand_in);
 console.log(JSON.stringify({ sizes, stand_in: stand }));

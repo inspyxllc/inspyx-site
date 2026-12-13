@@ -1665,7 +1665,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     loudness fifty times a second in ten steps. The page's security header lets the page run its own scripts
     but not fetch its own files, so the sound travels as a script; the header, `tools/serve.js` and the header
     checks are unchanged. It also writes `tools/voice_manifest.json` (each line's words, speaker, voice, maker,
-    take, checksum, `stand_in`, `listen`). It refuses a recording whose words are not letter for letter the
+    take, checksum, `stand_in`, `listen`) and `tools/voice_licences.md` (where each recording came from, as a
+    table for maintainers: kept beside the code, never in the served folder, and naming no cloud project). It refuses a recording whose words are not letter for letter the
     page's (read from `index.html` the way the film reads them), a line of the page with no recording, a
     recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 57,126 bytes,
     talk.js 156,306 (213,432 together as sent uncompressed; 141 KB with Brotli, 145 KB with gzip).
@@ -1824,7 +1825,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   check holds the two equal. One hour reads "1 hour a week" (it read "1 hours").
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own
   database (Supabase), with the project's publishable key. See `../backend/waitlist/schema.sql`.
-  That database piece was applied to inspyx-prod on 2026-11-11 (the migration `website_waitlist`),
+  That database piece was applied to the company's own project on 2026-11-11 (the migration `website_waitlist`),
   on Moises's yes.
   A hidden field catches robots. A copy of the page marked `data-preview` on the form sends nothing.
 - **Stripe's return messages.** Since 2026-11-09 Stripe sends inspectors back here from Inspyx's
@@ -2397,7 +2398,7 @@ Google signs in only someone who already has an Inspyx account with that address
 `error_code=signup_disabled` and reads the page's line for it. If sign-ups are ever switched on, Google would
 start making accounts: decide that on purpose.
 
-**Set up outside this repo** (2026-11-13, in Moises's Chrome): Google Cloud project `inspyx-prod`, Google Auth
+**Set up outside this repo** (2026-11-13, in Moises's Chrome): the company's own Google Cloud project, Google Auth
 Platform: app name "Inspyx", support email support@inspyx.com, audience External, **In production** (Moises
 pressed Confirm); links to the home page, /privacy and /terms; one client, "Inspyx website sign-in", with the
 origin `https://inspyx.com` and the redirect address `https://btxlrfvqifnrnxffohsz.supabase.co/auth/v1/callback`.

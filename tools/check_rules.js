@@ -68,7 +68,7 @@ const got = (p) => {
   return h;
 };
 const SUPA = 'https://btxlrfvqifnrnxffohsz.supabase.co';
-// Inspyx's own Spex relay (Cloud Run, project inspyx-prod, its "chat" tag), 2026-11-23: the home page's Try Spex
+// Inspyx's own Spex relay (Cloud Run, in the company's own cloud project, its "chat" tag), 2026-11-23: the home page's Try Spex
 // demo asks it for a challenge (https) and talks to Spex over its socket (wss). Ours, named here by its exact host:
 // no other run.app address, and no other site, is let through by it.
 const RELAY = 'chat---spex-relay-yu5bdad2fa-uc.a.run.app';
