@@ -1660,7 +1660,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **The packs.** `node tools/voice_build.js <folder of the recordings>` (the folder holds `lines.final.json`
     and one `<line>.wav` per line, 24 kHz, one channel) writes `assets/voice/call.js` and `assets/voice/talk.js`:
     each scene's lines end to end in ONE strip of sound, 0.25 s of silence before, between and after them, as
-    MP3 (the call 32 kbit/s, heard through a phone; the attic 40), carried as text inside a script file, with
+    MP3 at 40 kbit/s (the lowest rate at which each of the call's lines keeps its loudness within 3 dB of its
+    recording in every twentieth of its length; at 32 Mia's hissing sounds lost up to 4.9 dB), carried as text inside a script file, with
     each line's place and length in the strip, its word times, its stretches of speech, its last sound and its
     loudness fifty times a second in ten steps. The page's security header lets the page run its own scripts
     but not fetch its own files, so the sound travels as a script; the header, `tools/serve.js` and the header
@@ -1668,8 +1669,8 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     take, checksum, `stand_in`, `listen`) and `tools/voice_licences.md` (where each recording came from, as a
     table for maintainers: kept beside the code, never in the served folder, and naming no cloud project). It refuses a recording whose words are not letter for letter the
     page's (read from `index.html` the way the film reads them), a line of the page with no recording, a
-    recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 57,126 bytes,
-    talk.js 156,306 (213,432 together as sent uncompressed; 141 KB with Brotli, 145 KB with gzip).
+    recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 70,950 bytes,
+    talk.js 156,306 (227,256 together as sent uncompressed; 150 KB with Brotli, 154 KB with gzip).
   - **The player** (`assets/voice/voice.js`, 6.1 KB, loaded after the tap): it is handed the sound system the
     film made and decodes each pack once. The browsers' decoders leave different silences before the sound
     (WebKit 24 ms more than Chromium here): it finds the first sound again in what it decoded and shifts every

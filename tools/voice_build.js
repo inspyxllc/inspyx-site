@@ -28,9 +28,9 @@ if (!dir) die('usage: node tools/voice_build.js <folder of the recordings> [--kb
 // The voices chosen as the film's own: a line spoken in one of them is no stand-in, whatever its recording's entry
 // says (Mia's voice was chosen as it is; her recordings were made while it was still a candidate).
 const CHOSEN = ['Sulafat'];
-// the call is heard through a phone, so it can be carried thinner than the attic's voices: both packs together stay
-// under 220 KB as sent uncompressed (and about two thirds of that compressed)
-const KBPS = { call: 32, talk: 40 }, kbpsArg = args.find((a) => a.startsWith('--kbps='));
+// both scenes at 40 kbit/s: the lowest rate at which every line of the call keeps its loudness within 3 dB of its
+// recording in each twentieth of its length (at 32 the hissing sounds of Mia's two lines lost up to 4.9 dB)
+const KBPS = { call: 40, talk: 40 }, kbpsArg = args.find((a) => a.startsWith('--kbps='));
 if (kbpsArg) for (const k in KBPS) KBPS[k] = +kbpsArg.slice(7);
 
 // the page's words, as the film reads them

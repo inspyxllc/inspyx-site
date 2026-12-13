@@ -2,7 +2,7 @@
  "built_with": "tools/voice_build.js",
  "gap_s": 0.25,
  "kbps": {
-  "call": 32,
+  "call": 40,
   "talk": 40
  },
  "lines": {
