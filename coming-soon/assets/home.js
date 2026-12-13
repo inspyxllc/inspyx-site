@@ -3527,7 +3527,7 @@ const loading = on && (!pl || ['call', 'talk'].some((sc) => V.asked[sc] && !V.re
 const st = shook ? 's-fail' : !on ? (ask >= 0 ? 's-invite' : 's-off') : speak ? 's-speak' : loading ? 's-load' : 's-on';
 if (st === 's-load' && S.st !== 's-load') S.load = n;
 S.st = st;
-const cls = 'snd ' + st + (this._isOff && !this._isWide ? ' gone' : '');
+const cls = 'snd ' + st + (this._isOff ? ' gone' : '');
 if (cls !== S.cls) { S.cls = cls; S.b.className = cls; }
 const pr = on ? 'true' : 'false';
 if (pr !== S.pr) { S.pr = pr; S.b.setAttribute('aria-pressed', pr); }
@@ -3749,7 +3749,9 @@ return cols;
    Left alone, the bottom was a white strip under the street. So on phones the story's ground takes the colour
    of the film's last row, and the body the colour of whatever lies at the bottom of the screen: the film's
    last row, the white sheet, the black waitlist, the white footer.
-   On wider screens nothing is set: the film plays in a window there, and the page keeps its own grounds. */
+   In the wide layout the film is the whole window and the root's ground is the sky's blue (the stylesheet's); below
+   the film the body's ground follows the white sheet, the black waitlist and the white footer as on a phone. On a
+   tablet's column nothing is set: the page keeps its own dark ground there. */
 _bars(st) {
 const phone = !this._isWide && window.innerWidth <= 520 && !!this._groundCol;
 const ground = phone ? this._groundCol : '';
@@ -3758,6 +3760,10 @@ let under = '';
 if (phone) {
 const m = this._marks, b = st + (window.innerHeight || 0);
 under = !m || b < m.sheet ? ground : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+}
+else if (this._isWide) {
+const m = this._marks, b = st + (window.innerHeight || 0);
+under = !m || b < m.sheet ? '' : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
 }
 if (under !== this._underOn) { this._underOn = under; doc.body.style.backgroundColor = under; }
 /* The top of the screen: the lid takes the colour of what lies under it there. */
@@ -3827,7 +3833,7 @@ this._r3lay = {};
 for (const k of REPORT_3D_CARDS) { const e = stg && stg.querySelector('.fl-' + k); this._r3lay[k] = e ? e.offsetLeft + e.offsetWidth / 2 - stg.offsetWidth / 2 : REPORT_3D.lay[k]; }
 this._Hs = probe ? probe.offsetHeight : 0;
 this._V = hero ? hero.offsetHeight : (this._Hs || window.innerHeight);
-this._end = wide ? (story ? top(story) + story.offsetHeight : Infinity) : (sheet ? top(sheet) + 90 : Infinity);
+this._end = sheet ? top(sheet) + 90 : Infinity;
 const sig = (wide ? 'w' : 'n') + hb + '|' + tops[1] + '|' + tops[2] + '|' + tops[3] + '|' + tops[4] + '|' + this._Hs;
 if (sig !== this._geoSig) { this._geoSig = sig; this._lastT = -1; }
 this._scn = scn; this._geo = geo; this._tops = tops; this._heroB0 = hb;

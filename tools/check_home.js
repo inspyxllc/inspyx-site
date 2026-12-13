@@ -150,7 +150,7 @@ async function open(browser, opts) {
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
     const off = await wideCtx.page.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, media: window.matchMedia(document.querySelector('meta[name="theme-color"]').getAttribute('media')).matches }));
     await wideCtx.ctx.close();
-    ok('on a wide screen the page keeps its own ground and names no bar colour', off.html === 'rgb(245, 245, 247)' && off.media === false, JSON.stringify(off));
+    ok('on a wide screen the root\'s ground is the sky\'s blue and the page names no bar colour', off.html === 'rgb(148, 178, 203)' && off.media === false, JSON.stringify(off));
     // the page as it is served, before any script has run
     const served = await (await browser.newContext()).request.get(url);
     const tag = ((await served.text()).match(/<meta name="theme-color"[^>]*>/) || [''])[0];
@@ -335,11 +335,16 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the wide layout
-  {
-    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const r = await page.evaluate(() => { const f = document.querySelector('.film').getBoundingClientRect(); const t = document.querySelector('.hero h1').getBoundingClientRect(); return { pos: getComputedStyle(document.querySelector('.film')).position, fx: Math.round(f.left), fw: Math.round(f.width), fh: Math.round(f.height), tr: Math.round(t.right), sw: document.documentElement.scrollWidth }; });
-    ok('wide screen: the film plays in its own window, to the right of the words', r.pos === 'sticky' && r.tr < r.fx && r.sw === 1440 && errs.length === 0, JSON.stringify(r));
+  // ---- the wide layout: the window is the film, the words stand over it on the left
+  for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop: true });
+    const r = await page.evaluate(async () => {
+      const fl = document.querySelector('.film'), f = fl.getBoundingClientRect(), film = window.__inspyxFilm;
+      film.settle(); await film.rest();
+      const cs = getComputedStyle(fl);
+      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth };
+    });
+    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, and nothing scrolls sideways', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -799,12 +804,30 @@ async function open(browser, opts) {
     ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the white footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
     await ctx.close();
   }
-  for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(245, 245, 247)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
+  for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(148, 178, 203)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
     const { ctx, page } = await open(browser, { w, h, desktop });
     await page.evaluate(() => window.scrollTo(0, window.__inspyxFilm.callScroll(0.5)));
     await page.waitForTimeout(300);
     const g = await page.evaluate(() => getComputedStyle(document.querySelector('[data-story]')).backgroundColor + ' / ' + getComputedStyle(document.body).backgroundColor + ' / ' + (document.body.style.backgroundColor || 'unset'));
     ok(w + ' px wide: the story and the body keep the grounds the stylesheet gives them', g === 'rgba(0, 0, 0, 0) / ' + want + ' / unset', g);
+    await ctx.close();
+  }
+
+  {
+    // on a wide screen the body's ground is the sky's blue under the film, and below it follows what lies at the
+    // bottom of the window: the white sheet, the black waitlist, the white footer
+    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
+    const seen = [];
+    for (const stop of ['top', 'talk', 'sheet', 'wait', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
+        const y = stop === 'top' ? 0 : stop === 'talk' ? f.talkScroll(0.5) : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : document.documentElement.scrollHeight;
+        window.scrollTo(0, y); f.settle(); await f.rest();
+        const body = getComputedStyle(document.body).backgroundColor, html = getComputedStyle(document.documentElement).backgroundColor;
+        return stop + ':' + (body === 'rgb(148, 178, 203)' && html === body ? 'sky' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body + '/' + html);
+      }, stop));
+    }
+    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the white footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
     await ctx.close();
   }
 
