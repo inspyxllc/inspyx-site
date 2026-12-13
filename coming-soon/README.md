@@ -1669,12 +1669,13 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     page's (read from `index.html` the way the film reads them), a line of the page with no recording, a
     recording with no line, and a recording whose checksum is not its entry's. Sizes: call.js 57,126 bytes,
     talk.js 156,306 (213,432 together as sent uncompressed; 141 KB with Brotli, 145 KB with gzip).
-  - **The player** (`assets/voice/voice.js`, 5.7 KB, loaded after the tap): it is handed the sound system the
+  - **The player** (`assets/voice/voice.js`, 6.1 KB, loaded after the tap): it is handed the sound system the
     film made and decodes each pack once. The browsers' decoders leave different silences before the sound
     (WebKit 24 ms more than Chromium here): it finds the first sound again in what it decoded and shifts every
     line's place by the difference. `say(line, when)` plays that slice at an exact time of the sound system, with
-    6 ms fades in and out; `cut(line, 'now' | 'dip')` ends it with an 80 ms fade at once, or at the end of the word
-    being said (from the word times; at once if that is more than 0.6 s away); `clock(line)` the seconds of it heard
+    6 ms fades in and out; `cut(line, 'now' | 'dip')` ends it with an 80 ms fade at once, or at the next quiet place
+    (the end of the word being said, or 40 ms at the bottom of the loudness curve, which finds the gap between two
+    words where a line's word times are coarse; at once if neither is within 0.6 s); `clock(line)` the seconds of it heard
     so far (the output delay taken off); `level(line)` its loudness now, from the curve; `hush()`, `sleep()`,
     `wake()`. It never plays two lines at once (`say` is refused while another sounds), and keeps no timer. A
     recorder that steps the film's clock gets a player that keeps the film's time and makes no sound
@@ -1705,9 +1706,10 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **The director** (`_voiceStep`, once a frame before the draw; `VOICE` holds its numbers; `film._vo.log` its
     log: line, start, due, end, how it ended (`whole`, `finish`, `dip`, `now`, `off`, `hidden`, `sheet`), what was
     left unsaid, the frame, the page's speed). A person's line starts when its card's first word is due, at that
-    time of the sound system, never while the page moves faster than 900 px a second (the line waits, its card
-    showing no word) and never later than 0.3 s after it was due (then it is dropped and its card says its words
-    at the film's pace). Only the newest moment speaks: a newer moment reached while a line sounds takes the voice:
+    time of the sound system, never while the page moves faster than 900 px a second nor while the attic's cards
+    are not drawn yet on the way in through the vent (the line waits, its card showing no word) and never later than 0.3 s after it was due (then it is dropped and its card says its words
+    at the film's pace). Only the newest moment reached speaks (the put-away counts: a scene flown past to its
+    put-away says nothing): a newer moment reached while a line sounds takes the voice:
     the line finishes if 0.7 s or less of it is left, else it ends with the word being said; the newer line waits
     (its moment held, its card showing no word) and starts 0.15 s after the voice is silent. A line of an older
     moment that has not started is dropped. Scrolled back above its moment, a line stops at once and nothing is
@@ -1719,8 +1721,16 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **Checks:** `tools/check_voice.js` (the film's part `voice`): nothing asked and no sound system before the
     tap; each scene's lines in order, one at a time, each within 50 ms of the frame its first word shows, the words
     never ahead of the voice, the answers 0.3 s after the question, "booked" and "light on" on the word; the office
-    silent; a flick silent; a thumb's pass chopping no word and never waiting over 1 s; sound off within 150 ms; a
-    pack answering 404; a hidden tab. Every other check runs with sound never switched on.
+    silent; a flick silent (a pack that comes only after the flick too); a thumb's pass chopping no word and never
+    waiting over 1 s; sound off within 150 ms; a pack answering 404; a hidden tab; the tap in mid-scene answered; a
+    moment left while its line sounds. They run on the browser's own clock (a voice runs on real time). Every other
+    check runs with sound never switched on. A recorder (`clip.js` steps the clock) gets the player's silent
+    `virtual` mode: the director's log then says where each line goes under the picture.
+  - **R10, the voice giving way, in numbers:** a line whose moment is left, or that a newer moment overtakes,
+    finishes if 0.7 s or less of it is left, else fades over 80 ms at its next quiet place (a word's end, or 40 ms
+    at the bottom of its loudness curve), at most 0.6 s on; the next line may start 0.15 s after it is silent, and
+    not later than 0.3 s after its due time, else its card says its words at the film's pace. In both scenes the
+    next moment begins well after the one before is left, so on a visitor's path the 0.15 s is never the wait.
   - **Known limits:** Mia's voice is a stand-in (`stand_in` in the manifest). The inner word times of call0,
     call1, talk6 and talk7 are good to a fifth of a second (`listen`); their words show one by one all the same.
     Not verified without a real phone: the tap rule, the silent switch with "playback", a call coming in, a locked
