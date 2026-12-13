@@ -76,6 +76,17 @@ GitHub changed nothing live.
     ratio, each grown by its fourth root (as covered a sky as the phone's, and no phone's cloud stretched), spread
     evenly along the sky's span from fixed numbers; the stars are 46 times the ratio (and the night's ten more the
     same way). At 393 x 852 nothing of this changes the picture.
+  - **The street's ends.** A wide window sees the street further than a phone ever does (to about -1,150 and
+    1,050 of the house's units at 2560 x 1440), so there `_world` carries it on, drawing only what the window sees
+    (`_seen`): the backyard crowns on to -1,150 and 950 (`FAR_WIDE`); both neighbours as houses on their plane in
+    place of a phone's two plain boxes (`NEIGHBOURS`: a door, two windows by `_win`, a porch lamp, a drive, their
+    siding and the shade under their eaves from the same sun as the house's), hazier than the house (`NEIGH_HAZE`)
+    and their windows and doors softer (`NEIGH_SOFT`); one more roof beyond each, further and hazier (`BEYOND`); a
+    street tree on each side's lawn (`STREET_TREES`, swaying with the film's wind and casting its shadow with the
+    house's casters); the fences carried on with the neighbours' front yards open (`WIDE_FENCES`). Their porch lamps
+    and then their windows light one by one at dusk at their own moments of film time (`NEIGH_ON`, after the house's
+    small window), with a soft glow on the light buffer. Nothing of it is drawn on a phone or a tablet's column: the
+    phone's picture stays the same to the pixel. The parked car, the lamp post, birds and shooting stars stay out.
   - **Checks:** `wideonce` (one text block at a time, an even sweep and a thumb's pass, 1440 x 900 and 960 x 600),
     `widefree` (what each shot must show lies inside the free part, at six wide sizes), `widecontrast` (every line
     of the words against the picture under it, measured on a picture taken with the words made transparent: 4.5 to
@@ -83,7 +94,10 @@ GitHub changed nothing live.
     mist alone, no element with a background behind the headline), `widemist` (one plate a size, not made again in a
     scroll; 70 px into the free part; it lifts), `widesky` (the sun's and the moon's discs never cut by the window's
     edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
-    and the stars grow with the window's area)), and in `check_home.js` the window at six
+    and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
+    house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon and
+    lit at night; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
+    and in `check_home.js` the window at six
     sizes (with the first screen's house to the right of the headline), the grounds and the tablet column's rows
     at 900 and 959 px.
 

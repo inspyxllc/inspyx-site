@@ -799,6 +799,7 @@ async function film(browser, url, ok) {
   await wideContrast(browser, url, ok);
   await wideMist(browser, url, ok);
   await wideSky(browser, url, ok);
+  await wideStreet(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6434,6 +6435,63 @@ async function wideSky(browser, url, ok) {
     bad.length === 0 && ph.clouds === 5 && ph.stars === 46 && grows && near, JSON.stringify({ rows, bad: bad.slice(0, 6) }));
 }
 
+// The wide layout's street's ends (_streetEnds). At 2560 x 1440, at the first screen and at dusk, the street's things
+// (the house, the neighbours' houses, the roofs beyond, the street trees, the fences and the backyard crowns) stand in
+// every tenth of the window's width. The neighbours' windows: at 2560 x 1440 at noon (the office's rest) those in the
+// window are dark (not lit, and the canvas under their middles not warm), at the film's end (night) every one in the
+// window is lit (and warm under its middle). At 1440 x 900 with the clock held, the picture at four places (Mia's
+// close-up, noon, dusk, the film's end) is the same, pixel for pixel, reached from above and from below.
+async function wideStreet(browser, url, ok) {
+  const out = {}, bad = [];
+  {
+    const { ctx, page, errs } = await wideOpen(browser, url, 2560, 1440);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, res = {};
+      const at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
+      const px = (x, y) => { const d = f._cv.getContext('2d').getImageData(Math.round(x * f._cv.width / W), Math.round(y * f._cv.height / H), 1, 1).data; return [d[0], d[1], d[2]]; };
+      for (const [n, y] of [['first', 0], ['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)]]) {
+        await at(y);
+        const S = f._streetNow || [], empty = [];
+        for (let i = 0; i < 10; i++) { const a = i * W / 10, b = (i + 1) * W / 10; if (!S.some((q) => q[2] > a && q[1] < b)) empty.push(i); }
+        res[n] = { things: S.length, kinds: [...new Set(S.map((q) => q[0]))], empty };
+      }
+      for (const [n, y] of [['noon', f.deskMoment(1)], ['night', f.repMark(1, 40)]]) {
+        await at(y);
+        const w = (f._nbrWin || []).filter((q) => q[0] > 2 && q[0] < W - 2 && q[1] > 2 && q[1] < H - 2);
+        res[n] = w.map((q) => { const c = px(q[0], q[1]); return { at: [Math.round(q[0]), Math.round(q[1])], on: Math.round(q[2] * 1000) / 1000, rgb: c, warm: c[0] - c[2] > 40 }; });
+        res[n + 'All'] = { y, sy: window.scrollY, all: (f._nbrWin || []).length, cam: [Math.round(f._cam.x), Math.round(f._cam.z * 100) / 100] };
+      }
+      return res;
+    });
+    await ctx.close();
+    out.big = r;
+    for (const n of ['first', 'dusk']) if (r[n].empty.length) bad.push('2560x1440 ' + n + ': no street thing in the tenths ' + r[n].empty.join(','));
+    if (!(r.noon.length >= 1) || r.noon.some((q) => q.on > 0 || q.warm)) bad.push('noon: the neighbours\' windows in the window are not all dark (' + r.noon.length + ' seen)');
+    if (!(r.night.length >= 1) || r.night.some((q) => q.on < 0.99 || !q.warm)) bad.push('night: the neighbours\' windows in the window are not all lit (' + r.night.length + ' seen)');
+    if (errs.length) bad.push(errs[0]);
+  }
+  {
+    const { ctx, page, errs } = await wideOpen(browser, url, 1440, 900);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
+      const hash = () => { const d = f._cv.getContext('2d').getImageData(0, 0, f._cv.width, f._cv.height).data; let h = 0; for (let i = 0; i < d.length; i += 3) h = (h * 31 + d[i]) | 0; return h; };
+      const res = [];
+      for (const [n, y] of [['call', f.callMoment(1)], ['noon', f.deskMoment(1)], ['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)], ['end', f.repMark(1, 40)]]) {
+        await at(Math.max(0, y - 700)); await at(y); const a = hash();
+        await at(y + 700); await at(y); const b = hash();
+        res.push({ n, y, same: a === b });
+      }
+      return res;
+    });
+    await ctx.close();
+    out.both = r;
+    for (const q of r) if (!q.same) bad.push('1440x900 ' + q.n + ': the picture differs reached from above and from below');
+    if (errs.length) bad.push(errs[0]);
+  }
+  ok('wide: the street goes on to both ends (at 2560 x 1440, at the first screen and at dusk, a house, a roof, a tree or a fence in every tenth of the window\'s width); the neighbours\' windows dark at noon and lit at night (their flags and the canvas under them); at 1440 x 900 the same picture reached from above and from below at four places, the clock held',
+    bad.length === 0, JSON.stringify({ bad, out }).slice(0, 1800));
+}
+
 // One text block at a time: an even sweep (250 px a second) and a thumb's pass (drags of 250 px in 0.5 s, rests of
 // 1.5 s) from the top of the page to the white sheet: never two of the column's text blocks (the first screen's words
 // and the four scenes' cards) above 0.05 opacity on the screen at once. On the clock the check steps.
@@ -6620,10 +6678,11 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
+module.exports.widestreet = wideStreet;
 module.exports.widefree = wideFree;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };

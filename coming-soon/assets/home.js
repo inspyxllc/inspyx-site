@@ -394,6 +394,22 @@ var BEAM_W = 128, BEAM_H = 32, BEAM_KEEP = 16;
 /* The backyard trees behind the house (x, y, r, in the house's units, on the far layer FAR_K) */
 var FAR_K = 0.84;
 var FAR_TREES = [[-660, -142, 96], [-480, -160, 102], [-310, -178, 88], [-160, -196, 92], [0, -188, 84], [150, -200, 98], [305, -182, 88], [450, -166, 98], [615, -150, 92], [780, -142, 96]];
+/* THE STREET'S ENDS, drawn in the wide layout only (a phone never sees past -384 and 304 on the neighbours' plane, so
+   its picture has none of it): the backyard crowns carried on to -1,150 and 950 (FAR_WIDE, as FAR_TREES); both
+   neighbours as houses on their plane, NEIGH_K, each a door, two windows, a porch lamp and a drive (NEIGHBOURS: the
+   wall's ends and height, the door's x, the two windows' x, the drive's ends on the house's plane), quieter than the
+   house (the far plane's haze, NEIGH_HAZE, and their windows and doors at NEIGH_SOFT); one more roof beyond each,
+   further and hazier (BEYOND, on BEYOND_K); a street tree on each side's lawn (STREET_TREES: x, the crown's radius);
+   the fences carried on (WIDE_FENCES, with the neighbours' front yards open). Their porch lamps and windows light one
+   by one at dusk, each at its own moment of film time (NEIGH_ON: the left lamp, the right lamp, then the four
+   windows), after the house's small window. */
+var FAR_WIDE = [[-820, -140, 94], [-985, -136, 98], [-1150, -132, 92], [950, -138, 94]];
+var NEIGH_K = 0.9, NEIGH_HAZE = 0.62, NEIGH_SOFT = 0.72, BEYOND_K = 0.86;
+var NEIGHBOURS = [{ x0: -790, x1: -520, h: 112, door: -768, win: [-724, -646], drive: [-835, -798] }, { x0: 455, x1: 755, h: 118, door: 708, win: [478, 566], drive: [772, 808] }];
+var BEYOND = [[-1150, -900, 104], [815, 1055, 108]];
+var STREET_TREES = [[-560, 74], [520, 70]];
+var WIDE_FENCES = [[-1160, -845], [-520, -400], [290, 380], [818, 1060]];
+var NEIGH_ON = [4.866, 4.871, 4.879, 4.889, 4.9, 4.912];
 /* The sun, in the evening: on the far trees' layer, over the right of the picture (SUN_X of the width at the
    evening's pose), the side the street's shadows fall away from, so the pull-back out of the attic brings it into
    the frame over the trees. At film time SUN_SET[0] its disc's lower edge is SUN_ABOVE px above their tops; it goes
@@ -4187,6 +4203,8 @@ any = any || Q.small > 0;
 /* the neighbours' lamps, after the small window, one house at a time in an order that is no order (PANES_ON), each
    on in a moment, until every far pane is lit at night; scrolled back above its moment, out */
 this._panes = PANES_ON.map((k) => ease(ramp(4.875 + 0.015 * k, 4.883 + 0.015 * k, T)));
+/* (the neighbours' porch lamps and windows, in the wide layout: NEIGH_ON) */
+this._nbr = NEIGH_ON.map((a) => ease(ramp(a, a + 0.008, T)));
 this._liteAny = any;
 this._liteDark = 0.25 + 0.75 * ease(ramp(0.86, 0.95, this._dNow));
 }
@@ -5125,7 +5143,7 @@ this._glow(ctx, puff[pass], cx, cy, r, pass === 0 ? 0.5 : 0.96);
 _treeTop(x) {
 const pts = [[0, 0, 1], [-0.66, 0.2, 0.74], [0.66, 0.22, 0.76], [-0.32, -0.44, 0.72], [0.36, -0.42, 0.74], [0, 0.4, 0.86]];
 let top = -138;
-for (const tr of FAR_TREES) for (const p of pts) {
+for (const tr of this._isWide ? FAR_TREES.concat(FAR_WIDE) : FAR_TREES) for (const p of pts) {
 const cx = tr[0] + p[0] * tr[2], cy = tr[1] + p[1] * tr[2], q = p[2] * tr[2] * 0.62, dx = x - cx;
 if (Math.abs(dx) < q) top = Math.min(top, cy - Math.sqrt(q * q - dx * dx));
 }
@@ -5277,6 +5295,8 @@ if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
 /* the man: his own outline as he kneels (MAN.roofOutline), as low as he has climbed down */
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
+/* (the wide layout's street trees: the trunk, then the crown on it) */
+if (this._isWide) for (const [x, R] of STREET_TREES) { const r = R * 1.25; cast('street tree', ring(x, 8, 6, 5, 0).map((p) => [p[0], p[1]]), ring(x, 8, 4, 3, 150).concat(ring(x, 8, r * 0.9, r * 0.6, 160), ring(x, 8, r * 0.6, r * 0.4, 240))); }
 if (this._ladderOn) for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
 const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - TRUCK_DEPTH, X = G.xF + this._truckDx(), gone = !!(this._driveNow && this._driveNow.gone);
@@ -5490,15 +5510,17 @@ this._skyline(ctx, W);
 /* the morning mist's back bank, behind the backyard trees (BANKS) */
 this._bank(ctx, W, H, t, T, 0);
 /* far: neighbours and backyard trees */
+if (!this._isWide) {
 this._layer(ctx, 0.9);
 ctx.fillStyle = c(P.siding2, 0.25, 0.62); ctx.fillRect(455, -118, 300, 118); ctx.fillRect(-770, -110, 255, 110);
 ctx.fillStyle = c(P.roof, 0.15, 0.62);
 this._poly(ctx, [[440, -118], [770, -118], [715, -200], [495, -200]]); ctx.fill();
 this._poly(ctx, [[-785, -110], [-500, -110], [-550, -190], [-735, -190]]); ctx.fill();
+}
 this._layer(ctx, FAR_K);
 ctx.fillStyle = c(P.treeA, 0.5, 0.5); ctx.fillRect(-1200, -138, 2500, 200);
 /* (each crown where the gust, if one is passing, leans it) */
-const w = this._windT || 0, trees = FAR_TREES.map((tr) => [tr[0] + GUST.tree * this._gust(tr[0], w), tr[1], tr[2]]);
+const w = this._windT || 0, trees = (this._isWide ? FAR_TREES.concat(FAR_WIDE) : FAR_TREES).map((tr) => [tr[0] + GUST.tree * this._gust(tr[0], w), tr[1], tr[2]]);
 for (let i = 0; i < trees.length; i++) {
 const tr = trees[i];
 this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3, tr[1], tr[2], i % 2 ? P.treeA : P.treeB, 0.5, hx);
@@ -5507,6 +5529,8 @@ this._canopy(ctx, tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3, tr[1], tr[2], i % 2
 const sa = -Math.PI / 2 - 0.7 * this._sun.side;
 this._rim(ctx, FAR_K, [[0.45, (cx) => { for (let i = 0; i < trees.length; i++) { const tr = trees[i], x = tr[0] + Math.sin(t * 0.5 + i * 1.7) * 1.3; for (const p of [[-0.32, -0.44, 0.72], [0.36, -0.42, 0.74]]) { const ax = x + p[0] * tr[2], ay = tr[1] + p[1] * tr[2], q = p[2] * tr[2] * 0.62; cx.moveTo(ax + q * Math.cos(sa - 0.8), ay + q * Math.sin(sa - 0.8)); cx.arc(ax, ay, q, sa - 0.8, sa + 0.8); } } }]]);
 
+/* (in the wide layout, the street's ends in front of the backyard trees: see _streetEnds) */
+if (this._isWide) this._streetEnds(ctx, c);
 /* the mist's middle bank in front of the backyard trees, and the rays of first light through it */
 this._bank(ctx, W, H, t, T, 1);
 this._rays(ctx, W, H);
@@ -5521,7 +5545,8 @@ for (let x = x0; x <= x1; x += 9) { ctx.moveTo(x, -64); ctx.lineTo(x, 0); }
 ctx.stroke();
 ctx.fillStyle = c(P.fence, 0.45, 0.12); ctx.fillRect(x0, -66, x1 - x0, 3.5);
 };
-fence(290, 700); fence(-800, -400);
+if (this._isWide) for (const f of WIDE_FENCES) { if (this._seen(1, f[0], f[1])) fence(f[0], f[1]); }
+else { fence(290, 700); fence(-800, -400); }
 
 /* (the fronts face away from the sun behind the house: a low sun leaves them a little in shade) */
 const fr = this._sun.front;
@@ -5651,6 +5676,8 @@ ctx.fillStyle = c(P.drive);
 this._poly(ctx, [this._pt(1, -364, 0), this._pt(1, -126, 0), this._pt(G.k, -150, G.swT), this._pt(G.k, -436, G.swT)]); ctx.fill();
 ctx.fillStyle = c(P.walk);
 this._poly(ctx, [this._pt(1, -60, 0), this._pt(1, -14, 0), this._pt(G.k, 4, G.swT), this._pt(G.k, -56, G.swT)]); ctx.fill();
+/* (the neighbours' drives, in the wide layout) */
+if (this._isWide) { ctx.fillStyle = c(P.drive, 0.05); for (const N of NEIGHBOURS) { const d = N.drive; if (this._seen(1, d[0] - 30, d[1] + 30)) { this._poly(ctx, [this._pt(1, d[0], 0), this._pt(1, d[1], 0), this._pt(G.k, d[1] + (d[1] > 0 ? 18 : -6), G.swT), this._pt(G.k, d[0] + (d[0] > 0 ? 18 : -6), G.swT)]); ctx.fill(); } } }
 ctx.fillStyle = c(P.sidewalk); ctx.fillRect(0, y2 - 0.5, W, y3 - y2 + 1);
 ctx.strokeStyle = 'rgba(40,40,40,0.14)'; ctx.lineWidth = 1;
 ctx.beginPath();
@@ -5692,6 +5719,16 @@ if (this._manUp) this._upDraw(ctx, 'wall');
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2], lean[i]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
 this._rim(ctx, 1, [[0.55, (cx) => { shrubs.forEach((sb, i) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1], ax = sb[0] + lean[i]; cx.moveTo(ax + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(ax, ay, q, sa - 0.75, sa + 0.75); }); }]]);
+/* (the street trees, in the wide layout: on each side's lawn, a trunk and a crown lit toward the sun) */
+if (this._isWide) for (let i = 0; i < STREET_TREES.length; i++) {
+const [x, R] = STREET_TREES[i];
+if (!this._seen(1, x - R * 1.4, x + R * 1.4)) continue;
+const ln = GUST.shrub * 2 * this._gust(x, w), cx = x + ln + Math.sin(t * 0.45 + i * 2.3) * 1.2;
+ctx.fillStyle = c(P.door, 0.45); ctx.fillRect(x - 4, -150, 8, 152);
+ctx.fillStyle = this._shadow(0.25 * (1 - L.stars * 0.5)); ctx.fillRect(this._sun.side > 0 ? x : x - 4, -150, 4, 152);
+this._canopy(ctx, cx, -186, R * 1.25, i % 2 ? P.treeA : P.treeB, 0.15, hx);
+this._rim(ctx, 1, [[0.5, (q) => { for (const p of [[-0.32, -0.44, 0.72], [0.36, -0.42, 0.74]]) { const ax = cx + p[0] * R * 1.25, ay = -186 + p[1] * R * 1.25, r = p[2] * R * 1.25 * 0.62; q.moveTo(ax + r * Math.cos(sa - 0.8), ay + r * Math.sin(sa - 0.8)); q.arc(ax, ay, r, sa - 0.8, sa + 0.8); } }]]);
+}
 /* dew on the shrubs' crowns, on their sunny side, catching first light (DEW) */
 if (this._dewA > 0.004) {
 const dew = this._lightBmp('dew', 32, [[0, 1], [0.3, 0.5], [1, 0]], [255, 250, 236]), r = 2.6 / Math.max(0.5, this._cam.z / 0.63);
@@ -5759,6 +5796,57 @@ if (this._isWide) this._wordsMist(ctx);
 
 /* What the man on the roof is handed at the film's time t and film time T (see MAN.roof): the same for his
    drawing and for his shadow on the street's ground. */
+/* Whether anything of the stretch from x0 to x1 on the plane k is in the window (the street's ends draw only what is
+   seen). */
+_seen(k, x0, x1) {
+const a = this._pt(k, x0, 0)[0], b = this._pt(k, x1, 0)[0];
+return b > -2 && a < this._W + 2;
+}
+
+/* The wide layout's street's ends (see FAR_WIDE): the roofs beyond, then the neighbours' houses, on their planes in
+   front of the backyard trees, each drawn only where the window sees it, lit by the hour as everything else (their
+   colours through _c, with the far plane's haze), the shade under their eaves from the same sun as the house's, their
+   doors and windows softer than the house's. For the page's self-checks: where the street's things stand on the
+   screen (this._streetNow) and the middle of each neighbour's window's first pane and how lit it is (this._nbrWin). */
+_streetEnds(ctx, c) {
+const P = this._P, S = this._sun, Q = this._nbr || [], now = this._streetNow = [], wins = this._nbrWin = [];
+const span = (kind, k, x0, x1) => { if (this._seen(k, x0, x1)) now.push([kind, this._pt(k, x0, 0)[0], this._pt(k, x1, 0)[0]]); };
+for (const tr of FAR_TREES.concat(FAR_WIDE)) span('crown', FAR_K, tr[0] - 0.9 * tr[2], tr[0] + 0.9 * tr[2]);
+span('house', 1, -423, 309);
+for (const f of WIDE_FENCES) span('fence', 1, f[0], f[1]);
+for (const [x, R] of STREET_TREES) span('street tree', 1, x - 1.2 * R, x + 1.2 * R);
+/* the roofs beyond */
+this._layer(ctx, BEYOND_K);
+for (const [x0, x1, h] of BEYOND) {
+if (!this._seen(BEYOND_K, x0 - 20, x1 + 20)) continue;
+span('roof beyond', BEYOND_K, x0 - 15, x1 + 15);
+ctx.fillStyle = c(P.siding, 0.3, 0.78); ctx.fillRect(x0, -h, x1 - x0, h);
+ctx.fillStyle = c(P.roof, 0.2, 0.78); this._poly(ctx, [[x0 - 15, -h], [x1 + 15, -h], [x1 - 35, -h - 74], [x0 + 35, -h - 74]]); ctx.fill();
+}
+/* the neighbours */
+this._layer(ctx, NEIGH_K);
+const es = Math.min(EAVE_MAX, EAVE_OV * Math.tan(S.el)) * 0.8;
+NEIGHBOURS.forEach((N, j) => {
+if (!this._seen(NEIGH_K, N.x0 - 20, N.x1 + 20)) return;
+span('neighbour', NEIGH_K, N.x0 - 15, N.x1 + 15);
+const h = N.h;
+ctx.fillStyle = c(j ? P.siding2 : P.siding, 0.25 + S.front, NEIGH_HAZE); ctx.fillRect(N.x0, -h, N.x1 - N.x0, h);
+this._siding(ctx, N.x0, -h, N.x1 - N.x0, h, 10);
+this._shade(ctx, [[[N.x0, -h + 1], [N.x1, -h + 1], [N.x1, -h + 1 + es], [N.x0, -h + 1 + es]]], 0.6);
+ctx.globalAlpha = NEIGH_SOFT;
+for (let i = 0; i < 2; i++) { const x = N.win[i]; this._win(ctx, x, -h + 22, 52, 38, 2, 2, Q[2 + 2 * j + i] || 0); wins.push([...this._pt(NEIGH_K, x + 13, -h + 31), Q[2 + 2 * j + i] || 0]); }
+ctx.fillStyle = c(P.trim, 0, NEIGH_HAZE); ctx.fillRect(N.door - 4, -78, 36, 78);
+ctx.fillStyle = c(P.door, 0.15, NEIGH_HAZE); ctx.fillRect(N.door, -74, 28, 74);
+ctx.fillStyle = c(P.shutter, 0, NEIGH_HAZE); this._rr(ctx, N.door - 13, -66, 6, 11, 1.5); ctx.fill();
+this._lamp(ctx, N.door - 13, -66, Q[j] || 0);
+ctx.globalAlpha = 1;
+ctx.fillStyle = c(P.roof, 0.15, NEIGH_HAZE);
+this._poly(ctx, [[N.x0 - 16, -h], [N.x1 + 16, -h], [N.x1 - 40, -h - 82], [N.x0 + 40, -h - 82]]); ctx.fill();
+ctx.fillStyle = c(P.trim, 0.1, NEIGH_HAZE); ctx.fillRect(N.x0 - 16, -h - 3, N.x1 - N.x0 + 32, 4);
+});
+this._layer(ctx, FAR_K);
+}
+
 _roofO(t, T) {
 const me = this, L = this._L, cam = this._cam, W = this._W, H = this._Hh, S = this._sun;
 /* a point of the screen (CSS px), in his units: the house's, with the origin where he kneels */
@@ -6678,6 +6766,11 @@ const spots = [[115, -73, 105], [232, -79, 74], [-37, -83, 52], [-76, -93, 58], 
 for (let i = 0; i < spots.length; i++) this._glow(ctx, lamp, spots[i][0], spots[i][1], spots[i][2], 0.46 * L.win + 0.36 * on[i] * this._liteDark);
 /* the vent's glow: a fifth of a window's */
 if (Q[4] > 0.002) this._glow(ctx, lamp, VENT.aim[0], VENT.aim[1] - 2, 22, 0.1 * Q[4] * this._liteDark);
+/* (the neighbours' windows, in the wide layout, as much quieter as their houses are) */
+if (this._isWide && this._nbr) {
+this._layer(ctx, NEIGH_K);
+NEIGHBOURS.forEach((N, j) => { N.win.forEach((x, i) => { const on = this._nbr[2 + 2 * j + i]; this._glow(ctx, lamp, x + 26, -N.h + 40, 48, NEIGH_SOFT * (0.3 * L.win + 0.36 * on * this._liteDark)); }); });
+}
 }
 ctx.globalCompositeOperation = 'source-over';
 this._screen(ctx);
