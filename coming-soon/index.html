@@ -20,7 +20,7 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<noscript><style>.join{display:none}</style></noscript>
+<noscript><style>.join,.snd{display:none}</style></noscript>
 <script src="/assets/home-early.js"></script>
 <script type="application/ld+json">
 {
@@ -292,6 +292,19 @@ a.logo{min-height:44px}
   html:not([data-no-opening]) .hint.moved svg{animation:none}
 }
 
+/* The sound button (home.js sets its state): in a docked card's corner; no blur, since the film moves its disc */
+.snd{--sb:rgba(255,255,255,.88); --se:rgba(255,255,255,.65); --si:var(--ink); position:fixed; z-index:2; top:calc(86px + env(safe-area-inset-top, 0px)); right:calc(max(16px, env(safe-area-inset-right, 0px), 50% - var(--col) / 2 + 16px) + 6px); width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:var(--si); cursor:pointer; -webkit-tap-highlight-color:transparent}
+html.film-night .snd{--sb:rgba(18,20,26,.62); --se:rgba(255,255,255,.14); --si:#fff}
+html .snd.s-load,html .snd.s-on,html .snd.s-speak{--sb:var(--glass-btn); --se:transparent; --si:var(--glass-btn-ink)}
+.snd b,.snd i{position:absolute; inset:2px; border-radius:50%}
+.snd b{display:flex; align-items:center; justify-content:center; background:var(--sb); border:1px solid var(--se); box-shadow:0 10px 24px -12px rgba(0,0,0,.35)}
+.snd i{border:1.5px solid var(--si); opacity:0}
+.snd svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.snd .k{transform-box:fill-box; transform-origin:center}
+.snd .w,.snd .k,.s-load .x,.s-on .x,.s-speak .x,.s-speak .w{display:none}
+.s-load .w,.s-on .w,.s-speak .k{display:inline}
+.snd.gone{visibility:hidden}
+
 /* One scene of the job: a tall stretch of page with a card that stays in view */
 .scene{min-height:1300px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
 .scene-last{padding-bottom:104px}
@@ -486,6 +499,9 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .story{display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:clamp(40px, 7vw, 112px); align-items:start; max-width:1280px; margin:0 auto; padding:0 40px}
   .film{position:sticky; top:calc((100vh - var(--sh)) / 2 + 30px); left:auto; grid-column:2; grid-row:1; width:var(--sw); height:var(--sh); z-index:1; border-radius:44px; overflow:hidden; box-shadow:0 44px 90px -44px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.06)}
   .film.off{visibility:visible}
+  /* (the sound button rides in the film window's corner) */
+  .snd{position:sticky; grid-column:2; grid-row:1; justify-self:end; top:calc((100vh - var(--sh)) / 2 + 44px); right:auto; margin:14px 14px calc(var(--sh) - 58px) 0}
+  .snd.gone{visibility:visible}
   .hero{min-height:100vh; padding:112px 0 28px}
   .hero-in{width:auto; margin:auto 0; max-width:600px}
   /* (here the buttons stand on a line of their own, the promise under them) */
@@ -778,6 +794,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 </section>
 
 </div>
+<button type="button" class="snd s-off" data-snd aria-label="Play the voices" aria-pressed="false"><i></i><i></i><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/><path class="w" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w" d="M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="k" d="M15.5 10v4"/><path class="k" d="M18.5 7.5v9"/><path class="k" d="M21.5 9.5v5"/></svg></b></button>
 <div class="film" data-film-box aria-hidden="true"><canvas data-film></canvas></div>
 </div>
 

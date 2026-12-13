@@ -32,6 +32,12 @@ var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
    silent; a voiced answer starts `answer` after the question's last sound; Spex marks the photo `heard` after his
    line's last sound; the flash goes `shutter` after the end of "Take it."; a scene's pack is asked for once the
    visitor is within `near` screens of it. */
+/* The sound button (see _sndStep), in seconds: its invitation lasts `dur`, two rings leaving the disc in the phone's
+   ring (RING: two bursts 0.4 s apart, then a pause), each ring for `life`, the first at each time of rings[0], the
+   second at each of rings[1]; the disc dips to 94% in `dip` under a finger, shakes for `shake` when the sound could
+   not load; the speaking bars rest `rest` between two lines before the button says plain on, and stand at `bars`
+   with motion off. */
+var SND_ASK = { dur: 3.2, life: 1.2, rings: [[0, 1.6], [0.4, 2]], dip: 0.06, shake: 0.42, rest: 0.5, bars: [0.55, 1, 0.75] };
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
@@ -2573,6 +2579,7 @@ const back = () => { if (this._raf) { cancelAnimationFrame(this._raf); this._raf
 doc.addEventListener('visibilitychange', back);
 window.addEventListener('pageshow', back);
 [this._mq, this._wide].forEach((q) => { if (q && q.addEventListener) q.addEventListener('change', wake); else if (q && q.addListener) q.addListener(wake); });
+this._sndInit();
 /* Where the sections and cards sit is read again only when one of them changes size (a stylesheet or a font that
    arrives late, a new window size), and in the frame right after: reading it all the time costs every frame, and
    reading it now and then let the picture catch up with the words a while later, in one hop. */
@@ -3339,6 +3346,7 @@ const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
 this._hintAt(st);
+this._sndStep(now);
 if (off) { if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
@@ -3457,6 +3465,107 @@ if (!h) return;
 const o = Math.round(100 * Math.max(0, Math.min(1, 1 - st / 140))) / 100;
 if (o !== this._hintO) { this._hintO = o; h.style.opacity = o === 1 ? '' : String(o); }
 if (st > 0 && !this._hintMoved) { this._hintMoved = true; h.classList.add('moved'); }
+}
+
+/* ---- the sound button (.snd, index.html) ----
+   The visitor's one control of the voices. Its click switches them on (sound(true), inside the tap, as a phone's
+   browser asks) and off again; everything it shows is set here, in the film's frame, from the film's clock: its state
+   as a class (s-off, s-invite, s-load, s-on, s-speak, s-fail), aria-pressed, and the few things that move (the disc's
+   dip under a finger and its shake when the sound could not load, the two rings of the invitation, the loading
+   waves, the speaking bars), each written only when it changes. It hides with the film (gone). With "reduce motion"
+   on, nothing on it moves: each state shows at once, the waves and the bars stand still. */
+_sndInit() {
+const b = doc.querySelector('[data-snd]');
+if (!b || this._snd) return;
+const S = this._snd = { b, d: b.querySelector('b'), r: b.querySelectorAll('i'), w: b.querySelectorAll('.w'), k: b.querySelectorAll('.k'), was: {}, cls: '', st: 's-off', pressed: false, down: null, up: null, lv: [0, 0, 0] };
+const down = () => { S.down = -1; S.up = null; this.wake(); };
+const up = () => { if (S.down != null && S.up == null) { S.up = -1; this.wake(); } };
+b.addEventListener('pointerdown', down);
+['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, up));
+b.addEventListener('click', (e) => {
+/* (a key's press has no pointer: it dips and springs back at once) */
+if (!e.detail || S.down == null) { down(); up(); }
+S.pressed = true;
+const on = !(this._vo && this._vo.on);
+const got = this.sound(on);
+if (on && !got && this._vo && this._vo.failed) S.shake = -1;
+this.wake();
+});
+}
+
+/* Its frame: which state, and what moves (see _sndInit). */
+_sndStep(now) {
+const S = this._snd;
+if (!S) return;
+const V = this._vo, pl = V && V.pl, n = now / 1000, still = this._still(), on = !!(V && V.on);
+const dt = S.t == null ? 0 : Math.max(0, Math.min(0.05, n - S.t));
+S.t = n;
+/* the moments that start with a tap begin at this frame's time */
+if (S.down === -1) S.down = n;
+if (S.up === -1) S.up = n;
+if (S.shake === -1) S.shake = n;
+/* (sound that went off by itself, its pack not loaded: one shake, then off) */
+if (S.wasOn && !on && V && V.failed) S.shake = n;
+S.wasOn = on;
+/* the invitation: once a visit, when the phone on the dash first rings with sound off, from the start of that ring;
+   never with motion off, never at the speed of a flick, never once the button has been pressed */
+if (this._sndBell != null && S.ask == null) S.ask = this._sndBell;
+let ask = S.ask !== false && S.ask != null ? n - S.ask : -1;
+if (ask >= SND_ASK.dur || on || S.pressed || still || (ask >= 0 && Math.abs(this._speed || 0) >= VOICE.fast)) { if (ask >= 0) S.ask = false; ask = -1; }
+/* speaking: a line is being heard; between two lines the bars rest a little before the state goes back to on */
+let speak = false;
+if (on && pl && pl.cur && pl.busy()) { const k = pl.clock(pl.cur.id); speak = k != null && k >= 0; }
+if (speak) S.quiet = n; else if (on && S.quiet != null && n - S.quiet < SND_ASK.rest) speak = true;
+const shook = S.shake != null && n - S.shake < SND_ASK.shake;
+const loading = on && (!pl || ['call', 'talk'].some((sc) => V.asked[sc] && !V.ready[sc]));
+const st = shook ? 's-fail' : !on ? (ask >= 0 ? 's-invite' : 's-off') : speak ? 's-speak' : loading ? 's-load' : 's-on';
+if (st === 's-load' && S.st !== 's-load') S.load = n;
+S.st = st;
+const cls = 'snd ' + st + (this._isOff && !this._isWide ? ' gone' : '');
+if (cls !== S.cls) { S.cls = cls; S.b.className = cls; }
+const pr = on ? 'true' : 'false';
+if (pr !== S.pr) { S.pr = pr; S.b.setAttribute('aria-pressed', pr); }
+const put = (el, key, v) => { if (S.was[key] !== v) { S.was[key] = v; el.style[key.slice(key.indexOf('.') + 1)] = v; } };
+const q = (x, s) => Math.round(x * s) / s;
+/* the disc: dips to 94% under a finger and springs back; shakes once */
+let sc = 1, sx = 0;
+if (!still && S.down != null) {
+const t = n - S.down, d = Math.min(1, t / SND_ASK.dip), e = d * (2 - d);
+if (S.up == null) sc = 1 - 0.06 * e;
+else {
+const u = Math.max(0, n - Math.max(S.up, S.down + SND_ASK.dip));
+sc = 1 - 0.06 * Math.exp(-12 * u) * Math.cos(20 * u);
+if (u > 0.45) { S.down = null; sc = 1; }
+}
+}
+if (!still && shook) { const s = n - S.shake, f = 1 - s / SND_ASK.shake; sx = 4 * Math.sin(2 * Math.PI * 7 * s) * f * f; }
+put(S.d, 'd.transform', sc === 1 && sx === 0 ? '' : 'translateX(' + q(sx, 4) + 'px) scale(' + q(sc, 200) + ')');
+/* the two rings of the invitation, in the phone's rhythm: ring, ring, a pause, ring, ring */
+for (let i = 0; i < 2; i++) {
+let o = 0, g = 1;
+if (ask >= 0) for (const at of SND_ASK.rings[i]) { const u = (ask - at) / SND_ASK.life; if (u >= 0 && u < 1) { o = 0.6 * (1 - u) * (1 - u); g = 1 + 0.6 * (1 - (1 - u) * (1 - u)); } }
+put(S.r[i], 'r' + i + '.opacity', o ? String(q(o, 50)) : '');
+put(S.r[i], 'r' + i + '.transform', o ? 'scale(' + q(g, 100) + ')' : '');
+}
+/* loading: its two waves draw in one after the other, and again, until the voice is ready */
+for (let i = 0; i < 2; i++) {
+let o = 1;
+if (st === 's-load' && !still) { const u = (n - S.load) % 1; o = u >= 0.9 ? Math.max(0, (1 - u) / 0.1) : Math.max(0, Math.min(1, (u - 0.25 * i) / 0.25)); }
+put(S.w[i], 'w' + i + '.opacity', o === 1 ? '' : String(q(o, 20)));
+}
+/* speaking: three bars that follow the line's loudness (the pack's own curve, a few hundredths of a second apart from
+   bar to bar), quick to rise and slower to fall; at rest between lines; still with motion off */
+for (let i = 0; i < 3; i++) {
+let want = SND_ASK.bars[i];
+if (!still) {
+let lv = 0;
+if (on && pl && pl.cur && pl.busy()) { const s = pl.cur.L && pl.cur.L.loud, k = pl.clock(pl.cur.id), j = s && k != null ? Math.floor((k - 0.04 * [1, 0, 2][i]) * 50) : -1; lv = j >= 0 && j < s.length ? (s.charCodeAt(j) - 48) / 9 : 0; }
+const a = lv > S.lv[i] ? 0.03 : 0.12;
+S.lv[i] += (lv - S.lv[i]) * (dt > 0 ? 1 - Math.exp(-dt / a) : 0);
+want = 0.3 + 0.7 * Math.min(1, S.lv[i] * [0.8, 1.1, 0.7][i]);
+}
+put(S.k[i], 'k' + i + '.transform', st === 's-speak' ? 'scaleY(' + q(want, 16) + ')' : '');
+}
 }
 
 /* Whether this visit plays the opening (see OPEN): only at the top of the page, with motion, on a visitor's clock or
@@ -6957,6 +7066,8 @@ if (x[0] != null && isFinite(x[0])) for (const b of [f0.ring, f0.ring + RING[0] 
 const answered = x[0] != null && now >= ch.due(0, f0.answer);
 /* (for the page's self-checks: the phone has rung) */
 if (env > 0 && !this._snap) this._callRang = true;
+/* (the sound button's invitation keeps the phone's time: from the start of its first burst; see _sndStep) */
+if (env > 0 && !this._snap && this._sndBell == null) this._sndBell = now - Math.max(0, x[0] - f0.ring);
 /* The job leaving (CALL_CAP): seconds into it; Infinity once it has simply happened (the put-away begun at a flick or
    while the page flew past, or the scene landing finished); -1 before the put-away. The phone answers the capsule
    with a short flash (`took`), stays dim with the job in it, and goes dark once the job has left along the truck
@@ -9523,6 +9634,10 @@ if (cv && cv.getContext && window.requestAnimationFrame) {
 var film = new Film(cv);
 film.start();
 window.__inspyxFilm = film;
+} else {
+/* no film, no voices: the sound button goes with it */
+var snd = doc.querySelector('[data-snd]');
+if (snd) snd.hidden = true;
 }
 
 /* ------------------------------------------------------------------
