@@ -350,6 +350,268 @@ async function voiceTurns(browser, url, ok) {
   }
 }
 
+// ---- the sound button (index.html .snd, home.js _sndInit and _sndStep): the visitor's one control of the voices
+
+// In the page: every frame the film works out for the button, as the button then stands (its class, aria-pressed,
+// what moves on it), with the film's time and whether its sound is on.
+const BUTTON_REC = () => {
+  const f = window.__inspyxFilm, b = document.querySelector('[data-snd]'), R = window.__brec = [];
+  const own = f._sndStep;
+  f._sndStep = function (now) {
+    own.call(this, now);
+    const st = (el) => el.style.transform + '/' + el.style.opacity;
+    R.push({ t: now / 1000, cls: b.className, pr: b.getAttribute('aria-pressed'), on: !!(f._vo && f._vo.on), d: b.querySelector('b').style.transform,
+      r: [...b.querySelectorAll('i')].map(st).join(','), w: [...b.querySelectorAll('.w')].map(st).join(','), k: [...b.querySelectorAll('.k')].map(st).join(','),
+      rang: !!f._callRang, y: window.scrollY });
+  };
+  // (the film's time at the visitor's click, read before the button's own handler)
+  b.addEventListener('click', () => { window.__clickAt = (f._now || 0) / 1000; }, true);
+};
+// the runs of one state in the recorded frames: [state, first frame's time, last frame's time]
+const runs = (R, re) => { const out = []; for (const x of R) { const s = (re.exec(x.cls) || [''])[0]; if (!out.length || out[out.length - 1][0] !== s) out.push([s, x.t, x.t]); else out[out.length - 1][2] = x.t; } return out; };
+const STATE = /\bs-[a-z]+\b/;
+
+// (7) The button at rest and its two clicks (393x852, real clock): a real button, named exactly "Play the voices", 44 px,
+// off at first (aria-pressed false), in the page just before the film's box and under nothing hidden from screen
+// readers, with no word of its own; nothing under /assets/voice/ asked for before it is clicked. One click (the
+// visitor's tap) loads the player and the call's pack, the button says on in the film's next frame (aria-pressed true,
+// loading), the call's next line sounds (the director's log) and the button says speaking while it does. A second click
+// in the middle of the line silences it within 150 ms, and in the film's next frame the button says off.
+async function voiceButton(browser, url, ok) {
+  const { ctx, page, errs, asked } = await PAGE(browser, url)();
+  await page.evaluate(WALKER);
+  const at = await page.evaluate(() => {
+    const b = document.querySelector('[data-snd]');
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { tag: b.tagName, type: b.type, name: b.getAttribute('aria-label'), pressed: b.getAttribute('aria-pressed'), cls: b.className, w: r.width, h: r.height,
+      next: b.nextElementSibling === document.querySelector('[data-film-box]'), under: !!b.closest('[aria-hidden="true"]'), shown: getComputedStyle(b).visibility === 'visible', words: b.textContent.trim() };
+  });
+  const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 400, 40); await w.wait(600); return s; });
+  const before = asked.slice();
+  ok('the sound button: a real button (type button), named exactly "Play the voices", 44x44 px, off at first (aria-pressed false, s-off), just before the film\'s box and under nothing hidden from screen readers, no word of its own; nothing under /assets/voice/ asked for before its click (393x852)',
+    !!at && at.tag === 'BUTTON' && at.type === 'button' && at.name === 'Play the voices' && at.pressed === 'false' && STATE.exec(at.cls)[0] === 's-off' && Math.round(at.w) === 44 && Math.round(at.h) === 44 && at.next && !at.under && at.shown && at.words === '' && before.length === 0,
+    JSON.stringify({ at, before }));
+  await page.evaluate(BUTTON_REC);
+  await page.click('[data-snd]');
+  const one = await page.evaluate(async (s) => {
+    const w = window.__w, f = window.__inspyxFilm;
+    await w.wait(1200); await w.go(s[0], 30); await w.wait(3500); await w.go(s[1], 30);
+    for (let i = 0; i < 160 && !(f._vo.now && f._vo.pl && f._vo.pl.busy() && f._vo.pl.clock(f._vo.now.id) > 0.5); i++) await w.wait(50);
+    await w.wait(2 * 16.7);
+    return { click: window.__clickAt, line: f._vo.now && f._vo.now.id, log: w.log().map((e) => e.line) };
+  }, s);
+  await page.click('[data-snd]');
+  const two = await page.evaluate(async () => {
+    const w = window.__w, f = window.__inspyxFilm;
+    await w.wait(400);
+    const e = f._vo.log[f._vo.log.length - 1];
+    return { click: window.__clickAt, ended: e && e.ended, how: e && e.how, busy: f._vo.pl.busy(), on: f._vo.on, R: window.__brec };
+  });
+  await ctx.close();
+  const R = two.R, after = (t) => R.find((x) => x.t > t + 1e-6) || {};
+  const a1 = after(one.click), a2 = after(two.click);
+  const sounding = R.filter((x) => x.t > one.click && x.t < two.click && x.on && STATE.exec(x.cls)[0] === 's-speak').length;
+  ok('the sound button: one click loads the player and the call\'s pack and the call\'s next line sounds (the director\'s log); in the film\'s next frame it says on (aria-pressed true) and loading, and speaking while the line sounds (393x852, real clock)',
+    asked.includes('voice.js') && asked.includes('call.js') && !asked.includes('talk.js') && one.line === 'call0' && one.log[0] === 'call0' && a1.pr === 'true' && STATE.exec(a1.cls || '')[0] === 's-load' && sounding > 10 && errs.length === 0,
+    JSON.stringify({ asked, one, next: a1, sounding, errs: errs.slice(0, 2) }));
+  ok('the sound button: a second click in the middle of a line silences it within 150 ms, and in the film\'s next frame the button says off (aria-pressed false, s-off) (393x852, real clock)',
+    two.ended != null && two.ended - two.click <= 0.15 && two.how === 'off' && !two.busy && two.on === false && a2.pr === 'false' && STATE.exec(a2.cls || '')[0] === 's-off' && errs.length === 0,
+    JSON.stringify({ click: two.click, ended: two.ended, how: two.how, busy: two.busy, next: a2 }));
+}
+
+// (8) The button goes with the film: hidden (not seen, not reached) once the white sheet has covered the film, back on
+// the way up; with scripts off it is not there at all (the page's noscript rule) (393x852).
+async function voiceButtonHides(browser, url, ok) {
+  const out = {};
+  {
+    const { ctx, page, errs } = await PAGE(browser, url)();
+    const look = () => page.evaluate(() => { const b = document.querySelector('[data-snd]'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + 22, r.top + 22); return { vis: getComputedStyle(b).visibility, hit: !!e && b.contains(e), cls: b.className }; });
+    out.top = await look();
+    const end = await page.evaluate(() => window.__inspyxFilm._end);
+    await page.evaluate(async (y) => { scrollTo(0, y); await new Promise((k) => setTimeout(k, 500)); }, end + 300);
+    out.sheet = await look();
+    await page.evaluate(async (y) => { scrollTo(0, y); await new Promise((k) => setTimeout(k, 500)); }, end - 600);
+    out.back = await look();
+    out.errs = errs.slice(0, 2);
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    out.noscript = await page.evaluate(() => { const b = document.querySelector('[data-snd]'); return b ? getComputedStyle(b).display : 'none'; });
+    await ctx.close();
+  }
+  ok('the sound button goes with the film: seen and reached at the top, hidden once the white sheet covers the film, back on the way up; not shown with scripts off (393x852)',
+    out.top.vis === 'visible' && out.top.hit && out.sheet.vis === 'hidden' && !out.sheet.hit && out.back.vis === 'visible' && out.back.hit && out.noscript === 'none' && out.errs.length === 0, JSON.stringify(out));
+}
+
+// In the page: the disc's gap to the nearest word of the page that is seen (opacity over 0.05, not under the header's
+// glass or the sheet), from the disc's circle (40 px) to the word's box, px.
+const GAP = () => {
+  const b = document.querySelector('[data-snd]'), r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const op = (el) => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return 0; o *= +s.opacity; } return o; };
+  let best = { gap: 1e9 };
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    if (!n.textContent.trim() || b.contains(n)) continue;
+    const el = n.parentElement;
+    if (el.closest('script,style,noscript,.hp,.sr')) continue;
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    for (const q of rg.getClientRects()) {
+      if (q.width < 1 || q.bottom < 0 || q.top > innerHeight || q.right < 0 || q.left > innerWidth) continue;
+      const gap = Math.hypot(Math.max(q.left - cx, 0, cx - q.right), Math.max(q.top - cy, 0, cy - q.bottom)) - 20;
+      if (gap >= best.gap || op(el) < 0.05) continue;
+      const top = document.elementFromPoint(Math.min(Math.max(cx, q.left + 1), q.right - 1), Math.min(Math.max(cy, q.top + 1), q.bottom - 1));
+      if (top && !(top === el || el.contains(top) || top.contains(el)) && top.closest('.bar-wrap,.sheet,.wait,.foot')) continue;
+      best = { gap: Math.round(gap * 10) / 10, text: n.textContent.trim().slice(0, 30) };
+    }
+  }
+  return Object.assign(best, { shown: getComputedStyle(b).visibility === 'visible' });
+};
+
+// (9) The button is clear of every word of the page by 8 px or more, at seven phone widths, on the first screen and
+// with each scene's card docked (the clock held, every place in its finished picture).
+async function voiceButtonClear(browser, url, ok) {
+  const out = [];
+  let worst = { gap: 1e9 };
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: browser.browserType().name() !== 'firefox' });
+    await ctx.addInitScript(() => { window.__inspyxClock = { now: () => 0, mode: 'hold' }; });
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' });
+    await page.waitForTimeout(300);
+    // each scene's card, 60 px after it docks at 80 px
+    const places = [['first screen', 0]].concat(await page.evaluate(() => [...document.querySelectorAll('[data-card]')].map((c) => ['scene ' + c.closest('[data-scene]').getAttribute('data-scene'), Math.round(c.getBoundingClientRect().top + scrollY - 80 + 60)])));
+    for (const [name, y] of places) {
+      await page.evaluate((v) => window.scrollTo(0, v), y);
+      await page.evaluate(() => new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))));
+      const g = await page.evaluate(GAP);
+      const row = Object.assign({ w, name }, g);
+      out.push(row);
+      if (g.gap < worst.gap) worst = row;
+    }
+    await ctx.close();
+  }
+  ok('the sound button is clear of every word of the page by 8 px or more at 320, 360, 375, 390, 393, 412 and 430 px wide, on the first screen and with each scene\'s card docked (worst ' + worst.gap + ' px: ' + worst.w + ' px, ' + worst.name + ', "' + worst.text + '")',
+    out.length === 35 && out.every((r) => r.shown && r.gap >= 8), JSON.stringify(out.filter((r) => !r.shown || r.gap < 12)));
+}
+
+// (10) The invitation (393x852, real clock): once, when the phone on the dash first rings with sound off: it starts
+// within 50 ms of the phone's first ring, its two rings leave the disc, it lasts 3.2 s (3.1 to 3.3), and it never comes
+// again on a second walk through the call. It does not come with sound on, nor once the button has been pressed (on
+// and off again), nor when the page passes the phone's ring at 1,500 px a second.
+async function voiceInvite(browser, url, ok) {
+  const out = {};
+  for (const how of ['plain', 'sound on', 'pressed', 'fast']) {
+    const { ctx, page, errs } = await PAGE(browser, url)();
+    await page.evaluate(WALKER);
+    const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 500, 40); await w.wait(600); return s; });
+    await page.evaluate(BUTTON_REC);
+    if (how === 'sound on') await page.click('#__vtap');
+    if (how === 'pressed') { await page.click('[data-snd]'); await page.waitForTimeout(400); await page.click('[data-snd]'); }
+    const R = await page.evaluate(async ({ s, how }) => {
+      const w = window.__w;
+      await w.wait(how === 'sound on' ? 1200 : 300);
+      if (how === 'fast') { await w.go(s[0] + 400, 25); await w.wait(4500); }
+      // (a reader's approach: the last 200 px at 480 px a second, so the page is under 900 px a second at the ring)
+      else { await w.go(s[0] - 200, 30); await w.go(s[0], 8); await w.wait(4500); if (how === 'plain') { await w.go(s[0] - 700, 40); await w.wait(800); await w.go(s[0] - 200, 30); await w.go(s[0], 8); await w.wait(4500); } }
+      return window.__brec;
+    }, { s, how });
+    await ctx.close();
+    const inv = runs(R, STATE).filter((x) => x[0] === 's-invite'), rang = R.find((x) => x.rang);
+    out[how] = { inv: inv.map((x) => [x[1], Math.round((x[2] - x[1]) * 1000) / 1000]), rang: rang ? rang.t : null, rings: R.filter((x) => /-s-invite/.test('-' + x.cls) || STATE.exec(x.cls)[0] === 's-invite').filter((x) => /scale/.test(x.r)).length, errs: errs.slice(0, 2) };
+  }
+  const p = out.plain, i0 = p.inv[0] || [0, 0];
+  ok('the sound button\'s invitation: once, on the phone\'s first ring with sound off (within 50 ms of it), its rings leaving the disc, 3.2 s long, not again on a second walk; never with sound on, after the button was pressed, or at 1,500 px a second past the ring (393x852, real clock)',
+    p.inv.length === 1 && p.rang != null && Math.abs(i0[0] - p.rang) <= 0.05 && Math.abs(i0[1] - 3.2) <= 0.1 && p.rings > 20 &&
+    ['sound on', 'pressed', 'fast'].every((k) => out[k].inv.length === 0 && out[k].rang != null) && Object.values(out).every((o) => o.errs.length === 0), JSON.stringify(out));
+}
+
+// (11) With reduce motion (393x852, real clock): a press switches the voices on and each still's line sounds once, in
+// order (the call's four), and nothing on the button moves: no dip under the finger, no rings, the loading waves and the
+// speaking bars stand still (one pose a state), no invitation.
+async function voiceStillButton(browser, url, ok) {
+  const { ctx, page, errs } = await PAGE(browser, url)();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(300);
+  await page.evaluate(WALKER);
+  const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 300, 40); await w.wait(600); return s; });
+  await page.evaluate(BUTTON_REC);
+  await page.click('[data-snd]');
+  const r = await page.evaluate(async (s) => {
+    const w = window.__w;
+    await w.wait(1200);
+    for (const [k, rest] of [[0, 2], [1, 8], [2, 6.5]]) { await w.go(s[k], 30); await w.wait(rest * 1000); }
+    return { log: w.log().map((e) => e.line), R: window.__brec };
+  }, s);
+  await ctx.close();
+  const poses = {};
+  for (const x of r.R) { const st = STATE.exec(x.cls)[0]; (poses[st] = poses[st] || new Set()).add(x.d + '|' + x.r + '|' + x.w + '|' + x.k); }
+  const still = Object.values(poses).every((p) => p.size === 1) && r.R.every((x) => x.d === '' && !/scale\(/.test(x.r));
+  ok('the sound button with reduce motion: a press makes each still\'s line sound once, in order (the call\'s four), and nothing on the button moves (no dip, no rings, the waves and the bars one still pose a state, no invitation) (393x852, real clock)',
+    JSON.stringify(r.log) === JSON.stringify(['call0', 'call1', 'call2', 'call3']) && still && !!poses['s-speak'] && !poses['s-invite'] && errs.length === 0,
+    JSON.stringify({ log: r.log, poses: Object.fromEntries(Object.entries(poses).map(([k, v]) => [k, [...v].slice(0, 3)])), errs: errs.slice(0, 2) }));
+}
+
+// (12) Opening Try Spex hushes the film: a line sounding with sound switched on by the button, the demo opened, the line
+// silent within 150 ms and sound off; the button tells the truth in every frame (aria-pressed true exactly while the
+// sound is on) and says off (393x852, real clock).
+async function voiceTryHush(browser, url, ok) {
+  // (the demo asks its live server for a challenge as it opens: nothing leaves this machine, that request is stopped)
+  const { ctx, page, errs: all } = await PAGE(browser, url)(async (c) => { await c.route((u) => !/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(u.href), (rt) => rt.abort()); });
+  const errs = { get length() { return all.filter((e) => !/demo-challenge|Failed to fetch|ERR_FAILED/.test(e)).length; }, slice: (a, b) => all.slice(a, b) };
+  await page.evaluate(WALKER);
+  const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 400, 40); await w.wait(600); return s; });
+  await page.evaluate(BUTTON_REC);
+  await page.click('[data-snd]');
+  const r = await page.evaluate(async (s) => {
+    const w = window.__w, f = window.__inspyxFilm;
+    await w.wait(1200); await w.go(s[0], 30); await w.wait(3500); await w.go(s[1], 30);
+    for (let i = 0; i < 160 && !(f._vo.now && f._vo.pl && f._vo.pl.busy() && f._vo.pl.clock(f._vo.now.id) > 0.5); i++) await w.wait(50);
+    const t0 = (f._now || 0) / 1000, sounding = f._vo.pl.busy();
+    document.querySelector('[data-try]').click();
+    await w.wait(1500);
+    const e = f._vo.log[f._vo.log.length - 1], b = document.querySelector('[data-snd]');
+    return { t0, sounding, ended: e && e.ended, how: e && e.how, on: f._vo.on, busy: f._vo.pl.busy(), pr: b.getAttribute('aria-pressed'), cls: b.className, R: window.__brec };
+  }, s);
+  await ctx.close();
+  const lie = r.R.filter((x) => (x.pr === 'true') !== x.on).length;
+  ok('the sound button and Try Spex: opening the demo silences a sounding line within 150 ms and switches the sound off; the button tells the truth in every frame and says off (393x852, real clock)',
+    r.sounding && r.ended != null && r.ended - r.t0 <= 0.15 && r.on === false && !r.busy && r.pr === 'false' && STATE.exec(r.cls)[0] === 's-off' && lie === 0 && errs.length === 0,
+    JSON.stringify({ t0: r.t0, sounding: r.sounding, ended: r.ended, how: r.how, on: r.on, pr: r.pr, cls: r.cls, lie, errs: errs.slice(0, 2) }));
+}
+
+// THE RELEASE GUARD (not in the everyday run: node tools/check_voice.js voiceRelease). The voices go out only when no
+// line in tools/voice_manifest.json is a stand-in, every spoken line of the page (each [data-who] of the call's and the
+// attic's blocks in index.html, read as tools/voice_build.js reads them) has a recording made from the same words, letter
+// for letter, in the manifest and in its scene's pack, and every recording (VOICE_RECORDINGS, by default
+// notes/voice/final beside the work tree) has the checksum the pack was built from.
+async function voiceRelease(browser, url, ok) {
+  const fs = require('fs'), path = require('path'), crypto = require('crypto');
+  const root = path.resolve(__dirname, '..');
+  const M = JSON.parse(fs.readFileSync(path.join(root, 'tools', 'voice_manifest.json'), 'utf8')).lines;
+  const html = fs.readFileSync(path.join(root, 'coming-soon', 'index.html'), 'utf8');
+  const ent = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', times: '×' }[e.toLowerCase()] || m));
+  const lines = [];
+  for (const [sc, attr] of [['call', 'data-call'], ['talk', 'data-talk']]) {
+    const at = html.search(new RegExp('<div[^>]*\\s' + attr + '[\\s>]')), block = html.slice(at, html.indexOf('</div>', at)), re = /<p[^>]*data-who="([^"]*)"[^>]*>([\s\S]*?)<\/p>/g;
+    let m, i = 0;
+    while ((m = re.exec(block))) { const q = m[2].match(/<q>([\s\S]*?)<\/q>/); lines.push({ id: sc + i++, sc, page: ent((q ? q[1] : m[2]).replace(/<[^>]*>/g, '')).trim() }); }
+  }
+  const packs = {};
+  for (const sc of ['call', 'talk']) { const js = fs.readFileSync(path.join(root, 'coming-soon', 'assets', 'voice', sc + '.js'), 'utf8'); packs[sc] = JSON.parse(js.slice(js.indexOf('] = ') + 4, js.lastIndexOf(';'))); }
+  const dir = process.env.VOICE_RECORDINGS || path.join(root, '..', 'notes', 'voice', 'final');
+  const standIn = Object.keys(M).filter((k) => M[k].stand_in);
+  const words = lines.filter((l) => !M[l.id] || M[l.id].words !== l.page || !packs[l.sc].lines[l.id]).map((l) => l.id);
+  const extra = Object.keys(M).filter((k) => !lines.find((l) => l.id === k));
+  const sums = lines.filter((l) => { const f = path.join(dir, l.id + '.wav'); return !M[l.id] || !fs.existsSync(f) || crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') !== M[l.id].sha256; }).map((l) => l.id);
+  ok('the voices may be released: no line is a stand-in, every spoken line of the page (' + lines.length + ') has a recording of its own words in the manifest and its pack, none without a line, and every recording\'s checksum is the pack\'s',
+    lines.length === 13 && standIn.length === 0 && words.length === 0 && extra.length === 0 && sums.length === 0, JSON.stringify({ standIn, words, extra, sums, recordings: dir }));
+}
+
 module.exports = async (browser, url, ok) => {
   await voiceSilent(browser, url, ok);
   await voiceScenes(browser, url, ok);
@@ -357,8 +619,15 @@ module.exports = async (browser, url, ok) => {
   await voiceThumb(browser, url, ok);
   await voiceGuards(browser, url, ok);
   await voiceTurns(browser, url, ok);
+  await voiceButton(browser, url, ok);
+  await voiceButtonHides(browser, url, ok);
+  await voiceButtonClear(browser, url, ok);
+  await voiceInvite(browser, url, ok);
+  await voiceStillButton(browser, url, ok);
+  await voiceTryHush(browser, url, ok);
 };
-Object.assign(module.exports, { voiceSilent, voiceScenes, voiceFlick, voiceThumb, voiceGuards, voiceTurns, PAGE, WALKER, firstWords });
+// (voiceRelease is the release's own guard, run by name; it is not part of the everyday run)
+Object.assign(module.exports, { voiceSilent, voiceScenes, voiceFlick, voiceThumb, voiceGuards, voiceTurns, voiceButton, voiceButtonHides, voiceButtonClear, voiceInvite, voiceStillButton, voiceTryHush, voiceRelease, PAGE, WALKER, firstWords });
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;

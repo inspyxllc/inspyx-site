@@ -36,8 +36,40 @@ HEAD_JS = 'coming-soon/assets/home-early.js'
 PRICING = 'coming-soon/pricing.html'
 TERMS = 'coming-soon/terms.html'
 VOICE_JS = 'coming-soon/assets/voice/voice.js'
+TRY_JS = 'coming-soon/assets/try/try-app.js'
 
 MUTATIONS = [
+    # ---- the sound button (the part `voice`, tools/check_voice.js; its tab stop in check_home.js)
+    ("the sound button: named otherwise", HTML,
+     'aria-label="Play the voices"', 'aria-label="Play voices"'),
+    ("the sound button: its click does not switch the sound on", JS,
+     "const got = this.sound(on);", "const got = this.sound(false);"),
+    ("the sound button: aria-pressed follows the clicks, not the sound", JS,
+     "const pr = on ? 'true' : 'false';", "const pr = S.pressed ? 'true' : 'false';"),
+    ("the sound button: speaking never shows", JS,
+     "speak = k != null && k >= 0; }", "speak = false; }"),
+    ("the sound button: out of the tab order", HTML,
+     'data-snd aria-label=', 'data-snd tabindex="-1" aria-label='),
+    ("the sound button: stays over the white sheet", HTML,
+     ".snd.gone{visibility:hidden}", ".snd.gone{visibility:visible}"),
+    ("the sound button: shown with scripts off", HTML,
+     "<noscript><style>.join,.snd{display:none}", "<noscript><style>.join{display:none}"),
+    ("the sound button: 14 px lower, over the words of a docked card", HTML,
+     "top:calc(86px + env(safe-area-inset-top, 0px)); right:", "top:calc(100px + env(safe-area-inset-top, 0px)); right:"),
+    ("the sound button: the invitation comes with sound on", JS,
+     "|| on || S.pressed || still ||", "|| S.pressed || still ||"),
+    ("the sound button: the invitation comes after the button was pressed", JS,
+     "|| on || S.pressed || still ||", "|| on || still ||"),
+    ("the sound button: the invitation comes at a fast pass", JS,
+     " || (ask >= 0 && Math.abs(this._speed || 0) >= VOICE.fast)) {", ") {"),
+    ("the sound button: the invitation lasts 6 s", JS,
+     "SND_ASK = { dur: 3.2,", "SND_ASK = { dur: 6,"),
+    ("the sound button: with reduce motion the disc dips under a finger", JS,
+     "if (!still && S.down != null) {", "if (S.down != null) {"),
+    ("the sound button: with reduce motion the bars move", JS,
+     "if (!still) {\nlet lv = 0;", "if (true) {\nlet lv = 0;"),
+    ("the sound button: Try Spex leaves the film speaking", TRY_JS,
+     "if (window.__inspyxFilm && window.__inspyxFilm.sound) window.__inspyxFilm.sound(false);", "if (false) window.__inspyxFilm.sound(false);"),
     # ---- the voices (the part `voice`, tools/check_voice.js)
     ("the voices: the film keeps voice state before the visitor asks for sound", JS,
      "if (this._vo) this._voiceStep(now, st);\nthis._downStep",

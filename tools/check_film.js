@@ -805,6 +805,12 @@ async function voiceFlick(browser, url, ok) { await VOICE_CHECKS.voiceFlick(brow
 async function voiceThumb(browser, url, ok) { await VOICE_CHECKS.voiceThumb(browser, url, ok); }
 async function voiceGuards(browser, url, ok) { await VOICE_CHECKS.voiceGuards(browser, url, ok); }
 async function voiceTurns(browser, url, ok) { await VOICE_CHECKS.voiceTurns(browser, url, ok); }
+async function voiceButton(browser, url, ok) { await VOICE_CHECKS.voiceButton(browser, url, ok); }
+async function voiceButtonHides(browser, url, ok) { await VOICE_CHECKS.voiceButtonHides(browser, url, ok); }
+async function voiceButtonClear(browser, url, ok) { await VOICE_CHECKS.voiceButtonClear(browser, url, ok); }
+async function voiceInvite(browser, url, ok) { await VOICE_CHECKS.voiceInvite(browser, url, ok); }
+async function voiceStillButton(browser, url, ok) { await VOICE_CHECKS.voiceStillButton(browser, url, ok); }
+async function voiceTryHush(browser, url, ok) { await VOICE_CHECKS.voiceTryHush(browser, url, ok); }
 async function voiceScene(browser, url, ok) {
   await voiceSilent(browser, url, ok);
   await voiceScenes(browser, url, ok);
@@ -812,6 +818,12 @@ async function voiceScene(browser, url, ok) {
   await voiceThumb(browser, url, ok);
   await voiceGuards(browser, url, ok);
   await voiceTurns(browser, url, ok);
+  await voiceButton(browser, url, ok);
+  await voiceButtonHides(browser, url, ok);
+  await voiceButtonClear(browser, url, ok);
+  await voiceInvite(browser, url, ok);
+  await voiceStillButton(browser, url, ok);
+  await voiceTryHush(browser, url, ok);
 }
 // The first screen's words are read in the order they are seen: a screen reader reads the page's source, and the
 // promise is seen above the buttons on a phone and under them on a wide screen, so its place in the source must
