@@ -10,7 +10,51 @@
           "value": "inspyx-coming-soon.vercel.app"
         }
       ],
-      "destination": "https://inspyx.com/:path",
+      "destination": "https://gablewalk.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|signin|signup|reset|plan|team|payments|numbers|templates|template|today|inspections|reports|people|calendar|booking|bring-business|agreements|emails|founders|profile|account|prices|spex-requests|new|look)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/:page",
+      "permanent": true
+    },
+    {
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|signin|signup|reset|plan|team|payments|numbers|templates|template|today|inspections|reports|people|calendar|booking|bring-business|agreements|emails|founders|profile|account|prices|spex-requests|new|look)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/:page",
       "permanent": true
     },
     {

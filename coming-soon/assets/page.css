@@ -24,7 +24,7 @@ h2{font-size:24px; line-height:1.2; letter-spacing:-.015em; font-weight:700}
 /* The top: the home page's logo, and the four pages. */
 .bar{max-width:1240px; margin:0 auto; padding:14px var(--gr) 14px var(--gl); display:flex; align-items:center; justify-content:space-between; gap:6px 16px; flex-wrap:wrap}
 .logo{display:inline-flex; align-items:center; gap:9px; min-height:44px; color:#000; text-decoration:none}
-.logo svg{display:block; width:21px; height:24px; fill:none; stroke:currentColor; stroke-width:11; stroke-linejoin:round; stroke-linecap:round}
+.logo svg{display:block; width:22px; height:22px; fill:none; stroke:none}
 .logo span{font-family:var(--mark); font-weight:300; font-size:17px; letter-spacing:.17em; line-height:1}
 .bar nav{display:flex; align-items:center; gap:2px; flex-wrap:wrap; margin:0 -15px}
 .bar nav a{display:inline-flex; align-items:center; min-height:44px; padding:0 15px; border-radius:999px; color:var(--ink); font-size:15px; font-weight:500; text-decoration:none; transition:background-color .15s ease}

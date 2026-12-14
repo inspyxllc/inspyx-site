@@ -171,10 +171,15 @@ ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p).startsWith(AI
 // so the rule's pattern is "(.*)". No other rule looks at the host, so nothing on inspyx.com itself moves.
 const VAPP = 'inspyx-coming-soon.vercel.app';
 const byHost = (out.routes || []).filter((r) => (r.has || []).some((h) => h.type === 'host'));
-const moved = (p) => { const r = byHost.find((x) => x.has.some((h) => h.value === VAPP) && new RegExp(x.src).test(p)); return r && r.status === 308 ? p.replace(new RegExp(r.src), r.headers.Location) : ''; };
+const movedFor = (host, p) => { const r = byHost.find((x) => x.has.some((h) => h.value === host) && new RegExp(x.src).test(p)); return r && r.status === 308 ? p.replace(new RegExp(r.src), r.headers.Location) : ''; };
 const VPATHS = ['/', '/pricing', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/assets/page.css', '/r/' + key, '/mcp', '/.well-known/apple-app-site-association'];
-ok('every address on ' + VAPP + ', the home page too, goes for good (308) to the same one on inspyx.com', VPATHS.every((p) => moved(p) === 'https://inspyx.com' + p), VPATHS.filter((p) => moved(p) !== 'https://inspyx.com' + p).join(' '));
-ok('that move is the only rule that looks at the host', byHost.length === 1 && byHost[0].has.length === 1 && byHost[0].has[0].value === VAPP);
+ok('every address on ' + VAPP + ', the home page too, goes for good (308) to the same one on gablewalk.com', VPATHS.every((p) => movedFor(VAPP, p) === 'https://gablewalk.com' + p), VPATHS.filter((p) => movedFor(VAPP, p) !== 'https://gablewalk.com' + p).join(' '));
+const OLD_PUBLIC = ['/', '/pricing', '/switch', '/about', '/support', '/refunds', '/terms', '/privacy', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library', '/signin', '/signup', '/plan', '/today', '/inspections', '/account'];
+const OLD_PROTECTED = ['/.well-known/apple-app-site-association', '/signin/link', '/signin-link', '/mcp', '/mcp/photo/abc.def', '/.well-known/oauth-protected-resource/mcp', '/pay/' + key, '/pay', '/r', '/r/' + key, '/report', '/a', '/agent', '/c', '/client', '/sign', '/join', '/repair', '/book/morales', '/book', '/assets/page.css'];
+ok('inspyx.com and www.inspyx.com move public and dashboard pages (308) to gablewalk.com', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PUBLIC.every((p) => movedFor(h, p) === 'https://gablewalk.com' + p)));
+ok('inspyx.com never redirects protected wild-link, AASA, MCP, pay, booking, or asset routes', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PROTECTED.every((p) => movedFor(h, p) === '')), OLD_PROTECTED.filter((p) => movedFor('inspyx.com', p) !== '').join(' '));
+const ALLOWED_HOSTS = new Set([VAPP, 'inspyx.com', 'www.inspyx.com']);
+ok('only the expected legacy hosts carry host rules', byHost.length === 5 && byHost.every((r) => r.has.length === 1 && ALLOWED_HOSTS.has(r.has[0].value)));
 
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');

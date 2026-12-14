@@ -635,7 +635,7 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
     await p1.goto(url + 'join#' + KEYV, { waitUntil: 'load' });
     await p1.waitForSelector('[data-step="open"]:not([hidden])');
     ok('Join Rivera Inspections, in the approved words', (await p1.$eval('[data-step="open"] h1', (e) => e.textContent)) === 'Join Rivera Inspections' &&
-      (await p1.$eval('[data-step="open"] .lede', (e) => e.textContent.replace(/\s+/g, ' ').trim())) === 'You were invited as an inspector. Sign in, or create your Inspyx account with this email address, to join.');
+      (await p1.$eval('[data-step="open"] .lede', (e) => e.textContent.replace(/\s+/g, ' ').trim())) === 'You were invited as an inspector. Sign in, or create your Gablewalk account with this email address, to join.');
     ok('the invitation is read with no sign-in', sent.length === 1 && sent[0].auth === null && sent[0].body.action === 'invitation' && sent[0].body.key === KEYV);
     ok('signed out: Sign in and Create your account, no Join', (await p1.isVisible('[data-signin]')) && (await p1.isVisible('[data-signup]')) && !(await p1.isVisible('[data-accept]')));
     ok('the key is kept for this tab, for after the sign-in', (await p1.evaluate(() => JSON.parse(sessionStorage.getItem('inspyx.join') || 'null'))).key === KEYV && (await p1.evaluate(() => window.InspyxAuth.landing())) === '/join#' + KEYV);
@@ -671,7 +671,7 @@ const at = (page) => new URL(page.url()).pathname.replace(/\.html$/, '');
       await o.page.waitForTimeout(400);
       if (see === 'joined') {
         ok('Join: "You\u2019re in.", in the approved words', (await o.page.isVisible('[data-step="joined"]')) &&
-          (await o.page.$eval('[data-step="joined"] .lede', (e) => e.textContent.replace(/\s+/g, ' ').trim())) === 'Open the Inspyx app and sign in with this email: Rivera Inspections\u2019s work will be there.');
+          (await o.page.$eval('[data-step="joined"] .lede', (e) => e.textContent.replace(/\s+/g, ' ').trim())) === 'Open the Gablewalk app and sign in with this email: Rivera Inspections\u2019s work will be there.');
         const kept = JSON.parse(await o.page.evaluate(() => localStorage.getItem('inspyx.signin')));
         ok('once joined, the sign-in knows its new company and role, and the key is let go', kept.org === '44444444-4444-4444-8444-444444444444' && kept.member.role === 'inspector' && kept.member.money === false &&
           (await o.page.evaluate(() => sessionStorage.getItem('inspyx.join'))) === null);

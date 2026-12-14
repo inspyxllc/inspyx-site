@@ -350,7 +350,7 @@ const card = (page, name) => page.locator('.prc-card', { has: page.locator('[dat
     ok('no amount yet: it says how to write it', (await vis(page, f + ' [data-problem]')).join() === 'Write the percent (like 10) or the amount (like 25).');
     await page.fill(f + ' input[name="value"]', '25');
     await page.click(f + ' button[type="submit"]');
-    ok('a code the server keeps out: the dialog stays, and says why', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx kept that code out: another of your discount codes already uses it.') && await page.locator('[data-dialog="discount"]').isVisible());
+    ok('a code the server keeps out: the dialog stays, and says why', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk kept that code out: another of your discount codes already uses it.') && await page.locator('[data-dialog="discount"]').isVisible());
     ok('and the earlier try\'s problem is gone', (await vis(page, f + ' [data-problem]')).length === 0, JSON.stringify(await vis(page, f + ' [data-problem]')));
     await page.click(f + ' [data-close]');
     await page.locator('.prc-code', { hasText: 'SAVE10' }).locator('[data-edit]').click();
@@ -391,7 +391,7 @@ const card = (page, name) => page.locator('.prc-card', { has: page.locator('[dat
     await page.fill(f + ' input[name="name"]', 'Pool');
     await page.fill(f + ' input[name="fee"]', '75');
     await page.click(f + ' button[type="submit"]');
-    ok('an add-on whose service the phone deleted meanwhile: the server keeps it out; the dialog stays and says so', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog="service"]').isVisible() && !s.held.has('price_services/' + (pushed(calls).find((r) => r.data && r.data.name === 'Pool') || {}).id));
+    ok('an add-on whose service the phone deleted meanwhile: the server keeps it out; the dialog stays and says so', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog="service"]').isVisible() && !s.held.has('price_services/' + (pushed(calls).find((r) => r.data && r.data.name === 'Pool') || {}).id));
     await page.click(f + ' [data-close]');
     ok('and the deleted service leaves the list', !(await names()).includes('Condo inspection'));
     await ctx.close();

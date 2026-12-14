@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var API = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/report';
-  var DOC_BASE = 'https://inspyx.com/repair#';
+  var DOC_BASE = 'https://gablewalk.com/repair#';
   var SETTLE = 700;
   var MAX_CENTS = 100000000;
   var doc = document;
@@ -34,7 +34,7 @@
     shareClient: 'Share with your agent',
     shareAgent: 'Share',
     shared: 'Your repair request is ready to send.',
-    sharedHow: 'Send this link, or save it as a PDF from the page it opens. Inspyx doesn’t send it to anyone.',
+    sharedHow: 'Send this link, or save it as a PDF from the page it opens. Gablewalk doesn’t send it to anyone.',
     copy: 'Copy link',
     copied: 'Link copied',
     open: 'Open it',
@@ -57,7 +57,7 @@
     howSteps: ['Tap “Add to repair request” on a finding', 'Pick Repair, Replace or Credit, with an amount', 'Share: you send the link yourself'],
     howCard: 'Cracked tile',
     howAsk: 'Credit $1,250.00',
-    howLink: 'inspyx.com/repair#…'
+    howLink: 'gablewalk.com/repair#…'
   };
 
   var state = null;   // { key, version, role, findings: {id: f}, items: {id: {ask, cents, note}}, order: [ids], note, total, shares }

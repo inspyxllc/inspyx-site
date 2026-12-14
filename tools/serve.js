@@ -40,7 +40,7 @@ const rewritten = (p) => {
 const redirected = (p) => {
   let list = [];
   try { list = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).redirects || []; } catch (e) { list = []; }
-  const hit = list.find((r) => r.source === p || r.source + '.html' === p);
+  const hit = list.find((r) => !(r.has && r.has.length) && (r.source === p || r.source + '.html' === p));
   return hit ? { to: hit.destination, code: hit.permanent ? 308 : 307 } : null;
 };
 

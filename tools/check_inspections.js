@@ -1455,7 +1455,7 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
       await until(async () => /Into/.test(await where.textContent()));
       const said = (await where.textContent()).trim();
       ok(label + ': it says where it goes first: a new copy of Inspyx’s walkthrough, made now, under the item',
-        said === 'Into “My Walkthrough”, your own copy of Inspyx’s Walkthrough, made now, under Gutters.', said);
+        said === 'Into “My Walkthrough”, your own copy of Gablewalk’s Walkthrough, made now, under Gutters.', said);
       // Switching new inspections to it is asked, ticked for yes, never in passing.
       const use = box(FIND).locator('[data-tpl-use]');
       ok(label + ': it asks whether new inspections start from the copy, ticked for yes', await use.isVisible() &&
@@ -1859,7 +1859,7 @@ const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); for (;;
   await group('no connection', async () => {
     const s = server(); seed(s);
     const { page, ctx } = await open(browser, { server: s, down: true });
-    ok('says it can\'t load the inspections, and that it can\'t reach Inspyx', (await vis(page, '[data-list]')).join().startsWith('Couldn\'t load your inspections') && (await vis(page, '[data-live]')).join().startsWith('Can\'t reach Inspyx'), JSON.stringify(await vis(page, '[data-list], [data-live]')));
+    ok('says it can\'t load the inspections, and that it can\'t reach Inspyx', (await vis(page, '[data-list]')).join().startsWith('Couldn\'t load your inspections') && (await vis(page, '[data-live]')).join().startsWith('Can\'t reach Gablewalk'), JSON.stringify(await vis(page, '[data-list], [data-live]')));
     await ctx.close();
   });
 

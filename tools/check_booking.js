@@ -241,7 +241,7 @@ async function open(browser, o) {
     const saved = { kind: 'booking_settings', id: 'booking', updated_at: 5, deleted_at: null, data: { id: 'booking', ownerAccountId: ME, on: true, slug: 'morales', timeZone: 'America/Chicago', week: [{ day: 2, from: '09:00', to: '15:30' }], maxPerDay: 3, minNoticeHours: 12, daysAhead: 30, gapMinutes: 15, updatedAt: 5, deletedAt: null } };
     o = await open(browser, { rows: [profile, service, saved] });
     const s = await o.page.evaluate(() => ({ slug: document.querySelector('[data-f="slug"]').value, tz: document.querySelector('[data-f="timeZone"]').value, link: document.querySelector('[data-link-a]').textContent, tue: document.querySelector('.bkg-day[data-day="2"] [data-from]').value + '-' + document.querySelector('.bkg-day[data-day="2"] [data-to]').value }));
-    ok('a saved page shows as saved, with its link', s.slug === 'morales' && s.tz === 'America/Chicago' && s.link === 'inspyx.com/book/morales' && s.tue === '09:00-15:30', JSON.stringify(s));
+    ok('a saved page shows as saved, with its link', s.slug === 'morales' && s.tz === 'America/Chicago' && s.link === 'gablewalk.com/book/morales' && s.tue === '09:00-15:30', JSON.stringify(s));
     await o.ctx.close();
 
     // Inspector read-only, owner positive control (#160).

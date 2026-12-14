@@ -19,8 +19,8 @@
   var KEPT = 'inspyx.client.key';
   var DEADLINE = 20000;   // an ask that takes longer counts as no answer
   // The links the function hands over, and nothing else: the signing page's, and a pay link.
-  var SIGN_LINK = /^https:\/\/inspyx\.com\/sign#([0-9a-f-]{36}\.[A-Za-z0-9_-]{22})$/;
-  var PAY_LINK = /^https:\/\/(?:inspyx\.com\/pay\/|btxlrfvqifnrnxffohsz\.supabase\.co\/functions\/v1\/pay\/)[A-Za-z0-9_-]{22}$/;
+  var SIGN_LINK = /^https:\/\/(?:inspyx|gablewalk)\.com\/sign#([0-9a-f-]{36}\.[A-Za-z0-9_-]{22})$/;
+  var PAY_LINK = /^https:\/\/(?:(?:inspyx|gablewalk)\.com\/pay\/|btxlrfvqifnrnxffohsz\.supabase\.co\/functions\/v1\/pay\/)[A-Za-z0-9_-]{22}$/;
   var PDF_LINK = /^https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co\/storage\/v1\/object\/sign\/reports\/[^\s"<>]+$/;
 
   var doc = document;
@@ -113,7 +113,7 @@
     var stop = !isNaN(end) && end > start ? end : start + 2 * 3600 * 1000;
     var title = words('ics-title') + (company ? ' ' + words('ics-with') + ' ' + company : '');
     var lines = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Inspyx//Client page//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gablewalk//Client page//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
       'UID:' + icsTime(start) + '-' + Math.random().toString(36).slice(2) + '@inspyx.com',
       'DTSTAMP:' + icsTime(Date.now()), 'DTSTART:' + icsTime(start), 'DTEND:' + icsTime(stop),
       'SUMMARY:' + icsText(title),

@@ -11,7 +11,7 @@ const HOME = new URL(url).origin;
 const FN = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/booking';
 // The words the server keeps for consent version v1 (inspyx-mobile, backend/supabase/functions/booking/core.ts,
 // SMS_CONSENT_WORDS.v1). The page must show exactly these: a consent is kept against the server's words.
-const CONSENT_V1 = 'OK to text me about this inspection. Inspyx sends these texts for my home inspector: appointment ' +
+const CONSENT_V1 = 'OK to text me about this inspection. Gablewalk sends these texts for my home inspector: appointment ' +
   'confirmations, reminders, and report and payment notices. About 5 to 8 texts per inspection. ' +
   'Msg & data rates may apply. Reply STOP to opt out, HELP for help.';
 let failed = 0;
@@ -139,7 +139,7 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.click('[data-book]');
     await page.waitForSelector('[data-state="booked"]:not([hidden])');
     const b = lastBook(calls);
-    ok('a tick sends smsOk true with consent version v1 and the phone', b && b.details.client.smsOk === true && b.smsConsentVersion === 'v1' && b.details.client.phone === '(512) 555-0142');
+    ok('a tick sends smsOk true with consent version v1 and the phone', b && b.details.client.smsOk === true && b.smsConsentVersion === 'v2' && b.details.client.phone === '(512) 555-0142');
     await ctx.close();
   });
 
@@ -335,7 +335,7 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
       JSON.stringify(await shown(page, '[data-pay-deposit] h2, [data-pay-deposit] li, [data-pay-refund], [data-pay-deposit] .bk-check, [data-pay-deposit] .bk-fine')) === JSON.stringify([
         'Book with a $100.00 deposit', 'Today: $100.00 deposit', '$500.00 before your report: charged to the same card when your report is ready.',
         'Your deposit is refundable if you cancel at least 24 hours before your inspection.', DEPOSIT.consentWords,
-        'Stripe keeps the card; Rivera Home Inspections and Inspyx never see the number.']) &&
+        'Stripe keeps the card; Rivera Home Inspections and Gablewalk never see the number.']) &&
       (await page.textContent('[data-book]')) === 'Pay $100.00 and book', JSON.stringify(await shown(page, '[data-pay-deposit] *')));
     await page.click('[data-book]');
     await page.waitForTimeout(300);

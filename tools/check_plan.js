@@ -56,9 +56,9 @@ const OFFER = '$54.95 a month or $593 a year, first charged when you start.';
 const OFFER_EARLY = '$64.95 a month or $701 a year, first charged when you start.';
 const OFFER_REGULAR = '$74.95 a month or $809 a year, first charged when you start.';
 // The payment lock (Moises, 2026-12-02: no grace period; the lead's order: plain lock words are Claude's to write).
-const LOCKED = 'Your plan payment didn\'t go through, so your Inspyx account is on hold. Update your card and everything comes back right away. Nothing has been deleted.';
-const LOCKED_ENDED = 'Your plan has ended, so your Inspyx account is on hold. Start your plan again and everything comes back right away. Nothing has been deleted.';
-const LOCKED_MEMBER = 'Your company\'s plan payment didn\'t go through, so Inspyx is on hold for everyone in it. Ask your company\'s owner to update the card. Nothing has been deleted.';
+const LOCKED = 'Your plan payment didn\'t go through, so your Gablewalk account is on hold. Update your card and everything comes back right away. Nothing has been deleted.';
+const LOCKED_ENDED = 'Your plan has ended, so your Gablewalk account is on hold. Start your plan again and everything comes back right away. Nothing has been deleted.';
+const LOCKED_MEMBER = 'Your company\'s plan payment didn\'t go through, so Gablewalk is on hold for everyone in it. Ask your company\'s owner to update the card. Nothing has been deleted.';
 const PROBLEM = 'Your last payment didn\'t go through. Update your card to keep your plan.';
 const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
@@ -73,7 +73,7 @@ const FINISH = 'Finish signing up to see your plan and its price.';
 const FAILED = 'Couldn\'t check your plan. Check your connection and try again.';
 const PAGE_FAILED = 'Couldn\'t open the page. Try again.';
 const CHECKING = 'Checking your plan…';
-const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Inspyx plan', 'span: Your own AI plan'];
+const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Gablewalk plan', 'span: Your own AI plan'];
 const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No charge was made.', 'p: ' + refundedWords('{amount}'),
   'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR, 'p: ' + OFFER_OWN_AI,
   'p: Free until {date}, then {amount} a {every}.', 'p: Free until {date}.', 'p: In your free days. Then {amount} a {every}.', 'p: In your free days.',
@@ -181,7 +181,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
         };
       });
       ok('plan page, ' + label + ': nothing scrolls sideways, and nothing is written into the page as a script or a style', r.sw <= w && r.inline === 0, r.sw + ' wide in ' + w + '; written in: ' + r.inline);
-      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s seven pages', r.robots === 'noindex' && r.title === 'Inspyx — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
+      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s seven pages', r.robots === 'noindex' && r.title === 'Gablewalk — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
       ok('plan page, ' + label + ': the button, the logo and the link to the account page are big enough to tap; the heading stands clear of the card under it', r.btn >= 44 && r.logo >= 44 && r.more >= 44 && r.moreTo === '/account' && r.plan.t - r.h1box.b >= 12, JSON.stringify({ btn: r.btn, logo: r.logo, more: r.more, gap: r.plan.t - r.h1box.b }));
       ok('plan page, ' + label + ': names who is signed in, on the page and on the card', r.who === 'Signed in as ' + WHO && r.holder === WHO, r.who + ' / ' + r.holder);
       const a = r.art, inside = a.card.l >= a.hero.l - 2 && a.card.r <= a.hero.r + 2 && a.card.t >= a.hero.t - 2 && a.card.b <= a.hero.b + 2;
@@ -246,7 +246,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       await ctx.close();
     }
     // The plan's name, on the page and on the card, follows the level.
-    for (const [tier, name] of [[null, null], ['gold', null], ['founder', 'Founding inspector'], ['early', 'Early inspector'], ['regular', 'Inspyx plan']]) {
+    for (const [tier, name] of [[null, null], ['gold', null], ['founder', 'Founding inspector'], ['early', 'Early inspector'], ['regular', 'Gablewalk plan']]) {
       const { ctx, page, errs } = await open(browser, 'plan', { answers: () => bill(plan({ tier })), settle: 300 });
       const names = await page.evaluate(() => [...document.querySelectorAll('.badge[data-level], .name[data-level]')].filter((e) => !e.hidden).map((e) => e.textContent.trim()));
       const text = await page.evaluate(() => document.querySelector('main').innerText);
@@ -761,7 +761,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const here = () => k.page.evaluate(() => { const e = document.activeElement; return e ? (e.getAttribute('aria-label') || e.textContent.replace(/\s+/g, ' ').trim()) : ''; });
     const order = [];
     for (let i = 0; i < 6; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
-    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s area code, Mia\'s button, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'Preferred local area code', 'Start Mia', 'support@inspyx.com']), order.join(' > '));
+    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s area code, Mia\'s button, then the footer; never into the picture', same(order, ['Gablewalk, home', 'Start your plan', 'Account', 'Preferred local area code', 'Start Mia', 'support@gablewalk.com']), order.join(' > '));
     await k.page.focus('[data-do="start"]'); await k.page.keyboard.press('Enter'); await k.page.waitForURL(CHECKOUT, { timeout: 5000 });
     ok('the button works from the keyboard', same(k.arrived, [CHECKOUT]));
     await k.ctx.close();

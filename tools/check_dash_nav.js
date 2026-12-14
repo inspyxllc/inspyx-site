@@ -43,8 +43,8 @@ async function open(browser, path, w) {
           nav: !!nav,
           hrefs: items.map((a) => a.getAttribute('href')),
           labels: items.map((a) => a.querySelector('.dash-l').textContent.trim()).join(' | '),
-          // His 11-16 mark: the house with the blue S (its second stroke is the S). The old house alone fails.
-          logo: !!document.querySelector('.bar .logo svg path[stroke="#0284C7"]') && shown(document.querySelector('.bar .logo')),
+          // Keystone mark (Moises's pick, 2026-12-12): the solid orange G with the house cut out.
+          logo: !!document.querySelector('.bar .logo svg path[fill="#FF4F00"]') && shown(document.querySelector('.bar .logo')),
           // Each tab's words fit it, never cut off.
           cut: items.filter(shown).concat([...(nav ? nav.querySelectorAll('.dash-more summary') : [])].filter(shown))
             .map((a) => [...a.querySelectorAll('span')].filter(shown)[0]).filter((sp) => sp && sp.scrollWidth > sp.clientWidth + 1).map((sp) => sp.textContent),
@@ -131,7 +131,7 @@ async function open(browser, path, w) {
     const { ctx, page } = await open(browser, 'prices', 1280);
     const order = [];
     for (let i = 0; i < 3; i++) { await page.keyboard.press(engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab'); order.push(await page.evaluate(() => (document.activeElement.getAttribute('aria-label') || document.activeElement.innerText || '').trim())); }
-    ok('wide: Tab goes logo, then the sidebar', order[0] === 'Inspyx, home' && order[1] === 'What needs you' && order[2] === 'Inspections', JSON.stringify(order));
+    ok('wide: Tab goes logo, then the sidebar', order[0] === 'Gablewalk, home' && order[1] === 'What needs you' && order[2] === 'Inspections', JSON.stringify(order));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/30-nav-wide.png' });
     await ctx.close();
   }

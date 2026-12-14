@@ -32,7 +32,7 @@ if __name__ == '__main__':
     footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
     e = lambda s: html.escape(s, quote=True)
     t = lambda s: html.escape(s, quote=False)
-    url = 'https://inspyx.com/' + SLUG
+    url = 'https://gablewalk.com/' + SLUG
     ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': TITLE, 'description': DESC, 'url': url}
     G = grouped(data)
     jump = '\n'.join('<li><a href="#%s">%s</a></li>' % (slug(s), t(s)) for s, _ in G)
@@ -53,11 +53,11 @@ if __name__ == '__main__':
 <meta name="description" content="{e(DESC)}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Inspyx">
+<meta property="og:site_name" content="Gablewalk">
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(TITLE)}">
 <meta property="og:description" content="{e(DESC)}">
-<meta property="og:image" content="https://inspyx.com/assets/share.jpg">
+<meta property="og:image" content="https://gablewalk.com/assets/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
