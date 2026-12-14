@@ -64,8 +64,8 @@ const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
 // 2026-11-14: "Yes, keep it").
 const ENDED = 'Your plan has ended. Start it again anytime: $74.95 a month.';
-const OFFER_OWN_AI = '$29.99 a month or $323 a year, first charged when you start.';
-const ENDED_OWN_AI = 'Your plan has ended. Start it again anytime: $29.99 a month.';
+const OFFER_OWN_AI = '$19.99 a month or $215 a year, first charged when you start.';
+const ENDED_OWN_AI = 'Your plan has ended. Start it again anytime: $19.99 a month.';
 const NOT_SET_UP = 'Billing isn\'t set up yet.';
 // No level (sign-up never finished, or a level this page doesn't know): no price, and the way to finish (2026-11-23;
 // draft words, the lead's OK).
@@ -796,11 +796,13 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     ok('a company on hold for a failed plan payment (423 account_locked from any function) is sent to this page from every other one', /r\.status === 423 && r\.json && r\.json\.error === 'account_locked'/.test(code('assets/auth.js')) && /location\.assign\(storedHold \? '\/plan' : '\/plan\?hold=1'\)/.test(code('assets/auth.js')));
     ok('a company on hold: every member reaches the plan page, those without money\'s pages too (no loop to /today and back)', /p === '\/plan' && root\.InspyxAuth && root\.InspyxAuth\.onHold && root\.InspyxAuth\.onHold\(\)\) return true;/.test(code('assets/role.js')) && code('assets/role.js').indexOf('root.InspyxAuth.onHold()') < code('assets/role.js').indexOf('NOT_WITHOUT_MONEY.indexOf(p)'));
     ok('the sign-in script asks only Inspyx\'s own server, and a function\'s name can be nothing but plain letters', /var SERVER = 'https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co';/.test(text('assets/auth.js')) && (text('assets/auth.js').match(/https?:\/\//g) || []).length === 1 && /\^\[a-z\]\[a-z-\]\*\$/.test(text('assets/auth.js')));
-    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account', '/plan', '/reset', '/signup'].every((p) => new RegExp('^' + r.source + '$').test(p)));
+    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account', '/plan', '/reset'].every((p) => new RegExp('^' + r.source + '$').test(p)));
+    const signupRule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source === '/signup');
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);
-    // The dashboard's pages (/today, /numbers, /reports, 2026-11-14) share the same rule. The every-page rule (/(.*),
-    // 2026-11-17: nosniff and no frames for the public pages) is not this one and is left out.
-    ok('one server rule covers the signed-in pages, the reset page and the sign-up page, and it is the one the plan page was served with', rule.length === 1 && /^\/\((?:[a-z-]+\|)*[a-z-]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store', 'rules that cover all five: ' + rule.length);
+    const signupSays = (k) => (signupRule.length === 1 ? (signupRule[0].headers.find((x) => x.key === k) || {}).value : undefined);
+    // The dashboard's pages (/today, /numbers, /reports, 2026-11-14) share the same rule; /signup carries its own
+    // strict rule adding 'self' for the same-origin /api/places counter (2026-12-14). The every-page rule (/(.*)) is left out.
+    ok('one server rule covers the signed-in pages and reset, and /signup keeps its own strict no-store rule', rule.length === 1 && /^\/\((?:[a-z-]+\|)*[a-z-]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store' && signupRule.length === 1 && signupSays('Cache-Control') === 'no-store' && (signupSays('Content-Security-Policy') || '').includes("connect-src https://btxlrfvqifnrnxffohsz.supabase.co 'self'"), 'rules: ' + rule.length + ', signup: ' + signupRule.length);
     const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'plan.html');
     const linked = pages.filter((f) => /href="\/plan["?#]/.test(text(f)));
     ok('only the account, pricing and terms pages link to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html', 'pricing.html', 'terms.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
