@@ -13,7 +13,7 @@
   var main = document.querySelector('[data-bk]');
   if (!main) return;
   var ENDPOINT = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/booking';
-  var SMS_CONSENT_VERSION = 'v1';
+  var SMS_CONSENT_VERSION = 'v2';
   var DEADLINE = 15000;
 
   var $ = function (sel, el) { return (el || document).querySelector(sel); };

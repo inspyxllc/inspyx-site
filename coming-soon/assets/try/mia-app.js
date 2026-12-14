@@ -43,7 +43,7 @@
     done_title: 'That\u2019s Mia.',
     done_text: 'Every call answered on the first ring. Quotes, calendar, agreements, payment links, and texts \u2014 handled automatically.',
     done_cta: 'Get Mia ($24.95/mo)',
-    done_both: 'Start Inspyx plan + Mia',
+    done_both: 'Start Gablewalk plan + Mia',
     done_spex: 'Try Spex next \u2192',
     done_again: 'Keep exploring',
     note: 'About 3 minutes on a live demo line. Nothing real is charged, texted, or saved.'

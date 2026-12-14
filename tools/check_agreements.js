@@ -141,7 +141,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
 
   await group('nothing yet', async () => {
     const { page, ctx } = await open(browser, { server: server() });
-    ok('with no agreements, it says what to do, and offers the starter and to add one', (await vis(page, '[data-empty] p')).join() === 'No agreements yet. Start from Inspyx’s draft starter agreement and have your attorney review it, or write your own.' && (await vis(page, '[data-starter-open]')).join() === 'Start from the draft starter agreement' && (await vis(page, '[data-add="agreement"]')).join() === 'Add an agreement');
+    ok('with no agreements, it says what to do, and offers the starter and to add one', (await vis(page, '[data-empty] p')).join() === 'No agreements yet. Start from Gablewalk’s draft starter agreement and have your attorney review it, or write your own.' && (await vis(page, '[data-starter-open]')).join() === 'Start from the draft starter agreement' && (await vis(page, '[data-add="agreement"]')).join() === 'Add an agreement');
     await ctx.close();
   });
 
@@ -302,7 +302,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     await card(page, 'Condo agreement').locator('[data-edit]').click();
     await page.fill(F + ' input[name="name"]', 'Condo agreement 2');
     await page.click(F + ' button[type="submit"]');
-    ok('a change the server keeps out: the dialog stays, and says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
+    ok('a change the server keeps out: the dialog stays, and says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
     ok('and the list still shows what the server holds', (await names(page)).includes('Condo agreement') && !(await names(page)).includes('Condo agreement 2'));
     await ctx.close();
   });
@@ -347,7 +347,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     s.agreement('agr-condo', 'Condo agreement (phone)', 'Words from the phone.', T + 1, { updatedAt: Date.now() + 3600000 });
     await page.fill(F + ' input[name="name"]', 'Condo agreement 3');
     await page.click(F + ' button[type="submit"]');
-    ok('a change the server didn\'t apply is not "Saved.": it says Inspyx couldn\'t keep it, and the dialog stays', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
+    ok('a change the server didn\'t apply is not "Saved.": it says Inspyx couldn\'t keep it, and the dialog stays', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
     ok('and the list shows the server\'s copy', await until(async () => (await names(page)).includes('Condo agreement (phone)')) && !(await names(page)).includes('Condo agreement 3'), JSON.stringify(await names(page)));
     const phoneAt = s.value('legal_documents', 'agr-condo').updatedAt;
     await page.click(F + ' button[type="submit"]');
@@ -357,7 +357,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     await card(page, 'annual check-up').locator('[data-edit]').click();
     await page.click(F + ' [data-delete]');
     await page.click(F + ' [data-delete]');
-    ok('a delete the server didn\'t apply: it says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && s.value('legal_documents', 'agr-annual').deletedAt === null);
+    ok('a delete the server didn\'t apply: it says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && s.value('legal_documents', 'agr-annual').deletedAt === null);
     await page.click(F + ' [data-delete]');
     ok('delete again: deleted, after the newer copy', await until(async () => (await vis(page, '[data-say]')).join() === 'Deleted.') && s.value('legal_documents', 'agr-annual').deletedAt !== null);
     await ctx.close();
@@ -377,7 +377,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('and the earlier try\'s problem is gone: only what is true now shows', (await vis(page, F + ' [data-problem]')).length === 0, JSON.stringify(await vis(page, F + ' [data-problem]')));
     await ctx.close();
     const first = await open(browser, { server: s, down: () => true });
-    ok('nothing loaded: it says the agreements couldn\'t be read, and keeps trying', (await vis(first.page, '[data-state]')).join().startsWith('Your agreements couldn’t be read.') && (await vis(first.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.');
+    ok('nothing loaded: it says the agreements couldn\'t be read, and keeps trying', (await vis(first.page, '[data-state]')).join().startsWith('Your agreements couldn’t be read.') && (await vis(first.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.');
     await first.ctx.close();
   });
 

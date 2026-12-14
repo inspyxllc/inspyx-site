@@ -128,7 +128,7 @@ async function walk(page) {
     for (const f of page.frames().slice(1)) {
       try { inside.push(await f.evaluate(() => (document.body ? document.body.innerText : '').slice(0, 80))); } catch (e) { inside.push(''); }
     }
-    ok('a page elsewhere that frames /pricing or the home page shows nothing of them', inside.every((t) => !/Inspyx|INSPYX|Pricing|price/.test(t)), JSON.stringify({ inside, said: said.slice(0, 2) }));
+    ok('a page elsewhere that frames /pricing or the home page shows nothing of them', inside.every((t) => !/Gablewalk|GABLEWALK|Inspyx|INSPYX|Pricing|price/.test(t)), JSON.stringify({ inside, said: said.slice(0, 2) }));
     await ctx.close();
   }
 

@@ -39,9 +39,9 @@ ok('the page in coming-soon/ is exactly what the builder makes', b.status === 0 
 const one = (re) => { const m = html.match(re); return m ? unescape(m[1]) : null; };
 ok('the title is exact', one(/<title>([^<]*)<\/title>/) === TITLE);
 ok('the description is exact', one(/<meta name="description" content="([^"]*)">/) === DESC && one(/<meta property="og:description" content="([^"]*)">/) === DESC);
-ok('the canonical and og:url are the page\'s address', one(/<link rel="canonical" href="([^"]*)">/) === 'https://inspyx.com/' + SLUG && one(/<meta property="og:url" content="([^"]*)">/) === 'https://inspyx.com/' + SLUG);
+ok('the canonical and og:url are the page\'s address', one(/<link rel="canonical" href="([^"]*)">/) === 'https://gablewalk.com/' + SLUG && one(/<meta property="og:url" content="([^"]*)">/) === 'https://gablewalk.com/' + SLUG);
 const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script\s*>/i)[1]);
-ok('the markup is one WebPage block with name, description and url, and no FAQPage or author', ld['@type'] === 'WebPage' && ld.name === TITLE && ld.description === DESC && ld.url === 'https://inspyx.com/' + SLUG && !/FAQPage|author|Person/.test(JSON.stringify(ld)) && (html.match(/application\/ld\+json/g) || []).length === 1);
+ok('the markup is one WebPage block with name, description and url, and no FAQPage or author', ld['@type'] === 'WebPage' && ld.name === TITLE && ld.description === DESC && ld.url === 'https://gablewalk.com/' + SLUG && !/FAQPage|author|Person/.test(JSON.stringify(ld)) && (html.match(/application\/ld\+json/g) || []).length === 1);
 ok('the only scripts are the visit counter and the markup', JSON.stringify([...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1].trim())) === JSON.stringify(['src="/_vercel/insights/script.js" defer', 'type="application/ld+json"']));
 ok('the page carries no id, source or kind of a comment', !/\be-\d{3}\b|walkthrough-v|source_ref/.test(html));
 

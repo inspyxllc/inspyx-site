@@ -61,9 +61,9 @@
   var HERE = (function () { try { return new URL(location.href).origin; } catch (err) { return location.origin; } })();
   /* The only places a photo, the PDF or the pay page may come from. */
   var FILE_ORIGINS = [HERE, 'https://btxlrfvqifnrnxffohsz.supabase.co'];
-  var PAY_ORIGINS = [HERE, 'https://inspyx.com', 'https://btxlrfvqifnrnxffohsz.supabase.co'];
+  var PAY_ORIGINS = [HERE, 'https://gablewalk.com', 'https://inspyx.com', 'https://btxlrfvqifnrnxffohsz.supabase.co'];
   /* The signing page is Inspyx's own, and nowhere else. */
-  var SIGN_ORIGINS = [HERE, 'https://inspyx.com'];
+  var SIGN_ORIGINS = [HERE, 'https://gablewalk.com', 'https://inspyx.com'];
   /* A sample's photos and PDF are kept beside the sample, wherever the page showing it keeps that. */
   if (CFG.sample) {
     try {
@@ -127,7 +127,7 @@
     videoGone: 'This video couldn’t be loaded.',
     call: 'Call',
     email: 'Email',
-    delivered: 'Delivered by Inspyx',
+    delivered: 'Delivered by Gablewalk',
     privacy: 'Privacy',
     reportId: 'Report',
     top: 'Top of the report',
@@ -1172,7 +1172,7 @@
 
     var foot = h('footer', { class: 'foot' },
       h('p', null, [report.cover.address, WORDS.reportId + ' ' + (report.report_number || report.report_id)].filter(Boolean).join(' · ')),
-      h('p', null, WORDS.delivered, ' · ', h('a', { href: 'https://inspyx.com/privacy', rel: 'noopener' }, WORDS.privacy))
+      h('p', null, WORDS.delivered, ' · ', h('a', { href: 'https://gablewalk.com/privacy', rel: 'noopener' }, WORDS.privacy))
     );
 
     app.textContent = '';

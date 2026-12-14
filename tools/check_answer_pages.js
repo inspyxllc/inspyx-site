@@ -21,7 +21,7 @@ ok('the builder wrote the four answer pages', b.status === 0 && slugs.length ===
 const same = slugs.filter((s) => fs.readFileSync(path.join(tmp, 'coming-soon', s + '.html'), 'utf8') === fs.readFileSync(path.join(root, 'coming-soon', s + '.html'), 'utf8'));
 ok('every answer page in coming-soon/ is exactly what the builder makes', same.length === slugs.length && slugs.length > 0, slugs.filter((s) => !same.includes(s)).join(' '));
 const sitemap = fs.readFileSync(path.join(root, 'coming-soon', 'sitemap.xml'), 'utf8');
-ok('the sitemap lists every answer page', slugs.every((s) => sitemap.includes('<loc>https://inspyx.com/' + s + '</loc>')));
+ok('the sitemap lists every answer page', slugs.every((s) => sitemap.includes('<loc>https://gablewalk.com/' + s + '</loc>')));
 const ldjson = slugs.map((s) => { const h = fs.readFileSync(path.join(root, 'coming-soon', s + '.html'), 'utf8'); return JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]); });
 ok('each page\'s FAQPage markup is plain text (no tag in any answer)', ldjson.every((j) => j.mainEntity.every((q) => !/[<>]/.test(q.acceptedAnswer.text))));
 console.log(failed ? '\n' + failed + ' CHECK(S) FAILED' : '\nall checks passed');

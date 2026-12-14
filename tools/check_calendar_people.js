@@ -343,7 +343,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await r.ctx.close();
     let down = true;
     r = await open(browser, { server: s, path: 'calendar', down: () => down });
-    ok('calendar: when Inspyx can\'t be reached, it says so and keeps trying', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.');
+    ok('calendar: when Inspyx can\'t be reached, it says so and keeps trying', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.');
     down = false;
     ok('calendar: and fills in once Inspyx answers again', await until(async () => same(await day(r.page, '2026-11-18'), ['9:00 AM 12 Oak St', '3:00 PM 2 Palm Dr']), 9000));
     await r.ctx.close();
@@ -445,7 +445,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await page.fill('[data-form] [name="name"]', 'Kai Lane');
     await page.click('[data-form] button[type="submit"]');
     ok('a person the server didn\'t apply: not saved, it says so, the dialog stays, and the person isn\'t shown',
-      await until(async () => (await vis(page, '[data-problem]')).join() === 'Inspyx couldn’t keep that. Check it and try again.') &&
+      await until(async () => (await vis(page, '[data-problem]')).join() === 'Gablewalk couldn’t keep that. Check it and try again.') &&
       await page.isVisible('[data-dialog]') && !(await vis(page, '.ppl-one h3')).includes('Kai Lane') && (await vis(page, '[data-say]')).length === 0);
     // A slow Add: the dialog can't be closed or reopened for another person until it is answered.
     refuse = false; o.slowPush = 1200;
@@ -466,7 +466,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     const landed = [...o.book.values()].find((r) => r.data.name === 'Ana Ruiz');
     o.book.set(landed.id, Object.assign({}, landed, { changed_at: 'zz', updated_at: landed.updated_at + 86400000, data: Object.assign({}, landed.data, { updatedAt: landed.updated_at + 86400000, note: 'From the phone' }) }));
     await page.click('[data-form] button[type="submit"]');
-    ok('the retry after a newer copy from the phone: refused, and says so', await until(async () => (await vis(page, '[data-problem]')).join() === 'Inspyx couldn’t keep that. Check it and try again.'));
+    ok('the retry after a newer copy from the phone: refused, and says so', await until(async () => (await vis(page, '[data-problem]')).join() === 'Gablewalk couldn’t keep that. Check it and try again.'));
     await page.click('[data-form] button[type="submit"]');
     ok('and the next try is newer than that copy, and saves', await until(async () => !(await page.isVisible('[data-dialog]'))) && o.book.get(landed.id).updated_at > landed.updated_at + 86400000, String(o.book.get(landed.id).updated_at - landed.updated_at));
     await ctx.close();
@@ -474,7 +474,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     down = true;
     const r = await open(browser, { server: server(), path: 'people', bookDown: () => down });
     await r.page.waitForTimeout(600);
-    ok('the People book can\'t be read: it says it couldn\'t load, never "no one here yet"', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.', JSON.stringify([await vis(r.page, '[data-state]'), await vis(r.page, '[data-live]')]));
+    ok('the People book can\'t be read: it says it couldn\'t load, never "no one here yet"', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.', JSON.stringify([await vis(r.page, '[data-state]'), await vis(r.page, '[data-live]')]));
     await r.ctx.close();
   });
 

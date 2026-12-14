@@ -236,7 +236,7 @@
   function owed() {
     var p = view && view.pay;
     if (!p || typeof p.dueCents !== 'number' || !(p.dueCents > 0) || p.dueCents % 1 !== 0) return null;
-    if (typeof p.link !== 'string' || !/^https:\/\/inspyx\.com\/pay[/#][A-Za-z0-9_-]{22}$/.test(p.link)) return null;
+    if (typeof p.link !== 'string' || !/^https:\/\/(?:inspyx|gablewalk)\.com\/pay[/#][A-Za-z0-9_-]{22}$/.test(p.link)) return null;
     return p;
   }
   function usd(cents) {

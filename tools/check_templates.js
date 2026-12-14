@@ -25,8 +25,8 @@ let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 const group = async (label, fn) => { try { await fn(); } catch (e) { ok(label + ': these checks could not run', false, String((e && e.message) || e).split('\n')[0]); } };
 
-const PATH_WORDS = 'open Inspyx, tap More \u2192 Import \u2192 Convert my template.'; // the app's menu is "More" since #135
-const SCAN = 'This PDF is a scan (pictures of pages). Convert it on your phone, where Inspyx reads scans: ' + PATH_WORDS;
+const PATH_WORDS = 'open Gablewalk, tap More \u2192 Import \u2192 Convert my template.'; // the app's menu is "More" since #135
+const SCAN = 'This PDF is a scan (pictures of pages). Convert it on your phone, where Gablewalk reads scans: ' + PATH_WORDS;
 
 function role(line) {
   const t = line.trim();
@@ -194,7 +194,7 @@ const settled = (page) => page.waitForFunction(() => {
     ok('each section\'s item list shows in full', cut === 0, String(cut));
     const dotLine = await card.locator('[data-dot-lines] li').first().innerText().catch(() => '');
     ok('the lines to check show, in plain words: what it went in as and where', await card.locator('[data-dots]').isVisible() &&
-      dotLine === '\u25CF Line 3: \u201cThe shingles are worn and near the end of their life.\u201d went in as a comment under ROOF \u203a Shingles. Inspyx wasn\'t sure, so check it\'s right.', dotLine);
+      dotLine === '\u25CF Line 3: \u201cThe shingles are worn and near the end of their life.\u201d went in as a comment under ROOF \u203a Shingles. Gablewalk wasn\'t sure, so check it\'s right.', dotLine);
     ok('no engineer words: no "readings", no "Information"', !/reading|Information/.test(await card.innerText()));
     ok('a section holding such a line says how many', (await card.locator('.tpl-dot').count()) >= 1);
     ok('the lines went to the Spex server as the website, signed in', w.hellos.length > 0 && w.hellos.every((h) => h.client === 'inspyx-web-convert' && h.access_token === 'test-access-1'));
