@@ -99,11 +99,31 @@
     },
     {
       "source": "/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "gablewalk.com"
+        }
+      ],
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect?host=gablewalk"
+    },
+    {
+      "source": "/mcp",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect"
     },
     {
       "source": "/mcp/photo/:token",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/photo/:token"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "gablewalk.com"
+        }
+      ],
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/.well-known/oauth-protected-resource?host=gablewalk"
     },
     {
       "source": "/.well-known/oauth-protected-resource/mcp",
