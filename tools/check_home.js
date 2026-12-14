@@ -226,8 +226,8 @@ async function open(browser, opts) {
       return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
         text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
     });
-    ok('the last section keeps its #waitlist anchor and its three plan buttons, and adds the App Store link', s.sec && s.labelled === 'wait-h' &&
-      s.links === '/signup?want=plan /signup?want=both /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the last section keeps its #waitlist anchor and its four plan buttons (including Your own AI), and adds the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links === '/signup?want=plan /signup?want=both /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
     ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
     ok('the promise and its terms sit under the buttons', /Faster reports, or three months free\./.test(s.text) && /you choose: three months free, or walk away\./.test(s.text));
     await ctx.close();
@@ -285,7 +285,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($29.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);

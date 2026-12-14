@@ -227,3 +227,17 @@ footer nav a{padding:0 8px}
 .rate-safety{background:#FBE4E1; color:#8A1C12}
 .rate-recommendation{background:#FFF1D6; color:#7A4A00}
 .doc article .close{margin-top:32px}
+
+/* Live Founding 10 and Early 100 spot-number counter pills (2026-12-14). */
+.spots-row{display:flex; flex-wrap:wrap; gap:8px}
+.spot-pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; font-size:13.5px; line-height:1.35; font-weight:600; font-variant-numeric:tabular-nums; max-width:100%}
+.spot-pill::before{content:""; width:8px; height:8px; flex:none; border-radius:50%}
+.spot-pill.is-open{background:#E8F6EE; color:#0F5A30; box-shadow:inset 0 0 0 1px rgba(15,90,48,.18)}
+.spot-pill.is-open::before{background:#17924F; box-shadow:0 0 0 3px rgba(23,146,79,.22)}
+.spot-pill.is-full{background:#F0F0F4; color:var(--ink-soft); box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.spot-pill.is-full::before{background:#8E8E93}
+.plan .spot-pill{margin-top:14px}
+.title .spot-pill{position:relative; z-index:1; align-self:flex-start; margin-top:6px}
+.title .spot-pill.is-open{background:rgba(255,255,255,.92)}
+.hero-alt{margin-top:16px; max-width:470px; font-size:15.5px; line-height:1.45; color:#1D2B3A}
+.hero-alt a{color:#0F3457; font-weight:600}
