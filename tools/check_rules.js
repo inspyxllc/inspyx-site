@@ -152,23 +152,24 @@ const signedIn = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filte
   fs.readFileSync(path.join(__dirname, '..', 'coming-soon', f), 'utf8').includes('/assets/auth.js')).map((f) => '/' + f.slice(0, -5));
 ok('each of ' + signedIn.length + ' signed-in pages has a private rule (its CSP, no-store)', signedIn.length > 0 && signedIn.every(applies), signedIn.filter((p) => !applies(p)).join(' '));
 
-// Your own AI (2026-12-09): https://inspyx.com/mcp is the address an inspector adds to their AI app. It, and its
-// sign-in metadata where RFC 9728 puts it (the host's root, the path after it), are passed on to the ai-connect
-// function: Gemini looks for the metadata nowhere else, and Supabase's own host can't serve it there.
+// Your own AI (2026-12-09, updated 2026-12-14 for dual-host gablewalk.com + inspyx.com): both https://gablewalk.com/mcp
+// and https://inspyx.com/mcp pass on to ai-connect with host-aware RFC 9728 protected-resource metadata.
 const AI = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect';
-const goesTo = (p) => ((out.routes || []).find((r) => r.dest && new RegExp(r.src).test(p)) || {}).dest || '';
-ok('/mcp is passed on to the ai-connect function', goesTo('/mcp') === AI, goesTo('/mcp'));
-ok('its sign-in metadata is passed on to the function\'s', goesTo('/.well-known/oauth-protected-resource/mcp') === AI + '/.well-known/oauth-protected-resource', goesTo('/.well-known/oauth-protected-resource/mcp'));
+const goesTo = (p, host) => ((out.routes || []).find((r) => r.dest && new RegExp(r.src).test(p) && (!r.has || (host && r.has.every((h) => h.type === 'host' && h.value === host)))) || {}).dest || '';
+ok('/mcp on gablewalk.com passes host=gablewalk to ai-connect', goesTo('/mcp', 'gablewalk.com') === AI + '?host=gablewalk', goesTo('/mcp', 'gablewalk.com'));
+ok('/mcp on inspyx.com is passed on to the ai-connect function', goesTo('/mcp', 'inspyx.com') === AI, goesTo('/mcp', 'inspyx.com'));
+ok('its sign-in metadata on gablewalk.com passes host=gablewalk', goesTo('/.well-known/oauth-protected-resource/mcp', 'gablewalk.com') === AI + '/.well-known/oauth-protected-resource?host=gablewalk', goesTo('/.well-known/oauth-protected-resource/mcp', 'gablewalk.com'));
+ok('its sign-in metadata on inspyx.com is passed on to the function\'s', goesTo('/.well-known/oauth-protected-resource/mcp', 'inspyx.com') === AI + '/.well-known/oauth-protected-resource', goesTo('/.well-known/oauth-protected-resource/mcp', 'inspyx.com'));
 // A photo's view link (get_photo gives it to AI apps that drop images): passed on to the function's photo route.
 const landsAt = (p) => { const r = (out.routes || []).find((x) => x.dest && new RegExp(x.src).test(p)); return r ? p.replace(new RegExp(r.src), r.dest) : ''; };
 ok('a photo view link is passed on to the function\'s photo route', landsAt('/mcp/photo/abc.def') === AI + '/photo/abc.def', landsAt('/mcp/photo/abc.def'));
 const notAi = ['/mcp/photo', '/mcp/photo/a/b', '/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
-ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p).startsWith(AI)), notAi.filter((p) => goesTo(p).startsWith(AI)).join(' '));
+ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p, 'gablewalk.com').startsWith(AI) || goesTo(p, 'inspyx.com').startsWith(AI)), notAi.filter((p) => goesTo(p, 'gablewalk.com').startsWith(AI) || goesTo(p, 'inspyx.com').startsWith(AI)).join(' '));
 
 // The site's own Vercel address (2026-12-11, the SEO audit): inspyx-coming-soon.vercel.app served every page as
 // well, a second copy of the whole site for search engines to find. Every address there now goes for good (308) to
-// the same address on inspyx.com, the home page too: the usual "/:path*" pattern misses "/" in Vercel's own reader,
-// so the rule's pattern is "(.*)". No other rule looks at the host, so nothing on inspyx.com itself moves.
+// the same address on gablewalk.com, the home page too: the usual "/:path*" pattern misses "/" in Vercel's own reader,
+// so the rule's pattern is "(.*)".
 const VAPP = 'inspyx-coming-soon.vercel.app';
 const byHost = (out.routes || []).filter((r) => (r.has || []).some((h) => h.type === 'host'));
 const movedFor = (host, p) => { const r = byHost.find((x) => x.has.some((h) => h.value === host) && new RegExp(x.src).test(p)); return r && r.status === 308 ? p.replace(new RegExp(r.src), r.headers.Location) : ''; };
@@ -178,8 +179,8 @@ const OLD_PUBLIC = ['/', '/pricing', '/switch', '/about', '/support', '/refunds'
 const OLD_PROTECTED = ['/.well-known/apple-app-site-association', '/signin', '/signup', '/reset', '/signin/link', '/signin-link', '/today', '/inspections', '/account', '/plan', '/oauth/consent', '/mcp', '/mcp/photo/abc.def', '/.well-known/oauth-protected-resource/mcp', '/pay/' + key, '/pay', '/r', '/r/' + key, '/report', '/a', '/agent', '/c', '/client', '/sign', '/join', '/repair', '/book/morales', '/book', '/assets/page.css'];
 ok('inspyx.com and www.inspyx.com move public SEO pages (308) to gablewalk.com', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PUBLIC.every((p) => movedFor(h, p) === 'https://gablewalk.com' + p)));
 ok('inspyx.com never redirects auth/session, wild-link, AASA, MCP, pay, booking, or asset routes', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PROTECTED.every((p) => movedFor(h, p) === '')), OLD_PROTECTED.filter((p) => movedFor('inspyx.com', p) !== '').join(' '));
-const ALLOWED_HOSTS = new Set([VAPP, 'inspyx.com', 'www.inspyx.com']);
-ok('only the expected legacy hosts carry host rules', byHost.length === 5 && byHost.every((r) => r.has.length === 1 && ALLOWED_HOSTS.has(r.has[0].value)));
+const ALLOWED_HOSTS = new Set([VAPP, 'inspyx.com', 'www.inspyx.com', 'gablewalk.com']);
+ok('only the expected hosts carry host rules', byHost.length === 7 && byHost.every((r) => r.has.length === 1 && ALLOWED_HOSTS.has(r.has[0].value)));
 
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
