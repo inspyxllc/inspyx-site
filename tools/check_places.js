@@ -17,7 +17,7 @@ async function open(browser, where, opts) {
   const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: 844 }, isMobile: (o.w || 390) < 700, hasTouch: (o.w || 390) < 700 });
   if (o.invite) {
     await ctx.addInitScript(() => {
-      sessionStorage.setItem('inspyx.landing', '/join#AbCdEfGhIjKlMnOpQrStUv');
+      sessionStorage.setItem('inspyx.join', JSON.stringify({ key: 'AbCdEfGhIjKlMnOpQrStUv', at: Date.now() }));
     });
   }
   const page = await ctx.newPage();
@@ -132,7 +132,7 @@ async function open(browser, where, opts) {
       JSON.stringify({ visible: r.state.pills.map((x) => x.visible), errs: r.errs, away: r.away }));
   }
 
-  // 7. BYOAI ($29.99/mo, $323/yr, /signup?want=ownai) visibly present on home page and /pricing hero + #own-ai
+  // 7. BYOAI ($19.99/mo, $215/yr, /signup?want=ownai) visibly present on home page and /pricing hero + #own-ai
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
@@ -142,8 +142,8 @@ async function open(browser, where, opts) {
       const btn = w && w.querySelector('a[href="/signup?want=ownai"]');
       return { text: w ? w.textContent : '', btnText: btn ? btn.textContent.trim() : '' };
     });
-    ok('/ home page #waitlist: shows BYOAI ($29.99/mo, $323/yr) and links directly to /signup?want=ownai',
-      home.text.includes('$29.99/mo') && home.text.includes('$323/yr') && home.btnText === 'Your own AI ($29.99/mo)',
+    ok('/ home page #waitlist: shows BYOAI ($19.99/mo, $215/yr) and links directly to /signup?want=ownai',
+      home.text.includes('$19.99/mo') && home.text.includes('$215/yr') && home.btnText === 'Your own AI ($19.99/mo)',
       JSON.stringify({ btnText: home.btnText }));
     await page.goto(url + 'pricing', { waitUntil: 'load' });
     const pricing = await page.evaluate(() => {
@@ -158,8 +158,8 @@ async function open(browser, where, opts) {
         bandBtn: bandBtn ? bandBtn.textContent.trim() : '',
       };
     });
-    ok('/pricing: surfaces BYOAI ($29.99/mo) in hero linking to #own-ai, plus full #own-ai card ($29.99/mo, $323/yr)',
-      pricing.altLink && pricing.altText.includes('$29.99 a month') && pricing.bandText.includes('$29.99') && pricing.bandText.includes('$323') && pricing.bandBtn === 'Start Your own AI plan',
+    ok('/pricing: surfaces BYOAI ($19.99/mo) in hero linking to #own-ai, plus full #own-ai card ($19.99/mo, $215/yr)',
+      pricing.altLink && pricing.altText.includes('$19.99 a month') && pricing.bandText.includes('$19.99') && pricing.bandText.includes('$215') && pricing.bandBtn === 'Start Your own AI plan',
       JSON.stringify({ altText: pricing.altText, bandBtn: pricing.bandBtn }));
     await ctx.close();
   }
