@@ -36,7 +36,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|signin|signup|reset|plan|team|payments|numbers|templates|template|today|inspections|reports|people|calendar|booking|bring-business|agreements|emails|founders|profile|account|prices|spex-requests|new|look)",
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
       "has": [
         {
           "type": "host",
@@ -47,7 +47,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|signin|signup|reset|plan|team|payments|numbers|templates|template|today|inspections|reports|people|calendar|booking|bring-business|agreements|emails|founders|profile|account|prices|spex-requests|new|look)",
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
       "has": [
         {
           "type": "host",
