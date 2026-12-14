@@ -38,6 +38,7 @@
 /* Plan / Mia choice on /signup (2026-12-05): Inspyx plan, Plan + Mia, or Mia only. */
 .want-group{border:0; display:flex; flex-direction:column; gap:8px; margin:2px 0 4px}
 .want-group legend{font-size:15px; font-weight:600; margin-bottom:6px; color:var(--ink)}
+.want-group .spots-row{margin:2px 0 4px}
 .want-opt{display:flex; gap:12px; align-items:flex-start; min-height:52px; padding:12px 14px; border:1px solid #C9C9D0; border-radius:16px; background:#FFFFFF; cursor:pointer; font-weight:400 !important}
 .want-opt:has(input:checked){border-color:#1F5FB8; background:#F1F6FC; box-shadow:inset 0 0 0 1px #1F5FB8}
 .want-opt input{width:20px; height:20px; flex:0 0 20px; margin-top:2px; accent-color:#1F5FB8}

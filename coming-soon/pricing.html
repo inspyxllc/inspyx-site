@@ -98,6 +98,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
 <script src="/assets/page.js" defer></script>
+<script src="/assets/places.js" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
 </head>
 <body>
@@ -123,11 +124,13 @@
 
 <section class="plan">
 <span class="badge">Founding inspector</span>
+<p class="spot-pill" data-places="founder" data-tpl-open="Spot #{next} of {total} available now &middot; {left} left" data-tpl-full="All {total} founding spots are taken" aria-live="polite" hidden></p>
 <p class="price">$54.95<span> a month</span></p>
 <p class="alt-price">or $593 a year, and save $66.40</p>
 <p class="note">For the first 10 inspectors who share their first-month app numbers. Includes 30 days free. Your price stays the same for as long as your plan continues.</p>
 <a class="btn" href="/signup?want=plan&amp;tier=founder">Start Founding plan</a>
 </section>
+<p class="hero-alt">Or bring your own AI (ChatGPT, Claude or Gemini) for <a href="#own-ai">$29.99 a month</a>.</p>
 </div>
 <div class="hero-art" aria-hidden="true">
 <div class="scene">
@@ -161,6 +164,7 @@
 <div class="tier-card featured">
 <span class="badge">Founding inspector</span>
 <p class="tier-who">First 10 inspectors</p>
+<p class="spot-pill" data-places="founder" data-tpl-open="Spot #{next} of {total} available now &middot; {left} left" data-tpl-full="All {total} founding spots are taken" aria-live="polite" hidden></p>
 <p class="tier-price">$54.95<span> a month</span></p>
 <p class="tier-year">or $593 a year, and save $66.40</p>
 <p class="tier-note">Starts with 30 days free. Share your first-month app numbers (no client names or reports). Your price stays locked for as long as your plan continues.</p>
@@ -169,6 +173,7 @@
 <div class="tier-card">
 <span class="badge">Early inspector</span>
 <p class="tier-who">Next 100 inspectors</p>
+<p class="spot-pill" data-places="early" data-tpl-open="Spot #{next} of {total} available now &middot; {left} left" data-tpl-full="All {total} early spots are taken" aria-live="polite" hidden></p>
 <p class="tier-price">$64.95<span> a month</span></p>
 <p class="tier-year">or $701 a year, and save $78.40</p>
 <p class="tier-note">Paid up front, backed by our 30-day money-back guarantee. No metrics sharing required. Your price stays locked for as long as your plan continues.</p>

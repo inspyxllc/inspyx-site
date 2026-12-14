@@ -176,11 +176,19 @@ const movedFor = (host, p) => { const r = byHost.find((x) => x.has.some((h) => h
 const VPATHS = ['/', '/pricing', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/assets/page.css', '/r/' + key, '/mcp', '/.well-known/apple-app-site-association'];
 ok('every address on ' + VAPP + ', the home page too, goes for good (308) to the same one on gablewalk.com', VPATHS.every((p) => movedFor(VAPP, p) === 'https://gablewalk.com' + p), VPATHS.filter((p) => movedFor(VAPP, p) !== 'https://gablewalk.com' + p).join(' '));
 const OLD_PUBLIC = ['/', '/pricing', '/switch', '/about', '/support', '/refunds', '/terms', '/privacy', '/founders', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library'];
-const OLD_PROTECTED = ['/.well-known/apple-app-site-association', '/signin', '/signup', '/reset', '/signin/link', '/signin-link', '/today', '/inspections', '/account', '/plan', '/oauth/consent', '/mcp', '/mcp/photo/abc.def', '/.well-known/oauth-protected-resource/mcp', '/pay/' + key, '/pay', '/r', '/r/' + key, '/report', '/a', '/agent', '/c', '/client', '/sign', '/join', '/repair', '/book/morales', '/book', '/assets/page.css'];
+const OLD_PROTECTED = ['/.well-known/apple-app-site-association', '/signin', '/signup', '/reset', '/signin/link', '/signin-link', '/today', '/inspections', '/account', '/plan', '/oauth/consent', '/mcp', '/mcp/photo/abc.def', '/.well-known/oauth-protected-resource/mcp', '/api/places', '/pay/' + key, '/pay', '/r', '/r/' + key, '/report', '/a', '/agent', '/c', '/client', '/sign', '/join', '/repair', '/book/morales', '/book', '/assets/page.css'];
 ok('inspyx.com and www.inspyx.com move public SEO pages (308) to gablewalk.com', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PUBLIC.every((p) => movedFor(h, p) === 'https://gablewalk.com' + p)));
 ok('inspyx.com never redirects auth/session, wild-link, AASA, MCP, pay, booking, or asset routes', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PROTECTED.every((p) => movedFor(h, p) === '')), OLD_PROTECTED.filter((p) => movedFor('inspyx.com', p) !== '').join(' '));
 const ALLOWED_HOSTS = new Set([VAPP, 'inspyx.com', 'www.inspyx.com', 'gablewalk.com']);
 ok('only the expected hosts carry host rules', byHost.length === 7 && byHost.every((r) => r.has.length === 1 && ALLOWED_HOSTS.has(r.has[0].value)));
+// Public spot-number counter rewrite (2026-12-14): same-origin /api/places -> signup function; /signup has one
+// private rule allowing Supabase + 'self' so the public pages' strict CSP stays unchanged.
+const PLACES_DEST = SUPA + '/functions/v1/signup';
+ok('/api/places rewrites to the signup function, and no other /api/ path does', landsAt('/api/places') === PLACES_DEST && !['/api/places/x', '/api/other', '/api'].some((p) => landsAt(p).startsWith(PLACES_DEST)), landsAt('/api/places'));
+ok('/signup has one private rule allowing Supabase and this site\'s own /api/places',
+  ruled.filter((r) => new RegExp(r.src).test('/signup')).length === 1 &&
+  got('/signup')['Content-Security-Policy'] === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + " 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  got('/signup')['Content-Security-Policy']);
 
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
