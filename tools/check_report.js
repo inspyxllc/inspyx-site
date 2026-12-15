@@ -987,6 +987,154 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     await ctx.close();
   }
 
+  // ---- other companies' reports with this one (2026-12-15): solar, radon, termites
+  {
+    const STORED = MOVIES.replace(/media\/$/, 'others/');
+    const other = (id, name, bytes, more) => Object.assign({ id, name, bytes, url: STORED + id + '.pdf?token=open-1', download: STORED + id + '.pdf?token=save-1&download=' + id + '.pdf' }, more || {});
+    const withThem = (extras, from) => () => ({ body: Object.assign(clone(from || sample), { extras }) });
+    const drawn = (page) => page.evaluate(() => {
+      const part = document.getElementById('others');
+      const toc = (root) => { const a = document.querySelector(root + ' .toc a'); return a ? a.textContent : null; };
+      return {
+        order: Array.from(document.querySelectorAll('#report > section[id], #report > header[id]')).map((e) => e.id).slice(0, 3),
+        title: part && part.querySelector('h2').textContent,
+        rows: Array.from(document.querySelectorAll('.oth li')).map((li) => {
+          const a = li.querySelector('a.oth-a'), d = li.querySelector('a.oth-d');
+          return { name: li.querySelector('.oth-n').textContent, says: li.querySelector('.oth-s').textContent, waits: (li.querySelector('.pill') || {}).textContent || null,
+            open: a && a.getAttribute('href'), tab: a && a.target, rel: a && a.rel, save: d && d.getAttribute('href'), label: d && d.getAttribute('aria-label') };
+        }),
+        side: toc('.side'), sheet: toc('.sheet-toc'),
+        wide: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+
+    // Two of them, on the smallest phone, a phone and a computer.
+    for (const [w, hh] of [[320, 568], [390, 844], [1280, 900]]) {
+      const { ctx, page, errs } = await open(browser, { w, h: hh, desktop: w > 600, answer: withThem([other('radon', 'Radon', 2516582), other('wind', 'Wind mitigation verification and a four point inspection, second visit', 655360)]) });
+      const d = await drawn(page);
+      const small = await page.evaluate(() => Array.from(document.querySelectorAll('.oth a')).map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }).filter((r) => r[0] < 44 || r[1] < 44));
+      ok(`${w}: other reports come right under the cover, each by its name and size, to open beside this one or to save`,
+        d.title === 'Other reports' && same(d.order.slice(-2), ['others', 'glance'])
+          && same(d.rows.map((r) => [r.name, r.says, r.waits]), [['Radon', 'PDF · 2.4 MB', null], ['Wind mitigation verification and a four point inspection, second visit', 'PDF · 640 KB', null]])
+          && d.rows.every((r, i) => r.tab === '_blank' && /noopener/.test(r.rel) && r.open === STORED + ['radon', 'wind'][i] + '.pdf?token=open-1' && r.save.includes('&download=') && r.label === 'Download ' + r.name),
+        JSON.stringify(d).slice(0, 500));
+      ok(`${w}: their buttons are big enough to tap, and nothing runs off the side`, small.length === 0 && d.wide <= 0 && errs.length === 0, JSON.stringify({ small, over: d.wide, errs }));
+      if (w < 600) { await page.click('.bar-toc'); await page.waitForTimeout(250); await page.click('.sheet-toc .toc a'); } else await page.click('.side .toc a');
+      await settle(page);
+      const at = await page.evaluate(() => Math.round(document.getElementById('others').getBoundingClientRect().top));
+      ok(`${w}: they are first in the contents, which goes to them`, (w < 600 || d.side === 'Other reports') && at >= 0 && at < hh / 2, JSON.stringify({ side: d.side, sheet: d.sheet, at }));
+      await ctx.close();
+    }
+
+    // A name is words, never code. An address anywhere but the file store is no link; nor is one the store has lost.
+    {
+      const bad = '<img src=x onerror="window.__ran=1">';
+      const { ctx, page, errs } = await open(browser, { answer: withThem([
+        other('a', bad, 900), other('b', 'Elsewhere', 2048, { url: 'https://evil.example/x.pdf', download: 'javascript:window.__ran=2' }), other('c', 'Lost', 2048, { url: null, download: null }), null, 'x']) });
+      const d = await drawn(page);
+      const ran = await page.evaluate(() => [window.__ran, document.querySelectorAll('#others img').length]);
+      ok('an other report\'s name is shown as it is written, and only Inspyx\'s own file store is ever linked; one that can\'t be opened says so',
+        d.rows.length === 3 && d.rows[0].name === bad && d.rows[0].says === 'PDF · 1 KB' && same(ran, [null, 0])
+          && d.rows.slice(1).every((r) => r.open === null && r.save === null && r.says === 'This one can’t be opened right now. Please ask your inspector for it.') && errs.length === 0, JSON.stringify({ rows: d.rows, ran, errs }));
+      await ctx.close();
+    }
+
+    // One that waits for the company's approval is marked: only the company's own look is ever given one.
+    {
+      const { ctx, page } = await open(browser, { answer: withThem([other('a', 'Radon', 2048), other('b', 'Solar', 2048, { waiting: true })]) });
+      const d = await drawn(page);
+      ok('one waiting for approval says so, beside one that doesn\'t', same(d.rows.map((r) => r.waits), [null, 'Waiting for approval']), JSON.stringify(d.rows));
+      await ctx.close();
+    }
+
+    // None, or an answer from before them: nothing of it anywhere.
+    for (const none of [[], undefined, null, 'x']) {
+      const { ctx, page } = await open(browser, { desktop: true, w: 1280, answer: withThem(none) });
+      const d = await drawn(page);
+      ok('no other reports (' + JSON.stringify(none) + '): no heading, and the contents start at the report', d.title === null && d.rows.length === 0 && d.side === report.headings.glance, JSON.stringify([d.title, d.side]));
+      await ctx.close();
+    }
+
+    // The locked page says how many, and never which.
+    for (const [n, says] of [[1, '1 more report'], [2, '2 more reports'], [0, null], [undefined, null], ['<b>3</b>', null]]) {
+      const { ctx, page } = await open(browser, { answer: () => ({ body: { state: 'locked', about: { address: report.cover.address }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', preview: { sections: 14, findings: 28, photos: 64, safety: 4 }, extra_count: n } }) });
+      const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent));
+      ok('a locked page with ' + JSON.stringify(n === undefined ? 'none said' : n) + ' other reports', same(chips, ['14 sections', '28 findings', '64 photos', '4 safety concerns'].concat(says ? [says] : [])), JSON.stringify(chips));
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await open(browser, { answer: () => ({ body: { state: 'locked', about: { address: report.cover.address }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', extra_count: 2 } }) });
+      const inside = await page.evaluate(() => (document.querySelector('.lk-inside') || {}).textContent || null);
+      ok('a locked page that knows nothing else of the report still says they are there', inside === 'What’s inside2 more reports', String(inside));
+      await ctx.close();
+    }
+
+    // A report shown as its PDF alone lists them too.
+    {
+      const newer = clone(sample);
+      newer.report.view = 'inspyx-report-view/2';
+      const { ctx, page, errs } = await open(browser, { answer: withThem([other('radon', 'Radon', 2048)], newer) });
+      const d = await drawn(page);
+      const state = await page.evaluate(() => ({ state: document.querySelector('[data-state]').dataset.state, t: (document.querySelector('.others h2') || {}).textContent, pdf: document.querySelectorAll('a[data-pdf]').length }));
+      ok('a report this page can only give as its PDF lists the other reports under it', state.state === 'plain' && state.t === 'Other reports' && state.pdf === 1 && d.rows.length === 1 && d.rows[0].name === 'Radon' && d.wide <= 0 && errs.length === 0, JSON.stringify({ state, rows: d.rows }));
+      await ctx.close();
+    }
+
+    // A page left open: new addresses, one added since shows, one taken off goes, and a tap never uses an old address.
+    for (const plain of [false, true]) {
+      const what = plain ? ' (the PDF alone)' : '';
+      let visits = 0, now = ['radon', 'solar'];
+      const answer = () => {
+        visits += 1;
+        const a = clone(sample);
+        if (plain) { a.state = 'plain'; delete a.report; delete a.files; }
+        a.extras = now.map((id) => other(id, id[0].toUpperCase() + id.slice(1), 2048, { url: STORED + id + '.pdf?token=open-' + visits, download: STORED + id + '.pdf?token=save-' + visits + '&download=' + id + '.pdf' }));
+        return { body: a };
+      };
+      const { ctx, page, errs } = await open(browser, { answer, desktop: true, w: 1280 });
+      const asked = [];
+      await ctx.route(STORED + '**', (route) => { asked.push(new URL(route.request().url()).search); return route.fulfill({ status: 200, contentType: 'text/plain', body: 'a pdf' }); });
+      const age = () => page.evaluate(() => { const t = Date.now; Date.now = () => t() + 2 * 60 * 60 * 1000; });
+      await age();
+      now = ['solar', 'termites'];
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForFunction(() => /open-2/.test((document.querySelector('.oth-a') || {}).href || ''), null, { timeout: 5000 }).catch(() => {});
+      let d = await drawn(page);
+      ok('a page left open shows the other reports there are now, at new addresses' + what, same(d.rows.map((r) => [r.name, /open-2$/.test(r.open)]), [['Solar', true], ['Termites', true]]) && (plain || d.side === 'Other reports'), JSON.stringify(d.rows));
+      // Old again, and tapped: a new address is fetched first. No new tab that late: browsers block it.
+      await age();
+      await page.click('.oth li:nth-child(2) a.oth-a');
+      await page.waitForFunction(() => location.pathname.endsWith('/termites.pdf'), null, { timeout: 5000 }).catch(() => {});
+      ok('tapped once its address is old, the right one opens at a new address' + what, same(asked, ['?token=open-3']) && page.url().includes('/termites.pdf') && visits === 3, JSON.stringify({ asked, url: page.url().slice(-40), visits }));
+      await page.goBack({ waitUntil: 'load' }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector('.oth-a'), null, { timeout: 5000 }).catch(() => {});
+      await age();
+      const before = visits;
+      await page.click('.oth li:nth-child(1) a.oth-d');
+      for (let i = 0; i < 25 && asked.length < 2; i++) await page.waitForTimeout(200);
+      ok('and the same for saving it' + what, asked.length === 2 && asked[1].startsWith('?token=save-') && Number(/save-(\d+)/.exec(asked[1])[1]) > before - 1 && asked[1].includes('download=solar.pdf'), JSON.stringify({ asked, before, visits }));
+      await ctx.close();
+      void errs;
+    }
+
+    // The last one taken off while the page is open: its heading and its line in the contents go too, and come back.
+    {
+      let now = [other('radon', 'Radon', 2048)];
+      const { ctx, page, errs } = await open(browser, { desktop: true, w: 1280, answer: () => withThem(now)() });
+      const again = async () => {
+        await page.evaluate(() => { const t = Date.now; Date.now = () => t() + 2 * 60 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+        await page.waitForTimeout(500);
+        return drawn(page);
+      };
+      now = [];
+      const gone = await again();
+      now = [other('solar', 'Solar', 2048)];
+      const back = await again();
+      ok('the last one taken off takes its heading with it, and a new one brings it back', gone.title === null && gone.side === report.headings.glance && back.title === 'Other reports' && back.side === 'Other reports' && same(back.order.slice(-2), ['others', 'glance']) && errs.length === 0, JSON.stringify({ gone: [gone.title, gone.side], back: [back.title, back.side, back.order] }));
+      await ctx.close();
+    }
+  }
+
   // ---- a browser (or a frame) whose step back never arrives
   {
     const { ctx, page, errs } = await open(browser, { init: () => { History.prototype.go = function () {}; History.prototype.back = function () {}; } });

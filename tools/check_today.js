@@ -338,6 +338,32 @@ const shown = async (page, sel) => (await vis(page, sel)).join(' | ');
     }
   });
 
+  await group('another company\'s report (2026-12-15), waiting for the owner and sent back', async () => {
+    const now = Date.now(), all = '7 Oak Ln', only = '8 Pine Ct';
+    for (const w of [PHONE, WIDE]) {
+      const s = server({ needs: [
+        { kind: 'review', ref: 'insp-7', at: iso(now - HOUR), inspection_id: 'insp-7', place: all, inspector: 'Jordan Lee', added: 'Radon and Solar' },
+        { kind: 'review', ref: 'insp-8', at: iso(now - 2 * HOUR), inspection_id: 'insp-8', place: only, inspector: 'Jordan Lee', added: '<b>Wind</b>' },
+        { kind: 'sent_back', ref: '3f0c2a10-0000-4000-8000-000000000001', at: iso(now - 3 * HOUR), inspection_id: 'insp-9', place: '9 Bay Rd', note: 'This one is for another house.', added: 'Radon' },
+        { kind: 'sent_back', ref: 'insp-9', at: iso(now - 4 * HOUR), inspection_id: 'insp-9', place: '9 Bay Rd', note: 'Add the roof photos.' }
+      ] });
+      s.reportCalls = [];
+      s.report = () => ({ status: 200, json: { state: 'approved', emails: [] } });
+      const { page, ctx, errs, away } = await open(browser, { server: s, w });
+      const r = await rows(page);
+      ok(w + ': the owner reads which reports were added, as they are called',
+        /^Report to review Jordan Lee 7 Oak Ln·Added: Radon and Solar·Sent for review [A-Z][a-z]{2} \d{1,2} Read it /.test(r[0]) && r[1].includes('·Added: <b>Wind</b>·'), JSON.stringify(r.slice(0, 2)));
+      ok(w + ': one sent back says which to delete, never to fix it; the report itself is still fixed and sent again',
+        /^Report sent back to you 9 Bay Rd On [A-Z][a-z]{2} \d{1,2}·Delete Radon on your phone and add the right one\.$/.test(r[2])
+          && /^Report sent back to you 9 Bay Rd On [A-Z][a-z]{2} \d{1,2}·Fix it on your phone and send it again\.$/.test(r[3])
+          && JSON.stringify(await page.$$eval('[data-kind="sent_back"] .need-note', (ps) => ps.map((e) => e.innerText))) === '["This one is for another house.","Add the roof photos."]', JSON.stringify(r.slice(2)));
+      await page.click('[data-kind="review"]:has-text("' + all + '") [data-approve]');
+      ok(w + ': one approval covers the inspection and what was added to it', await until(async () => (await rows(page)).length === 3) && JSON.stringify(s.reportCalls) === '[{"action":"review_approve","inspection_id":"insp-7"}]', JSON.stringify(s.reportCalls));
+      ok(w + ': nothing runs off the side; no errors, nothing else asked', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth) && errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+      await ctx.close();
+    }
+  });
+
   await group('a review with no usable report id, and one whose id is a name every object has', async () => {
     const now = Date.now();
     const odd = { kind: 'review', ref: 'r-odd', at: iso(now - HOUR), inspection_id: 'hasOwnProperty', place: '1 Elm St', inspector: 'Jordan Lee' };
