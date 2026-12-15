@@ -8,7 +8,7 @@ var doc = document;
 /* The conversation in the Spex scene, as shares of its stretch of page: when each piece comes in
    (his words, Spex's answer, three times over, then the "filed" card), and the stills shown one by one
    when the visitor has motion turned off. */
-var TALK_BEATS = [0.05, 0.19, 0.34, 0.49, 0.65, 0.79, 0.90];
+var TALK_BEATS = [0.05, 0.19, 0.34, 0.47, 0.65, 0.79, 0.90];
 var TALK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 0.87, 1];
 /* The voice buttons and their counterparts in the film use the same
    two colours. A warm third light belongs to the person speaking. */
@@ -29,7 +29,8 @@ var CALL_BEATS = [0.03, 0.13, 0.25, 0.39, 0.54, 0.68, 0.83];
 var CALL_STILLS = [0.09, 0.20, 0.33, 0.47, 0.62, 0.77, 1];
 /* A scene with a sequence in it has a longer stretch of page than the others. Its clock stops this many px
    into the stretch, once the scene is fully on, and the sequence plays through the pause. */
-var SEQ_HOLD = { 1: 780, 2: 845, 3: 735 };
+var SCENE_LEN = 1800;
+var SEQ_HOLD = { 1: 1080, 2: 1170, 3: 1017 };
 var SEQ_STILLS = { 1: CALL_STILLS, 2: DESK_STILLS, 3: TALK_STILLS };
 /* Camera clearances for the exchange, calendar and device on the tailgate. */
 var DESK_ROOMY = 310, DESK_TIGHT = 225;
@@ -153,7 +154,7 @@ if (still !== this._lastStill || solid !== this._lastSolid) {
 const T = this._filmTime(st, still);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
-if (!resized && hk === this._lastHk && Math.abs(T - this._lastT) < 0.0004 && Math.abs(talk - this._lastTalk) < 0.0004 && Math.abs(desk - this._lastDesk) < 0.0004 && Math.abs(call - this._lastCall) < 0.0004 && (still || now - this._lastDraw < (this._intro > 0 ? 16 : 45))) return;
+if (!resized && hk === this._lastHk && Math.abs(T - this._lastT) < 0.00015 && Math.abs(talk - this._lastTalk) < 0.00015 && Math.abs(desk - this._lastDesk) < 0.00015 && Math.abs(call - this._lastCall) < 0.00015 && (still || now - this._lastDraw < (this._intro > 0 ? 16 : 45))) return;
 this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk;
 this._Hc = Hc;
 /* One establishing move on arrival. A deep link, a restored scroll position
@@ -275,7 +276,7 @@ if (g.el.style.opacity !== op) g.el.style.opacity = op;
 
 /* Film time: 1 at the top of the page, then one unit for each scene's stretch of page.
    Mia's scene, the Spex Business scene and the Spex scene have longer stretches than the last one. There the
-   film's clock runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through
+   film's clock runs its usual 1,800 px with a pause in the middle, and the scene's own sequence plays through
    the pause: this._callU (the phone call), this._deskU (the two requests) and this._talkU (the conversation)
    each go 0 to 1. */
 _filmTime(st, still) {
@@ -288,11 +289,11 @@ const n = a[i].n, h = a[i].h, hold = SEQ_HOLD[n];
 if (n > 1) call = 1;
 if (n > 2) desk = 1;
 if (n > 3) talk = 1;
-if (hold && h > 1300) {
+if (hold && h > SCENE_LEN) {
 const sp = this._seqSpan(n, V, h);
 const raw = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
 /* the clock stops just after the scene is fully on, and starts again that far from the end */
-const pl = e <= hold ? e : Math.max(hold, e - (h - 1300));
+const pl = e <= hold ? e : Math.max(hold, e - (h - SCENE_LEN));
 let u;
 if (still) {
 /* motion off: the scene before holds until the sequence starts; then each piece is a still of its own */
@@ -300,7 +301,7 @@ const stills = SEQ_STILLS[n];
 T = n + (e < sp[0] ? 0 : 0.995);
 u = e < sp[0] ? 0 : stills[Math.min(stills.length - 1, Math.floor(raw * stills.length))];
 } else {
-T = n + Math.min(1, pl / 1300);
+T = n + Math.min(1, pl / SCENE_LEN);
 u = raw;
 }
 if (n === 1) call = u; else if (n === 2) desk = u; else talk = u;
@@ -316,10 +317,10 @@ return T;
 /* Where a scene's sequence starts and ends, in px from where its stretch enters the screen:
    from just after the scene is fully on and its card has settled, to a little before the stretch ends.
    On a very tall window the card settles late, and the sequence would run on past the end of its stretch
-   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 900 px of its own. */
+   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 2,100 px of its own. */
 _seqSpan(n, V, h) {
 const t1 = h - 150;
-const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 900));
+const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 2100));
 return [t0, Math.max(t0 + 600, t1)];
 }
 

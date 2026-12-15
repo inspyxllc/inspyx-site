@@ -338,7 +338,7 @@ async function open(browser, opts) {
   {
     const { ctx, page, errs } = await open(browser, { still: true });
     const T = [];
-    for (const y of [0, 500, 900, 3000, 3300, 5661]) {
+    for (const y of [0, 600, 1200, 5200, 5900, 10000]) {
       await page.evaluate((v) => window.scrollTo(0, v), y);
       await page.waitForTimeout(250);
       T.push(await page.evaluate(() => Math.round(window.__inspyxFilm._lastT * 1000) / 1000));
@@ -647,7 +647,7 @@ async function open(browser, opts) {
     for (const stop of ['top', 'call', 'desk', 'talk', 'last']) {
       seen.push(await page.evaluate(async (stop) => {
         const f = window.__inspyxFilm;
-        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
+        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 1250 : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
         window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 300));
         // the film's last rows at its right-hand end, away from the truck and the man (forty rows, so that the
         // insulation's humps on the attic floor in the Spex scene average out)
@@ -669,7 +669,7 @@ async function open(browser, opts) {
     for (const stop of ['top', 'call', 'talk', 'last', 'sheet', 'wait', 'end']) {
       seen.push(await page.evaluate(async (stop) => {
         const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
-        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : stop === 'end' ? document.documentElement.scrollHeight : f.seqScroll({ call: 1, talk: 3 }[stop], 0.5);
+        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 1250 : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : stop === 'end' ? document.documentElement.scrollHeight : f.seqScroll({ call: 1, talk: 3 }[stop], 0.5);
         window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 300));
         const body = getComputedStyle(document.body).backgroundColor, story = getComputedStyle(document.querySelector('[data-story]')).backgroundColor;
         return stop + ':' + (body === story ? 'film' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body);
@@ -701,7 +701,21 @@ async function open(browser, opts) {
     // Each scene opens on the illustration. Confirmations replace the dialogue.
     // The calendar shows two jobs between requests, then three at the end.
     const want = ['021', '023', '021'];
-    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= 900 && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
+    ok(w + ' x ' + h + ': each sequence plays from its start to its end inside its own stretch of page', seen.every((r, i) => r.inside && r.long >= 2100 && r.T < r.n + 1 && r.shown === want[i]) && errs.length === 0, JSON.stringify(seen));
+    await ctx.close();
+  }
+
+  // ---- scroll pacing: every animated caption beat keeps comfortable scroll runway on phone and desktop
+  for (const [w, h, desktop] of [[390, 844, false], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const spans = await page.evaluate(() => {
+      const f = window.__inspyxFilm;
+      return [[1, 7], [2, 6], [3, 7]].map(([n, beats]) => {
+        const s = f._scn.find((x) => x.n === n), sp = f._seqSpan(n, f._V, s.h), span = Math.round(sp[1] - sp[0]);
+        return { n, span, perBeat: Math.round(span / beats) };
+      });
+    });
+    ok(w + ' x ' + h + ': each animated sequence gives at least 420 px per beat of scroll room', spans.every((r) => r.perBeat >= 420) && errs.length === 0, JSON.stringify(spans));
     await ctx.close();
   }
 
