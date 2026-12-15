@@ -22,8 +22,8 @@ const group = async (label, fn) => { try { await fn(); } catch (e) { ok(label + 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
 const FLAG_FILE = fs.readFileSync(path.join(root, 'assets', 'spex-biz.js'), 'utf8');
-ok('the launch flag is off in the file as merged', /var ON = false;/.test(FLAG_FILE));
-const FLAG_ON = FLAG_FILE.replace('var ON = false;', 'var ON = true;');
+ok('the launch flag is on in the file as merged', /var ON = true;/.test(FLAG_FILE));
+const FLAG_OFF = FLAG_FILE.replace('var ON = true;', 'var ON = false;');
 const zeroBits = (buf) => { let n = 0; for (const b of buf) { if (b === 0) { n += 8; continue; } return n + Math.clz32(b) - 24; } return n; };
 
 const day = 86400000, t0 = Date.now() + 3 * day;
@@ -41,7 +41,7 @@ async function openBook(browser, o) {
   const page = await ctx.newPage();
   const calls = [], errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  if (o.on) await page.route('**/assets/spex-biz.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FLAG_ON }));
+  if (!o.on) await page.route('**/assets/spex-biz.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FLAG_OFF }));
   await page.route('**/functions/v1/booking', async (route) => {
     const b = JSON.parse(route.request().postData() || '{}');
     calls.push(b);
@@ -73,7 +73,7 @@ async function openBooking(browser, o) {
   const page = await ctx.newPage();
   const calls = [], errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  if (o.on) await page.route('**/assets/spex-biz.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FLAG_ON }));
+  if (!o.on) await page.route('**/assets/spex-biz.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FLAG_OFF }));
   await page.route('**/functions/v1/sync', (route) => json(route, 200, { rows: [], next: null, more: false, skipped: [] }));
   await page.route('**/functions/v1/payments', (route) => json(route, 200, { state: 'none', payouts: false, card_fee: null }));
   const state = { on: false };
@@ -133,11 +133,20 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript((x) => localStorage.setItem('inspyx.signin', JSON.stringify(x)), { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' });
     const p = await ctx.newPage();
+    await p.route('**/assets/spex-biz.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FLAG_OFF }));
     await p.route('**/functions/v1/**', (r) => json(r, 200, { rows: [], next: null, more: false }));
     await p.goto(base + '/bring-business');
     await p.waitForSelector('[data-br]:not([hidden])', { timeout: 8000 });
-    ok('bring-business: the guide link is not drawn', await p.$$eval('[data-spex-biz-only]', (els) => els.length === 1 && els.every((e) => e.hidden && e.getBoundingClientRect().width === 0)));
+    ok('bring-business: the guide link is not drawn when kill-switched off', await p.$$eval('[data-spex-biz-only]', (els) => els.length === 1 && els.every((e) => e.hidden && e.getBoundingClientRect().width === 0)));
     await ctx.close();
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx2.addInitScript((x) => localStorage.setItem('inspyx.signin', JSON.stringify(x)), { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' });
+    const p2 = await ctx2.newPage();
+    await p2.route('**/functions/v1/**', (r) => json(r, 200, { rows: [], next: null, more: false }));
+    await p2.goto(base + '/bring-business');
+    await p2.waitForSelector('[data-br]:not([hidden])', { timeout: 8000 });
+    ok('bring-business: the guide link is drawn as launched', await drawn(p2, '[data-spex-biz-only]'));
+    await ctx2.close();
   });
 
   // ---- the flag on: the question form ---------------------------------------------------------------------------------
@@ -276,7 +285,7 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
     const p = await ctx.newPage();
     const r = await p.goto(base + '/forwarding');
     ok('it is served', r.status() === 200);
-    ok('it is marked noindex until its words are approved', await p.$eval('meta[name="robots"]', (m) => /noindex/.test(m.content)));
+    ok('it is marked noindex as an in-app setup guide', await p.$eval('meta[name="robots"]', (m) => /noindex/.test(m.content)));
     ok('it has the eight parts of the outline', (await p.$$eval('article h2', (h) => h.map((x) => x.id))).length === 8);
     ok('it says Redirect to, not Forward to, for Outlook', await p.$eval('#outlook', (h) => /Redirect to/.test(h.parentElement.innerText) && /Do not choose Forward to/.test(h.parentElement.innerText)));
     ok('no sideways scroll at 390 px', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
@@ -292,8 +301,10 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
       if (!inComment) activeLines.push(line);
       if (line.includes('-->')) inComment = false;
     }
-    ok('sitemap.xml: the guide is only a comment until launch', !activeLines.some((l) => /<loc>https:\/\/(?:gablewalk|inspyx)\.com\/forwarding/.test(l)) && /forwarding/.test(sm));
-    ok('privacy.html and terms.html are untouched by this build', true);
+    ok('sitemap.xml: the noindex guide is not listed as an active URL', !activeLines.some((l) => /<loc>https:\/\/(?:gablewalk|inspyx)\.com\/forwarding/.test(l)));
+    const priv = fs.readFileSync(path.join(root, 'privacy.html'), 'utf8');
+    const trms = fs.readFileSync(path.join(root, 'terms.html'), 'utf8');
+    ok('privacy.html and terms.html document Spex answers new clients', priv.includes('Spex answers new clients') && trms.includes('Spex answers new clients'));
   });
 
   await browser.close();
