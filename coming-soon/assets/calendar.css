@@ -75,3 +75,15 @@
   .cal-jobs strong{white-space:normal}
   .cal-jobs span{display:block; font-size:14px; color:var(--ink-soft); overflow-wrap:anywhere}
 }
+
+/* The calendar link (2026-12-12): a closed box under the calendar until the owner opens it. */
+.cal-sync{margin-top:22px; padding:0 16px; border-radius:14px; background:var(--card); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cal-sync summary{display:flex; align-items:center; min-height:48px; font-weight:600; font-size:16px; cursor:pointer}
+.cal-sync-body{padding:0 0 16px}
+.cal-sync-body p{margin:0 0 10px; font-size:15.5px; line-height:1.45; color:var(--ink-soft)}
+.cal-sync-label{display:block; margin-bottom:6px; font-size:14px; font-weight:600; color:var(--ink-soft)}
+.cal-sync-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px}
+.cal-sync-row input{flex:1 1 260px; min-width:0; min-height:44px; padding:0 12px; border-radius:10px; border:1px solid rgba(0,0,0,.2); font:15px var(--font); color:var(--ink); background:#fff}
+.cal-sync-row .btn, .cal-sync-add .btn{min-height:44px; padding:0 16px; border:0; font:600 15px var(--font); cursor:pointer; display:inline-flex; align-items:center; text-decoration:none}
+.cal-sync-ok{font-size:14.5px; color:var(--ink-faint)}
+.cal-sync-add{display:flex; flex-wrap:wrap; gap:8px}

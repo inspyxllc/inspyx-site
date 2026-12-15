@@ -40,7 +40,7 @@ const rewritten = (p) => {
 const redirected = (p) => {
   let list = [];
   try { list = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).redirects || []; } catch (e) { list = []; }
-  const hit = list.find((r) => r.source === p || r.source + '.html' === p);
+  const hit = list.find((r) => !(r.has && r.has.length) && (r.source === p || r.source + '.html' === p));
   return hit ? { to: hit.destination, code: hit.permanent ? 308 : 307 } : null;
 };
 
@@ -62,6 +62,18 @@ http.createServer((req, res) => {
     return;
   }
   if (asked.startsWith('/_vercel/insights/')) { res.writeHead(204, Object.assign({ 'Cache-Control': 'no-store' }, extra(asked))); res.end(); return; }
+  // Public spot counts (/api/places): on Vercel this rewrites to Supabase's signup function. Here a local stand-in
+  // answers deterministic open counts so every offline Playwright check exercises the real /api/places flow.
+  if (asked === '/api/places') {
+    if (req.method !== 'POST') {
+      res.writeHead(405, Object.assign({ 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }, extra(asked)));
+      res.end('{"error":"method"}');
+      return;
+    }
+    res.writeHead(200, Object.assign({ 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }, extra(asked)));
+    res.end(JSON.stringify({ founder_left: 10, founder_spots: 10, founder_next: 1, early_left: 100, early_spots: 100, early_next: 1 }));
+    return;
+  }
   const away = redirected(asked);
   if (away) { const q = req.url.indexOf('?'); res.writeHead(away.code, { Location: away.to + (q >= 0 ? req.url.slice(q) : '') }); res.end(); return; }
   let p = rewritten(asked);

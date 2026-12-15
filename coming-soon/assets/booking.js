@@ -20,7 +20,7 @@
   var ZONES = ['America/New_York', 'America/Detroit', 'America/Indiana/Indianapolis', 'America/Kentucky/Louisville',
     'America/Chicago', 'America/Denver', 'America/Boise', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage',
     'Pacific/Honolulu', 'America/Puerto_Rico'];
-  var RESERVED = ['admin', 'api', 'app', 'book', 'booking', 'bookings', 'help', 'inspyx', 'login', 'new', 'pay', 'sign',
+  var RESERVED = ['admin', 'api', 'app', 'book', 'booking', 'bookings', 'help', 'inspyx', 'gablewalk', 'login', 'new', 'pay', 'sign',
     'signin', 'sms-consent', 'support', 'test', 'www'];
   var SLUG = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,39}$/;
   var LIMITS = { maxPerDay: [1, 20], minNoticeHours: [0, 168], daysAhead: [1, 120], gapMinutes: [0, 240] };
@@ -228,7 +228,7 @@
   function linkShown(s) {
     var box = $('[data-link]', main), ok = s && SLUG.test(s.slug || '') && held() !== null && held().slug === s.slug;
     box.hidden = !ok;
-    if (ok) { var url = 'https://inspyx.com/book/' + s.slug; $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = 'inspyx.com/book/' + s.slug; }
+    if (ok) { var url = 'https://gablewalk.com/book/' + s.slug; $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = 'gablewalk.com/book/' + s.slug; }
   }
   function say(which) { showOne(form, 'data-say', which || ''); }
   var edits = 0;   // counts every change, so a save that lands knows whether more came after it (Codex on #77)

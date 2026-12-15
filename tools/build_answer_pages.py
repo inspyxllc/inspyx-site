@@ -32,7 +32,7 @@ ROOT = sys.argv[1]
 APP = 'https://apps.apple.com/app/id6834978525'
 # Who wrote the page, shown under its answer and given in its markup (Google's guide on AI search puts first-hand
 # expertise first). Update the date, here and in DATE, when a page's words change.
-BYLINE = 'Written by Moises Avila, licensed Florida home inspector and founder of Inspyx. Updated %s.'
+BYLINE = 'Written by Moises Avila, licensed Florida home inspector and founder of Gablewalk. Updated %s.'
 DATE = '2026-12-11'   # the default; a page may carry its own date='YYYY-MM-DD' (pages 3 and 4: 2026-12-12)
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 def said(d): y, m, dd = d.split('-'); return '%s %d, %s' % (MONTHS[int(m) - 1], int(dd), y)
@@ -42,10 +42,10 @@ footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
 
 PAGES = [
  dict(slug='voice-inspection-reports',
-  title='Writing a home inspection report by voice — Inspyx',
-  desc='Yes. With Inspyx, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
+  title='Writing a home inspection report by voice — Gablewalk',
+  desc='Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
-  a='Yes. With Inspyx, an iPhone app for home inspectors, you say what you see as you walk the house, and its voice companion, Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home.',
+  a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and its voice companion, Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home.',
   sections=[
    ('how-it-works', 'How does it work during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving. Spex turns what you say into clear report wording, so by the time you leave, the report is mostly written.']),
    ('what-you-say', 'What do you say to Spex?', ['You talk to Spex the way you’d talk to a helper. For example:',
@@ -53,72 +53,72 @@ PAGES = [
        'The photo is filed under Attic, taken at 4×.']),
    ('whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('your-client', 'What does your client get?', ['Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.']),
-   ('how-much-faster', 'How much faster are reports?', ['We don’t promise a set number of minutes. Our promise is: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. If they don’t take less time, you choose: three months free, or walk away. It covers inspection businesses Inspyx sets up.']),
+   ('how-much-faster', 'How much faster are reports?', ['We don’t promise a set number of minutes. Our promise is: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. If they don’t take less time, you choose: three months free, or walk away. It covers inspection businesses Gablewalk sets up.']),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
-  close='Questions? Write to <a href="mailto:support@inspyx.com">support@inspyx.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
+  close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
  dict(slug='ai-receptionist-for-home-inspectors',
-  title='AI phone receptionist for home inspectors — Inspyx',
-  desc='Yes. Mia, the AI receptionist from Inspyx, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.',
+  title='AI phone receptionist for home inspectors — Gablewalk',
+  desc='Yes. Mia, the AI receptionist from Gablewalk, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.',
   q='Is there an AI receptionist for home inspectors?',
-  a='Yes. Mia, the AI phone receptionist from Inspyx, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with an Inspyx plan or on her own.',
+  a='Yes. Mia, the AI phone receptionist from Gablewalk, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with a Gablewalk plan or on her own.',
   sections=[
    ('why', 'Why would a home inspector need one?', ['Your phone rings while you’re on a roof or in a crawlspace. Mia answers it, so the call doesn’t go to voicemail, and the job lands on your calendar without you stopping work.']),
    ('a-call', 'What does a call with Mia sound like?', [
        ['The caller: “How much for a 2,000-square-foot house?” Mia: “A house that size is $425.”', 'The caller: “Can you come tomorrow morning?” Mia: “Yes. You’re booked for 9:00 AM.”'],
        'The job is on your calendar: tomorrow at 9:00 AM. (The house and price are an example.)']),
-   ('setup', 'How do you set Mia up?', ['When you start Mia, you get a dedicated Mia phone number. You can ask for a local US area code. We email you as soon as your line is ready. Then forward your business calls to that number, or manage Mia in the Inspyx app.']),
-   ('cost', 'What does Mia cost?', ['$24.95 a month, with 100 minutes included every month, then $0.15 a minute. She’s paid from day one, and you can cancel any time, separately from your Inspyx plan.']),
-   ('without-the-app', 'Do you need the Inspyx app to use Mia?', ['No. You can get Mia on her own, or add her to an Inspyx plan.']),
+   ('setup', 'How do you set Mia up?', ['When you start Mia, you get a dedicated Mia phone number. You can ask for a local US area code. We email you as soon as your line is ready. Then forward your business calls to that number, or manage Mia in the Gablewalk app.']),
+   ('cost', 'What does Mia cost?', ['$24.95 a month, with 100 minutes included every month, then $0.15 a minute. She’s paid from day one, and you can cancel any time, separately from your Gablewalk plan.']),
+   ('without-the-app', 'Do you need the Gablewalk app to use Mia?', ['No. You can get Mia on her own, or add her to a Gablewalk plan.']),
    ('email', 'What about requests that come in by email?', ['Spex Business, coming soon, reads new clients\' requests that arrive by email or through the form on your booking page and writes back with your open times, your price and your booking link. Your client books with one tap.']),
   ],
   buttons=[('btn', '/pricing#mia', 'Get Mia ($24.95/mo)'), ('btn quiet', '/pricing#mia', 'Start plan + Mia')],
   close='Want to hear her first? Call <a href="tel:+18887722919">(888) 772-2919</a>. Mia answers our line.'),
  dict(slug='ai-home-inspection-software',
   date='2026-12-12',
-  title='Home inspection software with AI built in — Inspyx',
-  desc='Yes. Inspyx is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report.',
+  title='Home inspection software with AI built in — Gablewalk',
+  desc='Yes. Gablewalk is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report.',
   q='Is there home inspection software with AI built in?',
-  a='Yes. Inspyx is the home inspection app with a voice companion: you walk the house and say what you see, and Spex takes the photo, files the finding in the right room and builds your report as you go. Spex turns what you say into clear report wording, and you read it, edit it and make every call.',
+  a='Yes. Gablewalk is the home inspection app with a voice companion: you walk the house and say what you see, and Spex takes the photo, files the finding in the right room and builds your report as you go. Spex turns what you say into clear report wording, and you read it, edit it and make every call.',
   body_count=5,
   sections=[
    ('on-the-job', 'What does the AI do during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving.', ['You: “Spex, put the flash on, put the light on, and zoom in 4×.” Spex: “Flash on, light on, 4×.”', 'You: “Take it.” Spex: “Got it.”'], 'The photo is filed under Attic, taken at 4×. See more on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
    ('your-judgment', 'Who makes the calls?', ['You do. Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('the-office', 'Is there AI for the office side too?', ['Yes. Mia is a voice receptionist. She answers your phone, answers the usual questions and books the job on your calendar. She costs $24.95 a month, with 100 minutes included every month, then $0.15 a minute. Spex Business, coming soon, reads new clients\' requests that arrive by email or through the form on your booking page and writes back with your open times, your price and your booking link. More on Mia: <a href="/ai-receptionist-for-home-inspectors">an AI receptionist for home inspectors</a>.']),
-   ('your-own-ai', 'Can you use your own AI app?', ['Yes. The Your own AI plan is the Inspyx app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Inspyx account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $29.99 a month, or $323 a year.']),
+   ('your-own-ai', 'Can you use your own AI app?', ['Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year.']),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Yearly plans cost $593, $701 and $809. See every plan on the <a href="/pricing">pricing page</a>.']),
-   ('faq-iphone', 'Is Inspyx an iPhone app?', ['Yes. Inspyx is an iPhone app for home inspectors, with a voice companion called Spex. It is on the App Store.']),
+   ('faq-iphone', 'Is Gablewalk an iPhone app?', ['Yes. Gablewalk is an iPhone app for home inspectors, with a voice companion called Spex. It is on the App Store.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
-   ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Yes. Paste the key from your old app, and Inspyx reads your clients, agents, past inspections and prices. It shows you all of it first and brings in only what you confirm, and undo is one tap. Spreadsheet exports (CSV or Excel, up to 10 MB) can be dropped in too.']),
+   ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Yes. Paste the key from your old app, and Gablewalk reads your clients, agents, past inspections and prices. It shows you all of it first and brings in only what you confirm, and undo is one tap. Spreadsheet exports (CSV or Excel, up to 10 MB) can be dropped in too.']),
    ('faq-trial', 'Is there a free trial?', ['Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by a 30-day money-back guarantee.']),
-   ('faq-new', 'Is it for new inspectors?', ['Yes. I built Inspyx, first for myself: an app you talk to while you walk the house. It is also the tool I would hand any new inspector who feels nervous about starting.']),
-   ('faq-who', 'Who makes Inspyx?', ['Inspyx is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.']),
+   ('faq-new', 'Is it for new inspectors?', ['Yes. I built Gablewalk, first for myself: an app you talk to while you walk the house. It is also the tool I would hand any new inspector who feels nervous about starting.']),
+   ('faq-who', 'Who makes Gablewalk?', ['Gablewalk is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
-  close='Questions? Write to <a href="mailto:support@inspyx.com">support@inspyx.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
+  close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
  dict(slug='home-inspection-report-writing-software',
   date='2026-12-12',
-  title='Write home inspection reports faster — Inspyx',
-  desc='Write the report as you go. With Inspyx, you say what you see and Spex files each finding in the right room, so the report is mostly written when you leave.',
+  title='Write home inspection reports faster — Gablewalk',
+  desc='Write the report as you go. With Gablewalk, you say what you see and Spex files each finding in the right room, so the report is mostly written when you leave.',
   q='How can a home inspector write reports faster?',
-  a='Write the report as you go, not after. With Inspyx, you say what you see, and Spex takes the photo and files the finding in the right room, so by the time you leave, the report is mostly written.',
+  a='Write the report as you go, not after. With Gablewalk, you say what you see, and Spex takes the photo and files the finding in the right room, so by the time you leave, the report is mostly written.',
   body_count=5,
   sections=[
    ('as-you-go', 'How does the report get written as you go?', ['Every finding Spex files goes straight into the report, so there is far less left to write when you get home. Spex turns what you say into clear report wording. You read it and edit it, and you make every call. The steps are on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
    ('what-client-gets', 'What does your client get?', ['Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion. You send reports to your clients from your phone.']),
-   ('promise', 'Is there a promise about time?', ['Yes: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. The clock starts when an inspection ends and stops when the finished report is ready to send. If your reports don’t take less time, you choose: three months free, or walk away. It is not a promise of a certain number of minutes or a certain percentage, and it covers inspection businesses Inspyx sets up.']),
-   ('switching', 'What if you already use other software?', ['Paste the key from your old app, and Inspyx reads your clients, agents, past inspections and prices. You see all of it first, bring in only what you confirm, and undo is one tap. The details are on <a href="/switch">switching to Inspyx</a>.']),
+   ('promise', 'Is there a promise about time?', ['Yes: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. The clock starts when an inspection ends and stops when the finished report is ready to send. If your reports don’t take less time, you choose: three months free, or walk away. It is not a promise of a certain number of minutes or a certain percentage, and it covers inspection businesses Gablewalk sets up.']),
+   ('switching', 'What if you already use other software?', ['Paste the key from your old app, and Gablewalk reads your clients, agents, past inspections and prices. You see all of it first, bring in only what you confirm, and undo is one tap. The details are on <a href="/switch">switching to Gablewalk</a>.']),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Your templates, agreements, clients and agents are kept in one place. See the <a href="/pricing">pricing page</a> for what your plan includes.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('faq-phone', 'Can you send the report from your phone?', ['Yes. Your plan includes reports you send to your clients from your phone.']),
    ('faq-templates', 'Where are your templates kept?', ['Your templates, agreements, clients and agents are kept in one place, in your plan.']),
    ('faq-trial', 'Is there a free trial?', ['Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by a 30-day money-back guarantee.']),
-   ('faq-cancel', 'Can you cancel, and what happens to your data?', ['You can cancel any time at inspyx.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.']),
-   ('faq-help', 'What help do you get?', ['Help by email and phone. Write to support@inspyx.com or call (888) 772-2919.']),
+   ('faq-cancel', 'Can you cancel, and what happens to your data?', ['You can cancel any time at gablewalk.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.']),
+   ('faq-help', 'What help do you get?', ['Help by email and phone. Write to support@gablewalk.com or call (888) 772-2919.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
-  close='Questions? Write to <a href="mailto:support@inspyx.com">support@inspyx.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
+  close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
 ]
 
 def text_of(parts):
@@ -135,13 +135,13 @@ def body_of(parts):
     return '\n'.join(out)
 
 for P in PAGES:
-    url = 'https://inspyx.com/' + P['slug']
+    url = 'https://gablewalk.com/' + P['slug']
     date = P.get('date', DATE)
     # A page with body_count has body sections first, then question-and-answer pairs shown under one "FAQ" heading.
     n = P.get('body_count', len(P['sections']))
     body, pairs = P['sections'][:n], P['sections'][n:]
     faq = {'@context': 'https://schema.org', '@type': 'FAQPage',
-           'author': {'@type': 'Person', 'name': 'Moises Avila', 'description': 'Licensed Florida home inspector and founder of Inspyx'},
+           'author': {'@type': 'Person', 'name': 'Moises Avila', 'description': 'Licensed Florida home inspector and founder of Gablewalk'},
            'datePublished': P.get('date', '2026-12-11'), 'dateModified': date, 'mainEntity':
            [{'@type': 'Question', 'name': P['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': P['a']}}] +
            [{'@type': 'Question', 'name': h, 'acceptedAnswer': {'@type': 'Answer', 'text': text_of(parts)}} for _, h, parts in P['sections']]}
@@ -161,11 +161,11 @@ for P in PAGES:
 <meta name="description" content="{e(P['desc'])}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Inspyx">
+<meta property="og:site_name" content="Gablewalk">
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(P['title'])}">
 <meta property="og:description" content="{e(P['desc'])}">
-<meta property="og:image" content="https://inspyx.com/assets/share.jpg">
+<meta property="og:image" content="https://gablewalk.com/assets/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">

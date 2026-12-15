@@ -63,12 +63,12 @@ const details = (body, status) => () => ({ status: status || 200, body: body ===
   await group('asking', async () => {
     const { page, ctx, errs, away, asked } = await open(browser, { details: details(), consent: () => ({ status: 200, body: { redirect_url: BACK } }) });
     await page.waitForSelector('[data-state="ask"]:not([hidden])');
-    ok('names the app in the title', (await vis(page, '[data-state="ask"] h1')).join() === 'Connect Claude to Inspyx?');
+    ok('names the app in the title', (await vis(page, '[data-state="ask"] h1')).join() === 'Connect Claude to Gablewalk?');
     ok('says where it sends the person back to', (await vis(page, '[data-back]')).join() === 'Afterwards it sends you back to claude.ai.');
     ok('lists what it can do, with the email it asked for and not the name it didn\'t', JSON.stringify(await vis(page, '.consent-list:not(.not) li')) === JSON.stringify([
       'read your inspections: their rooms, items, findings, notes, flags and photos, and your templates with their saved comments;',
       'when you ask it to: add a finding or change its words or rating; mark an item checked, not inspected or not present; add a limitation; take a finding out of the report or put it back; caption a photo or move it to another item or finding; flag an item or finding to come back to, or clear the flag; fill in or correct an inspection’s details, such as year built, square feet, bedrooms and bathrooms; on a reinspection, mark each earlier finding fixed, partly fixed or not fixed, add notes, and write the reinspection summary; and undo a change it made;',
-      'ask Inspyx to describe one of your photos in words (to do this, Inspyx sends the photo to Google’s Gemini AI);',
+      'ask Gablewalk to describe one of your photos in words (to do this, Gablewalk sends the photo to Google’s Gemini AI);',
       'see your email address;']));
     ok('lists what it can\'t do', (await vis(page, '.consent-list.not li')).length === 4);
     ok('names who is signed in', (await vis(page, '.who strong')).join() === WHO);

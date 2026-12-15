@@ -6,7 +6,8 @@ const url = process.env.URL || 'http://localhost:4173/';
 const HOME = new URL(url).origin;
 const WORDS = [
   'h1: Founding inspectors',
-  'p: The first 10 inspectors who help us measure Inspyx become founders.',
+  'p: The first 10 inspectors who help us measure Gablewalk become founders.',
+  'p: Spot #1 of 10 available now · 10 left',
   'h2: What you get',
   'li: 30 days free, starting when you start your plan.',
   'li: The founding price: $54.95 a month, or $593 a year, instead of $64.95 a month for the next 100 early inspectors or $74.95 a month after that. It stays yours for as long as your plan continues.',

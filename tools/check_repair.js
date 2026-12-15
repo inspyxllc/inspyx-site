@@ -154,8 +154,8 @@ const shot = async (page, sel, name) => {
       await until(async () => !(await page.locator('[data-rr-share]').isDisabled()));
       await page.locator('[data-rr-share]').click();
       ok(label + ': shared, it gives the document\'s link to send, and says Inspyx sends nothing',
-        await until(async () => /^https:\/\/inspyx\.com\/repair#[A-Za-z0-9_-]{22}$/.test(await page.locator('[data-rr-link]').inputValue().catch(() => ''))) &&
-        /Inspyx doesn’t send it to anyone/.test(await page.locator('[data-rr-done]').textContent()));
+        await until(async () => /^https:\/\/gablewalk\.com\/repair#[A-Za-z0-9_-]{22}$/.test(await page.locator('[data-rr-link]').inputValue().catch(() => ''))) &&
+        /Gablewalk doesn’t send it to anyone/.test(await page.locator('[data-rr-done]').textContent()));
       ok(label + ': the share went after the last save', asked.findIndex((b) => b.repair === 'share') > asked.map((b) => b.repair).lastIndexOf('save'));
       await shot(page, '[data-rr-sheet]', label + '-3-shared');
       const link = await page.locator('[data-rr-link]').inputValue();

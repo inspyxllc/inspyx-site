@@ -145,7 +145,7 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
       const sync = syncServer(seed()), spx = spxServer();
       const o = await open(browser, { w, sync, spx });
       const { page } = o;
-      ok(label + ': the title and purpose are the app’s, with the how-to in three steps', (await page.locator('h1').textContent()) === 'Bring your business to Inspyx' &&
+      ok(label + ': the title and purpose are the app’s, with the how-to in three steps', (await page.locator('h1').textContent()) === 'Bring your business to Gablewalk' &&
         (await page.locator('.br-lede').textContent()).indexOf('Paste the key from Spectora or ISN.') === 0 && (await page.locator('.br-how-step').count()) === 3);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'br-start-' + label + '.png') });
       await page.locator('.br-where summary').click();
@@ -194,7 +194,7 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
       ok(label + ': what was kept is what the button said (people, Ana filled, past inspections, prices)', pastN + peopleKept + 1 + prices.length === n && pastN > 0, JSON.stringify({ n, pastN, peopleKept, prices: prices.length }));
       ok(label + ': prices kept as the app keeps them: the hidden one and the one with no price left off; services of their own', JSON.stringify(prices) === JSON.stringify([['Home Inspection', 35000, 150, null], ['Radon', 15000, 0, null]]), JSON.stringify(prices));
       ok(label + ': the done lines: people, past inspections, services in the price list', (await page.locator('[data-done-list] li').allTextContents()).some((t) => t === '2 services in your price list'));
-      ok(label + ': “Your business is in Inspyx”, with Undo', (await page.locator('[data-done] h2').textContent()) === 'Your business is in Inspyx' && await page.locator('[data-undo]').isVisible());
+      ok(label + ': “Your business is in Inspyx”, with Undo', (await page.locator('[data-done] h2').textContent()) === 'Your business is in Gablewalk' && await page.locator('[data-undo]').isVisible());
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'br-done-' + label + '.png'), fullPage: true });
       await page.locator('[data-undo]').click();
       await until(async () => (await said(page)) === 'Taken out again. Nothing from it is left.', 10000);
@@ -387,7 +387,7 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     ok('Horizon\'s CRM Clients: said for what it is, read as clients, its unread column named',
       (await o.page.locator('[data-file-what]').textContent()) === "Horizon's CRM Clients" && await chosen() === 'clients' &&
       await o.page.locator('[data-unread]').isVisible() &&
-      (await o.page.locator('[data-unread]').textContent()) === "A column Inspyx doesn't read: Date Added. It goes in each one's notes, unless they already have notes.",
+      (await o.page.locator('[data-unread]').textContent()) === "A column Gablewalk doesn't read: Date Added. It goes in each one's notes, unless they already have notes.",
       await o.page.locator('[data-unread]').textContent());
     if (SHOTS) { await o.page.setViewportSize({ width: 1280, height: 1100 }); await o.page.locator('[data-file-kind]').scrollIntoViewIfNeeded(); await o.page.screenshot({ path: SHOTS + '/58-bring-horizon-clients.png' }); }
     await o.page.locator('[data-go]').click();
@@ -407,10 +407,10 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     ok('Horizon\'s Inspection Bookings: past inspections', await chosen() === 'past');
     // Horizon's Company Templates: the converter's, said, never read, never an error.
     await pick('Company Templates.json', '{"sections":[]}', 'application/json');
-    await until(async () => (await o.page.locator('[data-say]').textContent()).includes('Inspyx can turn it into your template'));
+    await until(async () => (await o.page.locator('[data-say]').textContent()).includes('Gablewalk can turn it into your template'));
     if (SHOTS) { await o.page.locator('[data-say]').scrollIntoViewIfNeeded(); await o.page.screenshot({ path: SHOTS + '/59-bring-horizon-templates.png' }); }
     ok('Horizon\'s Company Templates: "Convert it now" offered; no kind to pick, no preview, nothing kept',
-      (await o.page.locator('[data-say]').textContent()) === "This is Horizon's Company Templates: Inspyx can turn it into your template." &&
+      (await o.page.locator('[data-say]').textContent()) === "This is Horizon's Company Templates: Gablewalk can turn it into your template." &&
       await o.page.locator('[data-convert-now]').isVisible() &&
       await o.page.locator('[data-file-kind]').isHidden() && await o.page.locator('[data-preview]').isHidden() && sync.pushes.length === 0 && o.errs.length === 0,
       JSON.stringify(o.errs));
@@ -442,13 +442,13 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     ok('"Who / Reach / Mail": read by its values, 2 clients, the table open to confirm, Bring in 2',
       JSON.stringify(await o.page.$$eval('[data-cols] select', (ss) => ss.map((x) => x.value))) === JSON.stringify(['fullName', 'phone', 'email']) &&
       await o.page.locator('[data-cols-box]').evaluate((d) => d.open) &&
-      (await o.page.locator('[data-cols-bad]').textContent()) === 'Inspyx read these columns by what they hold. Check them, then bring them in.' &&
+      (await o.page.locator('[data-cols-bad]').textContent()) === 'Gablewalk read these columns by what they hold. Check them, then bring them in.' &&
       (await o.page.locator('[data-go]').textContent()) === 'Bring in 2' && await o.page.locator('[data-go]').isEnabled());
     if (SHOTS) { await o.page.locator('[data-cols-box]').scrollIntoViewIfNeeded(); await o.page.screenshot({ path: SHOTS + '/62-bring-columns-by-values.png' }); }
     // Headers nothing knows, and values that don't say either (names in small letters, a code): nobody can come in yet.
     await pick('export.csv', 'Col A,Col B,Col C\ndana reyes,813-555-0101,k-1\nlee park,,k-2\n');
     await until(async () => await o.page.locator('[data-cols-box]').evaluate((d) => d.open));
-    ok('a file read badly: the table opens by itself and says what to choose', (await o.page.locator('[data-cols-bad]').textContent()) === "Inspyx can't tell which column holds the names. Choose it below.");
+    ok('a file read badly: the table opens by itself and says what to choose', (await o.page.locator('[data-cols-bad]').textContent()) === "Gablewalk can't tell which column holds the names. Choose it below.");
     ok('nothing found: no empty cards, no zero counts, and Bring in can\'t be tapped (the lead, 2026-11-27)',
       await o.page.locator('[data-card="people"]').isHidden() && await o.page.locator('[data-card="past"]').isHidden() && await o.page.locator('[data-card="prices"]').isHidden() &&
       await o.page.locator('[data-go]').isDisabled());
@@ -493,7 +493,7 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     await until(async () => await o.page.locator('[data-file-kind]').isVisible());
     await o.page.locator('[data-fk="past"]').click();
     await until(async () => ((await o.page.locator('[data-cols-bad]').textContent()) || '').includes('the date'));
-    ok('past inspections read badly: it says to choose the date, the address or the client', (await o.page.locator('[data-cols-bad]').textContent()) === "Inspyx can't tell which columns hold the date, the address or the client. Choose them below.");
+    ok('past inspections read badly: it says to choose the date, the address or the client', (await o.page.locator('[data-cols-bad]').textContent()) === "Gablewalk can't tell which columns hold the date, the address or the client. Choose them below.");
     ok('no errors', o.errs.length === 0, o.errs.join(' | '));
     await o.ctx.close();
   });

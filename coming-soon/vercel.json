@@ -10,7 +10,51 @@
           "value": "inspyx-coming-soon.vercel.app"
         }
       ],
-      "destination": "https://inspyx.com/:path",
+      "destination": "https://gablewalk.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/:page",
+      "permanent": true
+    },
+    {
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.inspyx.com"
+        }
+      ],
+      "destination": "https://gablewalk.com/:page",
       "permanent": true
     },
     {
@@ -55,6 +99,16 @@
     },
     {
       "source": "/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "gablewalk.com"
+        }
+      ],
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect?host=gablewalk"
+    },
+    {
+      "source": "/mcp",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect"
     },
     {
@@ -63,7 +117,21 @@
     },
     {
       "source": "/.well-known/oauth-protected-resource/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "gablewalk.com"
+        }
+      ],
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/.well-known/oauth-protected-resource?host=gablewalk"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/api/places",
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/signup"
     }
   ],
   "headers": [
@@ -339,7 +407,32 @@
       ]
     },
     {
-      "source": "/(signin|account|plan|reset|signup|today|numbers|spex-requests|reports|prices|agreements|booking|payments|new|team|join)",
+      "source": "/signup",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://btxlrfvqifnrnxffohsz.supabase.co 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/(signin|account|plan|reset|today|numbers|spex-requests|reports|prices|agreements|booking|payments|new|team|join)",
       "headers": [
         {
           "key": "Content-Security-Policy",

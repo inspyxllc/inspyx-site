@@ -126,7 +126,7 @@ const said = async (page) => (await page.locator('[data-say]').textContent()).tr
       const mineCards = await page.locator('[data-mine] .te-card').allTextContents(), oursCards = await page.locator('[data-ours] .te-card').allTextContents();
       ok(label + ': his own copy is listed with its version and as the one new inspections use; Inspyx’s beside it',
         mineCards.length === 1 && /My Walkthrough/.test(mineCards[0]) && /Version 1/.test(mineCards[0]) && /Used for new inspections/.test(mineCards[0]) &&
-        oursCards.length === 1 && /Walkthrough/.test(oursCards[0]) && /From Inspyx/.test(oursCards[0]) && !/Used/.test(oursCards[0]), JSON.stringify([mineCards, oursCards]));
+        oursCards.length === 1 && /Walkthrough/.test(oursCards[0]) && /From Gablewalk/.test(oursCards[0]) && !/Used/.test(oursCards[0]), JSON.stringify([mineCards, oursCards]));
 
       // Inspyx's: read only, with its copy button.
       await page.locator('[data-open="ours"]').click();

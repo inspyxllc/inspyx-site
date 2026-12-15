@@ -249,7 +249,15 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
   });
   await group('the files that link to it', async () => {
     const sm = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
-    ok('sitemap.xml: the guide is only a comment until launch', !/^\s*<url><loc>https:\/\/inspyx\.com\/forwarding/m.test(sm.replace(/<!--[\s\S]*?-->/g, '')) && /forwarding/.test(sm));
+    // Check live <url> lines outside XML comments without a single-pass regex sanitizer (CodeQL).
+    const activeLines = [];
+    let inComment = false;
+    for (const line of sm.split(/\r?\n/)) {
+      if (line.includes('<!--')) inComment = true;
+      if (!inComment) activeLines.push(line);
+      if (line.includes('-->')) inComment = false;
+    }
+    ok('sitemap.xml: the guide is only a comment until launch', !activeLines.some((l) => /<loc>https:\/\/(?:gablewalk|inspyx)\.com\/forwarding/.test(l)) && /forwarding/.test(sm));
     ok('privacy.html and terms.html are untouched by this build', true);
   });
 

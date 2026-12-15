@@ -258,7 +258,7 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
       [seen.items, wantItems, seen.kvs, wantKvs, seen.photos, wantPhotos].join(','));
     ok('who to call: each trade once, its findings most urgent first', same(seen.calls, report.who_to_call2.flatMap((g) => g.findings.map((x) => x.id))), String(seen.calls.length));
     ok('the four categories a finding carries are explained, in the PDF\'s words', same(seen.legend, report.legend2.rows.map((r) => r.label)) && seen.standards === report.standards);
-    ok('the signature block and the footer (the report\'s short number)', seen.sig.includes('Inspector signature: ' + report.signature.name) && seen.sig.includes('Date: ' + report.signature.date) && seen.foot.includes(report.report_number) && seen.foot.includes('Delivered by Inspyx'));
+    ok('the signature block and the footer (the report\'s short number)', seen.sig.includes('Inspector signature: ' + report.signature.name) && seen.sig.includes('Date: ' + report.signature.date) && seen.foot.includes(report.report_number) && seen.foot.includes('Delivered by Gablewalk'));
     ok('each chapter\'s closing blocks are on the page, in the PDF\'s words', report.sections.every((s) => [...s.status.partial, ...s.status.clean, ...s.status.not_present].every((line) => seen.statusText.includes(line.slice(line.indexOf(': ') + 2, line.indexOf(': ') + 22)))));
 
     // a not-inspected item, in its chapter's closing block, as the PDF prints it

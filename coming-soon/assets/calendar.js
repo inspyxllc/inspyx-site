@@ -10,6 +10,7 @@
    phone hasn't made an inspection of yet shows too, marked so. Blocks sit side by side only where their times meet.
    The bookings come from the sync function, read only (an empty push), as /booking reads them. On a phone the
    week is the list of its days, as the month is.
+   The calendar link (2026-12-12): the owner's private feed address, to add once to Google, Apple or Outlook Calendar.
    This file says no words. The page holds every sentence. */
 (function () {
   'use strict';
@@ -325,6 +326,45 @@
       var date = new Date(c.y, c.m, d), nx = new Date(c.y, c.m, d + 1);
       days.appendChild(dayCell(date, jobs.filter(function (j) { return j.at >= date.getTime() && j.at < nx.getTime(); })));
     }
+  }
+
+  // ---- the calendar link: the owner's private feed address (calendar-feed function), asked for when the box is opened ----
+  var sync = $('[data-sync]');
+  if (sync) {
+    var syncState = function (which) {
+      all('[data-sync-state]').forEach(function (el) { el.hidden = el.getAttribute('data-sync-state') !== which; });
+      $('[data-sync-ready]').hidden = which !== 'ready';
+    };
+    var syncAsk = function (action) {
+      syncState('loading');
+      return auth.ask('calendar-feed', { action: action }, 20000).then(function (r) {
+        if (r === null) { window.location.replace('/signin'); return; }
+        if (r.status === 403) { sync.hidden = true; return; }
+        var j = r.json, url = j && typeof j.url === 'string' && /^https:\/\//.test(j.url) ? j.url : '';
+        if (r.status !== 200 || !url) throw new Error('feed');
+        var webcal = typeof j.webcal === 'string' && /^webcal:\/\//.test(j.webcal) ? j.webcal : url.replace(/^https:/, 'webcal:');
+        $('[data-sync-url]').value = url;
+        $('[data-sync-google]').href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
+        $('[data-sync-apple]').href = webcal;
+        syncState('ready');
+      }).catch(function () { syncState('failed'); });
+    };
+    var syncLoaded = false;
+    sync.addEventListener('toggle', function () {
+      if (!sync.open || syncLoaded) return;
+      syncLoaded = true;
+      syncAsk('link');
+    });
+    $('[data-sync-retry]').addEventListener('click', function () { syncAsk('link'); });
+    $('[data-sync-copy]').addEventListener('click', function () {
+      var input = $('[data-sync-url]'), done = function () { var c = $('[data-sync-copied]'); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, function () { input.select(); });
+      else input.select();
+    });
+    $('[data-sync-url]').addEventListener('focus', function () { this.select(); });
+    $('[data-sync-new]').addEventListener('click', function () {
+      if (window.confirm(this.getAttribute('data-confirm'))) syncAsk('new_link');
+    });
   }
 
   all('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(+b.getAttribute('data-go')); }); });
