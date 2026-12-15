@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/assets/page.css">
 <link rel="stylesheet" href="/assets/app.css">
 <link rel="stylesheet" href="/assets/book.css">
+<script src="/assets/spex-biz.js" defer></script>
+<script src="/assets/ask-pow.js" defer></script>
 <script src="/assets/book.js" defer></script>
 </head>
 <body>
@@ -33,6 +35,26 @@
 <p class="bk-preview" data-preview hidden>Preview: sample details. Nothing here can be booked.</p>
 <h1>Book an inspection with <span data-v="company"></span></h1>
 <p class="bk-lede" data-v="inspector"></p>
+
+<!-- "Ask a question" (Spex Business, piece 3). Hidden until launch (assets/spex-biz.js). Words: Moises's approved
+     draft, section 4 (2026-12-12). The honeypot is the field a person never sees. -->
+<section class="bk-ask" data-spex-biz-only data-qform hidden>
+<details data-qform-box>
+<summary>Ask a question</summary>
+<form data-qform-form>
+<div data-qform-fields>
+<label>Your name (optional) <input type="text" id="ask-name" autocomplete="name" maxlength="200"></label>
+<label>Your email <input type="email" id="ask-email" autocomplete="email" maxlength="254" required></label>
+<label>Your question <textarea id="ask-message" rows="4" minlength="20" maxlength="2000" required></textarea></label>
+<div class="bk-hp" aria-hidden="true"><label>Website <input type="text" id="ask-site" tabindex="-1" autocomplete="off"></label></div>
+<button type="submit" class="bk-ask-send" data-qform-send>Send</button>
+<p class="bk-fine">Your message is kept for 90 days so <span data-v="company"></span> can answer it.</p>
+</div>
+<p class="bk-ask-say" role="status" data-qsay="sent" hidden>Sent. <span data-v="company"></span> will reply by email.</p>
+<p class="bk-ask-say bk-ask-bad" role="alert" data-qsay="down" hidden>That didn't send. Please try again in a minute.</p>
+</form>
+</details>
+</section>
 
 <section class="bk-step" aria-labelledby="bk-when">
 <h2 id="bk-when">1. Pick a time</h2>

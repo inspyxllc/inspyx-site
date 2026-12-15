@@ -17,6 +17,8 @@
 <script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/booking.js" defer></script>
+<script src="/assets/spex-biz.js" defer></script>
+<script src="/assets/spex-sent.js" defer></script>
 </head>
 <body class="has-dash">
 <header class="bar">
@@ -163,6 +165,53 @@
 </div>
 </form>
 
+<!-- Spex Business (pieces 4 and 5): the switch "Spex answers new clients" and the list "What Spex sent". Hidden until
+     launch (assets/spex-biz.js: data-spex-biz-only). The switch dialog's words are Moises's approved draft, section 3
+     (2026-12-12; {app name} is the word in data-w="app" of the sb-words template: "Inspyx" until switch day). Every
+     other sentence here is a draft that waits for his yes (listed in the pull request). -->
+<section class="bkg-card sb" data-spex-biz-only data-sb hidden>
+<div class="bkg-row">
+<h2>Spex answers new clients</h2>
+<label class="bkg-switch"><input type="checkbox" data-sb-on><span class="bkg-switch-ui" aria-hidden="true"></span><span class="bkg-switch-text"><span data-sb-on-text="on" hidden>On: Spex answers new clients</span><span data-sb-on-text="off">Off: Spex only drafts</span></span></label>
+</div>
+<p class="sb-lede">When someone new writes to your address or asks a question on your booking page, Spex can reply with your open times, your price and your booking link.</p>
+<ul class="sb-rules">
+<li>Spex replies only to a new client who is asking about an inspection.</li>
+<li>Prices come only from your price list, never below your minimum.</li>
+<li>Times come only from your working hours, minus what is already booked.</li>
+<li>You get a copy of every reply, and everything else waits for you.</li>
+</ul>
+<p class="bkg-pay-note" data-sb-ro hidden>Only the owner or office can turn this on or off.</p>
+<div class="sb-address" data-sb-address hidden>
+<span>Your address for new clients:</span> <strong data-sb-address-text></strong>
+<button class="btn small" type="button" data-sb-copy>Copy address</button>
+<span class="bkg-copied" data-sb-copied hidden role="status">Copied.</span>
+</div>
+<p class="sb-guide"><a href="/forwarding">How to send your own email to Spex: the setup guide</a></p>
+<div class="sb-code" data-sb-code hidden role="status">
+<p>Your Gmail forwarding code: <strong data-sb-code-text></strong></p>
+<p><a data-sb-code-link href="#" target="_blank" rel="noopener" hidden>Open the confirmation link</a></p>
+</div>
+
+<div class="sb-ask" data-sb-confirm role="dialog" aria-labelledby="sb-confirm-title" hidden>
+<h3 id="sb-confirm-title">Let Spex answer new clients?</h3>
+<p>When someone new emails your <span data-sb-app></span> address or asks a question on your booking page, Spex replies on its own with your open times, your price and your booking link. You get a copy of every reply. Everything else waits for you. You can turn this off at any time.</p>
+<p class="sb-need" role="alert" data-sb-need hidden></p>
+<div class="sb-actions">
+<button class="btn" type="button" data-sb-turn-on>Turn on</button>
+<button class="btn small sb-quiet" type="button" data-sb-not-now>Not now</button>
+</div>
+</div>
+<p class="sb-need" role="alert" data-sb-say="failed" hidden>That couldn't be saved. Check your connection and try again.</p>
+
+<h3 class="sb-h">What Spex sent</h3>
+<p class="sb-count" data-sb-count hidden></p>
+<p class="sb-empty" data-sb-empty hidden>Nothing yet. When Spex answers someone, it shows here.</p>
+<p class="sb-empty" data-sb-list-failed hidden>The list couldn't be read. This page keeps trying.</p>
+<ul class="sb-list" data-sb-list></ul>
+<button class="btn small" type="button" data-sb-more hidden>Show older</button>
+</section>
+
 </main>
 
 <template data-t="day">
@@ -179,6 +228,47 @@
 <span class="bkg-to" aria-hidden="true">to</span>
 <select data-to aria-label="To"></select>
 <button class="link bkg-remove" type="button" data-remove aria-label="Remove these hours">Remove</button>
+</div>
+</template>
+<template data-t="sb-row">
+<li class="sb-row">
+<p class="sb-row-head"><strong data-sb-subject></strong> <span class="sb-status" data-sb-status></span></p>
+<p class="sb-row-meta"><span data-sb-when></span> · <span data-sb-kind></span> <span data-sb-to></span></p>
+<p class="sb-row-say" data-sb-said></p>
+<p class="sb-row-price" data-sb-price hidden><span data-sb-price-label></span> <span data-sb-price-text></span></p>
+<p class="sb-row-why" data-sb-why hidden></p>
+</li>
+</template>
+<template data-t="sb-words">
+<div>
+<span data-w="app">Gablewalk</span>
+<span data-w="need-needs_page">Add your booking page first.</span>
+<span data-w="need-needs_price">Add your price list first.</span>
+<span data-w="need-needs_hours">Add your working hours first.</span>
+<span data-w="need-needs_reply_address">Add your reply address first.</span>
+<span data-w="need-locked">Your account is locked until the plan payment goes through.</span>
+<span data-w="need-other">That couldn't be turned on right now. Please try again in a minute.</span>
+<span data-w="kind-reply">Reply to</span>
+<span data-w="kind-copy">Copy to you, about</span>
+<span data-w="kind-filed">Filed for you, from</span>
+<span data-w="st-queued">Sending</span>
+<span data-w="st-sent">Sent</span>
+<span data-w="st-delivered">Delivered</span>
+<span data-w="st-failed">Didn't send</span>
+<span data-w="st-bounced">Bounced</span>
+<span data-w="st-complaint">Marked as spam</span>
+<span data-w="price">Price quoted:</span>
+<span data-w="count-today">today</span>
+<span data-w="count-week">in the last 7 days</span>
+<span data-w="count-sent">Spex answered</span>
+<span data-w="why-prefix">Filed for you:</span>
+<span data-w="why-stale">it arrived too long ago to answer.</span>
+<span data-w="why-unverified">Spex couldn't tell who sent it.</span>
+<span data-w="why-question">it is a question only you can answer.</span>
+<span data-w="why-not_inquiry">it isn't from a new client asking about an inspection.</span>
+<span data-w="why-limit">too many messages came from this sender.</span>
+<span data-w="why-other">Spex did not answer it.</span>
+<span data-w="no-subject">(no subject)</span>
 </div>
 </template>
 <template data-t="words">

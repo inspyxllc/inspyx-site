@@ -13,4 +13,7 @@
   <url><loc>https://gablewalk.com/refunds</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://gablewalk.com/terms</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://gablewalk.com/privacy</loc><lastmod>2026-12-14</lastmod></url>
+  <!-- Add at launch, with the page's noindex line removed, after Moises approves its words:
+  <url><loc>https://gablewalk.com/forwarding</loc><lastmod>2026-12-14</lastmod></url>
+  -->
 </urlset>

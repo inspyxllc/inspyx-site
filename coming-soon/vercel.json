@@ -162,7 +162,7 @@
       ]
     },
     {
-      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library)",
+      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|forwarding)",
       "headers": [
         {
           "key": "Content-Security-Policy",

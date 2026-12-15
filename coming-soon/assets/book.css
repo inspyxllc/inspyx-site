@@ -56,3 +56,15 @@
 .bk-pay h2{font-size:18px; margin:0 0 6px}
 .bk-pay p{font-size:15px; line-height:1.45; margin:6px 0 0}
 .bk-pay-lines{margin:6px 0 0; padding-left:20px; display:grid; gap:4px; font-size:15px; line-height:1.45}
+/* "Ask a question" (Spex Business, piece 3): a collapsed section under the lede; hidden until launch. */
+.bk-ask{margin:18px 0 0; padding:0 18px; border-radius:18px; background:var(--card); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.bk-ask summary{min-height:52px; display:flex; align-items:center; font:600 17px var(--font); cursor:pointer}
+.bk-ask form{display:grid; gap:12px; padding:0 0 18px}
+.bk-ask [data-qform-fields]{display:grid; gap:12px}
+.bk-ask label{display:grid; gap:4px; font-size:14px; color:var(--ink-soft)}
+.bk-ask textarea{min-height:110px; resize:vertical}
+.bk-ask-send{min-height:52px; border:0; border-radius:14px; background:var(--navy); color:#fff; font:700 17px var(--font); cursor:pointer}
+.bk-ask-send:disabled{opacity:.55; cursor:default}
+.bk-ask-say{margin:0; font-size:15.5px; color:#166534}
+.bk-ask-say.bk-ask-bad{color:#9A3412}
+.bk-hp{position:absolute; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden}
