@@ -45,6 +45,7 @@
 
   var page = null;       // the page's answer: inspector, timeZone, services, questions, days
   var pickedTime = null; // UTC ms
+  var activeDayDate = null; // YYYY-MM-DD selected in the Day Ribbon
   var mainId = null;     // the picked main service
   var addOns = {};       // id → true
   var draftKey = null;
@@ -55,6 +56,139 @@
   var BOOK_WORDS = null; // the button's own words, when nothing is paid now
   var payTerms = '';     // the deposit's terms as last drawn: the amounts, the refund rule and the consent's words
   var payOkFor = null;   // the terms the client ticked the consent box for, or null: not ticked for these
+  var lastTotalText = '';
+  var stage = null;
+
+  function initStudioStage() {
+    if (stage || !window.GablewalkBookStage) return;
+    var canvas = $('[data-stage-canvas]', main);
+    var badge = $('[data-stage-badge]', main);
+    if (canvas) stage = window.GablewalkBookStage.init(canvas, badge);
+    // Subtle 3D tilt-glare physics on the live Architectural Booking Pass
+    var pass = $('[data-pass]', main);
+    var reduce = false;
+    try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
+    if (pass && !reduce) {
+      pass.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
+        var r = pass.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var nx = (e.clientX - r.left) / r.width - 0.5;
+        var ny = (e.clientY - r.top) / r.height - 0.5;
+        pass.style.transform = 'perspective(900px) rotateX(' + (-ny * 4.5).toFixed(2) + 'deg) rotateY(' + (nx * 5.5).toFixed(2) + 'deg)';
+      });
+      pass.addEventListener('pointerleave', function () { pass.style.transform = ''; });
+    }
+  }
+
+  function hourInTz(ms) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz(), hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(ms);
+      var h = 10, m = 0;
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'hour') h = Number(parts[i].value) || 0;
+        if (parts[i].type === 'minute') m = Number(parts[i].value) || 0;
+      }
+      return h + m / 60;
+    } catch (e) { return 10; }
+  }
+  function shortDayParts(ms) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric' }).formatToParts(ms);
+      var wk = '', mo = '', dy = '';
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'weekday') wk = parts[i].value;
+        if (parts[i].type === 'month') mo = parts[i].value;
+        if (parts[i].type === 'day') dy = parts[i].value;
+      }
+      return { wk: wk, mo: mo, dy: dy };
+    } catch (e) { return { wk: '', mo: '', dy: '' }; }
+  }
+  function serviceBadge(name) {
+    var s = String(name || '').toLowerCase();
+    if (/pool|spa/.test(s)) return 'POOL';
+    if (/wind|mitig/.test(s)) return 'WIND';
+    if (/4[- ]?point|four[- ]?point/.test(s)) return '4-PT';
+    if (/re-?inspect/.test(s)) return 'RE-IN';
+    return 'FULL';
+  }
+  function syncStudio(pulse) {
+    var pickedSvc = null;
+    if (page && mainId) {
+      (page.services || []).forEach(function (s) { if (s.id === mainId) pickedSvc = s; });
+    }
+    var addCount = Object.keys(addOns).filter(function (k) { return addOns[k]; }).length;
+    var passWhen = $('[data-pass-when]', main);
+    if (passWhen) {
+      if (pickedTime !== null) {
+        passWhen.textContent = dayLabel(pickedTime) + ' · ' + timeLabel(pickedTime);
+        passWhen.classList.remove('is-empty');
+      } else {
+        passWhen.textContent = 'Select a day & time';
+        passWhen.classList.add('is-empty');
+      }
+    }
+    var passSvc = $('[data-pass-service]', main);
+    if (passSvc) {
+      if (pickedSvc) {
+        passSvc.textContent = pickedSvc.name + (addCount ? ' (+' + addCount + ')' : '');
+        passSvc.classList.remove('is-empty');
+      } else {
+        passSvc.textContent = 'Choose your inspection';
+        passSvc.classList.add('is-empty');
+      }
+    }
+    var street = $('#bk-street') ? $('#bk-street').value.trim() : '';
+    var city = $('#bk-city') ? $('#bk-city').value.trim() : '';
+    var passAddr = $('[data-pass-addr]', main);
+    if (passAddr) {
+      if (street) {
+        passAddr.textContent = city ? street + ', ' + city : street;
+        passAddr.classList.remove('is-empty');
+      } else {
+        passAddr.textContent = 'Enter home address';
+        passAddr.classList.add('is-empty');
+      }
+    }
+    var passTotal = $('[data-pass-total]', main);
+    if (passTotal) {
+      var shownTotal = lastTotalText || (pickedSvc ? money(pickedSvc.feeCents) : '—');
+      if (passTotal.textContent !== shownTotal) {
+        passTotal.textContent = shownTotal;
+        passTotal.classList.remove('is-pop');
+        void passTotal.offsetWidth;
+        passTotal.classList.add('is-pop');
+      }
+    }
+    var stat = $('[data-stage-stat]', main);
+    if (stat) {
+      if (pickedSvc && pickedTime !== null) {
+        stat.textContent = pickedSvc.name + ' · ' + dayLabel(pickedTime) + ' at ' + timeLabel(pickedTime);
+      } else if (pickedSvc) {
+        stat.textContent = pickedSvc.name + ' selected · Pick a time to light the scene';
+      } else if (pickedTime !== null) {
+        stat.textContent = dayLabel(pickedTime) + ' at ' + timeLabel(pickedTime) + ' · Now pick your inspection';
+      } else {
+        stat.textContent = 'Pick a time & inspection to preview in 3D';
+      }
+    }
+    // Progress rail states
+    var d = details();
+    var done1 = pickedTime !== null;
+    var done2 = !!pickedSvc;
+    var done3 = !!(d.client.name && d.client.email && d.property.street && d.property.city && d.property.state && d.property.zip);
+    var states = [done1, done2, done3];
+    var activeIdx = !done1 ? 0 : !done2 ? 1 : 2;
+    all('[data-rail-step]', main).forEach(function (el, idx) {
+      el.classList.toggle('is-done', states[idx]);
+      el.classList.toggle('is-active', idx === activeIdx);
+    });
+    if (stage) {
+      var patch = { serviceName: pickedSvc ? pickedSvc.name : '', pulse: !!pulse };
+      if (pickedTime !== null) patch.hour = hourInTz(pickedTime);
+      stage.setState(patch);
+    }
+  }
 
   function call(body) {
     if (preview) return Promise.resolve({ status: 0, body: {} });
@@ -120,28 +254,58 @@
     return tz();
   }
 
-  // ---- step 1: the times -----------------------------------------------------------------------------------------------
+  // ---- step 1: the times (Day Ribbon + focused slot stage) -------------------------------------------------------------
   function drawDays() {
-    var days = fitting || page.days || [];
+    var days = (fitting || page.days || []).filter(function (d) { return d.times && d.times.length; });
+    var tabsBox = $('[data-day-tabs]', main);
     var box = $('[data-days]', main);
+    if (tabsBox) tabsBox.textContent = '';
     box.textContent = '';
-    var any = false;
+    var any = days.length > 0;
+    // Keep activeDayDate aligned with pickedTime (if any), else first open day.
+    if (pickedTime !== null) {
+      for (var i = 0; i < days.length; i++) {
+        if (days[i].times.indexOf(pickedTime) >= 0) { activeDayDate = days[i].date; break; }
+      }
+    }
+    if (!activeDayDate || !days.some(function (d) { return d.date === activeDayDate; })) {
+      activeDayDate = any ? days[0].date : null;
+    }
     days.forEach(function (d) {
-      if (!d.times || !d.times.length) return;
-      any = true;
-      var row = document.createElement('div'); row.className = 'bk-day';
+      var isActive = d.date === activeDayDate;
+      var hasPicked = pickedTime !== null && d.times.indexOf(pickedTime) >= 0;
+      if (tabsBox) {
+        var dp = shortDayParts(d.times[0]);
+        var tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'bk-day-tab' + (isActive ? ' is-active' : '') + (hasPicked ? ' has-picked' : '');
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', String(isActive));
+        var wk = document.createElement('span'); wk.className = 'bk-dt-wk'; wk.textContent = dp.wk; tab.appendChild(wk);
+        var dy = document.createElement('span'); dy.className = 'bk-dt-num'; dy.textContent = dp.dy; tab.appendChild(dy);
+        var mo = document.createElement('span'); mo.className = 'bk-dt-mo'; mo.textContent = dp.mo; tab.appendChild(mo);
+        var cnt = document.createElement('span'); cnt.className = 'bk-dt-cnt'; cnt.textContent = d.times.length + ' open'; tab.appendChild(cnt);
+        tab.addEventListener('click', function () { activeDayDate = d.date; drawDays(); });
+        tabsBox.appendChild(tab);
+      }
+      var row = document.createElement('div');
+      row.className = 'bk-day ' + (isActive ? 'bk-day-active' : 'bk-day-inactive');
       var h = document.createElement('h3'); h.textContent = dayLabel(d.times[0]); row.appendChild(h);
       var list = document.createElement('div'); list.className = 'bk-times';
       d.times.forEach(function (t) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'bk-time';
         b.textContent = timeLabel(t); b.setAttribute('aria-pressed', String(t === pickedTime));
         b.setAttribute('data-time', String(t));
-        b.addEventListener('click', function () { pickedTime = t; say(null); drawDays(); saveSoon(); });
+        b.addEventListener('click', function () {
+          pickedTime = t; activeDayDate = d.date; say(null); drawDays(); syncStudio(true); saveSoon();
+        });
         list.appendChild(b);
       });
       row.appendChild(list); box.appendChild(row);
     });
+    if (tabsBox) tabsBox.hidden = !any;
     $('[data-none]', main).hidden = any;
+    syncStudio(false);
   }
 
   // ---- step 2: the services, the questions and the price -----------------------------------------------------------------
@@ -152,23 +316,26 @@
     var box = $('[data-services]', main);
     box.textContent = '';
     servicesOf(null).forEach(function (s) {
-      var lab = document.createElement('label'); lab.className = 'bk-svc';
-      var r = document.createElement('input'); r.type = 'radio'; r.name = 'bk-main'; r.value = s.id; r.checked = s.id === mainId;
-      r.addEventListener('change', function () { mainId = s.id; addOns = {}; drawServices(); changed(); });
+      var selected = s.id === mainId;
+      var lab = document.createElement('label');
+      lab.className = 'bk-svc' + (selected ? ' is-selected' : '');
+      var r = document.createElement('input'); r.type = 'radio'; r.name = 'bk-main'; r.value = s.id; r.checked = selected;
+      r.addEventListener('change', function () { mainId = s.id; addOns = {}; lastTotalText = ''; drawServices(); syncStudio(true); changed(); });
       lab.appendChild(r);
+      var badge = document.createElement('span'); badge.className = 'bk-svc-tag'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = serviceBadge(s.name); lab.appendChild(badge);
       var t = document.createElement('span'); t.className = 'bk-svc-name'; t.textContent = s.name; lab.appendChild(t);
       var f = document.createElement('span'); f.className = 'bk-svc-fee'; f.textContent = money(s.feeCents) + (s.minutes ? ' · ' + length(s.minutes) : ''); lab.appendChild(f);
       if (s.description) { var d = document.createElement('span'); d.className = 'bk-svc-desc'; d.textContent = s.description; lab.appendChild(d); }
       box.appendChild(lab);
       var kids = servicesOf(s.id);
-      if (s.id === mainId && kids.length) {
+      if (selected && kids.length) {
         var add = document.createElement('div'); add.className = 'bk-addons';
         var p = document.createElement('p'); p.className = 'bk-note'; p.textContent = words('addons'); add.appendChild(p);
         kids.forEach(function (a) {
           var l = document.createElement('label'); l.className = 'bk-check';
           var c = document.createElement('input'); c.type = 'checkbox'; c.value = a.id; c.checked = !!addOns[a.id];
           // An add-on can bring its own price questions: show (or drop) them before the price is asked again.
-          c.addEventListener('change', function () { addOns[a.id] = c.checked; drawAsks(); changed(); });
+          c.addEventListener('change', function () { addOns[a.id] = c.checked; drawAsks(); syncStudio(true); changed(); });
           l.appendChild(c);
           var n = document.createElement('span'); n.textContent = ' ' + a.name + ' · ' + money(a.feeCents); l.appendChild(n);
           add.appendChild(l);
@@ -177,6 +344,7 @@
       }
     });
     drawAsks();
+    syncStudio(false);
   }
 
   function asksNeeded() {
@@ -301,9 +469,12 @@
       var c = document.createElement('span'); c.textContent = money(l.cents); li.appendChild(c);
       list.appendChild(li);
     });
-    setAll('total', money(q.totalCents || 0));
+    var tot = money(q.totalCents || 0);
+    lastTotalText = tot;
+    setAll('total', tot);
     box.hidden = false;
     box.classList.remove('bk-pending'); box.removeAttribute('aria-busy');
+    syncStudio(false);
   }
 
   // ---- step 3: the details, the draft, and booking ------------------------------------------------------------------------
@@ -392,6 +563,7 @@
       if (r.status === 400 && r.body.error === 'consent') { say('consent'); return; }
       if (r.status === 502 && r.body.error === 'pay') { say('pay'); return; }
       if (r.status === 200 && r.body.state === 'booked') {
+        if (stage) stage.celebrate();
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
         state('booked');
@@ -504,6 +676,8 @@
     drawDays(); drawServices();
     $('[data-code]', main).hidden = !(p.services && p.services.length);
     state('open');
+    initStudioStage();
+    syncStudio(false);
     if (!askStarted) { askStarted = true; askStart(); }
     if (!preview && preselect()) changed();
   }
@@ -528,7 +702,9 @@
   }
 
   ['bk-name', 'bk-email', 'bk-phone', 'bk-street', 'bk-city', 'bk-state', 'bk-zip', 'bk-agent-name', 'bk-agent-email', 'bk-agent-phone', 'bk-notes'].forEach(function (id) {
-    $('#' + id).addEventListener('change', saveSoon);
+    var el = $('#' + id);
+    el.addEventListener('change', saveSoon);
+    el.addEventListener('input', function () { syncStudio(false); });
   });
   ['bk-sqft', 'bk-year', 'bk-found', 'bk-zip'].forEach(function (id) { $('#' + id).addEventListener('change', changed); });
   $('[data-book]', main).addEventListener('click', book);
