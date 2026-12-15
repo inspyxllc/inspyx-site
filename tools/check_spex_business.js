@@ -80,7 +80,7 @@ async function openBooking(browser, o) {
   await page.route('**/functions/v1/spex-business', async (route) => {
     const b = JSON.parse(route.request().postData() || '{}');
     calls.push(b);
-    if (b.action === 'settings') return json(route, 200, { on: state.on, address: 'rivera@book.inspyx.com' });
+    if (b.action === 'settings') return json(route, 200, { on: state.on, address: 'rivera@book.gablewalk.com' });
     if (b.action === 'set') {
       if (o.need && b.on) return json(route, 200, { ok: false, reason: o.need });
       state.on = b.on; return json(route, 200, { on: b.on });
@@ -210,7 +210,7 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
   ];
   await group('flag on: the switch and the list', async () => {
     const s = await openBooking(browser, { on: true, rows, codes: [{ code: '123456789', link: 'https://mail-settings.google.com/mail/vf-abc' }] });
-    ok('the section shows with its address', (await drawn(s.page, '[data-sb]')) && (await s.page.$eval('[data-sb-address-text]', (e) => e.textContent)) === 'rivera@book.inspyx.com');
+    ok('the section shows with its address', (await drawn(s.page, '[data-sb]')) && (await s.page.$eval('[data-sb-address-text]', (e) => e.textContent)) === 'rivera@book.gablewalk.com');
     ok('the guide is linked', await s.page.$eval('[data-sb] a[href="/forwarding"]', (a) => !!a.textContent));
     ok('the list: a reply with its status and price, a filed one with its reason', await s.page.$eval('[data-sb-list]', (l) => {
       const t = l.innerText; return t.includes('Re: Quote please') && t.includes('Delivered') && t.includes('$525') && t.includes('Hi Sam') && t.includes('Filed for you:') && t.includes('Listing question');
