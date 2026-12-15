@@ -29,7 +29,7 @@
       return api.ask({ action: 'settings' }).then(function (r) {
         if (!r || r.status !== 200 || !r.json) return null;
         var j = r.json;
-        return { on: j.on === true || j.answers_new_clients === true, address: typeof j.address === 'string' ? j.address : (typeof j.slug === 'string' ? j.slug + '@book.inspyx.com' : '') };
+        return { on: j.on === true || j.answers_new_clients === true, address: typeof j.address === 'string' ? j.address : (typeof j.slug === 'string' ? j.slug + '@book.gablewalk.com' : '') };
       });
     },
     // -> {ok:true, on} | {ok:false, need:'needs_price'|...|'locked'|'other'}
