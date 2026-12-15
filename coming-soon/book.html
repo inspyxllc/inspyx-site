@@ -14,149 +14,288 @@
 <link rel="stylesheet" href="/assets/book.css">
 <script src="/assets/spex-biz.js" defer></script>
 <script src="/assets/ask-pow.js" defer></script>
+<script src="/assets/book-stage.js" defer></script>
 <script src="/assets/book.js" defer></script>
 </head>
-<body>
-<!-- An inspector's booking page (2026-11-21, Gablewalk 4): gablewalk.com/book/<name>. Times first, then the services and
-     their price, then the client's details, the optional "OK to text me" box (unticked), and Book. Every word is here;
-     book.js says none. The booking function (inspyx-mobile, backend/supabase/functions/booking) answers "gone" for
-     every page until the booking switch is on. /book/sms-consent (or ?preview=sms-consent) shows the whole form with
+<body class="bk-body">
+<!-- An inspector's booking page: gablewalk.com/book/<name>. Interactive 3D booking studio with live time-of-day
+     and inspection-mode 3D house stage, Day Ribbon picker, tactile service cards, and live Architectural Booking Pass.
+     Every word is here; book.js says none. /book/sms-consent (or ?preview=sms-consent) shows the whole form with
      sample details and books nothing: the texting registration's proof of the consent step. -->
 <main class="bk" data-bk>
-<p class="bk-state" role="status" data-state="loading">Loading…</p>
-<section class="bk-state" data-state="gone" hidden>
-<h1>This booking page isn’t open</h1>
-<p>Please contact your inspector directly.</p>
-</section>
-<p class="bk-state" role="alert" data-state="slow" hidden>Too many tries in a short time. Please wait a few minutes and try again.</p>
-<p class="bk-state" role="alert" data-state="down" hidden>The booking page can’t be reached right now. Please try again in a minute.</p>
 
-<div data-state="open" hidden>
-<p class="bk-preview" data-preview hidden>Preview: sample details. Nothing here can be booked.</p>
-<h1>Book an inspection with <span data-v="company"></span></h1>
-<p class="bk-lede" data-v="inspector"></p>
-
-<!-- "Ask a question" (Spex Business, piece 3). Hidden until launch (assets/spex-biz.js). Words: Moises's approved
-     draft, section 4 (2026-12-12). The honeypot is the field a person never sees. -->
-<section class="bk-ask" data-spex-biz-only data-qform hidden>
-<details data-qform-box>
-<summary>Ask a question</summary>
-<form data-qform-form>
-<div data-qform-fields>
-<label>Your name (optional) <input type="text" id="ask-name" autocomplete="name" maxlength="200"></label>
-<label>Your email <input type="email" id="ask-email" autocomplete="email" maxlength="254" required></label>
-<label>Your question <textarea id="ask-message" rows="4" minlength="20" maxlength="2000" required></textarea></label>
-<div class="bk-hp" aria-hidden="true"><label>Website <input type="text" id="ask-site" tabindex="-1" autocomplete="off"></label></div>
-<button type="submit" class="bk-ask-send" data-qform-send>Send</button>
-<p class="bk-fine">Your message is kept for 90 days so <span data-v="company"></span> can answer it.</p>
-</div>
-<p class="bk-ask-say" role="status" data-qsay="sent" hidden>Sent. <span data-v="company"></span> will reply by email.</p>
-<p class="bk-ask-say bk-ask-bad" role="alert" data-qsay="down" hidden>That didn't send. Please try again in a minute.</p>
-</form>
-</details>
-</section>
-
-<section class="bk-step" aria-labelledby="bk-when">
-<h2 id="bk-when">1. Pick a time</h2>
-<p class="bk-note">Times are shown in <span data-v="zone"></span>.</p>
-<div class="bk-days" data-days></div>
-<p class="bk-none" data-none hidden>No open times in the next two weeks. Please contact <span data-v="company"></span> directly.</p>
-<p class="bk-say" role="alert" data-say="moved" hidden>That time doesn’t fit the services you picked. Please pick another time below.</p>
-<p class="bk-say" role="alert" data-say="taken" hidden>That time is no longer available. Please pick another time above.</p>
-</section>
-
-<section class="bk-step" aria-labelledby="bk-what">
-<h2 id="bk-what">2. Pick your inspection</h2>
-<div class="bk-services" data-services></div>
-<div class="bk-asks" data-asks hidden>
-<p class="bk-note">A few things about the home set the price:</p>
-<label data-ask="squareFeet" hidden>Square feet <input type="number" inputmode="numeric" min="1" max="1000000" id="bk-sqft"></label>
-<label data-ask="yearBuilt" hidden>Year built <input type="number" inputmode="numeric" min="1600" max="2200" id="bk-year"></label>
-<label data-ask="foundation" hidden>Foundation <input type="text" maxlength="40" id="bk-found" list="bk-found-list" placeholder="Slab, crawlspace or basement"></label>
-<datalist id="bk-found-list"><option value="Slab"><option value="Crawlspace"><option value="Basement"></datalist>
-<div data-questions></div>
-</div>
-<div class="bk-code" data-code hidden>
-<label for="bk-code">Discount code <span class="bk-opt">(if you have one)</span></label>
-<div class="bk-code-row"><input type="text" id="bk-code" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="bk-apply" data-apply>Apply</button></div>
-<p class="bk-code-say bk-code-on" role="status" data-code-say="on" hidden>Code <strong data-v="code"></strong> applied.</p>
-<p class="bk-code-say" role="status" data-code-say="off" hidden>Code <strong data-v="code"></strong> doesn’t take anything off what you picked. Check it, or ask your inspector.</p>
-</div>
-<div class="bk-quote" data-quote hidden>
-<ul data-lines></ul>
-<p class="bk-total"><span>Total</span> <strong data-v="total"></strong></p>
-</div>
-</section>
-
-<section class="bk-step" aria-labelledby="bk-who">
-<h2 id="bk-who">3. Your details</h2>
-<div class="bk-grid">
-<label>Your name <input type="text" autocomplete="name" maxlength="200" id="bk-name" required></label>
-<label>Email <input type="email" autocomplete="email" maxlength="254" id="bk-email" required></label>
-<label>Phone <input type="tel" autocomplete="tel" maxlength="40" id="bk-phone"></label>
-</div>
-<div class="bk-consent">
-<label class="bk-check"><input type="checkbox" id="bk-sms"> <span data-w-consent>OK to text me about this inspection. Gablewalk sends these texts for my home inspector: appointment confirmations, reminders, and report and payment notices. About 5 to 8 texts per inspection. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.</span></label>
-<p class="bk-fine">Optional. We never text you about anything else, and we never share your number. <a href="/terms#sms">Texting terms</a> · <a href="/privacy">Privacy</a></p>
-</div>
-<h3>The home</h3>
-<div class="bk-grid">
-<label class="bk-wide">Street address <input type="text" autocomplete="address-line1" maxlength="200" id="bk-street" required></label>
-<label>Apt or unit <input type="text" autocomplete="address-line2" maxlength="40" id="bk-unit"></label>
-<label>City <input type="text" autocomplete="address-level2" maxlength="100" id="bk-city" required></label>
-<label>State <input type="text" autocomplete="address-level1" maxlength="40" id="bk-state" required></label>
-<label>ZIP <input type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" id="bk-zip" required></label>
-</div>
-<h3>Your real estate agent <span class="bk-opt">(optional)</span></h3>
-<div class="bk-grid">
-<label>Name <input type="text" maxlength="200" id="bk-agent-name"></label>
-<label>Email <input type="email" maxlength="254" id="bk-agent-email"></label>
-<label>Phone <input type="tel" maxlength="40" id="bk-agent-phone"></label>
-</div>
-<label class="bk-wide">Anything we should know? <textarea maxlength="2000" rows="3" id="bk-notes"></textarea></label>
-</section>
-
-<section class="bk-pay" data-pay hidden>
-<div data-pay-full hidden>
-<h2>Pay to book your inspection</h2>
-<p>Your time is held for 30 minutes while you pay.</p>
-</div>
-<div data-pay-deposit hidden>
-<h2>Book with a <span data-v="pay-now"></span> deposit</h2>
-<ul class="bk-pay-lines">
-<li><strong>Today: <span data-v="pay-now"></span></strong> deposit</li>
-<li><strong data-v="pay-later"></strong> before your report: charged to the same card when your report is ready.</li>
-</ul>
-<p data-pay-refund></p>
-<label class="bk-check"><input type="checkbox" id="bk-pay-ok"> <span data-v="pay-consent"></span></label>
-<p class="bk-fine">Stripe keeps the card; <span data-v="company"></span> and Gablewalk never see the number.</p>
-<p>Your time is held for 30 minutes while you pay.</p>
-</div>
-</section>
-<p class="bk-say" role="alert" data-say="consent" hidden>Please tick the box to agree to the balance being charged to your card.</p>
-<p class="bk-say" role="alert" data-say="unpaid" hidden>You didn’t finish paying, so the time wasn’t booked. Pick a time to try again.</p>
-<p class="bk-say" role="alert" data-say="pay" hidden>Paying couldn’t start right now. Please try again in a minute.</p>
-<p class="bk-say" role="alert" data-say="missing" hidden>Please fill in your name, email and the home’s address.</p>
-<p class="bk-say" role="alert" data-say="phone" hidden>To get texts, please add your phone number, or untick the box.</p>
-<p class="bk-say" role="alert" data-say="pick" hidden>Please pick a time and an inspection first.</p>
-<p class="bk-say" role="alert" data-say="price" hidden>The price is updating for your choices. Please try again in a moment.</p>
-<p class="bk-say" role="alert" data-book-say="taken" hidden>That time is no longer available. Please pick another time above.</p>
-<p class="bk-say" role="alert" data-book-say="moved" hidden>That time doesn’t fit the services you picked. Please pick another time above.</p>
-<p class="bk-say" role="alert" data-say="failed" hidden>That didn’t go through. Please try again.</p>
-<button type="button" class="bk-book" data-book>Book this inspection</button>
-<p class="bk-fine" data-saved hidden>We saved what you entered. <span data-v="company"></span> may follow up.</p>
+<div class="bk-status-shell" data-state="loading">
+  <div class="bk-loader-ring" aria-hidden="true"></div>
+  <p class="bk-state" role="status">Loading…</p>
 </div>
 
-<p class="bk-state" role="status" data-state="paying" hidden>Your payment is still going through. This page updates in a moment.</p>
-<section class="bk-state" role="status" data-state="still-paying" hidden>
-<p>Your payment is still going through. This can take a minute.</p>
-<button type="button" class="bk-book" data-check-again>Check again</button>
+<section class="bk-status-shell bk-state" data-state="gone" hidden>
+  <span class="bk-status-kicker">BOOKING LINK</span>
+  <h1>This booking page isn’t open</h1>
+  <p>Please contact your inspector directly.</p>
 </section>
-<section class="bk-state bk-done" data-state="booked" hidden>
-<h1>You’re booked</h1>
-<p><strong data-v="when"></strong></p>
-<p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-v="company"></span> will see your booking right away.</p>
+
+<div class="bk-status-shell" data-state="slow" hidden>
+  <p class="bk-state" role="alert">Too many tries in a short time. Please wait a few minutes and try again.</p>
+</div>
+
+<div class="bk-status-shell" data-state="down" hidden>
+  <p class="bk-state" role="alert">The booking page can’t be reached right now. Please try again in a minute.</p>
+</div>
+
+<div class="bk-open" data-state="open" hidden>
+  <p class="bk-preview" data-preview hidden>Preview: sample details. Nothing here can be booked.</p>
+
+  <!-- Studio Header -->
+  <header class="bk-hero">
+    <div class="bk-hero-top">
+      <div class="bk-brand-pill">
+        <span class="bk-live-dot" aria-hidden="true"></span>
+        <span>INSTANT ONLINE BOOKING</span>
+      </div>
+      <span class="bk-powered">Powered by <strong>Gablewalk</strong></span>
+    </div>
+    <h1>Book an inspection with <span data-v="company"></span></h1>
+    <p class="bk-lede" data-v="inspector"></p>
+
+    <!-- Live 3-Step Progress Rail -->
+    <nav class="bk-rail" aria-label="Booking progress" data-rail>
+      <a href="#bk-when" class="bk-rail-step is-active" data-rail-step="1">
+        <span class="bk-rail-num">01</span>
+        <span class="bk-rail-label">Time</span>
+      </a>
+      <span class="bk-rail-line" aria-hidden="true"></span>
+      <a href="#bk-what" class="bk-rail-step" data-rail-step="2">
+        <span class="bk-rail-num">02</span>
+        <span class="bk-rail-label">Inspection</span>
+      </a>
+      <span class="bk-rail-line" aria-hidden="true"></span>
+      <a href="#bk-who" class="bk-rail-step" data-rail-step="3">
+        <span class="bk-rail-num">03</span>
+        <span class="bk-rail-label">Details</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Two-Column Interactive Studio -->
+  <div class="bk-studio">
+
+    <!-- Right Column (visually first on mobile as compact 3D stage, sticky sidebar on desktop) -->
+    <aside class="bk-aside" aria-label="Live 3D inspection preview and summary">
+      <div class="bk-sticky">
+        <!-- Interactive 3D Architectural House Stage -->
+        <div class="bk-stage-card" data-stage-card>
+          <div class="bk-stage-hud">
+            <span class="bk-stage-badge" data-stage-badge>LIVE 3D · MORNING LIGHT</span>
+            <span class="bk-stage-hint">Drag to rotate</span>
+          </div>
+          <canvas class="bk-stage-canvas" data-stage-canvas width="420" height="270" aria-label="Interactive 3D architectural home preview"></canvas>
+          <div class="bk-stage-bar">
+            <span class="bk-stage-stat" data-stage-stat>Pick a time &amp; inspection to preview</span>
+          </div>
+        </div>
+
+        <!-- Live Architectural Booking Pass (echoes Blueprint email design) -->
+        <div class="bk-pass" data-pass>
+          <div class="bk-pass-head">
+            <div>
+              <div class="bk-pass-kicker">BOOKING PASS</div>
+              <div class="bk-pass-co" data-v="company"></div>
+            </div>
+            <div class="bk-pass-stamp">
+              <div class="bk-pass-kicker">SHEET NO.</div>
+              <div class="bk-pass-code">LIVE</div>
+            </div>
+          </div>
+          <div class="bk-pass-rows">
+            <div class="bk-pass-row">
+              <span class="bk-pass-idx">01</span>
+              <div class="bk-pass-cell">
+                <span class="bk-pass-lbl">APPOINTMENT</span>
+                <strong class="bk-pass-val is-empty" data-pass-when>Select a day &amp; time</strong>
+              </div>
+            </div>
+            <div class="bk-pass-row">
+              <span class="bk-pass-idx">02</span>
+              <div class="bk-pass-cell">
+                <span class="bk-pass-lbl">INSPECTION</span>
+                <strong class="bk-pass-val is-empty" data-pass-service>Choose your inspection</strong>
+              </div>
+            </div>
+            <div class="bk-pass-row">
+              <span class="bk-pass-idx">03</span>
+              <div class="bk-pass-cell">
+                <span class="bk-pass-lbl">PROPERTY</span>
+                <strong class="bk-pass-val is-empty" data-pass-addr>Enter home address</strong>
+              </div>
+            </div>
+          </div>
+          <div class="bk-pass-foot">
+            <span class="bk-pass-lbl">ESTIMATED TOTAL</span>
+            <strong class="bk-pass-total" data-pass-total>—</strong>
+          </div>
+        </div>
+
+        <!-- "Ask a question" (Spex Business, piece 3). Hidden until launch (assets/spex-biz.js). -->
+        <section class="bk-ask" data-spex-biz-only data-qform hidden>
+          <details data-qform-box>
+            <summary>Ask a question</summary>
+            <form data-qform-form>
+              <div data-qform-fields>
+                <label>Your name (optional) <input type="text" id="ask-name" autocomplete="name" maxlength="200"></label>
+                <label>Your email <input type="email" id="ask-email" autocomplete="email" maxlength="254" required></label>
+                <label>Your question <textarea id="ask-message" rows="4" minlength="20" maxlength="2000" required></textarea></label>
+                <div class="bk-hp" aria-hidden="true"><label>Website <input type="text" id="ask-site" tabindex="-1" autocomplete="off"></label></div>
+                <button type="submit" class="bk-ask-send" data-qform-send>Send</button>
+                <p class="bk-fine">Your message is kept for 90 days so <span data-v="company"></span> can answer it.</p>
+              </div>
+              <p class="bk-ask-say" role="status" data-qsay="sent" hidden>Sent. <span data-v="company"></span> will reply by email.</p>
+              <p class="bk-ask-say bk-ask-bad" role="alert" data-qsay="down" hidden>That didn't send. Please try again in a minute.</p>
+            </form>
+          </details>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Left Column: Effortless 3-Step Flow -->
+    <div class="bk-flow">
+
+      <section class="bk-step" aria-labelledby="bk-when" data-step-card="1">
+        <div class="bk-step-head">
+          <span class="bk-step-tag">01</span>
+          <div>
+            <h2 id="bk-when">1. Pick a time</h2>
+            <p class="bk-note">Times are shown in <span data-v="zone"></span>.</p>
+          </div>
+        </div>
+        <div class="bk-day-tabs" role="tablist" aria-label="Available days" data-day-tabs></div>
+        <div class="bk-days" data-days></div>
+        <p class="bk-none" data-none hidden>No open times in the next two weeks. Please contact <span data-v="company"></span> directly.</p>
+        <p class="bk-say" role="alert" data-say="moved" hidden>That time doesn’t fit the services you picked. Please pick another time below.</p>
+        <p class="bk-say" role="alert" data-say="taken" hidden>That time is no longer available. Please pick another time above.</p>
+      </section>
+
+      <section class="bk-step" aria-labelledby="bk-what" data-step-card="2">
+        <div class="bk-step-head">
+          <span class="bk-step-tag">02</span>
+          <div>
+            <h2 id="bk-what">2. Pick your inspection</h2>
+            <p class="bk-note">Tap a service to preview it in 3D and calculate your exact price.</p>
+          </div>
+        </div>
+        <div class="bk-services" data-services></div>
+        <div class="bk-asks" data-asks hidden>
+          <p class="bk-note">A few things about the home set the price:</p>
+          <label data-ask="squareFeet" hidden>Square feet <input type="number" inputmode="numeric" min="1" max="1000000" id="bk-sqft"></label>
+          <label data-ask="yearBuilt" hidden>Year built <input type="number" inputmode="numeric" min="1600" max="2200" id="bk-year"></label>
+          <label data-ask="foundation" hidden>Foundation <input type="text" maxlength="40" id="bk-found" list="bk-found-list" placeholder="Slab, crawlspace or basement"></label>
+          <datalist id="bk-found-list"><option value="Slab"><option value="Crawlspace"><option value="Basement"></datalist>
+          <div data-questions></div>
+        </div>
+        <div class="bk-code" data-code hidden>
+          <label for="bk-code">Discount code <span class="bk-opt">(if you have one)</span></label>
+          <div class="bk-code-row"><input type="text" id="bk-code" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="bk-apply" data-apply>Apply</button></div>
+          <p class="bk-code-say bk-code-on" role="status" data-code-say="on" hidden>Code <strong data-v="code"></strong> applied.</p>
+          <p class="bk-code-say" role="status" data-code-say="off" hidden>Code <strong data-v="code"></strong> doesn’t take anything off what you picked. Check it, or ask your inspector.</p>
+        </div>
+        <div class="bk-quote" data-quote hidden>
+          <ul data-lines></ul>
+          <p class="bk-total"><span>Total</span> <strong data-v="total"></strong></p>
+        </div>
+      </section>
+
+      <section class="bk-step" aria-labelledby="bk-who" data-step-card="3">
+        <div class="bk-step-head">
+          <span class="bk-step-tag">03</span>
+          <div>
+            <h2 id="bk-who">3. Your details</h2>
+            <p class="bk-note">Instant confirmation — takes about 20 seconds.</p>
+          </div>
+        </div>
+        <div class="bk-grid">
+          <label>Your name <input type="text" autocomplete="name" maxlength="200" id="bk-name" required></label>
+          <label>Email <input type="email" autocomplete="email" maxlength="254" id="bk-email" required></label>
+          <label>Phone <input type="tel" autocomplete="tel" maxlength="40" id="bk-phone"></label>
+        </div>
+        <div class="bk-consent">
+          <label class="bk-check"><input type="checkbox" id="bk-sms"> <span data-w-consent>OK to text me about this inspection. Gablewalk sends these texts for my home inspector: appointment confirmations, reminders, and report and payment notices. About 5 to 8 texts per inspection. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.</span></label>
+          <p class="bk-fine">Optional. We never text you about anything else, and we never share your number. <a href="/terms#sms">Texting terms</a> · <a href="/privacy">Privacy</a></p>
+        </div>
+        <div class="bk-subhead">
+          <h3>The home</h3>
+        </div>
+        <div class="bk-grid">
+          <label class="bk-wide">Street address <input type="text" autocomplete="address-line1" maxlength="200" id="bk-street" required></label>
+          <label>Apt or unit <input type="text" autocomplete="address-line2" maxlength="40" id="bk-unit"></label>
+          <label>City <input type="text" autocomplete="address-level2" maxlength="100" id="bk-city" required></label>
+          <label>State <input type="text" autocomplete="address-level1" maxlength="40" id="bk-state" required></label>
+          <label>ZIP <input type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" id="bk-zip" required></label>
+        </div>
+        <div class="bk-subhead">
+          <h3>Your real estate agent <span class="bk-opt">(optional)</span></h3>
+        </div>
+        <div class="bk-grid">
+          <label>Name <input type="text" maxlength="200" id="bk-agent-name"></label>
+          <label>Email <input type="email" maxlength="254" id="bk-agent-email"></label>
+          <label>Phone <input type="tel" maxlength="40" id="bk-agent-phone"></label>
+        </div>
+        <label class="bk-wide">Anything we should know? <textarea maxlength="2000" rows="3" id="bk-notes"></textarea></label>
+      </section>
+
+      <section class="bk-pay" data-pay hidden>
+        <div data-pay-full hidden>
+          <h2>Pay to book your inspection</h2>
+          <p>Your time is held for 30 minutes while you pay.</p>
+        </div>
+        <div data-pay-deposit hidden>
+          <h2>Book with a <span data-v="pay-now"></span> deposit</h2>
+          <ul class="bk-pay-lines">
+            <li><strong>Today: <span data-v="pay-now"></span></strong> deposit</li>
+            <li><strong data-v="pay-later"></strong> before your report: charged to the same card when your report is ready.</li>
+          </ul>
+          <p data-pay-refund></p>
+          <label class="bk-check"><input type="checkbox" id="bk-pay-ok"> <span data-v="pay-consent"></span></label>
+          <p class="bk-fine">Stripe keeps the card; <span data-v="company"></span> and Gablewalk never see the number.</p>
+          <p>Your time is held for 30 minutes while you pay.</p>
+        </div>
+      </section>
+
+      <p class="bk-say" role="alert" data-say="consent" hidden>Please tick the box to agree to the balance being charged to your card.</p>
+      <p class="bk-say" role="alert" data-say="unpaid" hidden>You didn’t finish paying, so the time wasn’t booked. Pick a time to try again.</p>
+      <p class="bk-say" role="alert" data-say="pay" hidden>Paying couldn’t start right now. Please try again in a minute.</p>
+      <p class="bk-say" role="alert" data-say="missing" hidden>Please fill in your name, email and the home’s address.</p>
+      <p class="bk-say" role="alert" data-say="phone" hidden>To get texts, please add your phone number, or untick the box.</p>
+      <p class="bk-say" role="alert" data-say="pick" hidden>Please pick a time and an inspection first.</p>
+      <p class="bk-say" role="alert" data-say="price" hidden>The price is updating for your choices. Please try again in a moment.</p>
+      <p class="bk-say" role="alert" data-book-say="taken" hidden>That time is no longer available. Please pick another time above.</p>
+      <p class="bk-say" role="alert" data-book-say="moved" hidden>That time doesn’t fit the services you picked. Please pick another time above.</p>
+      <p class="bk-say" role="alert" data-say="failed" hidden>That didn’t go through. Please try again.</p>
+
+      <button type="button" class="bk-book" data-book>Book this inspection</button>
+      <p class="bk-fine bk-saved-msg" data-saved hidden>We saved what you entered. <span data-v="company"></span> may follow up.</p>
+    </div>
+
+  </div>
+</div>
+
+<div class="bk-status-shell" data-state="paying" hidden>
+  <div class="bk-loader-ring" aria-hidden="true"></div>
+  <p class="bk-state" role="status">Your payment is still going through. This page updates in a moment.</p>
+</div>
+
+<section class="bk-status-shell bk-state" role="status" data-state="still-paying" hidden>
+  <p>Your payment is still going through. This can take a minute.</p>
+  <button type="button" class="bk-book" data-check-again>Check again</button>
 </section>
+
+<section class="bk-status-shell bk-state bk-done" data-state="booked" hidden>
+  <div class="bk-done-badge" aria-hidden="true">✓</div>
+  <span class="bk-status-kicker">BOOKING CONFIRMED</span>
+  <h1>You’re booked</h1>
+  <p class="bk-done-when"><strong data-v="when"></strong></p>
+  <p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-v="company"></span> will see your booking right away.</p>
+</section>
+
 </main>
 
 <template data-t="words">
