@@ -166,15 +166,41 @@
     c.hidden = !counts;
     if (counts) c.textContent = words('count-sent') + ' ' + counts.today + ' ' + words('count-today') + ', ' + counts.week + ' ' + words('count-week');
   }
-  var counts = null;
+  var counts = null, loading = false, loadedOlder = false;
+  function rowKey(r) { return r.id || (r.at + '\0' + r.kind + '\0' + r.to + '\0' + r.subject); }
   function load(more) {
+    if (loading) return Promise.resolve();
+    loading = true;
+    var moreBtn = $('[data-sb-more]');
+    if (more && moreBtn) moreBtn.disabled = true;
     return api.sent(more ? next : null).then(function (a) {
+      loading = false;
+      if (moreBtn) moreBtn.disabled = false;
       $('[data-sb-list-failed]').hidden = a !== null;
       if (a === null) return;
-      rows = more ? rows.concat(a.rows) : a.rows;
-      next = a.next; counts = { today: a.today, week: a.week };
+      if (more) {
+        var seen = new Set(rows.map(rowKey));
+        a.rows.forEach(function (r) { var k = rowKey(r); if (!seen.has(k)) { seen.add(k); rows.push(r); } });
+        next = a.next;
+        loadedOlder = true;
+      } else if (loadedOlder) {
+        // Keep older history and its pagination cursor when auto-refreshing the latest page.
+        var freshMap = Object.create(null);
+        a.rows.forEach(function (r) { freshMap[rowKey(r)] = r; });
+        var have = new Set(rows.map(rowKey));
+        var added = a.rows.filter(function (r) { return !have.has(rowKey(r)); });
+        rows = added.concat(rows.map(function (r) { var k = rowKey(r); return freshMap[k] || r; }));
+      } else {
+        rows = a.rows;
+        next = a.next;
+      }
+      counts = { today: a.today, week: a.week };
       drawList(counts);
-    }, function () { $('[data-sb-list-failed]').hidden = false; });
+    }, function () {
+      loading = false;
+      if (moreBtn) moreBtn.disabled = false;
+      $('[data-sb-list-failed]').hidden = false;
+    });
   }
   $('[data-sb-more]').addEventListener('click', function () { load(true); });
 
@@ -192,5 +218,5 @@
   if (!auth.who()) return;
   document.addEventListener('inspyx:role', drawSwitch);
   refresh();
-  setInterval(function () { if (document.visibilityState === 'visible' && !busy) refresh(); }, POLL);
+  setInterval(function () { if (document.visibilityState === 'visible' && !busy && !loading) refresh(); }, POLL);
 })();

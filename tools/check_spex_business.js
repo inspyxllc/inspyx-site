@@ -34,6 +34,10 @@ const PAGE = { state: 'open', timeZone: 'America/New_York', inspector: { name: '
 // ---- the pieces served, as the two states -------------------------------------------------------------------------------
 async function openBook(browser, o) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (o.pollMs) await ctx.addInitScript((ms) => {
+    const orig = window.setInterval;
+    window.setInterval = (fn, delay, ...rest) => orig(fn, delay === 60000 ? ms : delay, ...rest);
+  }, o.pollMs);
   const page = await ctx.newPage();
   const calls = [], errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -62,6 +66,10 @@ async function openBooking(browser, o) {
     ? { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: o.member.role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME, org: ME, email: 'x@example.com', member: o.member }
     : { access: 'a', renew: 'r', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' };
   await ctx.addInitScript((s) => localStorage.setItem('inspyx.signin', JSON.stringify(s)), signIn);
+  if (o.pollMs) await ctx.addInitScript((ms) => {
+    const orig = window.setInterval;
+    window.setInterval = (fn, delay, ...rest) => orig(fn, delay === 60000 ? ms : delay, ...rest);
+  }, o.pollMs);
   const page = await ctx.newPage();
   const calls = [], errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -77,7 +85,10 @@ async function openBooking(browser, o) {
       if (o.need && b.on) return json(route, 200, { ok: false, reason: o.need });
       state.on = b.on; return json(route, 200, { on: b.on });
     }
-    if (b.action === 'sent') return json(route, 200, { rows: o.rows || [], next: null, counters: { today: 2, week: 5 } });
+    if (b.action === 'sent') {
+      if (typeof o.onSent === 'function') return json(route, 200, o.onSent(b));
+      return json(route, 200, { rows: o.rows || [], next: null, counters: { today: 2, week: 5 } });
+    }
     if (b.action === 'confirmations') return json(route, 200, { items: o.codes || [] });
     return json(route, 400, {});
   });
@@ -203,7 +214,7 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
     await s.page.waitForTimeout(200);
     ok('turning on shows the consent words first, and sends nothing yet', (await drawn(s.page, '[data-sb-confirm]')) && !s.calls.some((c) => c.action === 'set'));
     const said = await s.page.$eval('[data-sb-confirm]', (e) => e.innerText.replace(/\s+/g, ' '));
-    ok('the approved words, with the app name', said.includes('Let Spex answer new clients?') && said.includes('When someone new emails your Inspyx address or asks a question on your booking page, Spex replies on its own with your open times, your price and your booking link. You get a copy of every reply. Everything else waits for you. You can turn this off at any time.') && said.includes('Turn on') && said.includes('Not now'), said);
+    ok('the approved words, with the app name', said.includes('Let Spex answer new clients?') && said.includes('When someone new emails your Gablewalk address or asks a question on your booking page, Spex replies on its own with your open times, your price and your booking link. You get a copy of every reply. Everything else waits for you. You can turn this off at any time.') && said.includes('Turn on') && said.includes('Not now'), said);
     await s.page.click('[data-sb-not-now]');
     ok('Not now closes it and changes nothing', !(await drawn(s.page, '[data-sb-confirm]')) && !s.calls.some((c) => c.action === 'set'));
     await s.page.evaluate(() => document.querySelector('[data-sb-on]').click());
@@ -215,6 +226,30 @@ const drawn = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingC
     await s.page.evaluate(() => document.querySelector('[data-sb-on]').click());
     await s.page.waitForTimeout(400);
     ok('turning off needs no dialog: set {on:false}', s.calls.filter((c) => c.action === 'set').slice(-1)[0].on === false && !(await s.page.$eval('[data-sb-on]', (c) => c.checked)));
+    ok('no script error', s.errs.length === 0, s.errs.join('|'));
+    await s.ctx.close();
+  });
+  await group('flag on: Show older survives automatic refresh', async () => {
+    let pollCount = 0;
+    const olderRow = { id: 'a0', kind: 'reply', created_at: '2030-01-04T15:00:00Z', to_address: 'older@example.com', subject: 'Older inquiry', body_text: 'Earlier reply.', quote_cents: 40000, status: 'delivered' };
+    const newestRow = { id: 'a3', kind: 'reply', created_at: '2030-01-05T16:00:00Z', to_address: 'newest@example.com', subject: 'Brand new inquiry', body_text: 'Fresh reply.', quote_cents: 55000, status: 'sent' };
+    const s = await openBooking(browser, {
+      on: true,
+      pollMs: 800,
+      onSent: (b) => {
+        if (b.after === 'c1') return { rows: [olderRow], next: 'c2', counters: { today: 2, week: 6 } };
+        pollCount++;
+        const firstPage = pollCount > 1 ? [newestRow, rows[0], rows[1]] : rows;
+        return { rows: firstPage, next: 'c1', counters: { today: pollCount > 1 ? 3 : 2, week: pollCount > 1 ? 6 : 5 } };
+      },
+    });
+    ok('Show older button is visible when next cursor exists', await drawn(s.page, '[data-sb-more]'));
+    await s.page.click('[data-sb-more]');
+    await s.page.waitForTimeout(150);
+    ok('clicking Show older appends older rows', await s.page.$eval('[data-sb-list]', (l) => l.innerText.includes('Older inquiry') && l.innerText.includes('Re: Quote please')));
+    await s.page.waitForTimeout(1100);
+    const listText = await s.page.$eval('[data-sb-list]', (l) => l.innerText);
+    ok('auto-refresh prepends new rows while keeping older history and next cursor', listText.includes('Brand new inquiry') && listText.includes('Older inquiry') && listText.includes('Re: Quote please') && await drawn(s.page, '[data-sb-more]'), listText);
     ok('no script error', s.errs.length === 0, s.errs.join('|'));
     await s.ctx.close();
   });
