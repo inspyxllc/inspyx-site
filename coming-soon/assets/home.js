@@ -8,8 +8,15 @@ var doc = document;
 /* The conversation in the Spex scene, as shares of its stretch of page: when each piece comes in
    (his words, Spex's answer, three times over, then the "filed" card), and the stills shown one by one
    when the visitor has motion turned off. */
-var TALK_BEATS = [0.05, 0.19, 0.34, 0.49, 0.65, 0.79, 0.90];
+var TALK_BEATS = [0.05, 0.19, 0.34, 0.47, 0.65, 0.79, 0.90];
 var TALK_STILLS = [0.12, 0.27, 0.42, 0.60, 0.72, 0.87, 1];
+/* The voice buttons and their counterparts in the film use the same
+   two colours. A warm third light belongs to the person speaking. */
+var FILM_LIGHT = {
+  person: { ink:'#fff0ce', edge:'#ffd088', face:'#f98a3a', base:'#8d320d', core:'#571b22' },
+  mia:    { ink:'#acffe6', edge:'#5bffd7', face:'#06c8a2', base:'#036457', core:'#002f3a' },
+  spex:   { ink:'#c2e8ff', edge:'#68dbff', face:'#288dff', base:'#243fc6', core:'#151b64' }
+};
 /* The attic's floor in the Spex scene, lit: the insulation in the film's last rows. The dark of the moment is laid over it. */
 var ATTIC_FLOOR = [198, 171, 127];
 /* The Spex Business scene, the same way: a request comes in, Spex Business replies, the job lands on the
@@ -22,13 +29,12 @@ var CALL_BEATS = [0.03, 0.13, 0.25, 0.39, 0.54, 0.68, 0.83];
 var CALL_STILLS = [0.09, 0.20, 0.33, 0.47, 0.62, 0.77, 1];
 /* A scene with a sequence in it has a longer stretch of page than the others. Its clock stops this many px
    into the stretch, once the scene is fully on, and the sequence plays through the pause. */
-var SEQ_HOLD = { 1: 780, 2: 845, 3: 735 };
+var SCENE_LEN = 1800;
+var SEQ_HOLD = { 1: 1080, 2: 1170, 3: 1017 };
 var SEQ_STILLS = { 1: CALL_STILLS, 2: DESK_STILLS, 3: TALK_STILLS };
-/* How tall the Spex Business scene's cards stand, before scaling: a request with its reply under it and
-   the full calendar (roomy), or one card's place and the full calendar (tight). */
+/* Camera clearances for the exchange, calendar and device on the tailgate. */
 var DESK_ROOMY = 310, DESK_TIGHT = 225;
-/* How tall the cards of Mia's scene stand, before scaling: a question with its answer under it (roomy), or
-   one card at a time (tight). */
+/* Reserve space between the eave and truck for Mia's call. */
 var CALL_ROOMY = 145, CALL_TIGHT = 75;
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
@@ -47,13 +53,17 @@ this._geo = null; this._geoAt = 0; this._geoKey = ''; this._geoSig = ''; this._s
 this._tops = { 1: 353, 2: 376, 3: 325, 4: 315 }; this._heroB0 = 430; this._heroY = 430;
 this._V = 0; this._Hs = 0; this._end = Infinity; this._isWide = false;
 this._talkU = 0; this._lastTalk = -1; this._talkLive = [];
-/* The words the film shows are written in the page (index.html), so the people and programs that can't see
-   the film read the same words. Each spoken or written line is marked data-who, with the words in a <q>. */
+/* Keep the full transcript in the page for assistive technology.
+   Optional short captions carry the same facts in less space. */
 const lines = (root) => {
 const out = [], ps = root.querySelectorAll('[data-who]');
 for (let i = 0; i < ps.length; i++) {
 const q = ps[i].querySelector('q');
-out.push({ who: ps[i].getAttribute('data-who'), label: ps[i].getAttribute('data-label') || '', text: (q ? q.textContent : ps[i].textContent).trim() });
+const label = ps[i].getAttribute('data-label') || '';
+const text = (q ? q.textContent : ps[i].textContent).trim();
+out.push({ who: ps[i].getAttribute('data-who'), label, text,
+  speaker: ps[i].getAttribute('data-short-label') || label,
+  caption: ps[i].getAttribute('data-caption') || text, focus: ps[i].getAttribute('data-focus') || '' });
 }
 return out;
 };
@@ -71,7 +81,7 @@ this._call = null; this._callU = 0; this._lastCall = -1; this._callLive = []; th
 const call = doc.querySelector('[data-call]');
 if (call) {
 const say = lines(call);
-if (say.length >= 4) this._call = { say: say, ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
+if (say.length >= 4) this._call = { say: say, confirmed: call.getAttribute('data-confirmed') || call.getAttribute('data-booked-note'), ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
 }
 /* The Spex Business scene's words ([data-desk]): two requests with their replies, and the three lines of
    the calendar. */
@@ -93,6 +103,7 @@ this._lid = doc.querySelector('[data-lid]'); this._lidOn = null; this._topCol = 
 this._lidUse = !!this._lid && /iP(hone|od)/.test(navigator.userAgent || '');
 if (this._lidUse) doc.documentElement.classList.add('lid-on');
 this._groundCol = ''; this._marks = null;
+this._solidCaptions = window.matchMedia ? window.matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce)') : null;
 this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-height: 520px)') : null;
 const cinema = doc.querySelector('[data-cinema]');
@@ -136,11 +147,14 @@ if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; resize
 if (!this._ctx) { this._ctx = cv.getContext('2d'); resized = true; }
 if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
-if (still !== this._lastStill) { this._lastStill = still; resized = true; }
+const solid = !!(this._solidCaptions && this._solidCaptions.matches);
+if (still !== this._lastStill || solid !== this._lastSolid) {
+  this._lastStill = still; this._lastSolid = solid; resized = true;
+}
 const T = this._filmTime(st, still);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
-if (!resized && hk === this._lastHk && Math.abs(T - this._lastT) < 0.0004 && Math.abs(talk - this._lastTalk) < 0.0004 && Math.abs(desk - this._lastDesk) < 0.0004 && Math.abs(call - this._lastCall) < 0.0004 && (still || now - this._lastDraw < (this._intro > 0 ? 16 : 45))) return;
+if (!resized && hk === this._lastHk && Math.abs(T - this._lastT) < 0.00015 && Math.abs(talk - this._lastTalk) < 0.00015 && Math.abs(desk - this._lastDesk) < 0.00015 && Math.abs(call - this._lastCall) < 0.00015 && (still || now - this._lastDraw < (this._intro > 0 ? 16 : 45))) return;
 this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk;
 this._Hc = Hc;
 /* One establishing move on arrival. A deep link, a restored scroll position
@@ -262,7 +276,7 @@ if (g.el.style.opacity !== op) g.el.style.opacity = op;
 
 /* Film time: 1 at the top of the page, then one unit for each scene's stretch of page.
    Mia's scene, the Spex Business scene and the Spex scene have longer stretches than the last one. There the
-   film's clock runs its usual 1,300 px with a pause in the middle, and the scene's own sequence plays through
+   film's clock runs its usual 1,800 px with a pause in the middle, and the scene's own sequence plays through
    the pause: this._callU (the phone call), this._deskU (the two requests) and this._talkU (the conversation)
    each go 0 to 1. */
 _filmTime(st, still) {
@@ -275,11 +289,11 @@ const n = a[i].n, h = a[i].h, hold = SEQ_HOLD[n];
 if (n > 1) call = 1;
 if (n > 2) desk = 1;
 if (n > 3) talk = 1;
-if (hold && h > 1300) {
+if (hold && h > SCENE_LEN) {
 const sp = this._seqSpan(n, V, h);
 const raw = Math.min(1, Math.max(0, (e - sp[0]) / (sp[1] - sp[0])));
 /* the clock stops just after the scene is fully on, and starts again that far from the end */
-const pl = e <= hold ? e : Math.max(hold, e - (h - 1300));
+const pl = e <= hold ? e : Math.max(hold, e - (h - SCENE_LEN));
 let u;
 if (still) {
 /* motion off: the scene before holds until the sequence starts; then each piece is a still of its own */
@@ -287,7 +301,7 @@ const stills = SEQ_STILLS[n];
 T = n + (e < sp[0] ? 0 : 0.995);
 u = e < sp[0] ? 0 : stills[Math.min(stills.length - 1, Math.floor(raw * stills.length))];
 } else {
-T = n + Math.min(1, pl / 1300);
+T = n + Math.min(1, pl / SCENE_LEN);
 u = raw;
 }
 if (n === 1) call = u; else if (n === 2) desk = u; else talk = u;
@@ -303,10 +317,10 @@ return T;
 /* Where a scene's sequence starts and ends, in px from where its stretch enters the screen:
    from just after the scene is fully on and its card has settled, to a little before the stretch ends.
    On a very tall window the card settles late, and the sequence would run on past the end of its stretch
-   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 900 px of its own. */
+   (and be cut off as the next scene comes in). There it starts sooner, so that it keeps 2,100 px of its own. */
 _seqSpan(n, V, h) {
 const t1 = h - 150;
-const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 900));
+const t0 = Math.max(SEQ_HOLD[n] + 40, Math.min(Math.max(SEQ_HOLD[n], V - 80) + 40, t1 - 2100));
 return [t0, Math.max(t0 + 600, t1)];
 }
 
@@ -459,7 +473,7 @@ const roomC = H - tops[2] - 98;
 const roomy = roomC >= DESK_ROOMY;
 const sC = roomy ? Math.min(1.3, W / 390, roomC / DESK_ROOMY) : Math.max(0.82, Math.min(1.12, W / 390, roomC / DESK_TIGHT));
 const ayC = Math.min(0.95, Math.max(0.77, (tops[2] + 14 + (roomy ? DESK_ROOMY : DESK_TIGHT) * sC + 27 * G.k * W / 225) / H));
-this._sC = sC; this._deskRoomy = roomy;
+this._deskRoomy = roomy;
 /* Mia's scene: the cards of the phone call hang between the eave, where he kneels on the roof, and the roof
    of the truck. That gap belongs to the drawing, so the cards are sized to it. Where the page's own card
    comes lower than the eave (a phone with its browser bars showing), the truck sits lower on the screen to
@@ -1575,24 +1589,199 @@ pulse(this._pt(1,40,-182),spex,'mic',[30,121,252]);
 
 /* ---- small interface pieces laid over the film ---- */
 
-_chip(ctx, x, y, w, h, alpha, pop, r, dark) {
-const d = this._dpr, k = 0.94 + 0.06 * pop;
+/* A little pool of shade under the type. Borrow only this patch of the
+   scene, downsample it and feather it back into the original. In particular
+   there is no hard edge across the door, windows or beams. */
+_shade(ctx, x, y, w, h, alpha, s) {
+if (alpha <= 0 || w <= 0 || h <= 0) return;
+const solid = this._solidCaptions && this._solidCaptions.matches;
 ctx.save();
-ctx.globalAlpha = Math.max(0, Math.min(1, alpha * pop));
-ctx.translate(x + w / 2, y + h / 2 + (1 - pop) * 10);
-ctx.scale(k, k);
-ctx.translate(-w / 2, -h / 2);
-ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 22 * d; ctx.shadowOffsetY = 9 * d;
-ctx.fillStyle = dark ? 'rgba(16,17,20,0.95)' : 'rgba(255,255,255,0.94)';
-this._rr(ctx, 0, 0, w, h, r == null ? h / 2 : r); ctx.fill();
-ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-ctx.lineWidth = 1; ctx.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.95)'; ctx.stroke();
+ctx.globalAlpha = alpha;
+if (solid) {
+  this._rr(ctx,x-9*s,y-7*s,w+18*s,h+14*s,15*s);
+  ctx.fillStyle = '#0d1b2b'; ctx.fill();
+} else {
+  const d = this._dpr, px = 57*s, py = 36*s;
+  const left = x-px, top = y-py, width = w+2*px, height = h+2*py;
+  if (!this._shadeCanvas) {
+    this._shadeCanvas = doc.createElement('canvas');
+    this._shadeCanvas.width = 112; this._shadeCanvas.height = 56;
+  }
+  const cv = this._shadeCanvas, g = cv.getContext('2d');
+  const kx = cv.width/width, ky = cv.height/height;
+  g.clearRect(0,0,cv.width,cv.height);
+  g.drawImage(ctx.canvas,-left*kx,-top*ky,ctx.canvas.width*kx/d,ctx.canvas.height*ky/d);
+  g.fillStyle = 'rgba(4,14,29,.775)'; g.fillRect(0,0,cv.width,cv.height);
+  g.save();
+  g.globalCompositeOperation = 'destination-in';
+  const feather = (dx,dy,r) => {
+    const mask = g.createLinearGradient(0,0,dx,dy);
+    for (const [f,a] of [[0,0],[.25,.12],[.52,.56],[.8,.94],[1,1]]) {
+      mask.addColorStop(f*r,'rgba(0,0,0,'+a+')');
+      mask.addColorStop(1-f*r,'rgba(0,0,0,'+a+')');
+    }
+    g.fillStyle = mask; g.fillRect(0,0,cv.width,cv.height);
+  };
+  feather(cv.width,0,px/width); feather(0,cv.height,py/height);
+  g.restore();
+  ctx.globalAlpha *= .84;
+  ctx.drawImage(cv,left,top,width,height);
+}
+ctx.restore();
+}
+
+_ink(ctx) {
+ctx.shadowColor = 'rgba(0,7,18,.76)';
+ctx.shadowBlur = 3*this._dpr; ctx.shadowOffsetY = this._dpr;
+ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+ctx.fillStyle = '#fff';
+}
+
+/* One smooth path between the device and the speaker. Offset the strands
+   along the normal of the curve, so they converge at both real endpoints.
+   The moving highlight follows that same curve on a backwards seek. */
+_signal(ctx, from, to, light, s, t, alpha, reverse, attic) {
+if (alpha < .005) return;
+const [x0,y0] = from, [x3,y3] = to, dy = y0-y3;
+if (dy < 14*s) return;
+/* In the attic sweep over the shoulder, outside the camera loupe. */
+const bend = attic ? 126*s : 0;
+const ax=x0+bend*.34, ay=y0-dy*.62;
+const bx=x3+bend, by=y3+(attic ? Math.min(dy*.4,52*s) : dy*.6);
+const phase = t ? (t*.83)%1 : .52;
+const p = reverse ? 1-phase : phase;
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.lineCap = 'round';
+const curve = (u,offset) => {
+  const v = 1-u, z = Math.sin(u*Math.PI);
+  const x = x0*v*v*v + 3*ax*u*v*v + 3*bx*u*u*v + x3*u*u*u;
+  const y = y0*v*v*v + 3*ay*u*v*v + 3*by*u*u*v + y3*u*u*u;
+  const dx = 3*((ax-x0)*v*v + 2*(bx-ax)*u*v + (x3-bx)*u*u);
+  const dy = 3*((ay-y0)*v*v + 2*(by-ay)*u*v + (y3-by)*u*u);
+  const a = offset*z*(5+4*Math.sin(8*u-4*t+offset*.66))*s/Math.max(1,Math.hypot(dx,dy));
+  return [x-dy*a,y+dx*a];
+};
+const beam = ctx.createLinearGradient(x0,y0,x3,y3);
+beam.addColorStop(0,light.edge); beam.addColorStop(.47,light.ink); beam.addColorStop(1,light.edge);
+ctx.strokeStyle = beam;
+for (const i of [0,-1,-.55,.55,1]) {
+  ctx.globalAlpha = alpha * (i===0 ? .86 : .48);
+  ctx.beginPath(); ctx.moveTo(x0,y0);
+  for (let k=1;k<=32;k++) ctx.lineTo(...curve(k/32,i));
+  ctx.lineWidth = (i===0 ? 1.45 : .78)*s;
+  if (i===0) {
+    ctx.shadowColor=light.face; ctx.shadowBlur=5*this._dpr;
+    ctx.stroke(); ctx.shadowBlur=0;
+  }
+  ctx.stroke();
+}
+for (const u of [0,p]) {
+  const [x,y]=curve(u,0);
+  const k = u===0 ? 1 : Math.sin(Math.PI*u);
+  const r = (u===0 ? 22 : 11)*s;
+  ctx.globalAlpha = alpha*k;
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+  glow.addColorStop(0,'#fff'); glow.addColorStop(.12,light.edge);
+  glow.addColorStop(.38,light.face+'88'); glow.addColorStop(1,light.face+'00');
+  ctx.fillStyle=glow; ctx.fillRect(x-r,y-r,2*r,2*r);
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,s*(u===0?2.8:2.2),0,Math.PI*2); ctx.fill();
+}
+if (t) {
+  ctx.globalAlpha = alpha*.76*(1-phase); ctx.lineWidth=1.3*s;
+  ctx.beginPath(); ctx.ellipse(x0,y0,(6+22*phase)*s,(5+13*phase)*s,-.12,0,2*Math.PI); ctx.stroke();
+}
+ctx.restore();
+}
+
+/* A glass bead for the current speaker. Project the two halves of the
+   orbit on opposite sides of the glass. The moving glint disappears behind
+   the bead, then passes in front of its lower edge. */
+_voice(ctx,x,y,r,light,kind,t,alpha,arrive,turn) {
+if (alpha<=.003 || r<=0) return;
+const tau=2*Math.PI, R=26;
+ctx.save();
+ctx.globalAlpha=alpha;
+ctx.translate(x,y);
+const scale=r/R*(.78+.22*arrive+.08*Math.sin(arrive*Math.PI)-.065*Math.sin(turn*Math.PI));
+ctx.scale(scale,scale);
+const disc=(x,y,r,fill)=>{
+  ctx.beginPath(); ctx.arc(x,y,r,0,tau); ctx.fillStyle=fill; ctx.fill();
+};
+const tint=(x,y,r,stops)=>{
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  for (const [u,c] of stops) g.addColorStop(u,c);
+  return g;
+};
+const halo=tint(0,0,48,[[0,light.face+'cf'],[.48,light.face+'80'],[1,light.face+'00']]);
+disc(0,0,48,halo);
+const angle=-.36+.19*Math.sin(t*1.8)+turn*.40;
+const tilt=.51+.12*Math.cos(t*1.5);
+const orbit=(front)=>{
+  ctx.save(); ctx.rotate(angle);
+  const start=front?0:Math.PI;
+  ctx.beginPath(); ctx.ellipse(0,0,34,34*tilt,0,start,start+Math.PI);
+  ctx.lineWidth=front?1.1:1.5; ctx.strokeStyle=light.ink+(front?'ab':'cf'); ctx.stroke();
+  const a=(t*2.75+turn*2.6+.2)%tau;
+  if ((a<Math.PI)===front) {
+    const x=34*Math.cos(a), y=34*tilt*Math.sin(a);
+    disc(x,y,7,tint(x,y,7,[[0,'#fff'],[.22,light.edge],[1,light.edge+'00']]));
+    disc(x,y,1.85,'#fff');
+  }
+  ctx.restore();
+};
+orbit(false);
+ctx.shadowColor='rgba(0,10,28,.44)'; ctx.shadowBlur=7*this._dpr; ctx.shadowOffsetY=3*this._dpr;
+disc(0,0,R,tint(-7,-12,39,[[0,light.edge],[.31,light.face],[.67,light.base],[.85,light.core],[1,light.face]]));
+ctx.shadowBlur=ctx.shadowOffsetY=0;
+ctx.save(); ctx.clip();
+const rim=tint(0,0,R,[[0,light.core+'35'],[.65,light.core+'30'],[.86,light.edge+'47'],[.965,light.ink+'db'],[1,'#fff']]);
+disc(0,0,R,rim);
+ctx.save();
+ctx.rotate(-.40+.22*Math.sin(t*2));
+const reflect=ctx.createLinearGradient(0,-26,0,-4);
+reflect.addColorStop(0,'#ffffffbe'); reflect.addColorStop(1,'#ffffff00');
+ctx.fillStyle=reflect; ctx.beginPath(); ctx.ellipse(0,-14,18.7,9.1,0,0,tau); ctx.fill();
+ctx.lineCap='round'; ctx.lineWidth=1.8; ctx.strokeStyle='#ffffffce';
+ctx.beginPath(); ctx.arc(0,0,22.6,-2.36,-1.65); ctx.stroke();
+ctx.strokeStyle=light.edge; ctx.lineWidth=2.1;
+ctx.beginPath(); ctx.arc(0,0,21.7,.5,1.72); ctx.stroke();
+ctx.restore();
+ctx.restore();
+ctx.save();
+/* The glyph turns edge-on at the change of speaker. */
+ctx.scale(Math.max(.045,Math.abs(Math.cos(turn*Math.PI))),1);
+ctx.shadowBlur=2.7*this._dpr; ctx.shadowColor=light.core; ctx.shadowOffsetY=.8*this._dpr;
+if (kind==='voice') {
+  ctx.fillStyle='#fff';
+  for (let i=-2;i<=2;i++) {
+    const h=6+(18-6*Math.abs(i))*(.68+.32*Math.cos(t*8+i*1.7));
+    this._rr(ctx,i*5.1-1.75,-h/2,3.5,h,1.75); ctx.fill();
+  }
+} else if (kind==='check') {
+  const b = Math.min(1,arrive*2.6), c = Math.max(0,(arrive-.38)/.62);
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4.3; ctx.strokeStyle='#fff';
+  ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-10+7*b,7*b);
+  if (c>0) ctx.lineTo(-3+14*c,7-15*c);
+  ctx.stroke();
+} else {
+  this._icon(ctx,kind,0,0,19,false,'transparent');
+}
+ctx.restore();
+if (turn>0 && turn<1) {
+  const gleam = Math.pow(Math.sin(turn*Math.PI),4);
+  ctx.globalAlpha=alpha*gleam*.78;
+  disc(0,0,R,tint(0,0,R,[[0,'#fff'],[.58,light.ink+'8c'],[1,light.edge+'00']]));
+  ctx.globalAlpha=alpha;
+}
+orbit(true);
+ctx.restore();
 }
 
 /* A round badge with a small sign in it: white on black, or (inv) black on white for the dark cards. */
-_icon(ctx, kind, cx, cy, r, inv) {
+_icon(ctx, kind, cx, cy, r, inv, tint) {
 const accent = kind==='mic' ? '#1465d8' : ['phone','ring','check'].includes(kind) ? '#087f68' : '#152032';
-const disc = inv ? '#FFFFFF' : accent, ink = inv ? '#101114' : '#FFFFFF';
+const disc = tint || (inv ? '#FFFFFF' : accent), ink = inv ? '#101114' : '#FFFFFF';
 ctx.save();
 ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill();
 ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = r * 0.17; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -1638,227 +1827,251 @@ ctx.beginPath(); ctx.moveTo(cx - r * 0.2, cy + r * 0.3); ctx.lineTo(cx - r * 0.3
 ctx.restore();
 }
 
-/* Mia's scene. His phone rings on the truck's dash while he is on the roof. Mia answers; the caller asks
-   what callers ask and Mia answers, twice over; and the job lands on his calendar. Mia's words hang on a
-   thin line from the phone, and a ring spreads from it as the caller speaks.
-   The words are read from the page (index.html, [data-call]); u runs 0 to 1 through the call. */
-_reception(ctx, W, H, t, T) {
-const D = this._call;
-const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
-const fade = 1 - ramp(2.06, 2.2, T);
-if (!D || fade <= 0) { this._callLive = []; this._callBoxes = []; return; }
-const s = this._sB || Math.min(1.12, W / 390), roomy = !!this._callRoomy;
-const u = this._callU || 0, B = CALL_BEATS;
-const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
-this._screen(ctx);
-/* the phone on the dash, and the bottom of the eave he kneels above */
-const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1];
-const gap = 8 * s, maxW = Math.min(W - 24, 372 * s);
-const box = [];
-for (let i = 0; i < 4; i++) box.push(this._sayBox(ctx, D.say[i], s, maxW));
-/* the small cards: the pill that says the phone is ringing and then that Mia answered, and the job on the calendar */
-ctx.font = '600 ' + (15 * s) + 'px ' + F;
-const hP = 46 * s, wRing = hP / 2 + 44 * s + ctx.measureText(D.ring).width, wAns = hP / 2 + 84 * s + ctx.measureText(D.answered).width;
-ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
-const wNote = ctx.measureText(D.booked[1]).width;
-ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-const hC = 62 * s, wC = 82 * s + Math.max(wNote, ctx.measureText(D.booked[0]).width);
-let widest = Math.max(wRing, wAns, wC);
-for (let i = 0; i < 4; i++) widest = Math.max(widest, box[i].w);
-/* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone */
-const x0 = Math.max(12, Math.min(W - 12 - widest, pp[0] - 150 * s));
-const yTop = Math.max(this._tops[1] + 14, eave + 8);
-const pRing = pop(0), pAns = pop(1), pq1 = pop(2), pr1 = pop(3), pq2 = pop(4), pr2 = pop(5), pc = pop(6);
-
-/* What is on screen at this point of the call, top to bottom. With room, a question sits over its answer,
-   and at the end the caller's last words make way for the job on the calendar; without, one card shows at a time. */
-const items = [];
-const add = (kind, y, a, p, w, h, ref, line) => { if (a * p > 0.004) items.push({ kind: kind, y: y, a: a, p: p, w: w, h: h, ref: ref, line: line }); };
-if (roomy) {
-const pillOut = 1 - ramp(B[2] - 0.03, B[2], u), out1 = 1 - ramp(B[4] - 0.03, B[4], u);
-add('ring', yTop, pillOut * (1 - pAns), pRing, wRing, hP, null, 1);
-add('answered', yTop, pillOut, pAns, wAns, hP, null, 1);
-add('say', yTop, out1, pq1, box[0].w, box[0].h, box[0], 0);
-add('say', yTop + box[0].h + gap, out1, pr1, box[1].w, box[1].h, box[1], 1);
-add('say', yTop, 1 - pc, pq2, box[2].w, box[2].h, box[2], 0);
-const yR = yTop + (box[2].h + gap) * (1 - pc);
-add('say', yR, 1, pr2, box[3].w, box[3].h, box[3], 1 - pc);
-add('booked', yR + box[3].h + gap, 1, pc, wC, hC, null, 1);
-} else {
-add('ring', yTop, (1 - pAns) * (1 - pq1), pRing, wRing, hP, null, 1);
-add('answered', yTop, 1 - pq1, pAns, wAns, hP, null, 1);
-add('say', yTop, 1 - pr1, pq1, box[0].w, box[0].h, box[0], 0);
-add('say', yTop, 1 - pq2, pr1, box[1].w, box[1].h, box[1], 1);
-add('say', yTop, 1 - pr2, pq2, box[2].w, box[2].h, box[2], 0);
-add('say', yTop, 1 - pc, pr2, box[3].w, box[3].h, box[3], 1);
-add('booked', yTop, 1, pc, wC, hC, null, 1);
+/* Voice captions share a baseline instead of stacking chat cards. The
+   first sentence lifts into a smaller line of context as the reply lands.
+   All positions come from the scene clock, including the hand-off. */
+_phrase(ctx, line, s, limit) {
+const text = line.caption.replace(/'/g,'’');
+const key = line.focus || '';
+const big = key && text.endsWith(key);
+const head = big ? text.slice(0,-key.length) : text;
+const font = (size) => '700 '+size+'px '+this._FONT;
+const measure = (str,size) => {
+  ctx.font=font(size);
+  return ctx.measureText(str).width;
+};
+const length = (size) => measure(head,size) + (big ? measure(key,size*1.16) : 0);
+let size = s*(text.length<=14 ? 28 : 23);
+const fit = Math.min(1,limit/Math.max(1,length(size)));
+if (fit*size >= 17*s || !text.includes(' ')) {
+  size *= fit;
+  return { width:length(size), h:size*1.2, size, pieces:[
+    {value:head,x:0,y:0,size}, ...(big ? [{value:key,x:measure(head,size),y:-size*.05,size:size*1.16,accent:true}] : [])
+  ] };
+}
+/* Balance two lines, using the real font metrics at this viewport. */
+let best=Infinity, rows;
+for (let i=1;i<text.length;i++) {
+  if (text[i]!==' ' || (big && i>=head.length)) continue;
+  const a=text.slice(0,i), b=text.slice(i+1);
+  const w=Math.max(measure(a,size),measure(b,size));
+  if (w<best) { rows=[a,b]; best=w; }
+}
+if (!rows) rows=[text];
+size *= Math.min(1,limit/best);
+return {width:Math.min(best,limit),h:size*1.1*rows.length,size,
+  pieces:rows.map((value,i)=>({value,x:0,y:(i-(rows.length-1)/2)*size*1.1,size,accent:value===key}))};
 }
 
-/* the phone rings until Mia answers; after that, a ring spreads from it as the caller speaks */
-const ringing = pRing * (1 - pAns) * fade;
-if (ringing > 0) {
-for (let i = 0; i < 3; i++) {
-const ph = (t * 0.9 + i / 3) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - ph) * ringing).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(pp[0], pp[1], (9 + ph * 36) * s, 0, 6.2832); ctx.stroke();
+_label(ctx,text,x,y,s,color,room,t) {
+ctx.save();
+ctx.font = '700 '+(12.5*s)+'px '+this._FONT;
+ctx.fillStyle=color;
+for (const ch of text.toUpperCase()) {
+  ctx.fillText(ch,x,y);
+  x+=ctx.measureText(ch).width+1.3*s;
 }
-}
-for (let e = 0; e < 2; e++) {
-const ph = ramp(B[2 + 2 * e] - 0.025, B[2 + 2 * e] + 0.075, u);
-if (ph <= 0 || ph >= 1) continue;
-for (let i = 0; i < 2; i++) {
-const q = (ph + i * 0.5) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - q) * fade).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(pp[0], pp[1], (8 + q * 32) * s, 0, 6.2832); ctx.stroke();
-}
-}
-
-/* the thin lines from the phone: to the pill, to Mia's words, to the job on the calendar */
-for (let i = 0; i < items.length; i++) {
-const it = items[i], al = it.a * it.p * it.line * fade;
-if (al <= 0.01 || it.y + it.h + 10 * s > pp[1] - 8 * s) continue;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * al).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(pp[0], pp[1] - 8 * s); ctx.lineTo(Math.max(x0 + 26 * s, Math.min(x0 + it.w - 26 * s, pp[0])), it.y + it.h + 4 * s); ctx.stroke();
-}
-
-/* what is showing, for the page's self-checks: the words, and where each card sits */
-const live = [], boxes = [];
-for (let i = 0; i < items.length; i++) {
-const it = items[i], h = it.h;
-if (it.a * it.p >= 0.5) boxes.push([it.kind === 'say' ? it.ref.who : it.kind, x0, it.y, it.w, h]);
-if (it.kind === 'say') {
-this._sayDraw(ctx, it.ref, x0, it.y, fade * it.a, it.p, s, t);
-if (it.a * it.p >= 0.5) live.push(it.ref.rows.join(' '));
-continue;
-}
-/* (_chip saves the drawing state and moves to the card's corner; the restore below gives it back) */
-const answered = it.kind === 'answered';
-this._chip(ctx, x0, it.y, it.w, h, fade * it.a, it.p, it.kind === 'booked' ? 20 * s : null);
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-if (it.kind === 'booked') {
-this._icon(ctx, 'cal', 31 * s, h / 2, 17 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[0], 58 * s, h / 2 - 9.5 * s);
-ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[1], 58 * s, h / 2 + 10.5 * s);
-} else {
-this._icon(ctx, answered ? 'check' : 'ring', h / 2, h / 2, 15 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '600 ' + (15 * s) + 'px ' + F;
-ctx.fillText(answered ? D.answered : D.ring, h / 2 + 22 * s, h / 2 + 0.5);
-if (answered) {
-/* her voice */
-for (let k = 0; k < 5; k++) {
-const hh = (5 + 9 * Math.abs(Math.sin(t * 5.2 + k * 1.3))) * s;
-ctx.fillStyle = '#1D1D1F'; this._rr(ctx, it.w - (46 - k * 6.4) * s, h / 2 - hh / 2, 3 * s, hh, 1.5 * s); ctx.fill();
-}
-}
+const len = Math.min(74*s,room-x-11*s);
+if (len>16*s && t!=null) {
+  x+=10*s;
+  const g=ctx.createLinearGradient(x,y,x+len,y);
+  g.addColorStop(0,color+'44'); g.addColorStop(.36,color); g.addColorStop(1,color+'00');
+  ctx.strokeStyle=g; ctx.lineWidth=1.25*s; ctx.shadowBlur=0;
+  for (let k=0;k<3;k++) {
+    ctx.beginPath();
+    for(let j=0;j<=40;j++){
+      const v=j/40;
+      const a=Math.sin(v*Math.PI)*(5+1.9*Math.sin(5*t-v*7));
+      const h=a*Math.sin(v*11+k*1.9-t*5);
+      ctx.lineTo(x+v*len,y+h*s);
+    }
+    ctx.stroke();
+  }
 }
 ctx.restore();
-if (it.a * it.p >= 0.5) live.push(it.kind === 'booked' ? D.booked[0] : it.kind === 'answered' ? D.answered : D.ring);
 }
+
+_words(ctx,shape,x,y,p,light) {
+for (const part of shape.pieces) {
+  const u=part.accent ? this._ease(this._ramp(.16,1,p)) : p;
+  if (!u) continue;
+  ctx.save(); ctx.globalAlpha*=u;
+  ctx.font='700 '+part.size+'px '+this._FONT;
+  ctx.fillStyle=part.accent ? light.ink : '#fff';
+  ctx.fillText(part.value,x+part.x,y+part.y+part.size*(1-u)*.4);
+  ctx.restore();
+}
+}
+
+_dialog(ctx, options) {
+const {first, reply, pq, pr, out, both, s, mid, from, t, align, boxes, live} = options;
+if (!first || pq<=0 || out<=0) return;
+const W=this._W;
+const maxW = Math.min(W-30,354*s), gutter=78*s;
+if (maxW<=gutter) return;
+const q=this._phrase(ctx,first,s,maxW-gutter);
+const a=reply && this._phrase(ctx,reply,s,maxW-gutter);
+const z=reply ? pr : 0;
+const compact=both && !!reply;
+const x=15+(W-30-maxW)*align;
+const tx=x+gutter;
+const dy=(1-pq)*13*s - (1-out)*7*s;
+const base=mid+dy;
+const y=base+(compact ? z*14*s : 0);
+const cx=x+33*s, cy=y;
+const alpha=pq*out;
+const line=z>=.5 ? reply : first;
+const light = (line.who==='mia'||line.who==='booked'||line.who==='answered') ? FILM_LIGHT.mia :
+              (line.who==='spex'||line.who==='biz') ? FILM_LIGHT.spex : FILM_LIGHT.person;
+const kind = {call:'phone',ring:'phone',answered:'voice',booked:'check',mia:'voice',you:'mic',spex:'voice',mail:'mail',form:'form',biz:'sent'}[line.who];
+const qh=first.speaker?q.h+23*s:q.h;
+const ah=reply?a.h+23*s:0;
+const rowH=Math.max(53*s,qh*(1-z)+ah*z);
+const quoteY=base-32*s;
+const top = y-rowH/2 + (compact ? (quoteY-10*s-y+rowH/2)*z : 0);
+const bottom=y+rowH/2;
+ctx.font='600 '+(15*s)+'px '+this._FONT;
+const quoteW=Math.min(maxW-gutter,ctx.measureText(first.caption).width);
+const textEnd=tx+Math.min(maxW-gutter,Math.max(130*s,q.width*(1-z)+(a?a.width:0)*z,compact?quoteW*z:0));
+this._shade(ctx,x+28*s,top-2*s,textEnd-x-24*s,bottom-top+4*s,alpha,s);
+this._signal(ctx,from,[cx,cy+21*s],light,s,t,alpha,line.who==='you'||line.who==='biz',first.who==='you');
+this._voice(ctx,cx,cy,25*s,light,kind,t,alpha,pq,z);
+ctx.save(); this._ink(ctx);
+const title=(item,shape,p)=>{
+  const label=item.speaker;
+  if (p<=0) return;
+  if (label) {
+    ctx.save();ctx.globalAlpha*=p;
+    this._label(ctx,label,tx,y-shape.h/2-1*s,s,light.ink,textEnd,item.who==='booked'?null:t);
+    ctx.restore();
+  }
+  this._words(ctx,shape,tx,y+(label?11.5*s:0),p,light);
+};
+ctx.globalAlpha=out;
+if (compact && z>0) {
+  // Move the question itself up and out of the way. Never crossfade two
+  // copies of the same sentence, even if scrolling stops mid-transition.
+  const lift=this._ease(this._ramp(0,.75,z));
+  const topY=base+11.5*s+(quoteY-base-11.5*s)*lift;
+  const fs=q.size+(15*s-q.size)*lift;
+  if (z<.23) {
+    ctx.save(); ctx.globalAlpha*=1-z/.23;
+    this._label(ctx,first.speaker,tx,base-q.h/2-s,s,FILM_LIGHT.person.ink,textEnd,t);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.fillStyle='#f7faff';
+  ctx.font=(lift>.68?'600 ':'700 ')+fs+'px '+this._FONT;
+  ctx.fillText(first.caption,tx,topY,maxW-gutter);
+  ctx.globalAlpha*=lift;
+  const icon={mail:'mail',form:'form',you:'mic',call:'phone'}[first.who];
+  this._icon(ctx,icon,tx-15*s,topY,12*s,false,'transparent');
+  ctx.restore();
+} else if (z<1) {
+  title(first,q,pq*(1-this._ease(this._ramp(0,.5,z))));
+}
+if (z>0) title(reply,a,this._ease(this._ramp(.47,.97,z)));
+ctx.restore();
+const record=(item,left,ty,w,h)=>{
+  live.push(item.caption);
+  if (boxes) boxes.push([item.who,left,ty,w,h]);
+};
+if (alpha>=.5) {
+  if (z<.5) record(first,x,y-rowH/2,gutter+q.width,rowH);
+  else {
+    if (compact) record(first,tx-26*s,quoteY-10*s,quoteW+26*s,20*s);
+    record(reply,x,y-rowH/2,gutter+a.width,rowH);
+  }
+}
+}
+
+/* Mia answers the phone on the dash while the inspector is on the roof. */
+_reception(ctx, W, H, t, T) {
+const D = this._call;
+const ramp = this._ramp, ease = this._ease, G = this._G;
+const fade = 1 - ramp(2.06, 2.2, T);
+if (!D || fade <= 0) { this._callLive = []; this._callBoxes = []; return; }
+const u = this._callU || 0, B = CALL_BEATS;
+const pop = (i) => ease(ramp(B[i], B[i] + (i%2 ? .04 : .035), u));
+this._screen(ctx);
+const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1];
+const yTop = Math.max(this._tops[1] + 14, eave + 8);
+const room = pp[1]-yTop;
+const s = Math.min(1.32,W/390,Math.max(.7,room/132));
+const mid = yTop+Math.min(room*.42,87*s);
+const pRing = pop(0), pAns = pop(1), pq1 = pop(2), pr1 = pop(3), pq2 = pop(4), pr2 = pop(5), pc = pop(6);
+const live = [], boxes = [];
+const cue = (first,reply,pq,pr,out,both) => this._dialog(ctx,{
+  first,reply,pq,pr,out:out*fade,both,s,mid,from:pp,t,align:.38,boxes,live
+});
+const clear = (i)=>1-ease(ramp(B[i]-.027,B[i]+.006,u));
+cue({who:'ring',caption:D.ring},{who:'answered',caption:D.answered},pRing,pAns,clear(2),false);
+cue(D.say[0],D.say[1],pq1,pr1,clear(4),this._callRoomy);
+cue(D.say[2],D.say[3],pq2,pr2,clear(6),this._callRoomy);
+cue({who:'booked',speaker:D.confirmed,caption:D.booked[0]},null,pc,0,1,false);
 this._callLive = live; this._callBoxes = boxes;
 }
 
-/* The Spex Business scene. The office runs itself on the tailgate while he is on the roof: a request comes
-   in (an email, then the form on his website), Spex Business replies with the time and the price, and the
-   job lands on his calendar, under the one Mia booked by phone.
-   The words are read from the page (index.html, [data-desk]); u runs 0 to 1 through the scene. */
+/* Spex Business replies by email and web. The same illuminated line
+   carries each confirmation down to a new stop on the calendar. */
 _office(ctx, W, H, t, T) {
 const D = this._desk;
-const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
+const ramp = this._ramp, ease = this._ease, G = this._G;
 const inn = ease(ramp(2.575, 2.635, T));
 const fade = 1 - ramp(3.14, 3.255, T);
 if (!D || fade <= 0 || inn <= 0) { this._deskLive = []; return; }
-const s = this._sC || Math.min(1.12, W / 390), roomy = !!this._deskRoomy;
 const u = this._deskU || 0, B = DESK_BEATS;
-const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
+const pop = (i) => ease(ramp(B[i], B[i] + .044, u));
 const A = fade * inn;
 this._screen(ctx);
-/* the top of the tablet on the tailgate, and its middle */
-const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66);
-const cr = W - 12, maxW = Math.min(W - 24, 372 * s), gap = 8 * s;
-const box = [];
-let slot = 0;
-for (let i = 0; i < 4; i++) { box.push(this._sayBox(ctx, D.say[i], s, maxW)); slot = Math.max(slot, box[i].h); }
-const rowH = 34 * s, headH = 32 * s, calW = Math.min(W - 24, 300 * s);
-const calH = (n) => headH + n * rowH + 8 * s;
-/* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
-const exH = roomy ? slot * 2 + gap : slot;
-const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + calH(3)) - 26 * s);
-const p2 = pop(2), p5 = pop(5);
-const hCal = calH(1 + p2 + p5);
-/* On a short screen the cards can't all fit. There, once a job is on the calendar its reply makes way
-   and the calendar moves up to show every line, until the next request comes in. */
-const cramped = !roomy && yTop + exH + gap + calH(3) > H - 6;
-const up1 = cramped ? ease(ramp(B[2] + 0.04, B[2] + 0.08, u)) : 0;
-const up2 = cramped ? ease(ramp(B[5] + 0.04, B[5] + 0.08, u)) : 0;
-const lift = Math.max(up1 * (1 - ease(ramp(B[3] - 0.07, B[3] - 0.02, u))), up2);
-const yCal = yTop + (exH + gap) * (1 - lift), xCal = cr - calW;
-const live = [];
-
-/* a ring spreads from the tablet as each request lands */
-for (let e = 0; e < 2; e++) {
-const ph = ramp(B[3 * e] - 0.025, B[3 * e] + 0.075, u);
-if (ph <= 0 || ph >= 1) continue;
-for (let i = 0; i < 2; i++) {
-const q = (ph + i * 0.5) % 1;
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - q) * A).toFixed(3) + ')'; ctx.lineWidth = 2 * s;
-ctx.beginPath(); ctx.arc(tc[0], tc[1], (8 + q * 32) * s, 0, 6.2832); ctx.stroke();
+const tp = this._pt(G.k, G.xF + 324, G.yG - 79);
+const top=this._tops[2]+9, room=tp[1]-top;
+const s=Math.min(W/390,1.35,Math.max(.72,room/157));
+const mid=Math.max(top+56*s,tp[1]-Math.min(room*.52,136*s));
+const live=[];
+const reveal1=pop(2), reveal2=pop(5);
+const afterFirst=reveal1*(1-ease(ramp(B[3]-.035,B[3],u)));
+const cal=Math.max(afterFirst,reveal2);
+for (let e=0;e<2;e++) {
+  const out=1-ease(ramp(B[3*e+2]-.018,B[3*e+2]+.012,u));
+  const pq = pop(3 * e), pr = pop(3 * e + 1);
+  if (out<=0 || pq<=0) continue;
+  this._dialog(ctx,{first:D.say[e*2],reply:D.say[e*2+1],pq,pr,out:A*out,both:this._deskRoomy,
+    s,mid,from:tp,t,align:.56,live});
 }
+if (cal>0) {
+  const n = reveal2>0 ? 3 : 2;
+  const w=276*s, x=(W-w)*.54;
+  const row=32*s, titleH=28*s, h=titleH+row*n;
+  const y=Math.max(top,tp[1]-Math.min(room*.44,111*s)-h/2)+(1-cal)*10*s;
+  const bottom=y+h-row/2;
+  const light=FILM_LIGHT.mia;
+  this._shade(ctx,x-4*s,y-3*s,w+8*s,h+6*s,A*cal,s);
+  this._signal(ctx,tp,[x+12*s,bottom],light,s,t,A*cal,true);
+  ctx.save();
+  ctx.globalAlpha=A*cal;
+  this._ink(ctx);
+  this._label(ctx,D.title,x+3*s,y+11*s,s,'#e7f3ff',x+w,null);
+  ctx.font='700 '+(15*s)+'px '+this._FONT;
+  ctx.fillStyle=light.ink; ctx.textAlign='right';
+  ctx.fillText(n+' '+D.count,x+w,y+11*s);
+  ctx.fillStyle=light.edge+'ba'; ctx.fillRect(x+11.3*s,y+titleH+row/2,1.4*s,(n-1)*row);
+  for (let i=0;i<n;i++) {
+    const item=D.rows[i], last=i===n-1;
+    const p=ease(ramp(i*.115,.76+i*.115,cal));
+    const cy=y+titleH+(i+.5)*row;
+    ctx.save(); ctx.globalAlpha*=p; ctx.translate((1-p)*11*s,0);
+    this._icon(ctx,'check',x+12*s,cy,(last?10.2:8.4)*s,false,last?'#008d70':'#1a4563');
+    ctx.fillStyle=last?light.ink:'#fff';
+    ctx.textAlign='left'; ctx.font='700 '+(17*s)+'px '+this._FONT;
+    ctx.fillText(item.when,x+33*s,cy+.6*s,169*s);
+    ctx.font='600 '+(13.5*s)+'px '+this._FONT; ctx.textAlign='right';
+    ctx.fillText(item.from,x+w,cy+.6*s);
+    ctx.restore();
+    if (cal>=.5) live.push(item.when);
+  }
+  ctx.restore();
 }
-
-/* the calendar hangs over the tablet on a thin line, where there is room for one */
-if (yCal + hCal + 10 * s < tp[1]) {
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * A).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(tp[0], tp[1] - 4 * s); ctx.lineTo(Math.max(xCal + 30 * s, Math.min(cr - 30 * s, tp[0])), yCal + hCal + 4 * s); ctx.stroke();
-}
-
-/* the two requests, each with its reply; the first pair makes way for the second */
-for (let e = 0; e < 2; e++) {
-const out = e === 0 ? (cramped ? 1 - up1 : 1 - ramp(B[3] - 0.03, B[3], u)) : 1 - up2;
-const pq = pop(3 * e), pr = pop(3 * e + 1);
-if (out <= 0 || pq <= 0) continue;
-const q = box[2 * e], r = box[2 * e + 1];
-const yR = yTop + exH - r.h;
-if (roomy) this._sayDraw(ctx, q, cr - q.w, yR - gap - q.h, A * out, pq, s, t);
-else if (pr < 1) this._sayDraw(ctx, q, cr - q.w, yTop + exH - q.h, A * out * (1 - pr), pq, s, t);
-if (pr > 0) this._sayDraw(ctx, r, cr - r.w, yR, A * out, pr, s, t);
-if (out > 0.5) {
-if (roomy || pr < 0.5) live.push(q.rows.join(' '));
-if (pr >= 0.5) live.push(r.rows.join(' '));
-}
-}
-
-/* the calendar: one line a job, each with the door it came in through */
-this._chip(ctx, xCal, yCal, calW, hCal, A, 1, 18 * s);
-this._icon(ctx, 'cal', 23 * s, headH / 2 + 2 * s, 10.5 * s);
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * s) + 'px ' + F;
-ctx.fillText(D.title, 41 * s, headH / 2 + 2.5 * s);
-const n = 1 + (p2 >= 0.5 ? 1 : 0) + (p5 >= 0.5 ? 1 : 0);
-ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
-ctx.fillText(n + ' ' + D.count, calW - 16 * s, headH / 2 + 2.5 * s);
-for (let i = 0; i < 3; i++) {
-const p = i === 0 ? 1 : (i === 1 ? p2 : p5);
-if (p <= 0) continue;
-/* the newest line's tag is black until the next request comes in */
-const fresh = i === 0 ? 0 : (i === 1 ? p2 * (1 - ramp(B[3] - 0.03, B[3] + 0.02, u)) : p5);
-const y = headH + i * rowH, row = D.rows[i];
-ctx.save();
-ctx.globalAlpha = ctx.globalAlpha * p;
-ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * s, y, calW - 32 * s, 1);
-ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (14.5 * s) + 'px ' + F;
-ctx.fillText(row.when, 16 * s, y + rowH / 2 + 0.5);
-ctx.font = '600 ' + (11.5 * s) + 'px ' + F;
-const pw = ctx.measureText(row.from).width + 18 * s, ph = 21 * s, px = calW - 14 * s - pw, py = y + rowH / 2 - ph / 2 + 0.5;
-ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fresh).toFixed(3) + ')'; this._rr(ctx, px, py, pw, ph, ph / 2); ctx.fill();
-ctx.fillStyle = 'rgb(' + Math.round(66 + 189 * fresh) + ',' + Math.round(66 + 189 * fresh) + ',' + Math.round(69 + 186 * fresh) + ')'; ctx.textAlign = 'center';
-ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
-ctx.restore();
-if (p >= 0.5) live.push(row.when);
-}
-ctx.textAlign = 'left';
-ctx.restore();
 this._deskLive = live;
 }
 
@@ -1943,60 +2156,8 @@ if(level>0){
 ctx.restore();
 }
 
-/* A caption in the conversation: who is speaking, and the words. Measured first, so its tail can be drawn under it. */
-_sayBox(ctx, line, cs, maxW) {
-const F = this._FONT;
-const q = '“' + line.text.replace(/'/g, '’') + '”';
-ctx.font = '600 ' + (15 * cs) + 'px ' + F;
-const room = maxW - 74 * cs;
-let rows = [q];
-if (ctx.measureText(q).width > room) {
-/* too long for one row on this screen: break it at the space nearest the middle */
-const words = q.split(' ');
-let best = null;
-for (let i = 1; i < words.length; i++) {
-const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
-const score = Math.max(wa, wb);
-if (!best || score < best.score) best = { score: score, rows: [a, b] };
-}
-if (best) rows = best.rows;
-}
-let tw = 0;
-for (let i = 0; i < rows.length; i++) tw = Math.max(tw, ctx.measureText(rows[i]).width);
-ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
-tw = Math.max(tw, ctx.measureText(line.label).width);
-return { who: line.who, label: line.label, rows: rows, w: Math.min(maxW, 54 * cs + tw + 20 * cs), h: (rows.length > 1 ? 75 : 56) * cs };
-}
-
-_sayDraw(ctx, box, x, y, alpha, pop, cs, t) {
-const F = this._FONT, voice = box.who === 'spex' || box.who === 'mia', dark = voice || box.who === 'biz', h = box.h;
-this._chip(ctx, x, y, box.w, h, alpha, pop, 19 * cs, dark);
-if (voice) {
-/* Spex, or Mia on the phone: a white disc with a voice in it */
-ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(28 * cs, h / 2, 16 * cs, 0, 6.2832); ctx.fill();
-for (let i = 0; i < 4; i++) {
-const hh = (5 + 11 * Math.abs(Math.sin(t * 5.2 + i * 1.3 + 0.6))) * cs;
-ctx.fillStyle = '#101114'; this._rr(ctx, (20.3 + i * 4.4) * cs, h / 2 - hh / 2, 2.4 * cs, hh, 1.2 * cs); ctx.fill();
-}
-} else if (box.who === 'biz') {
-/* Spex Business writes, it doesn't speak: a white disc with a sent reply in it */
-this._icon(ctx, 'sent', 28 * cs, h / 2, 16 * cs, true);
-} else {
-/* a person: speaking to Spex, calling on the phone, writing an email, or filling out the form on the website */
-this._icon(ctx, box.who === 'mail' ? 'mail' : box.who === 'form' ? 'form' : box.who === 'call' ? 'phone' : 'mic', 28 * cs, h / 2, 16 * cs);
-}
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-const n = box.rows.length, y0 = n > 1 ? 16 * cs : h / 2 - 10 * cs;
-ctx.fillStyle = dark ? 'rgba(255,255,255,0.72)' : '#424245'; ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
-ctx.fillText(box.label, 54 * cs, y0);
-ctx.fillStyle = dark ? '#FFFFFF' : '#1D1D1F'; ctx.font = '600 ' + (15 * cs) + 'px ' + F;
-for (let i = 0; i < n; i++) ctx.fillText(box.rows[i], 54 * cs, y0 + (19 + i * 19) * cs);
-ctx.restore();
-}
-
 /* The Spex scene. He is up in a dark attic with his iPhone in his hand, at its real size, and talks with
-   Spex: his words show in a white caption, Spex's answers in a black one, and the scene does what Spex says
+   Spex. The labels and waveform identify the speaker, and the scene does what Spex says
    it did. The camera comes up; the light comes on and shows the attic, and the stain a leak has left under the
    roof; the flash fires and lights all of it for an instant.
    The words are read from the page (index.html, [data-talk]); u runs 0 to 1 through the conversation.
@@ -2321,77 +2482,67 @@ if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.22 * flash).toFixed(3)
 
 this._focus(ctx, s, u);
 
-/* the conversation: his words in white with a line to him, Spex's in black with a line to the phone */
+/* The trail follows the actual handset, including its lift and camera zoom.
+   Keep the captions high enough to leave the lit patch visible. */
 const say = this._say || [];
-const cs = Math.max(s, 0.9), cr = W - 12, maxW = Math.min(W - 24, 372 * cs), gap = 8 * cs;
-const head = Z([X(272), Y(300 - 49 * f)]), phone = Z([X(hx), Y(hy) - ph / 2]);
-const shown = [];
-for (let k = 0; k < 3; k++) {
-const out = k < 2 ? 1 - ramp(B[2 * k + 2] - 0.03, B[2 * k + 2], u) : 1;
-if (out <= 0) continue;
-for (let j = 0; j < 2; j++) {
-const line = say[2 * k + j], p = pop(2 * k + j);
-if (!line || p <= 0) continue;
-shown.push({ box: this._sayBox(ctx, line, cs, maxW), a: out, p: p, spex: j === 1 });
-}
+const phoneAngle = -.26+.2*raise;
+const phone = Z([X(hx)+.45*ph*Math.sin(phoneAngle), Y(hy)-.45*ph*Math.cos(phoneAngle)]);
+
+const room = this._atticSpot[1]-top;
+const cs = Math.min(W/390,1.34,Math.max(.7,room/161));
+const mid = top+Math.min(.43*room,99*cs);
+const live = [];
+for (let k=0;k<3;k++) {
+  const out = k<2 ? 1-ease(ramp(B[2*k+2]-.027,B[2*k+2]+.006,u)) : 1-ease(ramp(B[6]-.029,B[6]-.005,u));
+  const pq = pop(2*k), pr = pop(2*k+1);
+  if (!out || !pq) continue;
+  this._dialog(ctx,{first:say[2*k],reply:say[2*k+1],pq,pr,out,both:true,
+    s:cs,mid,from:phone,t,align:.73,live});
 }
 const filed = this._filed;
-const progress = ease(ramp(B[5], B[6] + 0.035, u));
+/* Develop the print at the lens until the last reply has finished,
+   then move it into the space where the receipt will appear. */
+const develop = ease(ramp(B[5],B[5]+.03,u));
+const progress = ease(ramp(B[6]-.027,B[6]+.04,u));
 const pf = pop(6);
-
-/* three captions fit over his head on most screens; where they don't, his last words make way for the card */
-let all = 60 * cs;
-for (let i = 0; i < shown.length; i++) all += shown[i].box.h + gap;
-const tight = pf > 0 && filed && shown.length > 1 && Y(18) + all > head[1] - 10 * s;
-let y = Y(18);
-const live = [];
-for (let i = 0; i < shown.length; i++) {
-const it = shown[i];
-/* Spex's answer always sits under his words, also while his are still alone on screen */
-if (it.spex && i === 0) y += 56 * cs + gap;
-if (tight && i === 0) { it.a *= 1 - pf; y -= (it.box.h + gap) * pf; }
-it.x = cr - it.box.w; it.y = y; y += it.box.h + gap;
-if (it.a <= 0.01) continue;
-const to = it.spex ? phone : head;
-const fx = it.spex ? it.x + Math.min(34 * cs, it.box.w * 0.3) : Math.max(it.x + 26 * cs, Math.min(it.x + it.box.w - 26 * cs, to[0]));
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * it.a * it.p).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(to[0], to[1] - 3 * s); ctx.lineTo(fx, it.y + it.box.h + 3 * s); ctx.stroke();
-live.push(it.box.rows.join(' '));
-}
-for (let i = 0; i < shown.length; i++) { const it = shown[i]; if (it.a > 0.01) this._sayDraw(ctx, it.box, it.x, it.y, it.a, it.p, cs, t); }
-if (progress > 0 && filed) {
-const h = 60 * cs;
-ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-const nw = ctx.measureText(filed[1]).width;
-ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT;
-const w = 57 * cs + Math.max(nw, ctx.measureText(filed[0]).width) + 22 * cs;
-if (pf > 0) {
-  this._chip(ctx, cr - w, y, w, h, 1, pf, 20 * cs);
-  ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillText(filed[0], 57 * cs, h / 2 - 9.5 * cs);
-  ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-  ctx.fillText(filed[1], 57 * cs, h / 2 + 10.5 * cs);
+if (develop>0 && filed) {
+  const w=286*cs, x=(W-w)*.58;
+  if (pf>0) {
+    this._shade(ctx,x,mid-30*cs,w,60*cs,pf,cs);
+    ctx.save(); ctx.globalAlpha=pf;
+    this._ink(ctx);
+    const tx=x+(86+(1-pf)*12)*cs;
+    ctx.font='700 '+(21*cs)+'px '+this._FONT;
+    ctx.fillText(filed[0],tx,mid-9*cs,195*cs);
+    ctx.font='600 '+(15*cs)+'px '+this._FONT;
+    ctx.fillStyle=FILM_LIGHT.spex.ink;
+    ctx.fillText(filed[1],tx,mid+15*cs);
+    ctx.restore();
+    if (pf>=.5) live.push(filed[0]);
+  }
+  const [ax,ay] = this._atticSpot;
+  const arc = Math.sin(progress*Math.PI);
+  const tx = ax+(x+35*cs-ax)*progress+arc*cs*36;
+  const ty = ay+(mid-ay)*progress-arc*cs*18;
+  const size = cs*(60+18*arc);
+  ctx.save(); ctx.globalAlpha=develop;
+  ctx.translate(tx,ty); ctx.rotate(-.07+arc*.23);
+  ctx.scale(1-.22*arc,1);
+  ctx.shadowColor='#061321aa'; ctx.shadowBlur=8*d; ctx.shadowOffsetY=4*d;
+  ctx.fillStyle='#fff';
+  this._rr(ctx,-size/2-2,-size/2-2,size+4,size+4,size*.2); ctx.fill();
+  ctx.shadowBlur=ctx.shadowOffsetY=0;
+  this._snapshot(ctx,0,0,size);
+  if (pf>0) {
+    this._icon(ctx,'check',.43*size,.42*size,11*cs*pf);
+    ctx.lineWidth=1.5*cs; ctx.strokeStyle='#fff';
+    ctx.beginPath();ctx.arc(.43*size,.42*size,11*cs*pf,0,2*Math.PI);ctx.stroke();
+  }
   ctx.restore();
-  live.push(filed[0]);
-}
-const [ax, ay] = this._atticSpot;
-const tx = ax + (cr - w + 30 * cs - ax) * progress;
-const ty = ay + (y + h / 2 - ay) * progress - Math.sin(progress * Math.PI) * cs * 22;
-const size = cs * (72 - 37 * progress);
-ctx.save(); ctx.globalAlpha = Math.min(1, progress * 6);
-ctx.translate(tx, ty); ctx.rotate(-0.12 * Math.sin(progress * Math.PI));
-ctx.fillStyle = '#FFF';
-this._rr(ctx, -size / 2 - 2, -size / 2 - 2, size + 4, size + 4, size * 0.21); ctx.fill();
-this._snapshot(ctx, 0, 0, size);
-if (pf > 0) this._icon(ctx, 'check', 13 * cs, 13 * cs, 8.5 * cs * pf);
-ctx.restore();
 }
 this._talkLive = live;
 }
 
-/* Render one small, reusable daylight view of this exact address. The
-   thumbnail has its own camera and light, so it never changes the film.
-   Arriving from a deep link works even if no earlier frame has played. */
 /* A second clock for the opt-in player. Both clocks feed the very same
    shots, lighting, dialogue and photos. No scrolling or video download. */
 playFrame(ctx, w, h, dpr, sec, still) {
@@ -2412,7 +2563,7 @@ const T = still ? [1,1.6,2.65,3.8,5][chapter] :
     1 + .6*part(2.1,4.1) + .44*part(4.1,14.25) + .61*part(14.25,15.9)
       + .49*part(15.9,26.9) + .44*part(26.9,29.3) + .76*part(29.3,40.1)
       + .23*part(40.1,41.65) + .43*part(41.65,43.7);
-const stillKey = [w,h,dpr,chapter,this._callU,this._deskU,this._talkU].join('/');
+const stillKey = [w,h,dpr,!!(this._solidCaptions && this._solidCaptions.matches),chapter,this._callU,this._deskU,this._talkU].join('/');
 if (still && this._held === stillKey) return;
 this._held = still ? stillKey : '';
 this._draw(ctx,w,h,dpr,T,still ? 0 : sec);
@@ -2420,19 +2571,28 @@ const names = this._chapters;
 if (!names || !names[chapter]) return;
 this._screen(ctx);
 ctx.save();
-const y = 31, title = names[chapter];
-ctx.font = '600 ' + Math.min(14, w*.039) + 'px ' + this._FONT;
-const len = Math.min(w-83,Math.ceil(ctx.measureText(title).width)+49);
-const elapsed = sec - [0,3.6,15,28,40.7][chapter];
-const p = still ? 1 : this._ease(this._ramp(0,.3,elapsed));
-ctx.globalAlpha = p;
+/* A soft top light and a moving chapter ring leave the skyline open. */
+const y=32, x=31;
+const stops=[0,3.6,15,28,40.7,45];
+const title=names[chapter], elapsed=sec-stops[chapter];
+const p=still ? 1 : this._ease(this._ramp(0,.32,elapsed));
+const fraction=still ? 1 : part(stops[chapter],stops[chapter+1]);
+const wash=ctx.createLinearGradient(0,0,0,85);
+wash.addColorStop(0,'rgba(4,14,31,.78)');
+wash.addColorStop(.43,'rgba(4,14,31,.65)');
+wash.addColorStop(1,'rgba(4,14,31,0)');
+ctx.fillStyle=wash; ctx.fillRect(0,0,w,85);
+const hue = [FILM_LIGHT.person,FILM_LIGHT.mia,FILM_LIGHT.spex,FILM_LIGHT.spex,FILM_LIGHT.person][chapter];
+ctx.beginPath(); ctx.arc(x,y,15,0,Math.PI*2);
+ctx.strokeStyle='#ffffff61'; ctx.lineWidth=1.7; ctx.stroke();
+ctx.beginPath();ctx.arc(x,y,15,-Math.PI/2,2*Math.PI*fraction-Math.PI/2);
+ctx.strokeStyle=hue.edge;ctx.lineCap='round';ctx.stroke();
+this._mark(ctx,x-9,y-9,18,'white');
+ctx.globalAlpha=p;
 ctx.translate(0,-5*(1-p));
-this._rr(ctx,15,y-17,len,34,17);
-ctx.fillStyle = 'rgba(9,21,38,.86)'; ctx.fill();
-ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff47'; ctx.stroke();
-this._mark(ctx,26,y-7,14,'white');
-ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
-ctx.fillText(title,47,y+.5,len-42);
+this._ink(ctx);
+ctx.font='600 '+Math.min(15,w*.039)+'px '+this._FONT;
+ctx.fillText(title,56,y+.5,Math.max(1,w-118));
 ctx.restore();
 }
 

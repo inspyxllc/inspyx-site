@@ -171,14 +171,14 @@ a.logo{min-height:44px}
 .hint svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 
 /* One scene of the job: a tall stretch of page with a card that stays in view */
-.scene{min-height:1300px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
+.scene{min-height:1800px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
 .scene-last{padding-bottom:104px}
 /* Mia's scene is longer: a phone call plays in it */
-.scene-call{min-height:2300px}
+.scene-call{min-height:4600px}
 /* so is the Spex scene: a conversation plays in it */
-.scene-talk{min-height:2400px}
+.scene-talk{min-height:4600px}
 /* so is the Spex Business scene: two requests come in and are booked */
-.scene-desk{min-height:2100px}
+.scene-desk{min-height:4200px}
 .card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid rgba(255,255,255,.7); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05)}
 .tag{align-self:flex-start; display:flex; align-items:center; gap:6px; height:26px; padding:0 11px 0 8px; border-radius:999px; background:rgba(0,0,0,.06); color:var(--ink-soft); font-size:12.5px; font-weight:600}
 .tag svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
@@ -188,6 +188,47 @@ a.logo{min-height:44px}
 .card > .kicker:first-child{margin-top:0}
 .card h2{font-size:26px; line-height:1.1; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
 .card .say{margin-top:2px; font-size:16px; line-height:1.45; color:var(--ink-soft)}
+
+/* On phones the scene text floats over the drawing. Let the shade
+   dissolve below the last line, before the action resumes. */
+.scene .brief{display:none}
+@media (max-width:859px), (max-height:519px){
+  .scene .card{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:6px 8px; padding:12px 7px 8px; isolation:isolate;
+    background:none; border:0; box-shadow:none; border-radius:0;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+    color:#fff; text-shadow:0 1px 4px rgba(1,8,19,.65)
+  }
+  .scene .card::before{
+    content:""; position:absolute; z-index:-1; pointer-events:none;
+    inset:-42px -16px -35px;
+    background:linear-gradient(transparent,rgba(4,15,31,.73) 49px,rgba(5,15,28,.66) calc(100% - 42px),transparent)
+  }
+  .scene .brief{display:inline}
+  .scene .full{display:none}
+  .scene .kicker{grid-area:1/1; color:#c2e7ff; font-size:14px; line-height:1.2; margin:0}
+  .scene-call .kicker{color:#afffe9}
+  .scene-last .kicker{color:#ffe4b8}
+  .scene .tag{grid-area:1/2; align-self:center; font-size:12px; padding:0; gap:6px; color:white; background:none; height:auto}
+  .scene .tag svg{display:none}
+  .scene .tag::before{
+    content:""; width:6px; height:6px; border-radius:50%;
+    background:#88ffcf; box-shadow:0 0 8px #26e6ac
+  }
+  .scene .card h2,.scene .card .say{grid-column:1/-1; color:#fff}
+  .scene .card h2{font-size:clamp(21px,6.4vw,28px); line-height:1.1}
+  .scene .card .say{font-size:15.5px; line-height:1.34; margin:0; text-wrap:pretty}
+}
+@media (max-width:355px){
+  .scene .kicker{font-size:12.5px}
+  .scene .card{padding-inline:3px}
+}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){
+  @media (max-width:859px), (max-height:519px){
+    .scene .card::before{inset:0 -6px -6px; background:#0d1b2b; border-radius:16px}
+  }
+}
 
 /* The sheet that slides over the film: the report, then the calculator */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
@@ -595,19 +636,19 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
 <span>Available now</span>
 </div>
-<p class="kicker">Mia, your voice receptionist</p>
-<h2>Keep your calendar filled without answering the phone.</h2>
-<p class="say">Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.</p>
+<p class="kicker"><span class="full">Mia, your voice receptionist</span><span class="brief">Mia · Voice receptionist</span></p>
+<h2><span class="full">Keep your calendar filled without answering the phone.</span><span class="brief">You’re on the roof. Mia’s on the phone.</span></h2>
+<p class="say"><span class="full">Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.</span><span class="brief">She quotes a price and books the inspection.</span></p>
 <!-- The phone call the film shows in this scene: his phone rings on the truck's dash while he is on the
-     roof, Mia answers, and the job lands on his calendar. The film draws these very words; they are also
-     here as text for anyone who can't see the film. The time booked here is the first line of the calendar
+     roof, Mia answers, and the job lands on his calendar. The captions condense the transcript below.
+     The time booked here is the first line of the calendar
      in the next scene (data-desk). -->
-<div class="sr" data-call id="film-call" data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar">
+<div class="sr" data-call id="film-call" data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar" data-confirmed="Booked">
 <p>In the film, your phone rings while you are on the roof, and Mia answers it.</p>
-<p data-who="call" data-label="Caller">The caller: <q>How much for a 2,000-square-foot house?</q></p>
-<p data-who="mia" data-label="Mia">Mia: <q>A house that size is $425.</q></p>
-<p data-who="call" data-label="Caller">The caller: <q>Can you come tomorrow morning?</q></p>
-<p data-who="mia" data-label="Mia">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
+<p data-who="call" data-label="Caller" data-caption="How much for 2,000 sq ft?">The caller: <q>How much for a 2,000-square-foot house?</q></p>
+<p data-who="mia" data-label="Mia" data-caption="That’s $425." data-focus="$425.">Mia: <q>A house that size is $425.</q></p>
+<p data-who="call" data-label="Caller" data-caption="Tomorrow morning?">The caller: <q>Can you come tomorrow morning?</q></p>
+<p data-who="mia" data-label="Mia" data-caption="You’re booked for 9 AM." data-focus="9 AM.">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
 <p>Booked on your calendar: tomorrow at 9:00 AM.</p>
 </div>
 </div>
@@ -619,20 +660,19 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
 <span>Available now</span>
 </div>
-<p class="kicker">Spex Business, your office</p>
-<h2>Grow your inspection business and leave the office to us.</h2>
-<p class="say">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</p>
+<p class="kicker"><span class="full">Spex Business, your office</span><span class="brief">Spex Business</span></p>
+<h2><span class="full">Grow your inspection business and leave the office to us.</span><span class="brief">Turn requests into bookings.</span></h2>
+<p class="say"><span class="full">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</span><span class="brief">Spex replies with your price, open times and a booking link.</span></p>
 <!-- What the film shows in this scene: two requests come in, Spex Business answers each one, and each job
-     lands on the calendar under the one Mia booked by phone. The film draws these very words; they are
-     also here as text for anyone who can't see the film. -->
+     lands on the calendar under the one Mia booked by phone. The full exchange is here as text. -->
 <div class="sr" data-desk id="film-desk" data-cal="Your calendar" data-count="booked">
 <p>In the film, two requests come in and Spex Business books them both.</p>
 <p data-row data-when="Tomorrow, 9:00 AM" data-from="Phone">Already on your calendar: tomorrow at 9:00 AM, booked by Mia on the phone.</p>
-<p data-who="mail" data-label="Email from Dana, an agent">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
-<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
+<p data-who="mail" data-label="Email from Dana, an agent" data-short-label="Dana · Email" data-caption="412 Palm Ave this Friday?">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
+<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Friday at 2 PM · $425" data-focus="$425">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
 <p data-row data-when="Friday, 2:00 PM" data-from="Email">Booked on your calendar: Friday at 2:00 PM.</p>
-<p data-who="form" data-label="Your website form, from Marcus">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
-<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
+<p data-who="form" data-label="Your website form, from Marcus" data-short-label="Marcus · Web" data-caption="Pre-listing next week?">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
+<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Monday at 10 AM · $375" data-focus="$375">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
 <p data-row data-when="Monday, 10:00 AM" data-from="Website">Booked on your calendar: Monday at 10:00 AM.</p>
 </div>
 </div>
@@ -644,17 +684,17 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M5.2 8.2 L7.2 10.2 L10.9 6.1"></path></svg>
 <span>Working today</span>
 </div>
-<p class="kicker">Spex, your inspection companion</p>
+<p class="kicker"><span class="full">Spex, your inspection companion</span><span class="brief">Spex</span></p>
 <h2>Let your voice do the paperwork.</h2>
-<p class="say">Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.</p>
-<!-- The conversation the film shows in this scene. The film draws these very words; they are also here
+<p class="say"><span class="full">Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.</span><span class="brief">Say what you see. Spex takes the photo and files it by room.</span></p>
+<!-- The conversation the film shows in this scene. The short captions keep this full transcript
      as text for anyone who can't see the film. -->
 <div class="sr" data-talk id="film-talk" data-report-title="Home inspection report" data-filed="Filed under Attic" data-filed-note="Photo taken at 4×">
 <p>In the film, you talk and Spex answers.</p>
 <p data-who="you" data-label="You">You: <q>Spex, open the camera.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Camera open.</q></p>
-<p data-who="you" data-label="You">You: <q>Spex, put the flash on, put the light on, and zoom in 4×.</q></p>
-<p data-who="spex" data-label="Spex">Spex: <q>Flash on, light on, 4×.</q></p>
+<p data-who="you" data-label="You" data-caption="Flash and light on. Zoom to 4×.">You: <q>Spex, put the flash on, put the light on, and zoom in 4×.</q></p>
+<p data-who="spex" data-label="Spex" data-caption="Ready at 4×." data-focus="4×.">Spex: <q>Flash on, light on, 4×.</q></p>
 <p data-who="you" data-label="You">You: <q>Take it.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Got it.</q></p>
 <p>Filed under Attic. Photo taken at 4×.</p>
@@ -665,8 +705,8 @@ Watch film <span>45s</span></button>
 <section class="scene scene-last" data-scene="4">
 <div class="card" data-card>
 <p class="kicker">The finished report</p>
-<h2>More inspections on your calendar, not more nights at your laptop.</h2>
-<p class="say">Every finding Spex files goes straight into the report, so there is far less left to write when you get home.</p>
+<h2><span class="full">More inspections on your calendar, not more nights at your laptop.</span><span class="brief">Get home with less to write.</span></h2>
+<p class="say"><span class="full">Every finding Spex files goes straight into the report, so there is far less left to write when you get home.</span><span class="brief">Each finding goes straight into your report.</span></p>
 </div>
 </section>
 
