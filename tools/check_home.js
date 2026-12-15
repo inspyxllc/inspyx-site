@@ -382,22 +382,26 @@ async function open(browser, opts) {
       cv.width = 400; cv.height = 100;
       const f = new window.__inspyxFilm.constructor(cv), g = cv.getContext('2d');
       f._dpr = 1;
-      function sample(background, solid) {
-        f._softened = false;
+      function sample(background, solid, x=330) {
         f._solidCaptions = { matches: solid };
         g.fillStyle = background; g.fillRect(0, 0, 400, 100);
-        f._chip(g, 20, 20, 300, 50, 1, 1, 16);
-        g.restore();
-        // Sample near the lightest end of the gradient, clear of the rim.
-        return Array.from(g.getImageData(305, 45, 1, 1).data).slice(0, 3);
+        f._shade(g, 65, 20, 270, 60, 1, 1);
+        // Sample under the text, in the feathered edge and beyond it.
+        return Array.from(g.getImageData(x, 50, 1, 1).data).slice(0, 3);
       }
       const light = sample('#fff', false), dark = sample('#000', false);
-      const linear = light.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-      const lum = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-      return { light, dark, contrast: 1.05 / (lum + 0.05), solid: [sample('#fff', true), sample('#000', true)] };
+      function luminance(rgb) {
+        const linear=rgb.map((v) => v/255).map((v) => v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+        return .2126*linear[0]+.7152*linear[1]+.0722*linear[2]+.05;
+      }
+      const inks = [[255,255,255], [172,255,230], [194,232,255], [255,240,206]];
+      const contrast = Math.min(...inks.map(rgb => luminance(rgb)/luminance(light)));
+      return { light, dark, contrast, edge:sample('#fff',false,44), outside:sample('#fff',false,3),
+        solid:[sample('#fff',true),sample('#000',true)] };
     });
     ok('light and dark scenery both show through the caption', tint.light.every((v, i) => v > tint.dark[i] + 45), JSON.stringify(tint));
-    ok('white caption text stays legible over white scenery', tint.contrast >= 4.5, JSON.stringify(tint));
+    ok('white and accent lettering stay legible on the brightest scenery', tint.contrast >= 4.5, JSON.stringify(tint));
+    ok('the shade fades back into the unmodified scene', tint.outside.every((v,i) => v===255 && v>tint.edge[i] && tint.edge[i]>tint.light[i]), JSON.stringify(tint));
     ok('the reduced transparency option blocks the scenery', tint.solid[0].every((v, i) => v === tint.solid[1][i] && v < 70), JSON.stringify(tint));
     await ctx.close();
   }
@@ -458,8 +462,8 @@ async function open(browser, opts) {
     ok('the same story is in the page as text, for people who can\'t see the film', /An email from Dana, an agent: Can you inspect 412 Palm Ave on Friday afternoon\? Spex Business replies: Friday at 2:00 PM is open\./.test(w.text) && /Booked on your calendar: Monday at 10:00 AM\./.test(w.text), w.text.slice(0, 120));
     const at = async (u) => { await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.deskScroll(v)), u); await page.waitForTimeout(250); return page.evaluate(() => window.__inspyxFilm._deskLive.join(' | ')); };
     const a = await at(0.12), b = await at(0.27), c = await at(0.42), d = await at(0.6), reply = await at(0.72), e = await at(1);
-    const Q1 = 'Is Friday open for 412 Palm Ave?', R1 = 'Friday at 2 PM for $425.';
-    const Q2 = 'Pre-listing inspection next week?', R2 = 'Monday at 10 AM for $375.';
+    const Q1 = '412 Palm Ave this Friday?', R1 = 'Friday at 2 PM · $425';
+    const Q2 = 'Pre-listing next week?', R2 = 'Monday at 10 AM · $375';
     ok('the email and reply appear before the calendar', a === Q1 && b === Q1 + ' | ' + R1 && errs.length === 0, [a, b].join(' || '));
     ok('the calendar gives way to the website request and reply', c === 'Tomorrow, 9:00 AM | Friday, 2:00 PM' && d === Q2 && reply === Q2 + ' | ' + R2, [c, d, reply].join(' || '));
     ok('it ends with three jobs on the calendar alone', e === 'Tomorrow, 9:00 AM | Friday, 2:00 PM | Monday, 10:00 AM', e);
@@ -469,10 +473,10 @@ async function open(browser, opts) {
   }
   {
     // On shorter phones the reply takes the place of the request.
-    const { ctx, page, errs } = await open(browser, { w: 390, h: 664 });
+    const { ctx, page, errs } = await open(browser, { w: 320, h: 568 });
     const at = async (u) => { await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.deskScroll(v)), u); await page.waitForTimeout(250); return page.evaluate(() => window.__inspyxFilm._deskLive.length + ':' + window.__inspyxFilm._deskLive[0].slice(0, 6)); };
     const seen = [await at(0.12), await at(0.27), await at(1)];
-    ok('a shorter phone: one speaker at a time, then the calendar', JSON.stringify(seen) === JSON.stringify(['1:Is Fri', '1:Friday', '3:Tomorr']) && errs.length === 0, seen.join(', '));
+    ok('a shorter phone: one speaker at a time, then the calendar', JSON.stringify(seen) === JSON.stringify(['1:412 Pa', '1:Friday', '3:Tomorr']) && errs.length === 0, seen.join(', '));
     await ctx.close();
   }
   {
