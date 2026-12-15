@@ -62,6 +62,14 @@ async function open(browser, o) {
     slugAsks.push(JSON.parse(route.request().postData() || '{}'));
     route.fulfill({ status: o.slugStatus || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
   });
+  await page.route('**/functions/v1/spex-business', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    const res = body.action === 'settings' ? { on: false, address: '' }
+      : body.action === 'sent' ? { rows: [], next: null, counters: { today: 0, week: 0 } }
+      : body.action === 'confirmations' ? { items: [] }
+      : { on: false };
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(res) });
+  });
   await page.goto(base + '/booking');
   await page.waitForSelector('[data-form]:not([hidden])', { timeout: 8000 });
   return { ctx, page, errs, pushes, slugAsks };
