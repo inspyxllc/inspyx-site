@@ -864,11 +864,11 @@
     return Array.isArray(answer.extras) ? answer.extras.filter(function (x) { return x && typeof x === 'object'; }) : [];
   }
 
-  /* A file's size as the app says it: "640 KB", "2.4 MB". */
+  /* A file's size as the app and the phone's Files say it, in thousands: "640 KB", "2.4 MB". */
   function sizeWords(bytes) {
     if (typeof bytes !== 'number' || !(bytes > 0)) return '';
-    var mb = bytes / 1048576;
-    return mb < 1 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+    var mb = bytes / 1000000;
+    return mb < 1 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
   }
 
   /* Each opens in a tab of its own, so the report stays where its reader was, and has a button that saves it. */

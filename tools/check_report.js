@@ -1010,7 +1010,7 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
 
     // Two of them, on the smallest phone, a phone and a computer.
     for (const [w, hh] of [[320, 568], [390, 844], [1280, 900]]) {
-      const { ctx, page, errs } = await open(browser, { w, h: hh, desktop: w > 600, answer: withThem([other('radon', 'Radon', 2516582), other('wind', 'Wind mitigation verification and a four point inspection, second visit', 655360)]) });
+      const { ctx, page, errs } = await open(browser, { w, h: hh, desktop: w > 600, answer: withThem([other('radon', 'Radon', 2400000), other('wind', 'Wind mitigation verification and a four point inspection, second visit', 640000)]) });
       const d = await drawn(page);
       const small = await page.evaluate(() => Array.from(document.querySelectorAll('.oth a')).map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }).filter((r) => r[0] < 44 || r[1] < 44));
       ok(`${w}: other reports come right under the cover, each by its name and size, to open beside this one or to save`,
