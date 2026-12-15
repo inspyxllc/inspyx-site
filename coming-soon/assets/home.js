@@ -17,6 +17,30 @@ var FILM_LIGHT = {
   mia:    { ink:'#acffe6', edge:'#5bffd7', face:'#06c8a2', base:'#036457', core:'#002f3a' },
   spex:   { ink:'#c2e8ff', edge:'#68dbff', face:'#288dff', base:'#243fc6', core:'#151b64' }
 };
+/* Six illustrated speaker portraits in /assets/film-faces.jpg (left to right):
+   0 Caller, 1 Mia, 2 Dana, 3 Marcus, 4 You (inspector), 5 Spex / Spex Business. */
+var FACE_SLOT = { call: 0, ring: 0, answered: 1, mia: 1, mail: 2, form: 3, you: 4, spex: 5, biz: 5 };
+var FACES_URL = (function () {
+  var sc = doc.currentScript;
+  if (sc && sc.src) { try { return new URL('film-faces.jpg', sc.src).href; } catch (e) {} }
+  return '/assets/film-faces.jpg';
+})();
+var FACES_IMG = null;
+var FACES_WAIT = [];
+function filmFaces(onReady) {
+  if (!FACES_IMG && typeof Image !== 'undefined') {
+    FACES_IMG = new Image();
+    FACES_IMG.decoding = 'async';
+    FACES_IMG.onload = function () {
+      var list = FACES_WAIT; FACES_WAIT = [];
+      for (var i = 0; i < list.length; i++) list[i]();
+    };
+    FACES_IMG.src = FACES_URL;
+  }
+  if (FACES_IMG && FACES_IMG.complete && FACES_IMG.naturalWidth > 0) return FACES_IMG;
+  if (onReady && FACES_WAIT.indexOf(onReady) === -1) FACES_WAIT.push(onReady);
+  return null;
+}
 /* The attic's floor in the Spex scene, lit: the insulation in the film's last rows. The dark of the moment is laid over it. */
 var ATTIC_FLOOR = [198, 171, 127];
 /* The Spex Business scene, the same way: a request comes in, Spex Business replies, the job lands on the
@@ -108,6 +132,7 @@ this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduc
 this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-height: 520px)') : null;
 const cinema = doc.querySelector('[data-cinema]');
 this._chapters = cinema && (cinema.getAttribute('data-chapters') || '').split('|');
+filmFaces(() => { this._lastT = -1; this._held = ''; });
 this._initFilm();
 }
 
@@ -1694,10 +1719,43 @@ if (t) {
 ctx.restore();
 }
 
-/* A glass bead for the current speaker. Project the two halves of the
-   orbit on opposite sides of the glass. The moving glint disappears behind
-   the bead, then passes in front of its lower edge. */
-_voice(ctx,x,y,r,light,kind,t,alpha,arrive,turn) {
+/* A circular speaker portrait clipped into the glowing frame, leaving the
+   face clear while matching the scene's light colour along the rim. */
+_face(ctx, cx, cy, r, slot, light, t, live) {
+const img = filmFaces();
+if (!img || slot == null) return false;
+const cell = img.naturalHeight || 192;
+const breath = live && t ? 1 + 0.018 * Math.sin(t * 4.5) : 1;
+ctx.save();
+ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.clip();
+const d = r * 2 * breath;
+ctx.drawImage(img, slot * cell, 0, cell, cell, cx - d / 2, cy - d / 2, d, d);
+const rim = ctx.createRadialGradient(cx, cy, r * 0.64, cx, cy, r);
+rim.addColorStop(0, 'rgba(0,0,0,0)');
+rim.addColorStop(0.68, light.core + '24');
+rim.addColorStop(0.92, light.edge + '85');
+rim.addColorStop(1, light.ink + 'ee');
+ctx.fillStyle = rim; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+ctx.restore();
+ctx.save();
+const lw = Math.max(1.2, r * 0.075);
+ctx.lineWidth = lw;
+ctx.strokeStyle = light.ink + 'e8';
+ctx.beginPath(); ctx.arc(cx, cy, r - lw * 0.4, 0, 2 * Math.PI); ctx.stroke();
+if (live) {
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.2, r * 0.065);
+  ctx.strokeStyle = '#ffffffb8';
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.87, -2.35, -1.72); ctx.stroke();
+}
+ctx.restore();
+return true;
+}
+
+/* A portrait medallion (or glass status bead for confirmations) for the
+   current speaker. Project the two halves of the orbit on opposite sides
+   so the moving glint passes behind, then across its lower edge. */
+_voice(ctx,x,y,r,light,kind,t,alpha,arrive,turn,slot) {
 if (alpha<=.003 || r<=0) return;
 const tau=2*Math.PI, R=26;
 ctx.save();
@@ -1715,6 +1773,15 @@ const tint=(x,y,r,stops)=>{
 };
 const halo=tint(0,0,48,[[0,light.face+'cf'],[.48,light.face+'80'],[1,light.face+'00']]);
 disc(0,0,48,halo);
+if (kind==='ring' && t) {
+  const pulse = (t * 1.15) % 1;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.72 * (1 - pulse);
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = light.ink;
+  ctx.beginPath(); ctx.arc(0, 0, R + 3 + pulse * 16, 0, tau); ctx.stroke();
+  ctx.restore();
+}
 const angle=-.36+.19*Math.sin(t*1.8)+turn*.40;
 const tilt=.51+.12*Math.cos(t*1.5);
 const orbit=(front)=>{
@@ -1731,43 +1798,55 @@ const orbit=(front)=>{
   ctx.restore();
 };
 orbit(false);
-ctx.shadowColor='rgba(0,10,28,.44)'; ctx.shadowBlur=7*this._dpr; ctx.shadowOffsetY=3*this._dpr;
-disc(0,0,R,tint(-7,-12,39,[[0,light.edge],[.31,light.face],[.67,light.base],[.85,light.core],[1,light.face]]));
-ctx.shadowBlur=ctx.shadowOffsetY=0;
-ctx.save(); ctx.clip();
-const rim=tint(0,0,R,[[0,light.core+'35'],[.65,light.core+'30'],[.86,light.edge+'47'],[.965,light.ink+'db'],[1,'#fff']]);
-disc(0,0,R,rim);
-ctx.save();
-ctx.rotate(-.40+.22*Math.sin(t*2));
-const reflect=ctx.createLinearGradient(0,-26,0,-4);
-reflect.addColorStop(0,'#ffffffbe'); reflect.addColorStop(1,'#ffffff00');
-ctx.fillStyle=reflect; ctx.beginPath(); ctx.ellipse(0,-14,18.7,9.1,0,0,tau); ctx.fill();
-ctx.lineCap='round'; ctx.lineWidth=1.8; ctx.strokeStyle='#ffffffce';
-ctx.beginPath(); ctx.arc(0,0,22.6,-2.36,-1.65); ctx.stroke();
-ctx.strokeStyle=light.edge; ctx.lineWidth=2.1;
-ctx.beginPath(); ctx.arc(0,0,21.7,.5,1.72); ctx.stroke();
-ctx.restore();
-ctx.restore();
-ctx.save();
-/* The glyph turns edge-on at the change of speaker. */
-ctx.scale(Math.max(.045,Math.abs(Math.cos(turn*Math.PI))),1);
-ctx.shadowBlur=2.7*this._dpr; ctx.shadowColor=light.core; ctx.shadowOffsetY=.8*this._dpr;
-if (kind==='voice') {
-  ctx.fillStyle='#fff';
-  for (let i=-2;i<=2;i++) {
-    const h=6+(18-6*Math.abs(i))*(.68+.32*Math.cos(t*8+i*1.7));
-    this._rr(ctx,i*5.1-1.75,-h/2,3.5,h,1.75); ctx.fill();
-  }
-} else if (kind==='check') {
-  const b = Math.min(1,arrive*2.6), c = Math.max(0,(arrive-.38)/.62);
-  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4.3; ctx.strokeStyle='#fff';
-  ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-10+7*b,7*b);
-  if (c>0) ctx.lineTo(-3+14*c,7-15*c);
-  ctx.stroke();
+const hasFace = slot != null && !!filmFaces();
+if (hasFace) {
+  ctx.save();
+  /* The portrait coin-flips edge-on at the change of speaker. */
+  ctx.scale(Math.max(.055,Math.abs(Math.cos(turn*Math.PI))),1);
+  ctx.shadowColor='rgba(0,10,28,.48)'; ctx.shadowBlur=7*this._dpr; ctx.shadowOffsetY=3*this._dpr;
+  disc(0,0,R,light.core);
+  ctx.shadowBlur=ctx.shadowOffsetY=0;
+  this._face(ctx,0,0,R,slot,light,t,true);
+  ctx.restore();
 } else {
-  this._icon(ctx,kind,0,0,19,false,'transparent');
+  ctx.shadowColor='rgba(0,10,28,.44)'; ctx.shadowBlur=7*this._dpr; ctx.shadowOffsetY=3*this._dpr;
+  disc(0,0,R,tint(-7,-12,39,[[0,light.edge],[.31,light.face],[.67,light.base],[.85,light.core],[1,light.face]]));
+  ctx.shadowBlur=ctx.shadowOffsetY=0;
+  ctx.save(); ctx.clip();
+  const rim=tint(0,0,R,[[0,light.core+'35'],[.65,light.core+'30'],[.86,light.edge+'47'],[.965,light.ink+'db'],[1,'#fff']]);
+  disc(0,0,R,rim);
+  ctx.save();
+  ctx.rotate(-.40+.22*Math.sin(t*2));
+  const reflect=ctx.createLinearGradient(0,-26,0,-4);
+  reflect.addColorStop(0,'#ffffffbe'); reflect.addColorStop(1,'#ffffff00');
+  ctx.fillStyle=reflect; ctx.beginPath(); ctx.ellipse(0,-14,18.7,9.1,0,0,tau); ctx.fill();
+  ctx.lineCap='round'; ctx.lineWidth=1.8; ctx.strokeStyle='#ffffffce';
+  ctx.beginPath(); ctx.arc(0,0,22.6,-2.36,-1.65); ctx.stroke();
+  ctx.strokeStyle=light.edge; ctx.lineWidth=2.1;
+  ctx.beginPath(); ctx.arc(0,0,21.7,.5,1.72); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+  ctx.save();
+  /* The glyph turns edge-on at the change of speaker. */
+  ctx.scale(Math.max(.045,Math.abs(Math.cos(turn*Math.PI))),1);
+  ctx.shadowBlur=2.7*this._dpr; ctx.shadowColor=light.core; ctx.shadowOffsetY=.8*this._dpr;
+  if (kind==='voice') {
+    ctx.fillStyle='#fff';
+    for (let i=-2;i<=2;i++) {
+      const h=6+(18-6*Math.abs(i))*(.68+.32*Math.cos(t*8+i*1.7));
+      this._rr(ctx,i*5.1-1.75,-h/2,3.5,h,1.75); ctx.fill();
+    }
+  } else if (kind==='check') {
+    const b = Math.min(1,arrive*2.6), c = Math.max(0,(arrive-.38)/.62);
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4.3; ctx.strokeStyle='#fff';
+    ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-10+7*b,7*b);
+    if (c>0) ctx.lineTo(-3+14*c,7-15*c);
+    ctx.stroke();
+  } else {
+    this._icon(ctx,kind,0,0,19,false,'transparent');
+  }
+  ctx.restore();
 }
-ctx.restore();
 if (turn>0 && turn<1) {
   const gleam = Math.pow(Math.sin(turn*Math.PI),4);
   ctx.globalAlpha=alpha*gleam*.78;
@@ -1923,10 +2002,11 @@ const alpha=pq*out;
 const line=z>=.5 ? reply : first;
 const light = (line.who==='mia'||line.who==='booked'||line.who==='answered') ? FILM_LIGHT.mia :
               (line.who==='spex'||line.who==='biz') ? FILM_LIGHT.spex : FILM_LIGHT.person;
-const kind = {call:'phone',ring:'phone',answered:'voice',booked:'check',mia:'voice',you:'mic',spex:'voice',mail:'mail',form:'form',biz:'sent'}[line.who];
+const kind = {call:'phone',ring:'ring',answered:'voice',booked:'check',mia:'voice',you:'mic',spex:'voice',mail:'mail',form:'form',biz:'sent'}[line.who];
+const slot = FACE_SLOT[line.who];
 const qh=first.speaker?q.h+23*s:q.h;
 const ah=reply?a.h+23*s:0;
-const rowH=Math.max(53*s,qh*(1-z)+ah*z);
+const rowH=Math.max(55*s,qh*(1-z)+ah*z);
 const quoteY=base-32*s;
 const top = y-rowH/2 + (compact ? (quoteY-10*s-y+rowH/2)*z : 0);
 const bottom=y+rowH/2;
@@ -1934,8 +2014,8 @@ ctx.font='600 '+(15*s)+'px '+this._FONT;
 const quoteW=Math.min(maxW-gutter,ctx.measureText(first.caption).width);
 const textEnd=tx+Math.min(maxW-gutter,Math.max(130*s,q.width*(1-z)+(a?a.width:0)*z,compact?quoteW*z:0));
 this._shade(ctx,x+28*s,top-2*s,textEnd-x-24*s,bottom-top+4*s,alpha,s);
-this._signal(ctx,from,[cx,cy+21*s],light,s,t,alpha,line.who==='you'||line.who==='biz',first.who==='you');
-this._voice(ctx,cx,cy,25*s,light,kind,t,alpha,pq,z);
+this._signal(ctx,from,[cx,cy+22*s],light,s,t,alpha,line.who==='you'||line.who==='biz',first.who==='you');
+this._voice(ctx,cx,cy,27*s,light,kind,t,alpha,pq,z,slot);
 ctx.save(); this._ink(ctx);
 const title=(item,shape,p)=>{
   const label=item.speaker;
@@ -1965,7 +2045,8 @@ if (compact && z>0) {
   ctx.fillText(first.caption,tx,topY,maxW-gutter);
   ctx.globalAlpha*=lift;
   const icon={mail:'mail',form:'form',you:'mic',call:'phone'}[first.who];
-  this._icon(ctx,icon,tx-15*s,topY,12*s,false,'transparent');
+  if (!this._face(ctx,tx-15*s,topY,10.5*s,FACE_SLOT[first.who],FILM_LIGHT.person,0,false))
+    this._icon(ctx,icon,tx-15*s,topY,12*s,false,'transparent');
   ctx.restore();
 } else if (z<1) {
   title(first,q,pq*(1-this._ease(this._ramp(0,.5,z))));
@@ -2772,6 +2853,7 @@ function bindCinema(background) {
     if (!player) {
       player = new Film(screen);
       ctx = screen.getContext('2d');
+      filmFaces(() => { if (player && modal.open) { player._held = ''; draw(); } });
     }
     pos = 0;
     modal.showModal();
