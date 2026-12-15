@@ -269,6 +269,48 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
+  // ---- the action grid leaves room for the job. Check the actual
+  //      projected inspector and wheel positions after the opening move.
+  for (const [w,h] of [[320,568],[375,667],[390,844],[430,932],[1280,720]]) {
+    const {ctx,page,errs} = await open(browser,{w,h,desktop:w>800,still:true});
+    const stage = await page.evaluate(() => {
+      const b = (q) => document.querySelector(q).getBoundingClientRect();
+      const [a,v,s,m] = ['.hero-actions .btn','[data-watch]','[data-try]','[data-try-mia]'].map(b);
+      const f = window.__inspyxFilm;
+      const roof = f._pt(1,75,-197)[1], truck = f._pt(f._G.k,86,f._G.yG)[1];
+      return {grid:a.right<v.left && s.right<m.left && a.bottom<s.top && v.bottom<m.top,
+        clear:f._isWide || (Math.max(s.bottom,m.bottom)<roof && truck<=b('.hint').top),
+        roof,truck,sw:document.documentElement.scrollWidth};
+    });
+    ok(w+' px: the four actions and the inspector have separate space',stage.grid && stage.clear && stage.sw<=w && !errs.length,JSON.stringify(stage));
+    await ctx.close();
+  }
+  for (const still of [false,true]) {
+    const {ctx,page,errs} = await open(browser,{still});
+    const seek = '[data-cinema] input', play = '[data-toggle]';
+    await page.click('[data-watch]');
+    await page.waitForFunction(() => document.querySelector('[data-cinema] input').valueAsNumber>0);
+    await page.click(play);
+    const paused = await page.getAttribute(play,'aria-label');
+    await page.locator(seek).focus();
+    await page.keyboard.press('End');
+    const end = await page.evaluate(() => {
+      const cv=document.querySelector('[data-screen]');
+      return [document.querySelector('[data-toggle]').getAttribute('aria-label'),
+        cv.getContext('2d').getImageData(cv.width/2,cv.height/2,1,1).data[3],
+        window.__inspyxFilm._watching];
+    });
+    await page.click(play);
+    const replay = await page.locator(seek).evaluate(el=>el.valueAsNumber<2);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !window.__inspyxFilm._watching);
+    const closed = await page.evaluate(() => !document.querySelector('[data-cinema]').open &&
+      document.activeElement===document.querySelector('[data-watch]') && window.scrollY===0);
+    ok('watch, pause, seek, replay and return to the same spot, reduced motion '+still,
+      paused==='Play' && end[0]==='Replay' && end[1]===255 && end[2] && replay && closed && !errs.length,errs.join(' | '));
+    await ctx.close();
+  }
+
   // ---- keyboard: every control can be reached, and shows where you are
   {
     const { ctx, page } = await open(browser, { w: 1280, h: 800, desktop: true });
@@ -285,7 +327,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Watch film, 45 seconds', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
