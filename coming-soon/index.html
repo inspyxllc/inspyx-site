@@ -189,6 +189,29 @@ a.logo{min-height:44px}
 .card h2{font-size:26px; line-height:1.1; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
 .card .say{margin-top:2px; font-size:16px; line-height:1.45; color:var(--ink-soft)}
 
+/* On phones the scene text sits over the drawing. Put the subject
+   and its availability on one row and frost only the copy area. */
+@media (max-width:859px), (max-height:519px){
+  .scene .card{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:7px 10px; padding:14px 16px 16px; color:#fff;
+    background:linear-gradient(112deg,rgba(5,15,28,.72),rgba(5,14,26,.63));
+    border-radius:20px; border-color:rgba(255,255,255,.26);
+    box-shadow:0 9px 24px -13px rgba(3,10,19,.45);
+    text-shadow:0 1px 2px rgba(0,7,16,.6);
+    -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px)
+  }
+  .scene .kicker{grid-area:1/1; color:#c2e3ff; font-size:14px; line-height:1.23; margin:0}
+  .scene-call .kicker{color:#acffe5}
+  .scene .tag{grid-area:1/2; align-self:center; font-size:12px; padding:0; gap:4px; color:#f4f9ff; background:none; height:auto}
+  .scene .card h2,.scene .card .say{grid-column:1/-1; color:#fff}
+  .scene .card h2{font-size:clamp(20px,5.8vw,24px); line-height:1.12}
+  .scene .card .say{font-size:15.5px; line-height:1.36; margin:0}
+  @media (prefers-contrast:more),(prefers-reduced-transparency:reduce){
+    .scene .card{background:#0d1b2b; -webkit-backdrop-filter:none; backdrop-filter:none}
+  }
+}
+
 /* The sheet that slides over the film: the report, then the calculator */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
 .sheet-in{display:flex; flex-direction:column}
@@ -599,15 +622,15 @@ Watch film <span>45s</span></button>
 <h2>Keep your calendar filled without answering the phone.</h2>
 <p class="say">Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.</p>
 <!-- The phone call the film shows in this scene: his phone rings on the truck's dash while he is on the
-     roof, Mia answers, and the job lands on his calendar. The film draws these very words; they are also
-     here as text for anyone who can't see the film. The time booked here is the first line of the calendar
+     roof, Mia answers, and the job lands on his calendar. The captions condense the transcript below.
+     The time booked here is the first line of the calendar
      in the next scene (data-desk). -->
-<div class="sr" data-call id="film-call" data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar">
+<div class="sr" data-call id="film-call" data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar" data-confirmed="Booked">
 <p>In the film, your phone rings while you are on the roof, and Mia answers it.</p>
-<p data-who="call" data-label="Caller">The caller: <q>How much for a 2,000-square-foot house?</q></p>
-<p data-who="mia" data-label="Mia">Mia: <q>A house that size is $425.</q></p>
-<p data-who="call" data-label="Caller">The caller: <q>Can you come tomorrow morning?</q></p>
-<p data-who="mia" data-label="Mia">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
+<p data-who="call" data-label="Caller" data-caption="How much for 2,000 sq ft?">The caller: <q>How much for a 2,000-square-foot house?</q></p>
+<p data-who="mia" data-label="Mia" data-caption="That’s $425.">Mia: <q>A house that size is $425.</q></p>
+<p data-who="call" data-label="Caller" data-caption="Tomorrow morning?">The caller: <q>Can you come tomorrow morning?</q></p>
+<p data-who="mia" data-label="Mia" data-caption="You’re booked for 9 AM.">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
 <p>Booked on your calendar: tomorrow at 9:00 AM.</p>
 </div>
 </div>
@@ -623,16 +646,15 @@ Watch film <span>45s</span></button>
 <h2>Grow your inspection business and leave the office to us.</h2>
 <p class="say">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</p>
 <!-- What the film shows in this scene: two requests come in, Spex Business answers each one, and each job
-     lands on the calendar under the one Mia booked by phone. The film draws these very words; they are
-     also here as text for anyone who can't see the film. -->
+     lands on the calendar under the one Mia booked by phone. The full exchange is here as text. -->
 <div class="sr" data-desk id="film-desk" data-cal="Your calendar" data-count="booked">
 <p>In the film, two requests come in and Spex Business books them both.</p>
 <p data-row data-when="Tomorrow, 9:00 AM" data-from="Phone">Already on your calendar: tomorrow at 9:00 AM, booked by Mia on the phone.</p>
-<p data-who="mail" data-label="Email from Dana, an agent">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
-<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
+<p data-who="mail" data-label="Email from Dana, an agent" data-short-label="Dana · Email" data-caption="Is Friday open for 412 Palm Ave?">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
+<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Friday at 2 PM for $425.">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
 <p data-row data-when="Friday, 2:00 PM" data-from="Email">Booked on your calendar: Friday at 2:00 PM.</p>
-<p data-who="form" data-label="Your website form, from Marcus">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
-<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
+<p data-who="form" data-label="Your website form, from Marcus" data-short-label="Marcus · Web" data-caption="Pre-listing inspection next week?">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
+<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Monday at 10 AM for $375.">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
 <p data-row data-when="Monday, 10:00 AM" data-from="Website">Booked on your calendar: Monday at 10:00 AM.</p>
 </div>
 </div>
@@ -653,8 +675,8 @@ Watch film <span>45s</span></button>
 <p>In the film, you talk and Spex answers.</p>
 <p data-who="you" data-label="You">You: <q>Spex, open the camera.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Camera open.</q></p>
-<p data-who="you" data-label="You">You: <q>Spex, put the flash on, put the light on, and zoom in 4×.</q></p>
-<p data-who="spex" data-label="Spex">Spex: <q>Flash on, light on, 4×.</q></p>
+<p data-who="you" data-label="You" data-caption="Flash and light on. Zoom to 4×.">You: <q>Spex, put the flash on, put the light on, and zoom in 4×.</q></p>
+<p data-who="spex" data-label="Spex" data-caption="Ready at 4×.">Spex: <q>Flash on, light on, 4×.</q></p>
 <p data-who="you" data-label="You">You: <q>Take it.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Got it.</q></p>
 <p>Filed under Attic. Photo taken at 4×.</p>

@@ -47,13 +47,17 @@ this._geo = null; this._geoAt = 0; this._geoKey = ''; this._geoSig = ''; this._s
 this._tops = { 1: 353, 2: 376, 3: 325, 4: 315 }; this._heroB0 = 430; this._heroY = 430;
 this._V = 0; this._Hs = 0; this._end = Infinity; this._isWide = false;
 this._talkU = 0; this._lastTalk = -1; this._talkLive = [];
-/* The words the film shows are written in the page (index.html), so the people and programs that can't see
-   the film read the same words. Each spoken or written line is marked data-who, with the words in a <q>. */
+/* Keep the full transcript in the page for assistive technology.
+   Optional short captions carry the same facts in less space. */
 const lines = (root) => {
 const out = [], ps = root.querySelectorAll('[data-who]');
 for (let i = 0; i < ps.length; i++) {
 const q = ps[i].querySelector('q');
-out.push({ who: ps[i].getAttribute('data-who'), label: ps[i].getAttribute('data-label') || '', text: (q ? q.textContent : ps[i].textContent).trim() });
+const label = ps[i].getAttribute('data-label') || '';
+const text = (q ? q.textContent : ps[i].textContent).trim();
+out.push({ who: ps[i].getAttribute('data-who'), label, text,
+  speaker: ps[i].getAttribute('data-short-label') || label,
+  caption: ps[i].getAttribute('data-caption') || text });
 }
 return out;
 };
@@ -71,7 +75,7 @@ this._call = null; this._callU = 0; this._lastCall = -1; this._callLive = []; th
 const call = doc.querySelector('[data-call]');
 if (call) {
 const say = lines(call);
-if (say.length >= 4) this._call = { say: say, ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
+if (say.length >= 4) this._call = { say: say, confirmed: call.getAttribute('data-confirmed') || call.getAttribute('data-booked-note'), ring: call.getAttribute('data-ring') || '', answered: call.getAttribute('data-answered') || '', booked: [call.getAttribute('data-booked') || '', call.getAttribute('data-booked-note') || ''] };
 }
 /* The Spex Business scene's words ([data-desk]): two requests with their replies, and the three lines of
    the calendar. */
@@ -93,6 +97,7 @@ this._lid = doc.querySelector('[data-lid]'); this._lidOn = null; this._topCol = 
 this._lidUse = !!this._lid && /iP(hone|od)/.test(navigator.userAgent || '');
 if (this._lidUse) doc.documentElement.classList.add('lid-on');
 this._groundCol = ''; this._marks = null;
+this._solidCaptions = window.matchMedia ? window.matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce)') : null;
 this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 this._wide = window.matchMedia ? window.matchMedia('(min-width: 860px) and (min-height: 520px)') : null;
 const cinema = doc.querySelector('[data-cinema]');
@@ -136,7 +141,10 @@ if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; resize
 if (!this._ctx) { this._ctx = cv.getContext('2d'); resized = true; }
 if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
-if (still !== this._lastStill) { this._lastStill = still; resized = true; }
+const solid = !!(this._solidCaptions && this._solidCaptions.matches);
+if (still !== this._lastStill || solid !== this._lastSolid) {
+  this._lastStill = still; this._lastSolid = solid; resized = true;
+}
 const T = this._filmTime(st, still);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -425,6 +433,7 @@ return { x: axis(a.x, b.x), y: axis(a.y, b.y), z: z };
 
 _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
+this._softened = false;
 const Hc = this._Hc || H;
 const cl = (x) => Math.min(1, Math.max(0, x));
 const ramp = (a, b, x) => cl((x - a) / (b - a));
@@ -1575,24 +1584,78 @@ pulse(this._pt(1,40,-182),spex,'mic',[30,121,252]);
 
 /* ---- small interface pieces laid over the film ---- */
 
-_chip(ctx, x, y, w, h, alpha, pop, r, dark) {
-const d = this._dpr, k = 0.94 + 0.06 * pop;
+/* Use one low-resolution copy per frame, only on frames with text.
+   Clip the soft layer to the captions. No pixel reads or CSS filters
+   are needed, including on mobile Safari. */
+_soften(ctx) {
+const width = ctx.canvas.width, height = ctx.canvas.height;
+if (!this._softened) {
+  const cv = this._frost || (this._frost = doc.createElement('canvas'));
+  const w = Math.ceil(width / (5*this._dpr)), h = Math.ceil(height / (5*this._dpr));
+  if (cv.width!==w || cv.height!==h) { cv.width=w; cv.height=h; }
+  const low = cv.getContext('2d');
+  low.imageSmoothingQuality='medium';
+  low.drawImage(ctx.canvas,0,0,w,h);
+  this._softened=true;
+}
 ctx.save();
-ctx.globalAlpha = Math.max(0, Math.min(1, alpha * pop));
-ctx.translate(x + w / 2, y + h / 2 + (1 - pop) * 10);
-ctx.scale(k, k);
-ctx.translate(-w / 2, -h / 2);
-ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 22 * d; ctx.shadowOffsetY = 9 * d;
-ctx.fillStyle = dark ? 'rgba(16,17,20,0.95)' : 'rgba(255,255,255,0.94)';
-this._rr(ctx, 0, 0, w, h, r == null ? h / 2 : r); ctx.fill();
-ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-ctx.lineWidth = 1; ctx.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.95)'; ctx.stroke();
+ctx.clip();
+ctx.setTransform(1,0,0,1,0,0);
+ctx.globalAlpha *= .88;
+ctx.drawImage(this._frost,0,0,width,height);
+ctx.restore();
+}
+
+/* Keep the drawing fully visible between captions. Only the tint is
+   translucent. All lettering stays opaque once the caption settles. */
+_chip(ctx, x, y, w, h, alpha, pop, r) {
+const d = this._dpr;
+ctx.save();
+ctx.globalAlpha = Math.min(1, Math.max(0, alpha * pop));
+ctx.translate(x, y + (1 - pop) * 6);
+const radius = r == null ? h/2 : r;
+const solid = this._solidCaptions && this._solidCaptions.matches;
+if (!solid) {
+  this._rr(ctx,0,0,w,h,radius);
+  this._soften(ctx);
+}
+this._rr(ctx,0,0,w,h,radius);
+const wash = ctx.createLinearGradient(0,0,w,0);
+wash.addColorStop(0, 'rgba(5,15,28,.68)');
+wash.addColorStop(.36, 'rgba(6,16,28,.67)');
+wash.addColorStop(.96, 'rgba(5,14,26,.605)');
+wash.addColorStop(1, 'rgba(5,14,26,.46)');
+ctx.fillStyle = solid ? '#0d1b2b' : wash;
+ctx.shadowColor = 'rgba(2,9,20,.18)'; ctx.shadowBlur = 7*d; ctx.shadowOffsetY = 3*d;
+ctx.fill();
+ctx.shadowColor = 'transparent'; ctx.shadowBlur = ctx.shadowOffsetY = 0;
+const rim = ctx.createLinearGradient(0,0,0,h);
+rim.addColorStop(0,'rgba(255,255,255,.39)');
+rim.addColorStop(.6,'rgba(255,255,255,.10)');
+rim.addColorStop(1,'rgba(255,255,255,.18)');
+ctx.strokeStyle = rim; ctx.lineWidth = .85; ctx.stroke();
+}
+
+_ink(ctx) {
+ctx.shadowColor = 'rgba(0,7,16,.66)';
+ctx.shadowBlur = 2.2*this._dpr; ctx.shadowOffsetY = .8*this._dpr;
+ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+ctx.fillStyle = '#fff';
+}
+
+_wave(ctx, x, y, cs, t, color) {
+ctx.fillStyle = color;
+for (let i=0; i<5; i++) {
+  const a = 1 - Math.abs(2-i)*.25;
+  const h = (4 + a*(6 + 7*Math.sin(t*5.2+i*1.3))) * cs;
+  this._rr(ctx,x+(i-2)*3.7*cs,y-h/2,2.1*cs,h,1.05*cs); ctx.fill();
+}
 }
 
 /* A round badge with a small sign in it: white on black, or (inv) black on white for the dark cards. */
-_icon(ctx, kind, cx, cy, r, inv) {
+_icon(ctx, kind, cx, cy, r, inv, tint) {
 const accent = kind==='mic' ? '#1465d8' : ['phone','ring','check'].includes(kind) ? '#087f68' : '#152032';
-const disc = inv ? '#FFFFFF' : accent, ink = inv ? '#101114' : '#FFFFFF';
+const disc = tint || (inv ? '#FFFFFF' : accent), ink = inv ? '#101114' : '#FFFFFF';
 ctx.save();
 ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill();
 ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = r * 0.17; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -1647,7 +1710,7 @@ const D = this._call;
 const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
 const fade = 1 - ramp(2.06, 2.2, T);
 if (!D || fade <= 0) { this._callLive = []; this._callBoxes = []; return; }
-const s = this._sB || Math.min(1.12, W / 390), roomy = !!this._callRoomy;
+const s = Math.max(.95,this._sB), roomy = this._callRoomy;
 const u = this._callU || 0, B = CALL_BEATS;
 const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
 this._screen(ctx);
@@ -1658,11 +1721,8 @@ const box = [];
 for (let i = 0; i < 4; i++) box.push(this._sayBox(ctx, D.say[i], s, maxW));
 /* the small cards: the pill that says the phone is ringing and then that Mia answered, and the job on the calendar */
 ctx.font = '600 ' + (15 * s) + 'px ' + F;
-const hP = 46 * s, wRing = hP / 2 + 44 * s + ctx.measureText(D.ring).width, wAns = hP / 2 + 84 * s + ctx.measureText(D.answered).width;
-ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
-const wNote = ctx.measureText(D.booked[1]).width;
-ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-const hC = 62 * s, wC = 82 * s + Math.max(wNote, ctx.measureText(D.booked[0]).width);
+const hP = 38*s, wRing = 52*s + ctx.measureText(D.ring).width, wAns = 80*s + ctx.measureText(D.answered).width;
+const hC = 40*s, wC = Math.min(W-24, 54*s + ctx.measureText(D.booked[0]).width + ctx.measureText(D.confirmed).width);
 let widest = Math.max(wRing, wAns, wC);
 for (let i = 0; i < 4; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone */
@@ -1671,7 +1731,7 @@ const yTop = Math.max(this._tops[1] + 14, eave + 8);
 const pRing = pop(0), pAns = pop(1), pq1 = pop(2), pr1 = pop(3), pq2 = pop(4), pr2 = pop(5), pc = pop(6);
 
 /* What is on screen at this point of the call, top to bottom. With room, a question sits over its answer,
-   and at the end the caller's last words make way for the job on the calendar; without, one card shows at a time. */
+   then both make way for the confirmed booking. In tight spaces only the current speaker appears. */
 const items = [];
 const add = (kind, y, a, p, w, h, ref, line) => { if (a * p > 0.004) items.push({ kind: kind, y: y, a: a, p: p, w: w, h: h, ref: ref, line: line }); };
 if (roomy) {
@@ -1680,10 +1740,10 @@ add('ring', yTop, pillOut * (1 - pAns), pRing, wRing, hP, null, 1);
 add('answered', yTop, pillOut, pAns, wAns, hP, null, 1);
 add('say', yTop, out1, pq1, box[0].w, box[0].h, box[0], 0);
 add('say', yTop + box[0].h + gap, out1, pr1, box[1].w, box[1].h, box[1], 1);
-add('say', yTop, 1 - pc, pq2, box[2].w, box[2].h, box[2], 0);
-const yR = yTop + (box[2].h + gap) * (1 - pc);
-add('say', yR, 1, pr2, box[3].w, box[3].h, box[3], 1 - pc);
-add('booked', yR + box[3].h + gap, 1, pc, wC, hC, null, 1);
+const finish = 1 - ease(ramp(B[6]-.02,B[6]+.01,u));
+add('say', yTop, finish, pq2, box[2].w, box[2].h, box[2], 0);
+add('say', yTop+box[2].h+gap, finish, pr2, box[3].w, box[3].h, box[3], 1);
+add('booked', yTop, 1, pc, wC, hC, null, 1);
 } else {
 add('ring', yTop, (1 - pAns) * (1 - pq1), pRing, wRing, hP, null, 1);
 add('answered', yTop, 1 - pq1, pAns, wAns, hP, null, 1);
@@ -1733,25 +1793,20 @@ continue;
 }
 /* (_chip saves the drawing state and moves to the card's corner; the restore below gives it back) */
 const answered = it.kind === 'answered';
-this._chip(ctx, x0, it.y, it.w, h, fade * it.a, it.p, it.kind === 'booked' ? 20 * s : null);
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+this._chip(ctx, x0, it.y, it.w, h, fade*it.a, it.p);
+const mid = h/2;
+this._icon(ctx, it.kind==='booked' || answered ? 'check' : 'ring', mid, mid, 12*s);
+this._ink(ctx);
 if (it.kind === 'booked') {
-this._icon(ctx, 'cal', 31 * s, h / 2, 17 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[0], 58 * s, h / 2 - 9.5 * s);
-ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * s) + 'px ' + F;
-ctx.fillText(D.booked[1], 58 * s, h / 2 + 10.5 * s);
+  ctx.fillStyle = '#9affde'; ctx.font = '700 ' + (13*s) + 'px ' + F;
+  ctx.fillText(D.confirmed, 38*s, mid+.5*s);
+  ctx.fillStyle = '#fff'; ctx.font = '600 ' + (15*s) + 'px ' + F;
+  ctx.textAlign = 'right';
+  ctx.fillText(D.booked[0], it.w-14*s, mid+.5*s);
 } else {
-this._icon(ctx, answered ? 'check' : 'ring', h / 2, h / 2, 15 * s);
-ctx.fillStyle = '#1D1D1F'; ctx.font = '600 ' + (15 * s) + 'px ' + F;
-ctx.fillText(answered ? D.answered : D.ring, h / 2 + 22 * s, h / 2 + 0.5);
-if (answered) {
-/* her voice */
-for (let k = 0; k < 5; k++) {
-const hh = (5 + 9 * Math.abs(Math.sin(t * 5.2 + k * 1.3))) * s;
-ctx.fillStyle = '#1D1D1F'; this._rr(ctx, it.w - (46 - k * 6.4) * s, h / 2 - hh / 2, 3 * s, hh, 1.5 * s); ctx.fill();
-}
-}
+  ctx.font = '600 ' + (15*s) + 'px ' + F;
+  ctx.fillText(answered ? D.answered : D.ring, 37*s, mid+.5*s);
+  if (answered) this._wave(ctx,it.w-22*s,mid,s,t,'#9affde');
 }
 ctx.restore();
 if (it.a * it.p >= 0.5) live.push(it.kind === 'booked' ? D.booked[0] : it.kind === 'answered' ? D.answered : D.ring);
@@ -1769,7 +1824,7 @@ const ramp = this._ramp, ease = this._ease, G = this._G, F = this._FONT;
 const inn = ease(ramp(2.575, 2.635, T));
 const fade = 1 - ramp(3.14, 3.255, T);
 if (!D || fade <= 0 || inn <= 0) { this._deskLive = []; return; }
-const s = this._sC || Math.min(1.12, W / 390), roomy = !!this._deskRoomy;
+const s = Math.max(.95,this._sC), roomy = this._deskRoomy;
 const u = this._deskU || 0, B = DESK_BEATS;
 const pop = (i) => ease(ramp(B[i], B[i] + 0.035, u));
 const A = fade * inn;
@@ -1778,23 +1833,20 @@ this._screen(ctx);
 const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66);
 const cr = W - 12, maxW = Math.min(W - 24, 372 * s), gap = 8 * s;
 const box = [];
-let slot = 0;
-for (let i = 0; i < 4; i++) { box.push(this._sayBox(ctx, D.say[i], s, maxW)); slot = Math.max(slot, box[i].h); }
-const rowH = 34 * s, headH = 32 * s, calW = Math.min(W - 24, 300 * s);
-const calH = (n) => headH + n * rowH + 8 * s;
-/* with room, a request and its reply sit one above the other; without, the reply takes the request's place */
-const exH = roomy ? slot * 2 + gap : slot;
-const yTop = Math.max(this._tops[2] + 14, tp[1] - (exH + gap + calH(3)) - 26 * s);
-const p2 = pop(2), p5 = pop(5);
-const hCal = calH(1 + p2 + p5);
-/* On a short screen the cards can't all fit. There, once a job is on the calendar its reply makes way
-   and the calendar moves up to show every line, until the next request comes in. */
-const cramped = !roomy && yTop + exH + gap + calH(3) > H - 6;
-const up1 = cramped ? ease(ramp(B[2] + 0.04, B[2] + 0.08, u)) : 0;
-const up2 = cramped ? ease(ramp(B[5] + 0.04, B[5] + 0.08, u)) : 0;
-const lift = Math.max(up1 * (1 - ease(ramp(B[3] - 0.07, B[3] - 0.02, u))), up2);
-const yCal = yTop + (exH + gap) * (1 - lift), xCal = cr - calW;
-const live = [];
+for (let i=0;i<4;i++) box.push(this._sayBox(ctx,D.say[i],s,maxW));
+const rowH=29*s, headH=30*s;
+const reveal1=pop(2), reveal2=pop(5);
+const calW=Math.min(W-24,242*s);
+const hCal=headH+(1+reveal1+reveal2)*rowH+5*s;
+const xCal=cr-calW;
+const top=this._tops[2]+12;
+const bottom=Math.max(top,Math.min(H-8,tp[1]-22*s));
+const yCal=Math.max(top,bottom-hCal);
+const live=[];
+/* The calendar uses the same patch of glass as the conversation.
+   It clears before each request and opens again on confirmation. */
+const afterFirst=reveal1*(1-ease(ramp(B[3]-.035,B[3],u)));
+const cal=Math.max(afterFirst,reveal2);
 
 /* a ring spreads from the tablet as each request lands */
 for (let e = 0; e < 2; e++) {
@@ -1807,58 +1859,54 @@ ctx.beginPath(); ctx.arc(tc[0], tc[1], (8 + q * 32) * s, 0, 6.2832); ctx.stroke(
 }
 }
 
-/* the calendar hangs over the tablet on a thin line, where there is room for one */
-if (yCal + hCal + 10 * s < tp[1]) {
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * A).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(tp[0], tp[1] - 4 * s); ctx.lineTo(Math.max(xCal + 30 * s, Math.min(cr - 30 * s, tp[0])), yCal + hCal + 4 * s); ctx.stroke();
+/* Exchange the messages for the updated schedule instead of stacking
+   both over the house. Keep the phone-sized tablet clear. */
+for (let e=0;e<2;e++) {
+  const out=1-ease(ramp(B[3*e+2]-.018,B[3*e+2]+.012,u));
+  const pq = pop(3 * e), pr = pop(3 * e + 1);
+  if (out<=0 || pq<=0) continue;
+  const q=box[2*e], reply=box[2*e+1];
+  const both=roomy && bottom-top >= q.h+gap+reply.h;
+  const yQ=Math.max(top,bottom-q.h-(both ? gap+reply.h : 0));
+  const yR=both ? yQ+q.h+gap : Math.max(top,bottom-reply.h);
+  if (both || pr<1) this._sayDraw(ctx,q,cr-q.w,yQ,A*out*(both ? 1 : 1-pr),pq,s,t);
+  if (pr>0) this._sayDraw(ctx,reply,cr-reply.w,yR,A*out,pr,s,t);
+  if (out>.5) {
+    if (both || pr<.5) live.push(q.rows.join(' '));
+    if (pr>=.5) live.push(reply.rows.join(' '));
+  }
 }
-
-/* the two requests, each with its reply; the first pair makes way for the second */
-for (let e = 0; e < 2; e++) {
-const out = e === 0 ? (cramped ? 1 - up1 : 1 - ramp(B[3] - 0.03, B[3], u)) : 1 - up2;
-const pq = pop(3 * e), pr = pop(3 * e + 1);
-if (out <= 0 || pq <= 0) continue;
-const q = box[2 * e], r = box[2 * e + 1];
-const yR = yTop + exH - r.h;
-if (roomy) this._sayDraw(ctx, q, cr - q.w, yR - gap - q.h, A * out, pq, s, t);
-else if (pr < 1) this._sayDraw(ctx, q, cr - q.w, yTop + exH - q.h, A * out * (1 - pr), pq, s, t);
-if (pr > 0) this._sayDraw(ctx, r, cr - r.w, yR, A * out, pr, s, t);
-if (out > 0.5) {
-if (roomy || pr < 0.5) live.push(q.rows.join(' '));
-if (pr >= 0.5) live.push(r.rows.join(' '));
+if (cal>0) {
+  if (yCal+hCal+10*s < tp[1]) {
+    ctx.strokeStyle=this._rgba([212,239,255],.65*A*cal); ctx.lineWidth=1.2*s;
+    ctx.beginPath(); ctx.moveTo(tp[0],tp[1]-4*s);
+    ctx.lineTo(Math.max(xCal+24*s,Math.min(cr-24*s,tp[0])),yCal+hCal+4*s); ctx.stroke();
+  }
+  this._chip(ctx,xCal,yCal,calW,hCal,A,cal,16*s);
+  this._icon(ctx,'cal',19*s,headH/2+1.5*s,10*s);
+  this._ink(ctx);
+  ctx.font='600 '+(13*s)+'px '+F;
+  ctx.fillText(D.title,34*s,headH/2+2*s);
+  const n=1+Number(reveal1>=.5)+Number(reveal2>=.5);
+  ctx.textAlign='right'; ctx.fillStyle='#9affde';
+  ctx.fillText(n+' '+D.count,calW-13*s,headH/2+2*s);
+  for(let i=0;i<3;i++){
+    const p=[1,reveal1,reveal2][i];
+    if (p<=0) continue;
+    const y=headH+i*rowH, row=D.rows[i];
+    ctx.save(); ctx.globalAlpha*=p;
+    ctx.fillStyle='rgba(232,245,255,.26)'; ctx.fillRect(13*s,y,calW-26*s,1);
+    const mid=y+rowH/2+.5*s;
+    ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.font='600 '+(14.5*s)+'px '+F;
+    ctx.fillText(row.when,13*s,mid);
+    ctx.font='600 '+(12*s)+'px '+F;
+    ctx.fillStyle=i===n-1 ? '#abffe5' : '#e6f2ff'; ctx.textAlign='right';
+    ctx.fillText(row.from,calW-13*s,mid);
+    ctx.restore();
+    if (p>=.5 && cal>=.5) live.push(row.when);
+  }
+  ctx.restore();
 }
-}
-
-/* the calendar: one line a job, each with the door it came in through */
-this._chip(ctx, xCal, yCal, calW, hCal, A, 1, 18 * s);
-this._icon(ctx, 'cal', 23 * s, headH / 2 + 2 * s, 10.5 * s);
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-ctx.fillStyle = '#424245'; ctx.font = '600 ' + (12.5 * s) + 'px ' + F;
-ctx.fillText(D.title, 41 * s, headH / 2 + 2.5 * s);
-const n = 1 + (p2 >= 0.5 ? 1 : 0) + (p5 >= 0.5 ? 1 : 0);
-ctx.textAlign = 'right'; ctx.fillStyle = '#1D1D1F';
-ctx.fillText(n + ' ' + D.count, calW - 16 * s, headH / 2 + 2.5 * s);
-for (let i = 0; i < 3; i++) {
-const p = i === 0 ? 1 : (i === 1 ? p2 : p5);
-if (p <= 0) continue;
-/* the newest line's tag is black until the next request comes in */
-const fresh = i === 0 ? 0 : (i === 1 ? p2 * (1 - ramp(B[3] - 0.03, B[3] + 0.02, u)) : p5);
-const y = headH + i * rowH, row = D.rows[i];
-ctx.save();
-ctx.globalAlpha = ctx.globalAlpha * p;
-ctx.fillStyle = 'rgba(0,0,0,0.09)'; ctx.fillRect(16 * s, y, calW - 32 * s, 1);
-ctx.textAlign = 'left'; ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (14.5 * s) + 'px ' + F;
-ctx.fillText(row.when, 16 * s, y + rowH / 2 + 0.5);
-ctx.font = '600 ' + (11.5 * s) + 'px ' + F;
-const pw = ctx.measureText(row.from).width + 18 * s, ph = 21 * s, px = calW - 14 * s - pw, py = y + rowH / 2 - ph / 2 + 0.5;
-ctx.fillStyle = 'rgba(0,0,0,' + (0.07 + 0.93 * fresh).toFixed(3) + ')'; this._rr(ctx, px, py, pw, ph, ph / 2); ctx.fill();
-ctx.fillStyle = 'rgb(' + Math.round(66 + 189 * fresh) + ',' + Math.round(66 + 189 * fresh) + ',' + Math.round(69 + 186 * fresh) + ')'; ctx.textAlign = 'center';
-ctx.fillText(row.from, px + pw / 2, y + rowH / 2 + 0.5);
-ctx.restore();
-if (p >= 0.5) live.push(row.when);
-}
-ctx.textAlign = 'left';
-ctx.restore();
 this._deskLive = live;
 }
 
@@ -1945,58 +1993,65 @@ ctx.restore();
 
 /* A caption in the conversation: who is speaking, and the words. Measured first, so its tail can be drawn under it. */
 _sayBox(ctx, line, cs, maxW) {
-const F = this._FONT;
-const q = '“' + line.text.replace(/'/g, '’') + '”';
-ctx.font = '600 ' + (15 * cs) + 'px ' + F;
-const room = maxW - 74 * cs;
-let rows = [q];
-if (ctx.measureText(q).width > room) {
-/* too long for one row on this screen: break it at the space nearest the middle */
-const words = q.split(' ');
-let best = null;
-for (let i = 1; i < words.length; i++) {
-const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
-const score = Math.max(wa, wb);
-if (!best || score < best.score) best = { score: score, rows: [a, b] };
+const bodyFont = '600 ' + (15.5*cs) + 'px ' + this._FONT;
+const labelFont = '700 ' + (13*cs) + 'px ' + this._FONT;
+ctx.font = labelFont;
+const labelW = ctx.measureText(line.speaker).width;
+const caption = line.caption.replace(/'/g, '’');
+const tx = 35*cs, indent = tx+labelW+14*cs;
+ctx.font = bodyFont;
+const width = (s) => ctx.measureText(s).width;
+const pad = 15*cs;
+let rows = [caption];
+const inline = indent + width(caption) + pad <= maxW;
+const room = maxW - tx - pad;
+/* Keep the full type size when a line wraps. The speaker moves above
+   the words before we break the sentence itself. */
+if (!inline && width(caption)>room) {
+  const words = caption.split(' ');
+  rows = [''];
+  for (const word of words) {
+    const i = rows.length-1;
+    const row = rows[i] ? rows[i]+' '+word : word;
+    if (rows[i] && width(row)>room) rows.push(word);
+    else rows[i] = row;
+  }
 }
-if (best) rows = best.rows;
-}
-let tw = 0;
-for (let i = 0; i < rows.length; i++) tw = Math.max(tw, ctx.measureText(rows[i]).width);
-ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
-tw = Math.max(tw, ctx.measureText(line.label).width);
-return { who: line.who, label: line.label, rows: rows, w: Math.min(maxW, 54 * cs + tw + 20 * cs), h: (rows.length > 1 ? 75 : 56) * cs };
+const w = inline ? indent+width(rows[0])+pad : tx+Math.max(labelW,...rows.map(width))+pad;
+return {who:line.who, label:line.speaker, rows, inline, tx, indent, bodyFont, labelFont,
+        w:Math.min(maxW,Math.ceil(w)), h:cs*(inline ? 39 : 36+rows.length*18)};
 }
 
 _sayDraw(ctx, box, x, y, alpha, pop, cs, t) {
-const F = this._FONT, voice = box.who === 'spex' || box.who === 'mia', dark = voice || box.who === 'biz', h = box.h;
-this._chip(ctx, x, y, box.w, h, alpha, pop, 19 * cs, dark);
-if (voice) {
-/* Spex, or Mia on the phone: a white disc with a voice in it */
-ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(28 * cs, h / 2, 16 * cs, 0, 6.2832); ctx.fill();
-for (let i = 0; i < 4; i++) {
-const hh = (5 + 11 * Math.abs(Math.sin(t * 5.2 + i * 1.3 + 0.6))) * cs;
-ctx.fillStyle = '#101114'; this._rr(ctx, (20.3 + i * 4.4) * cs, h / 2 - hh / 2, 2.4 * cs, hh, 1.2 * cs); ctx.fill();
-}
-} else if (box.who === 'biz') {
-/* Spex Business writes, it doesn't speak: a white disc with a sent reply in it */
-this._icon(ctx, 'sent', 28 * cs, h / 2, 16 * cs, true);
+const who = box.who;
+const assistant = who==='spex' || who==='mia' || who==='biz';
+const color = assistant ? (who==='mia' ? '#9affde' : '#b4deff') : '#f2f7ff';
+const h = box.h;
+this._chip(ctx, x, y, box.w, h, alpha, pop, (box.inline ? 19.5 : 15)*cs);
+const by = box.inline ? h/2 : 17*cs;
+if (who==='mia' || who==='spex') {
+  this._wave(ctx,17*cs,by,cs,t,color);
 } else {
-/* a person: speaking to Spex, calling on the phone, writing an email, or filling out the form on the website */
-this._icon(ctx, box.who === 'mail' ? 'mail' : box.who === 'form' ? 'form' : box.who === 'call' ? 'phone' : 'mic', 28 * cs, h / 2, 16 * cs);
+  const kind = {biz:'sent',mail:'mail',form:'form',call:'phone',you:'mic'}[who];
+  this._icon(ctx,kind,18*cs,by,11.5*cs,false,who==='biz' ? '#143d67' : null);
 }
-ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-const n = box.rows.length, y0 = n > 1 ? 16 * cs : h / 2 - 10 * cs;
-ctx.fillStyle = dark ? 'rgba(255,255,255,0.72)' : '#424245'; ctx.font = '600 ' + (12.5 * cs) + 'px ' + F;
-ctx.fillText(box.label, 54 * cs, y0);
-ctx.fillStyle = dark ? '#FFFFFF' : '#1D1D1F'; ctx.font = '600 ' + (15 * cs) + 'px ' + F;
-for (let i = 0; i < n; i++) ctx.fillText(box.rows[i], 54 * cs, y0 + (19 + i * 19) * cs);
+this._ink(ctx);
+if (box.inline) {
+  ctx.fillStyle='rgba(230,242,255,.42)';
+  ctx.fillRect(box.indent-7.5*cs,by-6*cs,cs,12*cs);
+}
+ctx.font = box.labelFont; ctx.fillStyle = color;
+ctx.fillText(box.label,box.tx,by+.45*cs);
+ctx.font = box.bodyFont; ctx.fillStyle = '#fff';
+const start = box.inline ? h/2 : 36*cs;
+for (let i=0;i<box.rows.length;i++) {
+  ctx.fillText(box.rows[i],box.inline ? box.indent : box.tx,start+(i*18+.55)*cs);
+}
 ctx.restore();
 }
 
 /* The Spex scene. He is up in a dark attic with his iPhone in his hand, at its real size, and talks with
-   Spex: his words show in a white caption, Spex's answers in a black one, and the scene does what Spex says
+   Spex. The labels and waveform identify the speaker, and the scene does what Spex says
    it did. The camera comes up; the light comes on and shows the attic, and the stain a leak has left under the
    roof; the flash fires and lights all of it for an instant.
    The words are read from the page (index.html, [data-talk]); u runs 0 to 1 through the conversation.
@@ -2321,13 +2376,13 @@ if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.22 * flash).toFixed(3)
 
 this._focus(ctx, s, u);
 
-/* the conversation: his words in white with a line to him, Spex's in black with a line to the phone */
+/* The conversation. Connect the inspector to his words and the phone to Spex. */
 const say = this._say || [];
-const cs = Math.max(s, 0.9), cr = W - 12, maxW = Math.min(W - 24, 372 * cs), gap = 8 * cs;
+const cs = Math.max(s, 0.95), cr = W - 12, maxW = Math.min(W - 24, 372 * cs), gap = 8 * cs;
 const head = Z([X(272), Y(300 - 49 * f)]), phone = Z([X(hx), Y(hy) - ph / 2]);
 const shown = [];
 for (let k = 0; k < 3; k++) {
-const out = k < 2 ? 1 - ramp(B[2 * k + 2] - 0.03, B[2 * k + 2], u) : 1;
+const out = k < 2 ? 1 - ramp(B[2*k+2]-.03,B[2*k+2],u) : 1-ease(ramp(B[6]-.045,B[6],u));
 if (out <= 0) continue;
 for (let j = 0; j < 2; j++) {
 const line = say[2 * k + j], p = pop(2 * k + j);
@@ -2339,43 +2394,40 @@ const filed = this._filed;
 const progress = ease(ramp(B[5], B[6] + 0.035, u));
 const pf = pop(6);
 
-/* three captions fit over his head on most screens; where they don't, his last words make way for the card */
-let all = 60 * cs;
-for (let i = 0; i < shown.length; i++) all += shown[i].box.h + gap;
-const tight = pf > 0 && filed && shown.length > 1 && Y(18) + all > head[1] - 10 * s;
+/* Leave the photo alone on screen once it is filed. */
 let y = Y(18);
 const live = [];
-for (let i = 0; i < shown.length; i++) {
+for (let i=0; i<shown.length; i++) {
 const it = shown[i];
-/* Spex's answer always sits under his words, also while his are still alone on screen */
-if (it.spex && i === 0) y += 56 * cs + gap;
-if (tight && i === 0) { it.a *= 1 - pf; y -= (it.box.h + gap) * pf; }
 it.x = cr - it.box.w; it.y = y; y += it.box.h + gap;
 if (it.a <= 0.01) continue;
 const to = it.spex ? phone : head;
 const fx = it.spex ? it.x + Math.min(34 * cs, it.box.w * 0.3) : Math.max(it.x + 26 * cs, Math.min(it.x + it.box.w - 26 * cs, to[0]));
-ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * it.a * it.p).toFixed(3) + ')'; ctx.lineWidth = 1.5 * s;
-ctx.beginPath(); ctx.moveTo(to[0], to[1] - 3 * s); ctx.lineTo(fx, it.y + it.box.h + 3 * s); ctx.stroke();
+/* Only the speaker gets a leader. It never passes through another line. */
+const link = it.a * it.p * (shown[i+1] ? 1-shown[i+1].p : 1);
+ctx.strokeStyle = this._rgba([209,233,255],.52*link); ctx.lineWidth=1.15*s;
+ctx.beginPath(); ctx.moveTo(to[0], to[1]-3*s); ctx.lineTo(fx,it.y+it.box.h+3*s); ctx.stroke();
 live.push(it.box.rows.join(' '));
 }
 for (let i = 0; i < shown.length; i++) { const it = shown[i]; if (it.a > 0.01) this._sayDraw(ctx, it.box, it.x, it.y, it.a, it.p, cs, t); }
 if (progress > 0 && filed) {
-const h = 60 * cs;
-ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-const nw = ctx.measureText(filed[1]).width;
-ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT;
-const w = 57 * cs + Math.max(nw, ctx.measureText(filed[0]).width) + 22 * cs;
-if (pf > 0) {
-  this._chip(ctx, cr - w, y, w, h, 1, pf, 20 * cs);
-  ctx.fillStyle = '#1D1D1F'; ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillText(filed[0], 57 * cs, h / 2 - 9.5 * cs);
-  ctx.fillStyle = '#424245'; ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-  ctx.fillText(filed[1], 57 * cs, h / 2 + 10.5 * cs);
-  ctx.restore();
+const h = 52*cs;
+y=Y(18);
+ctx.font='600 '+(13*cs)+'px '+this._FONT;
+const nw=ctx.measureText(filed[1]).width;
+ctx.font='700 '+(15*cs)+'px '+this._FONT;
+const w=65*cs+Math.max(nw,ctx.measureText(filed[0]).width);
+if (pf>0) {
+  this._chip(ctx,cr-w,y,w,h,1,pf,15*cs);
+  this._ink(ctx);
+  ctx.fillText(filed[0],51*cs,h/2-8*cs);
+  ctx.fillStyle='#d2ecff'; ctx.font='600 '+(13*cs)+'px '+this._FONT;
+  ctx.fillText(filed[1],51*cs,h/2+10*cs);
   live.push(filed[0]);
+  ctx.restore();
 }
 const [ax, ay] = this._atticSpot;
-const tx = ax + (cr - w + 30 * cs - ax) * progress;
+const tx = ax + (cr - w + 25 * cs - ax) * progress;
 const ty = ay + (y + h / 2 - ay) * progress - Math.sin(progress * Math.PI) * cs * 22;
 const size = cs * (72 - 37 * progress);
 ctx.save(); ctx.globalAlpha = Math.min(1, progress * 6);
@@ -2412,7 +2464,7 @@ const T = still ? [1,1.6,2.65,3.8,5][chapter] :
     1 + .6*part(2.1,4.1) + .44*part(4.1,14.25) + .61*part(14.25,15.9)
       + .49*part(15.9,26.9) + .44*part(26.9,29.3) + .76*part(29.3,40.1)
       + .23*part(40.1,41.65) + .43*part(41.65,43.7);
-const stillKey = [w,h,dpr,chapter,this._callU,this._deskU,this._talkU].join('/');
+const stillKey = [w,h,dpr,!!(this._solidCaptions && this._solidCaptions.matches),chapter,this._callU,this._deskU,this._talkU].join('/');
 if (still && this._held === stillKey) return;
 this._held = still ? stillKey : '';
 this._draw(ctx,w,h,dpr,T,still ? 0 : sec);
