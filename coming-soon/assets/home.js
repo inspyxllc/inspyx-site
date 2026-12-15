@@ -2591,7 +2591,7 @@ function bindCinema(background) {
     cancelAnimationFrame(frame);
     playing = on;
     if (on) {
-      if (pos >= length) pos = 0;
+      if (pos >= length) { pos = 0; draw(); }
       start = performance.now()-pos*1000;
       last = -1;
       frame = requestAnimationFrame(tick);
