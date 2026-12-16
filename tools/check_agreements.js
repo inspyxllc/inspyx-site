@@ -439,7 +439,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('saved as his own agreement, the first: clients sign it', await until(async () => (await names(page)).includes('Home inspection agreement')));
     const sent = pushed(calls.slice(before));
     const doc = sent.find((r) => r.kind === 'legal_documents');
-    ok('the row is the starter\'s words, blanks and all, and it is the one clients sign', !!doc && doc.data.body.includes('[Client name]') && doc.data.body.includes('Signed by the Client on [Today\'s date].') && sent.some((r) => r.kind === 'legal_default' && r.data.agreementId === doc.id));
+    ok('the row is the starter\'s words, blanks and all, and it is the one clients sign', !!doc && doc.data.body.includes('[Client name]') && doc.data.body.endsWith('If a part of it can\'t be enforced, the rest still applies.') && !doc.data.body.includes('[Today\'s date]') && sent.some((r) => r.kind === 'legal_default' && r.data.agreementId === doc.id));
     ok('the profile was only read: nothing of it sent', !sent.some((r) => r.kind === 'inspector_profile'));
     await ctx.close();
   });
