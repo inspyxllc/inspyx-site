@@ -318,6 +318,11 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
   // taken out of the address at once, kept for this tab so a reload still opens it, never in any URL or log
   {
     const KEY = 'AbCdEfGhIjKlMnOpQrStUv';
+    // A second link to the same person, sent later: its report says another address, so which one shows can be told.
+    const LATER = 'ZyXwVuTsRqPoNmLkJiHgFe', LATER_AT = '12 Later Lane, Tampa, FL 33611';
+    const later = JSON.parse(JSON.stringify(sample));
+    later.report.cover.address = LATER_AT;
+    const answers = { [KEY]: sample, [LATER]: later };
     const API = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/report';
     async function keyed(path, ctxIn) {
       const ctx = ctxIn || await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -333,8 +338,8 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
         asked.push({ method: req.method(), url: req.url(), body: req.postData() });
         let body = null;
         try { body = JSON.parse(req.postData() || 'null'); } catch (e) { body = null; }
-        const open = req.method() === 'POST' && body && body.key === KEY && Object.keys(body).length === 1;
-        return route.fulfill({ status: open ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(open ? sample : { state: 'gone' }) });
+        const open = req.method() === 'POST' && body && Object.hasOwn(answers, body.key) && Object.keys(body).length === 1;
+        return route.fulfill({ status: open ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(open ? answers[body.key] : { state: 'gone' }) });
       });
       await page.goto(base + path, { waitUntil: 'load' });
       await page.waitForFunction(() => !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 8000 }).catch(() => {});
@@ -371,6 +376,29 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     ok('a reload in the same tab opens it again, asked the same way', again.h1 === sample.report.cover.address && opens(fresh.asked).length === askedBefore + 1 &&
       opens(fresh.asked)[opens(fresh.asked).length - 1].method === 'POST' && !again.href.includes(KEY), JSON.stringify(again));
     await fresh.ctx.close();
+
+    // Another link opened in the tab that holds the first one: the email of a report added later, or of a report sent
+    // again. Safari on an iPhone goes back to that tab and moves within the page, so the page has to start again itself.
+    const tab = await keyed('/r#' + KEY);
+    const moveTo = async (mark) => {
+      const was = opens(tab.asked).length;
+      await tab.page.evaluate((m) => { window.__before = true; location.hash = m; }, mark);
+      await tab.page.waitForFunction(() => !window.__before && !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 3000 }).catch(() => {});
+      await tab.page.waitForTimeout(200);
+      const now = await tab.page.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', path: location.pathname, hash: location.hash,
+        kept: sessionStorage.getItem('inspyx.report.key'), stayed: window.__before === true }));
+      return Object.assign(now, { asks: opens(tab.asked).slice(was).map((a) => JSON.parse(a.body).key) });
+    };
+    const second = await moveTo(LATER);
+    ok('another link opened in the same tab opens its own report, and leaves the address the same way',
+      second.h1 === LATER_AT && same(second.asks, [LATER]) && second.kept === LATER && second.path === '/r' && second.hash === '', JSON.stringify(second));
+    const sameAgain = await moveTo(LATER);
+    ok('the link it has, opened again, asks again: what was added since then shows', sameAgain.h1 === LATER_AT && same(sameAgain.asks, [LATER]) && sameAgain.hash === '', JSON.stringify(sameAgain));
+    const within = await moveTo('report');
+    ok('a move within the page starts nothing again', within.stayed && within.asks.length === 0 && within.h1 === LATER_AT, JSON.stringify(within));
+    ok('neither key is in an address the page asked for, or in anything it logged',
+      tab.urls.concat(tab.said).every((t) => !t.includes(KEY) && !t.includes(LATER)), tab.urls.concat(tab.said).filter((t) => t.includes(KEY) || t.includes(LATER)).join(' | ').slice(0, 200));
+    await tab.ctx.close();
 
     const old = await keyed('/r/' + KEY);
     ok('an old link (/r/<key>) still opens, asked by POST the same way, and its address becomes /r',
