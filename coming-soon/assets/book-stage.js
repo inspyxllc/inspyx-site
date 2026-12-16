@@ -106,7 +106,7 @@
       var dy = e.clientY - st.dragY;
       st.dragX = e.clientX;
       st.dragY = e.clientY;
-      st.targetYaw += dx * 0.01;
+      st.targetYaw -= dx * 0.01;
       st.targetPitch = clamp(st.targetPitch + dy * 0.007, 0.18, 0.85);
     });
     var endDrag = function () { st.dragging = false; };
@@ -152,7 +152,7 @@
       ];
       for (var i = 0; i < defs.length; i++) {
         if (i === 5 && !opts.bottom) continue;
-        faces.push({ pts: defs[i], rgb: opts.topRgb && i === 4 ? opts.topRgb : rgb, stroke: opts.stroke, glow: opts.glow });
+        faces.push({ pts: defs[i], rgb: opts.topRgb && i === 4 ? opts.topRgb : rgb, stroke: opts.stroke, glow: opts.glow, zBias: opts.zBias || 0 });
       }
     }
 
@@ -183,7 +183,7 @@
       if (!st.dragging && !reduced) {
         st.targetYaw += dt * 0.16;
       }
-      var aimYaw = st.targetYaw + (st.dragging ? 0 : st.pointerX * 0.18);
+      var aimYaw = st.targetYaw + (st.dragging ? 0 : -st.pointerX * 0.18);
       var aimPitch = clamp(st.targetPitch + (st.dragging ? 0 : st.pointerY * 0.08), 0.16, 0.88);
       st.yaw = lerp(st.yaw, aimYaw, k);
       st.pitch = lerp(st.pitch, aimPitch, k);
@@ -267,19 +267,27 @@
       pushBox(faces, -1.36, -0.44 + yOff, -1.04, 1.36, 0.68 + yOff, 1.04, [242, 238, 229], { stroke: 'rgba(20,25,35,0.16)' });
       // 4. Front porch deck & entry step
       pushBox(faces, -0.62, -0.56 + yOff, 1.04, 0.62, -0.44 + yOff, 1.48, [168, 158, 144], { stroke: 'rgba(15,23,42,0.18)' });
-      // 5. Architectural front door (walnut/charcoal)
-      pushBox(faces, -0.22, -0.44 + yOff, 1.03, 0.22, 0.26 + yOff, 1.09, [38, 43, 52]);
+      // Helper: flush architectural decal (door/window) on an outward wall — culled when wall faces away, sorted right on top of its host wall!
+      function pushWallDecal(pts, outwardNormal, hostWallCenter, rgb, glow) {
+        var rn = rotPoint(outwardNormal, st.yaw, st.pitch);
+        if (rn[2] <= 0.05) return;
+        var hz = rotPoint(hostWallCenter, st.yaw, st.pitch)[2];
+        faces.push({ pts: pts, rgb: rgb, stroke: 'rgba(15,23,42,0.28)', glow: glow || null, forceZ: hz + 0.04 });
+      }
+      // 5. Architectural front door (walnut/charcoal) on +Z front wall
+      pushWallDecal([[-0.22, -0.44 + yOff, 1.05], [0.22, -0.44 + yOff, 1.05], [0.22, 0.28 + yOff, 1.05], [-0.22, 0.28 + yOff, 1.05]], [0, 0, 1], [0, 0.12 + yOff, 1.04], [38, 43, 52]);
 
       // 6. Glowing windows (warm amber glow in golden hour, crisp sky blue in daylight)
       var winCol = dayFrac > 0.65 ? [253, 186, 116] : [186, 230, 253];
-      var winGlow = dayFrac > 0.65 ? 'rgba(251,146,60,0.45)' : 'rgba(125,211,252,0.25)';
-      // Front left & right windows
-      pushBox(faces, -1.08, -0.06 + yOff, 1.03, -0.54, 0.36 + yOff, 1.08, winCol, { glow: winGlow });
-      pushBox(faces, 0.54, -0.06 + yOff, 1.03, 1.08, 0.36 + yOff, 1.08, winCol, { glow: winGlow });
-      // Side windows (+X and -X)
-      pushBox(faces, 1.35, -0.04 + yOff, -0.52, 1.40, 0.38 + yOff, 0.08, winCol, { glow: winGlow });
-      pushBox(faces, 1.35, -0.04 + yOff, 0.28, 1.40, 0.38 + yOff, 0.72, winCol, { glow: winGlow });
-      pushBox(faces, -1.40, -0.04 + yOff, -0.42, -1.35, 0.38 + yOff, 0.42, winCol, { glow: winGlow });
+      var winGlow = dayFrac > 0.65 ? 'rgba(251,146,60,0.45)' : 'rgba(125,211,252,0.28)';
+      // Front left & right windows (+Z)
+      pushWallDecal([[-1.08, -0.06 + yOff, 1.05], [-0.54, -0.06 + yOff, 1.05], [-0.54, 0.36 + yOff, 1.05], [-1.08, 0.36 + yOff, 1.05]], [0, 0, 1], [0, 0.12 + yOff, 1.04], winCol, winGlow);
+      pushWallDecal([[0.54, -0.06 + yOff, 1.05], [1.08, -0.06 + yOff, 1.05], [1.08, 0.36 + yOff, 1.05], [0.54, 0.36 + yOff, 1.05]], [0, 0, 1], [0, 0.12 + yOff, 1.04], winCol, winGlow);
+      // Right-side windows (+X)
+      pushWallDecal([[1.37, -0.04 + yOff, 0.08], [1.37, -0.04 + yOff, -0.52], [1.37, 0.38 + yOff, -0.52], [1.37, 0.38 + yOff, 0.08]], [1, 0, 0], [1.36, 0.12 + yOff, 0], winCol, winGlow);
+      pushWallDecal([[1.37, -0.04 + yOff, 0.72], [1.37, -0.04 + yOff, 0.28], [1.37, 0.38 + yOff, 0.28], [1.37, 0.38 + yOff, 0.72]], [1, 0, 0], [1.36, 0.12 + yOff, 0], winCol, winGlow);
+      // Left-side window (-X)
+      pushWallDecal([[-1.37, -0.04 + yOff, -0.42], [-1.37, -0.04 + yOff, 0.42], [-1.37, 0.38 + yOff, 0.42], [-1.37, 0.38 + yOff, -0.42]], [-1, 0, 0], [-1.36, 0.12 + yOff, 0], winCol, winGlow);
 
       // 7. Pitched Gable Roof (charcoal architectural standing-seam metal)
       var rx = 1.54, rz = 1.22, ry0 = 0.65 + yOff, ridgeY = 1.52 + yOff;
@@ -335,7 +343,7 @@
         var lit = 0.52 + 0.56 * Math.max(0, Math.abs(vecDot(n, lightDir)));
         drawList.push({
           ppts: ppts,
-          z: zSum / f.pts.length,
+          z: f.forceZ !== undefined ? f.forceZ : zSum / f.pts.length + (f.zBias || 0),
           fill: shadeHex(f.rgb, lit),
           stroke: f.stroke || 'rgba(15,23,42,0.12)',
           glow: f.glow || null,
