@@ -54,7 +54,7 @@
     var li = t.content.firstElementChild.cloneNode(true);
     var fill = function (name, value) { all('[data-v="' + name + '"]', li).forEach(function (e) { e.textContent = value; }); };
     fill('date', shortDate(need.at));
-    ['detail', 'title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address', 'inspector', 'note'].forEach(function (k) { fill(k, text(need[k])); });
+    ['detail', 'title', 'client_email', 'to_name', 'to_address', 'place', 'caller_name', 'reason', 'property_address', 'inspector', 'note', 'added'].forEach(function (k) { fill(k, text(need[k])); });
     if (need.kind === 'money') {
       if (typeof need.owed_cents !== 'number' || need.owed_cents <= 0) return null;
       fill('owed', money(need.owed_cents));
@@ -80,6 +80,10 @@
     if (need.kind === 'review' && !reviewRow(need, li)) return null;
     // A part with nothing in it is not shown (and takes no separator).
     all('.bit', li).forEach(function (b) { b.hidden = b.textContent.trim() === '' || all('[data-v]', b).some(function (v) { return v.textContent === ''; }); });
+    // Another company's report sent back ("added", 2026-12-15) can't be fixed on the phone: it is deleted there, and the
+    // right one added.
+    var fix = one('[data-fix]', li);
+    if (fix && text(need.added)) fix.hidden = true;
     var head = one('.need-head [data-v]', li);
     if (head && head.textContent === '') head.hidden = true;
     // The owner's review and a report sent back leave the list by what is done about them, never by a tick.

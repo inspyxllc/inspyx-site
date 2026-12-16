@@ -103,6 +103,12 @@
     insideFindings: function (n) { return n + (n === 1 ? ' finding' : ' findings'); },
     insidePhotos: function (n) { return n + (n === 1 ? ' photo' : ' photos'); },
     insideSafety: function (n) { return n + (n === 1 ? ' safety concern' : ' safety concerns'); },
+    insideOthers: function (n) { return n + (n === 1 ? ' more report' : ' more reports'); },
+    /* Other companies' reports the inspector put with this one (2026-12-15): solar, radon, termites. */
+    others: 'Other reports',
+    otherSave: function (name) { return 'Download ' + name; },
+    otherGone: 'This one can\u2019t be opened right now. Please ask your inspector for it.',
+    otherWaiting: 'Waiting for approval',
     inspectedBy: 'Inspected by',
     sample: 'Sample report',
     pdf: 'PDF',
@@ -217,6 +223,7 @@
     right: 'M9.5 5.5L16 12l-6.5 6.5',
     lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z',
     up: 'M12 19V6m0 0l-5 5m5-5l5 5',
+    doc: 'M7 3.5h6.5l4 4v13H7zM13.5 3.5v4h4M9.8 12.2h4.9M9.8 15.7h4.9',
     play: 'M8 5.5v13l10.5-6.5z'
   };
 
@@ -402,6 +409,7 @@
      fails to load, the report is asked for again and only the addresses are taken from the answer. */
   var FRESH_MS = 90 * 60 * 1000;
   var fetchedAt = 0;
+  var pdfAlone = false;   // the page shows the report's PDF, not the report itself
   var freshening = false;
   var lastTry = 0;
   var onceFresh = [];
@@ -420,8 +428,8 @@
     ask(src.url, howToAsk(src))
       .then(function (r) { return r.ok ? r.json : null; })
       .then(function (answer) {
-        if (!answer || answer.state !== 'open' || !answer.files) return;
-        files = answer.files;
+        if (!answer || !(answer.state === 'open' && answer.files) && !(pdfAlone && answer.state === 'plain')) return;
+        files = answer.files || {};
         media = answer.media || {};
         fetchedAt = Date.now();
         // A picture already on the screen stays as it is. One not loaded yet, or that failed, is asked for
@@ -438,6 +446,7 @@
         });
         var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null;
         if (pdf) Array.prototype.forEach.call(doc.querySelectorAll('a[data-pdf]'), function (a) { a.href = pdf; });
+        if (drawOthers) drawOthers(othersOf(answer));
         var waiting = onceFresh;
         onceFresh = [];
         freshening = false;
@@ -460,6 +469,18 @@
     var a = e.target && e.target.closest ? e.target.closest('a[data-pdf]') : null;
     if (!a || !stale()) return;
     if (freshen(function () { a.click(); })) e.preventDefault();
+  }, true);
+  // Another company's report the same way. Its row was drawn again with the new address; a tab of its own would be
+  // blocked this long after the tap, so it opens in this one.
+  doc.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[data-other]') : null;
+    if (!a || !stale()) return;
+    var kind = a.getAttribute('data-other'), id = a.closest('li').getAttribute('data-id');
+    if (freshen(function () {
+      Array.prototype.forEach.call(doc.querySelectorAll('li[data-id] a[data-other="' + kind + '"]'), function (now) {
+        if (now.closest('li').getAttribute('data-id') === id) location.assign(now.href);
+      });
+    })) e.preventDefault();
   }, true);
 
   var viewer = null;
@@ -834,6 +855,40 @@
     );
   }
 
+  // ---------------------------------------------------------------------------------------- other reports
+
+  /* Draws them again from a newer answer; set by the page that shows them. */
+  var drawOthers = null;
+
+  function othersOf(answer) {
+    return Array.isArray(answer.extras) ? answer.extras.filter(function (x) { return x && typeof x === 'object'; }) : [];
+  }
+
+  /* A file's size as the app and the phone's Files say it, in thousands: "640 KB", "2.4 MB". */
+  function sizeWords(bytes) {
+    if (typeof bytes !== 'number' || !(bytes > 0)) return '';
+    var mb = bytes / 1000000;
+    return mb < 1 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+  }
+
+  /* Each opens in a tab of its own, so the report stays where its reader was, and has a button that saves it. */
+  function othersList(list) {
+    return h('ul', { class: 'oth' }, list.map(function (x) {
+      var url = ownUrl(x.url), save = ownUrl(x.download), name = String(x.name || WORDS.pdf);
+      var inside = [
+        h('span', { class: 'oth-i', 'aria-hidden': 'true' }, icon('doc')),
+        h('span', { class: 'oth-b' },
+          h('span', { class: 'oth-n' }, name),
+          h('span', { class: 'oth-s' }, url ? [WORDS.pdf, sizeWords(x.bytes)].filter(Boolean).join(' · ') : WORDS.otherGone),
+          /* Only the company's own look at the page is given one that waits. */
+          x.waiting === true ? h('span', { class: 'pill pill-s cat-MD' }, WORDS.otherWaiting) : null)
+      ];
+      return h('li', { 'data-id': x.id },
+        url ? h('a', { class: 'oth-a', href: url, target: '_blank', rel: 'noopener', 'data-other': 'open' }, inside) : h('div', { class: 'oth-a' }, inside),
+        save ? h('a', { class: 'ibtn oth-d', href: save, 'data-other': 'save', 'aria-label': WORDS.otherSave(name) }, icon('download')) : null);
+    }));
+  }
+
   // ---------------------------------------------------------------------------------------- the report
 
   function renderOpen(answer) {
@@ -871,6 +926,18 @@
       el.focus({ preventScroll: true });
     }
 
+    // ---- other companies' reports: under the cover, and first in every list of contents, while there are any
+    var others = null, tocs = [];
+    drawOthers = function (list) {
+      var was = others, cover = doc.getElementById('top');
+      others = list.length ? h('section', { class: 'part others', id: 'others', tabindex: '-1' }, h('h2', { class: 'part-t' }, WORDS.others), othersList(list)) : null;
+      if (was) was.parentNode.removeChild(was);
+      if (others) cover.parentNode.insertBefore(others, cover.nextSibling);
+      tocs.forEach(function (t) {
+        if (others) t.list.insertBefore(t.line, t.list.firstChild); else if (t.line.parentNode) t.list.removeChild(t.line);
+      });
+    };
+
     // ---- the contents: a sheet on a phone, a column on a wide screen
     function contentsList(onPick) {
       function entry(target, label, extra, cls) {
@@ -880,6 +947,9 @@
       }
       var H = report.headings;
       var list = h('ol', { class: 'toc' });
+      var line = entry('others', WORDS.others);
+      tocs.push({ list: list, line: line });
+      if (others) add(list, line);
       add(list, entry('glance', H.glance));
       add(list, entry('legend', H.legend));
       if (hasDetails) add(list, entry('details', H.details));
@@ -1184,6 +1254,7 @@
       ),
       foot
     ]);
+    drawOthers(othersOf(answer));
     app.removeAttribute('aria-busy');
     doc.title = [report.cover.address, report.title].filter(Boolean).join(' · ');
 
@@ -1280,7 +1351,8 @@
       [count(p.sections), WORDS.insideSections, ''],
       [count(p.findings), WORDS.insideFindings, ''],
       [count(p.photos), WORDS.insidePhotos, ''],
-      [count(p.safety), WORDS.insideSafety, 'lk-chip-sh']
+      [count(p.safety), WORDS.insideSafety, 'lk-chip-sh'],
+      [count(answer.extra_count), WORDS.insideOthers, 'lk-chip-more']
     ].filter(function (c) { return c[0] !== null && (c[2] === '' || c[0] > 0); });
     var main = h('main', { class: 'lk', id: 'report', tabindex: '-1', 'data-state': 'locked' },
       h('section', { class: 'lk-card' },
@@ -1342,10 +1414,18 @@
       }
     }
     if (answer.state === 'open' || answer.state === 'plain') {
-      var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null;
+      var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null, others = h('div', { class: 'others' });
+      drawOthers = function (list) {
+        while (others.firstChild) others.removeChild(others.firstChild);
+        if (list.length) add(others, [h('h2', { class: 'sub-t' }, WORDS.others), othersList(list)]);
+      };
+      drawOthers(othersOf(answer));
+      pdfAlone = true;
+      fetchedAt = Date.now();
       return show(message('plain',
-        pdf ? h('p', { class: 'state-act' }, h('a', { class: 'btn btn-wide', href: pdf, download: (answer.pdf && answer.pdf.name) || 'Inspection Report.pdf', 'data-pdf': true },
+        [pdf ? h('p', { class: 'state-act' }, h('a', { class: 'btn btn-wide', href: pdf, download: (answer.pdf && answer.pdf.name) || 'Inspection Report.pdf', 'data-pdf': true },
           icon('download'), h('span', null, WORDS.pdfLong))) : null,
+        others],
         about(answer.about || (answer.report && answer.report.cover && {
           address: answer.report.cover.address, locality: answer.report.cover.locality, inspected: answer.report.cover.inspected
         }))
