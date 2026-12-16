@@ -883,6 +883,22 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     const bl = await branded.page.evaluate(() => ({ brand: getComputedStyle(document.querySelector('.lk-head')).backgroundColor, chips: Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent), sh: document.querySelectorAll('.lk-chip-sh').length }));
     ok('a locked page: the inspector\'s color, and what is inside as counts', bl.brand === 'rgb(15, 118, 110)' && JSON.stringify(bl.chips) === JSON.stringify(['14 sections', '28 findings', '64 photos', '4 safety concerns']) && bl.sh === 1, JSON.stringify(bl));
     await branded.ctx.close();
+    // Whatever color was picked, what is written on it and in it can be read (2026-12-16): each text's contrast with
+    // what is behind it, as drawn. The offered colors, a pale one, white and black.
+    for (const color of ['#1F3A5F', '#2E7D32', '#00796B', '#C62828', '#EF6C00', '#6A1B9A', '#37474F', '#8D6E63', '#FFEB3B', '#FFFFFF', '#000000']) {
+      const c = await open(browser, { answer: () => ({ body: { state: 'locked', about: { ...about, color }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500 } }) });
+      const low = await c.page.evaluate(() => {
+        const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const light = (v) => { const [r, g, b] = v.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+        const css = (q) => getComputedStyle(document.querySelector(q));
+        const behind = { '.lk-brand': '.lk-head', '.lk-pay': '.lk-pay', '.lk-eyebrow': '.lk-card', '.lk-lockmark': '.lk-lockmark' };
+        return Math.min(...Object.entries(behind).map(([q, b]) => ratio(rgb(css(q).color), rgb(css(b).backgroundColor))));
+      });
+      const fill = await c.page.evaluate(() => getComputedStyle(document.querySelector('.lk-pay')).backgroundColor);
+      ok('a locked page in ' + color + ' can be read, and its button is that color', low >= 4.5 && fill === 'rgb(' + [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(', ') + ')', low.toFixed(2) + ' ' + fill);
+      await c.ctx.close();
+    }
     const plainLock = await open(browser, { answer: () => ({ body: { state: 'locked', about: { ...about, color: 'red; background:url(x)' }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', preview: { sections: 1, findings: 1, photos: 0, safety: 0 } } }) });
     const pl = await plainLock.page.evaluate(() => ({ brand: getComputedStyle(document.querySelector('.lk-head')).backgroundColor, chips: Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent) }));
     ok('a color that isn\'t #RRGGBB is never used, and no safety chip when there are none', pl.brand === 'rgb(29, 98, 216)' && JSON.stringify(pl.chips) === JSON.stringify(['1 section', '1 finding', '0 photos']), JSON.stringify(pl));

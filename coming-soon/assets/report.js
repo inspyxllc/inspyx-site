@@ -1401,8 +1401,30 @@
     );
     // The inspector's brand color, as their emails wear it; only a plain #RRGGBB, set through the style object
     // (the page's Content-Security-Policy allows no style written in the markup).
-    if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) main.style.setProperty('--brand', a.color);
+    if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) {
+      var brand = brandOn(a.color);
+      main.style.setProperty('--brand', a.color);
+      main.style.setProperty('--brand-on', brand.on);
+      main.style.setProperty('--brand-words', brand.words);
+    }
     return main;
+  }
+
+  /* What can be read with a brand [color] (#RRGGBB): `on`, white or our ink, whichever stands out more on it (the rule
+     of their emails); and `words`, the color itself made just dark enough to read on the page's pale grey (--wash) and so on white too. */
+  function brandOn(color) {
+    var light = function (rgb) {
+      var c = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    var contrast = function (x, y) { return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(color.slice(i, i + 2), 16); });
+    var INK = [17, 24, 39], WASH = [244, 246, 248], words = rgb;
+    while (contrast(light(words), light(WASH)) < 4.5) words = words.map(function (v) { return Math.floor(v * 0.94); });
+    return {
+      on: contrast(light(rgb), 1) >= contrast(light(rgb), light(INK)) ? '#FFFFFF' : '#111827',
+      words: 'rgb(' + words.join(', ') + ')'
+    };
   }
 
   /* The Pay button's words: the amount when the server says a whole number of cents above zero, else "Pay now". */
