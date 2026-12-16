@@ -56,6 +56,15 @@
     }
     return null;
   })();
+  /* Another link opened in the tab that has this page: the email about a report added later, or about the report sent
+     again (or this same link once more, its key being out of the address by now). Only the part after the "#" differs,
+     so the browser moves within the page and runs nothing: the page starts again on that link itself, which also takes
+     its key out of the address. A mark that is no key is a place in the report, and moves there as ever. */
+  if (!CFG.sample && !CFG.ask && !CFG.answer) {
+    window.addEventListener('hashchange', function () {
+      if (KEY_PATTERN.test((location.hash || '').replace(/^#/, ''))) location.reload();
+    });
+  }
   /* Where this page itself was loaded from. (Read from its address: a page shown inside a frame, as a
      preview is, may be given no origin of its own.) */
   var HERE = (function () { try { return new URL(location.href).origin; } catch (err) { return location.origin; } })();
