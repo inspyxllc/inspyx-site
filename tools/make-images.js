@@ -1,7 +1,9 @@
 // Draws the small pictures the site needs from the Gablewalk Keystone mark and film:
-//   coming-soon/assets/favicon-32.png, apple-touch-icon.png and share.png (the picture a pasted link shows).
+//   coming-soon/favicon.ico and assets/favicon-192.png (the icon beside our name in Google), assets/favicon-32.png,
+//   apple-touch-icon.png and share.png (the picture a pasted link shows).
 // usage: NODE_PATH=/Users/moisesavila/inspyx-lanes/tools/pw/node_modules node tools/make-images.js
 //        (then turn share.png into share.jpg at quality 88; see coming-soon/README.md)
+const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
@@ -29,9 +31,38 @@ const icon = (size, ratio) => {
 </g></svg></body></html>`;
 };
 
+// An .ico file: a 6-byte header, 16 bytes about each picture, then the PNG pictures themselves.
+const ico = (pictures) => {
+  const head = Buffer.alloc(6 + 16 * pictures.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(pictures.length, 4);
+  let at = head.length;
+  pictures.forEach(({ size, png }, i) => {
+    const entry = 6 + 16 * i;
+    head.writeUInt8(size, entry);
+    head.writeUInt8(size, entry + 1);
+    head.writeUInt16LE(1, entry + 4);
+    head.writeUInt16LE(32, entry + 6);
+    head.writeUInt32LE(png.length, entry + 8);
+    head.writeUInt32LE(at, entry + 12);
+    at += png.length;
+  });
+  return Buffer.concat([head, ...pictures.map((p) => p.png)]);
+};
+
 (async () => {
   const browser = await chromium.launch();
-  for (const [name, size, ratio] of [['favicon-32.png', 32, 0.80], ['apple-touch-icon.png', 180, 0.66]]) {
+  const tabs = [];
+  for (const size of [16, 32, 48]) {
+    const ctx = await browser.newContext({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    await page.setContent(icon(size, 0.80));
+    tabs.push({ size, png: await page.screenshot({ omitBackground: false }) });
+    await ctx.close();
+  }
+  fs.writeFileSync(path.join(assets, '..', 'favicon.ico'), ico(tabs));
+  console.log('wrote favicon.ico');
+  for (const [name, size, ratio] of [['favicon-192.png', 192, 0.80], ['favicon-32.png', 32, 0.80], ['apple-touch-icon.png', 180, 0.66]]) {
     const ctx = await browser.newContext({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     await page.setContent(icon(size, ratio));

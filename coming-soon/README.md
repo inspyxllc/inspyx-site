@@ -432,6 +432,10 @@ At tab size and in the top bar it is drawn simply (one solid S stroke, no glow).
 (`apple-touch-icon.png`) is the app's own icon, white since 2026-11-16 (his "Yes, use it"); `make-images.js` draws both. On 2026-11-16 only
 the mark's patch of `share.jpg` was replaced: Moises's Mac sets the headline in SF Pro, which wraps it
 "…staff in / your pocket." instead of the original "…staff / in your pocket.".
+**The icon beside our name in Google** (2026-12-16, after Moises saw a blank globe there): Google takes it from the home page
+only. Its list of kinds has no SVG, and it asks for a square larger than 48 pixels, so the home page names `/favicon.ico`
+(16, 32 and 48) and `/assets/favicon-192.png` before the SVG. Google asks that these addresses stay the same: redraw the
+pictures, never rename them.
 The tools need Playwright 1.59 (`npm i playwright@1.59.1` in a folder of its own, then
 `NODE_PATH=<that folder>/node_modules`).
 
