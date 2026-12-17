@@ -1356,7 +1356,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     (`TALK_MOMENTS`, shares of the sequence; 24 px of give on the way back) starts a moment, and the moment then
     plays a chain of cues on the clock to its end and rests: `_talkPlan` works the cues out once from the lines'
     word tables (his card at 0, his words from 0.25 s; the phone up; Spex's card and answer; the light at "light
-    on,", the zoom at "4x"; the flash 0.9 s into "take it", Spex's "Got it." about a second later; his three asks
+    on,", the zoom at "4x"; with the voices off, the flash 0.9 s into "take it" and Spex's "Got it." about a second
+    later; with the voices on, the flash 0.12 s after "Take it." ends and "Got it." 0.35 s after the flash
+    (`VOICE.shutter`, `VOICE.got`); his three asks
     for marks, each done on the photo once his words are said; the "filed" card after the caption), and `_chain`
     keeps each moment's start. Reaching the next moment while one plays hurries it: its
     remaining cues are all due at once, its cards land TURN apart, and the new moment starts once they have
