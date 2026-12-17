@@ -97,6 +97,8 @@ GitHub changed nothing live.
     and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
     house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon and
     lit at night; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
+    `widestill` (with motion turned off the first screen, noon and dusk stand still at 1440 x 900, no new mist
+    plate; nothing of the street's ends or the first screen's mist is drawn inside the attic),
     and in `check_home.js` the window at six
     sizes (with the first screen's house to the right of the headline), the grounds and the tablet column's rows
     at 900 and 959 px.

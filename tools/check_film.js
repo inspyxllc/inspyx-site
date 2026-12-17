@@ -800,6 +800,7 @@ async function film(browser, url, ok) {
   await wideMist(browser, url, ok);
   await wideSky(browser, url, ok);
   await wideStreet(browser, url, ok);
+  await wideStill(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6492,6 +6493,59 @@ async function wideStreet(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, out }).slice(0, 1800));
 }
 
+// The wide layout's own things stand still with motion turned off, and none of them is drawn inside the attic.
+// At 1440 x 900 with reduce motion, at the first screen, noon and dusk: two seconds on the film's clock, then the
+// picture drawn again twice (a scroll of 1 px and back, each settled), and it is the same picture to the pixel, with
+// no new mist plate. With motion on, through the attic (every 40 px from its first line to its last), neither the
+// street's ends (_streetEnds) nor the first screen's mist (_wordsMist) is drawn inside the attic's own picture
+// (_shotD), nor at all where the attic is the whole picture.
+async function wideStill(browser, url, ok) {
+  const out = {}, bad = [];
+  {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' });
+    out.still = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, res = [];
+      const hash = () => { const d = f._cv.getContext('2d').getImageData(0, 0, f._cv.width, f._cv.height).data; let h = 0; for (let i = 0; i < d.length; i += 3) h = (h * 31 + d[i]) | 0; return h; };
+      const run = async (n) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 30; await frame(); } };
+      for (const [n, y] of [['first', 0], ['noon', f.deskMoment(1)], ['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)]]) {
+        window.scrollTo(0, y); await run(3); f.settle(); await run(3);
+        const a = hash(), m = f._wMistMade || 0;
+        await run(60);
+        for (const k of [1, 0]) { window.scrollTo(0, y + k); await run(2); f.settle(); }
+        res.push({ n, y, same: hash() === a, made: (f._wMistMade || 0) - m });
+      }
+      return res;
+    });
+    await ctx.close();
+    for (const q of out.still) if (!q.same || q.made) bad.push('reduce motion, ' + q.n + ': ' + (q.same ? '' : 'the picture moved') + (q.made ? ' a new mist plate' : ''));
+    if (errs.length) bad.push(errs[0]);
+  }
+  {
+    const { ctx, page, errs } = await wideOpen(browser, url, 1440, 900, STEPPED);
+    out.attic = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, n = { inShot: 0, alone: 0, places: 0 };
+      let inShot = false;
+      const shot = f._shotD, ends = f._streetEnds, mist = f._wordsMist;
+      f._shotD = function () { inShot = true; try { return shot.apply(this, arguments); } finally { inShot = false; } };
+      const count = (fn) => function () { if (inShot) n.inShot++; if (n.watch) n.alone++; return fn.apply(this, arguments); };
+      f._streetEnds = count(ends); f._wordsMist = count(mist);
+      for (let y = f.talkScroll(0); y <= f.talkScroll(1); y += 40) {
+        window.scrollTo(0, y); window.__clk += 1000 / 30; await frame(); f.settle();
+        const v = f._ventNow, alone = !v || v.whole;
+        n.watch = alone; if (alone) n.places++;
+        for (let i = 0; i < 4; i++) { window.__clk += 1000 / 30; await frame(); }
+        n.watch = false;
+      }
+      return n;
+    });
+    await ctx.close();
+    if (out.attic.inShot || out.attic.alone || out.attic.places < 3) bad.push('the attic: ' + JSON.stringify(out.attic));
+    if (errs.length) bad.push(errs[0]);
+  }
+  ok('wide: with motion turned off the first screen, noon and dusk stand still (two seconds on the clock, the picture drawn again, the same to the pixel, no new mist plate); nothing of the street\'s ends or the first screen\'s mist is drawn inside the attic (1440 x 900)',
+    bad.length === 0, JSON.stringify({ bad, out }).slice(0, 1200));
+}
+
 // One text block at a time: an even sweep (250 px a second) and a thumb's pass (drags of 250 px in 0.5 s, rests of
 // 1.5 s) from the top of the page to the white sheet: never two of the column's text blocks (the first screen's words
 // and the four scenes' cards) above 0.05 opacity on the screen at once. On the clock the check steps.
@@ -6678,11 +6732,12 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
+module.exports.widestill = wideStill;
 module.exports.widefree = wideFree;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
