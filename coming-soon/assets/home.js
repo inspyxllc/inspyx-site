@@ -559,9 +559,17 @@ var CARD_AT = {
    never shows two blocks of words at once; the others come and go as on a phone. */
 /* On a wide screen a card's way in, px at most (see _cardRanges). */
 var CARD_WIDE_IN = 200;
+/* On a wide screen the first screen's words fade out over the 160 px of scroll before HERO_WIDE_GONE (or before they
+   leave the screen, if that is sooner): on a tall window they would still stand when Mia's call begins, and the call's
+   card could come only after its moments. Mia's card comes in 24 px after, over 80 px, so it is up at the call's first
+   rest at every wide size (see _heroFade). The evening's card waits for the way out of the vent only as far as
+   CARD_EVE_WIDE px of its scene: on a wide screen it stands beside the film, not over the vent, and on a very tall
+   window it would come only after the evening's rest. */
+var HERO_WIDE_GONE = 420, HERO_WIDE_FADE = 160, CARD_EVE_WIDE = 700;
 var CARD_AT_WIDE = {
-  1: { in: function (g) { return [g.clear + 8, g.clear + Math.max(80, 0.2 * g.h)]; }, out: CARD_AT[1].out },
-  2: CARD_AT[2], 3: CARD_AT[3], 4: CARD_AT[4]
+  1: { in: function (g) { return [g.clear + 24, g.clear + 104]; }, out: CARD_AT[1].out },
+  2: CARD_AT[2], 3: CARD_AT[3],
+  4: { in: function (g) { const v = CARD_ABOVE_VENT(g), d = Math.max(0, v[0] - CARD_EVE_WIDE); return [v[0] - d, v[1] - d]; }, out: CARD_AT[4].out }
 };
 /* Read once: where the page's view timelines run the cards, the script never touches them; elsewhere it does it. */
 var CARD_CSS = false;
@@ -3394,6 +3402,7 @@ const off = st > this._end;
 if (off !== this._isOff) { if (!off) { this._snap = true; this._dt = 0; } this._isOff = off; this._box.classList.toggle('off', off); }
 this._bars(st);
 this._hintAt(st);
+this._heroFade(st);
 this._sndStep(now);
 if (off) { if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
@@ -3503,6 +3512,19 @@ else if (this._manUp && this._manUp.act === 'down') this._manUp = null;
 const u = Math.min(1, Math.max(0, (now - D.r0) / (DOWN.rise * 1000)));
 /* (rising, he is drawn from the frame he begins, hidden behind the eave: never a frame with nobody) */
 this._downRise = D.s === 'gone' ? 1 : D.s === 'act' ? 0 : Math.min(0.999, 1 - u * u * (3 - 2 * u));
+}
+
+/* The scroll position at which the first screen's words are gone on a wide screen (see HERO_WIDE_GONE). */
+_heroGone() { return Math.min(this._heroEnd, HERO_WIDE_GONE); }
+
+/* The first screen's words on a wide screen fade out by _heroGone, over HERO_WIDE_FADE px of scroll; on a phone they
+   are left alone. Touched only when the opacity's hundredth changes. */
+_heroFade(st) {
+const h = this._heroEl === undefined ? (this._heroEl = doc.querySelector('.hero-in')) : this._heroEl;
+if (!h) return;
+let o = 1;
+if (this._isWide && this._heroEnd != null) { const g = this._heroGone(); o = Math.round(100 * Math.max(0, Math.min(1, (g - st) / HERO_WIDE_FADE))) / 100; }
+if (o !== this._heroO) { this._heroO = o; h.style.opacity = o === 1 ? '' : String(o); }
 }
 
 /* The scroll hint (.hint, index.html): it fades over the first 140 px of scroll, and the first scroll marks it moved,
@@ -3907,7 +3929,7 @@ for (let i = 0; i < this._geo.length; i++) {
 const g = this._geo[i], at = (wide ? CARD_AT_WIDE : CARD_AT)[g.n];
 if (!at) { g.at = null; continue; }
 /* (clear: where the first screen's words have left the screen, in px of this scene's way up it) */
-const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this._ventPlace[1], clear: this._heroEnd != null ? this._heroEnd - g.top + hs : 0 };
+const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this._ventPlace[1], clear: this._heroEnd != null ? (wide ? this._heroGone() : this._heroEnd) - g.top + hs : 0 };
 let pin = typeof at.in === 'function' ? at.in(q) : [at.in[0] * hs, at.in[1] * hs];
 const pout = typeof at.out === 'function' ? at.out(q) : [g.end + at.out[0] * hs, g.end + at.out[1] * hs];
 /* (wide: the column holds one block of words at a time, so a card starts in only once the card before it is out;

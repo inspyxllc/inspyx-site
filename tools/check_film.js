@@ -6595,13 +6595,16 @@ async function wideFree(browser, url, ok) {
         for (const b of f._callBoxes || []) boxes.push(['call ' + b[0], b[1], b[2], b[1] + b[3], b[2] + b[4]]);
         for (const [n, l, t, r, bt] of boxes) { const dx = Math.max(l - sb.right, sb.left - r, 0), dy = Math.max(t - sb.bottom, sb.top - bt, 0), d = Math.hypot(dx, dy); if (d < clear) { clear = d; near = where + ': ' + n; } }
       };
+      // (the scene's own card in the words' column, fully up at the scene's rests: Mia's at the call's three, the
+      // evening's at dusk)
+      const upCard = (n, where) => { const c = document.querySelector('[data-scene="' + n + '"] [data-card]'), o = c ? parseFloat(getComputedStyle(c).opacity) : -1; if (!(o >= 0.99)) bad.push(where + ': the scene\'s card is at ' + o); };
       const inside = (name, F, x, y) => { if (!(x >= F[0] - 0.5 && x <= F[2] + 0.5 && y >= F[1] - 0.5 && y <= F[3] + 0.5)) bad.push(name + ' at ' + Math.round(x) + ',' + Math.round(y) + ' outside ' + F.map(Math.round).join(',')); };
       const house = (shot, F) => {
         for (const [n, k, x, y] of [['the garage gable\'s left end', 1, -408, -128], ['the gable\'s peak', 1, -245, -229], ['the ground under the gable', 1, -408, 0], ['the tailgate\'s end', G.k, G.xF + 340, G.yG - 48], ['the ground under the tailgate', G.k, G.xF + 340, G.yG]]) { const p = f._pt(k, x, y); inside(shot + ': ' + n, F, p[0], p[1]); }
       };
       // (dusk and the film's end first, in a page not yet taken down to the office: on a held clock the camera never
       // catches up with a thumb it waited for there)
-      { const s4 = f._scn.find((x) => x.n === 4); await at(Math.round(s4.top - f._V + 900)); house('dusk', f._frC); } sndGap('dusk');
+      { const s4 = f._scn.find((x) => x.n === 4); await at(Math.round(s4.top - f._V + 900)); house('dusk', f._frC); upCard(4, 'dusk'); } sndGap('dusk');
       await at(f.repMark(1, 40)); { const q = f._rep3dAt(f._W, f._Hh); const cy = q.oy + 294 * q.g; inside('the small report (left top)', f._frC, q.ox - 222.5 * q.g, cy - 291 * q.g); inside('the small report (right bottom)', f._frC, q.ox + 222.5 * q.g, cy + 291 * q.g); } sndGap('end');
       await at(0); { const h1 = document.querySelector('h1'), rg = document.createRange(); rg.selectNodeContents(h1); let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right); house('first screen', [hr, 88, f._W, f._Hh - 24]); } sndGap('first screen');
       // (the mailbox, the near plane's thing in the bottom left corner, 4 px or more clear of the scroll pill there:
@@ -6615,13 +6618,13 @@ async function wideFree(browser, url, ok) {
       for (const k of [0, 1, 2]) {
         const fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.callMoment(k)); await fr(); f.settle(); await fr();
-        const p = f._pt(G.k, G.xF + 106, G.yG - 69); inside('Mia ' + k + ': the phone on the dash', f._frC, p[0], p[1]);
+        const p = f._pt(G.k, G.xF + 106, G.yG - 69); inside('Mia ' + k + ': the phone on the dash', f._frC, p[0], p[1]); upCard(1, 'Mia ' + k);
         sndGap('Mia ' + k); for (const b of f._callBoxes || []) { calls++; inside('Mia ' + k + ': ' + b[0] + ' (left top)', f._frC, b[1], b[2]); inside('Mia ' + k + ': ' + b[0] + ' (right bottom)', f._frC, b[1] + b[3], b[2] + b[4]); }
       }
       await at(f.deskMoment(1)); { const p = f._pt(G.k, G.xF + 323, G.yG - 66); inside('office: the tablet', f._frC, p[0], p[1]); } sndGap('office');
       return { bad, frH: (f._frH || []).map(Math.round), frC: (f._frC || []).map(Math.round), calls, snd: Math.round(clear * 10) / 10, sndNear: near };
     });
-    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), the sound button 8 px or more clear of every word, and the mailbox 4 px or more clear of the scroll pill', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
+    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), the sound button 8 px or more clear of every word, and the mailbox 4 px or more clear of the scroll pill; the scene\'s own card fully up at the call\'s three rests and at dusk', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 }
