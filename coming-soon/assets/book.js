@@ -587,14 +587,18 @@
     $('[data-pay-open-box]', main).hidden = true;
     // The address the confirmation goes to is kept before the new tab opens: a tab takes a copy of this tab's storage as it
     // opens, never later. (It never goes in an address.)
-    if (payInfo && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
-    if (payInfo) openPayTab(); else closePayTab();
+    // A price still on its way may turn out to need payment, and the tab can only be opened now, in the click: so a tab is
+    // reserved whenever payment is due or not yet known, and closed again if the answer needs none.
+    var mayPay = !!payInfo || quotedFor !== key;
+    if (mayPay && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
+    if (mayPay) openPayTab(); else closePayTab();
     ready.then(function (priced) {
       if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
       // The form may have changed while the price was on its way (the text box unticked, a new phone): send what it
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
       if (now) { closePayTab(); lockBooking(btn, false); say(now); return; }
+      if (!payInfo) closePayTab();
       // A deposit: the client's yes to the balance on their card, in the words the server keeps.
       if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { closePayTab(); lockBooking(btn, false); say('consent'); return; }
       send(d, btn);

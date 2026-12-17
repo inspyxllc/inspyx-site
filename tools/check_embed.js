@@ -50,6 +50,7 @@ async function newContext(browser, opts) {
       const reply = (b) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
       if (body.action === 'times') return reply({ state: 'open', length: 180, days: PAGE.days });
       if (body.action === 'quote') {
+        if (o.quoteDelay) await new Promise((r) => setTimeout(r, o.quoteDelay));
         const lines = [{ kind: 'service', id: 'home', name: 'Full home inspection', cents: 45000 }];
         return reply({ state: 'open', quote: { lines, totalCents: 45000, minutes: 180, discount: false }, pay: o.pay || null });
       }
@@ -161,8 +162,8 @@ async function newContext(browser, opts) {
 
   // ---- paying from inside another site's frame: Stripe opens in a new tab, never in the frame. The real booking flow is
   // driven (time, service, details, Book) with the booking function's stand-in asking for a full payment.
-  for (const mode of ['tab', 'no-tab']) {
-    const { ctx, stray } = await newContext(browser, { pay: FULL });
+  for (const mode of ['tab', 'no-tab', 'pending-quote']) {
+    const { ctx, stray } = await newContext(browser, { pay: FULL, quoteDelay: mode === 'pending-quote' ? 1500 : 0 });
     const page = await ctx.newPage();
     await page.goto(HOST + '/');
     const f = page.frames().find((x) => x.parentFrame() && x.url().includes('/book/morales'));
@@ -176,17 +177,17 @@ async function newContext(browser, opts) {
     await f.fill('#bk-city', 'Austin');
     await f.fill('#bk-state', 'TX');
     await f.fill('#bk-zip', '78704');
-    await page.waitForTimeout(400);
+    if (mode !== 'pending-quote') await page.waitForTimeout(400);
     // no-tab: the browser refuses the new tab, so the next way is tried (the top window, else a link to tap).
     if (mode === 'no-tab') await f.evaluate(() => { window.open = () => null; });
-    const popup = mode === 'tab' ? ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null) : Promise.resolve(null);
+    const popup = mode !== 'no-tab' ? ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null) : Promise.resolve(null);
     await f.click('[data-book]');
     const tab = await popup;
     await page.waitForTimeout(2500);
     const top0 = page.url(), frameUrl = f.url();
-    if (mode === 'tab') {
+    if (mode !== 'no-tab') {
       await tab.waitForLoadState().catch(() => {});
-      ok('paying from a frame on another site: the payment page opens in a new tab', !!tab && tab.url().startsWith('https://checkout.stripe.com/'), tab ? tab.url() : 'no tab');
+      ok('paying from a frame on another site' + (mode === 'pending-quote' ? ' (Book pressed while the price was still on its way)' : '') + ': the payment page opens in a new tab', !!tab && tab.url().startsWith('https://checkout.stripe.com/'), tab ? tab.url() : 'no tab');
       ok('...and the frame itself never goes to Stripe, nor does the inspector\'s page', frameUrl.startsWith(SITE + '/book/morales') && page.url().startsWith(HOST), frameUrl + ' ' + page.url());
     } else {
       const link = await f.evaluate(() => { const a = document.querySelector('[data-pay-open]'); return { shown: !a.closest('[data-pay-open-box]').hidden, href: a.href, target: a.target }; }).catch(() => ({ detached: true }));
