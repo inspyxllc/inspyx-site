@@ -269,7 +269,9 @@
   /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
      billing's. The plan page says why and how to fix it, so every other page goes there. This tab remembers it (role.js
      then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
-     plan is no longer locked. */
+     plan is no longer locked. A company with no plan yet is answered the same way (using Gablewalk needs one, 2026-12-17),
+     and making an account or joining a company comes before any plan: those two pages are never left for it. */
+  var BEFORE_PLAN = /^\/(plan|signup|join)(\.html)?$/;
   var HOLD = 'inspyx.on-hold';
   var PLAN_WANT = 'inspyx.plan.want';
   function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' || v === 'ownai' ? v : null; }
@@ -339,7 +341,7 @@
     }
     if (r && r.status === 423 && r.json && r.json.error === 'account_locked') {
       hold(true);
-      if (!/^\/plan(\.html)?$/.test(root.location.pathname)) {
+      if (!BEFORE_PLAN.test(root.location.pathname)) {
         var storedHold = false;
         try { storedHold = root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { storedHold = false; }
         root.location.assign(storedHold ? '/plan' : '/plan?hold=1');
