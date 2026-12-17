@@ -801,6 +801,7 @@ async function film(browser, url, ok) {
   await wideSky(browser, url, ok);
   await wideStreet(browser, url, ok);
   await wideStill(browser, url, ok);
+  await wideCards(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6625,6 +6626,36 @@ async function wideFree(browser, url, ok) {
   }
 }
 
+// The film's own cards on a wide window (the page elements of _cards, each while its opacity is over 0.05), at every
+// frame of an even sweep at 250 px a second from the first screen to where the page's white sheet has risen half the
+// window, at the six wide sizes: each card's box (as the engine draws it, its turn and perspective included) stays
+// 8 px or more clear of the sound button's 44 px box, which stands fixed in the free part's top right corner.
+async function wideCards(browser, url, ok) {
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h, STEPPED);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, { frame } = window.__t, F = 1000 / 60, H = window.innerHeight, C = f._cards.cards;
+      const sb = document.querySelector('[data-snd]').getBoundingClientRect();
+      const end = document.querySelector('[data-sheet]').getBoundingClientRect().top + window.scrollY - H * 0.5;
+      let y = 0, frames = 0, seen = 0, worst = 1e9, at = '';
+      const look = () => {
+        for (const k in C) {
+          const el = C[k].el;
+          if (!el.classList.contains('on') || !(parseFloat(getComputedStyle(el).opacity) > 0.05)) continue;
+          const b = el.getBoundingClientRect(); if (!(b.width > 0)) continue;
+          seen++;
+          const d = Math.hypot(Math.max(b.left - sb.right, sb.left - b.right, 0), Math.max(b.top - sb.bottom, sb.top - b.bottom, 0));
+          if (d < worst) { worst = d; at = k + ' at y ' + Math.round(y) + ': ' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(','); }
+        }
+      };
+      while (y < end) { y = Math.min(end, y + 250 / 60); window.scrollTo(0, y); window.__clk += F; await frame(); frames++; look(); }
+      return { frames, seen, snd: [sb.left, sb.top, sb.right, sb.bottom].map(Math.round), worst: Math.round(worst * 10) / 10, at };
+    });
+    ok('wide (' + w + ' x ' + h + '), an even sweep at 250 px a second from the first screen to the sheet: at every frame every card of the film stays 8 px or more clear of the sound button', r.worst >= 8 && r.frames > 500 && r.seen > 100 && errs.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+}
+
 // The words over the picture: at the first screen, at noon (the office), in the attic and at dusk, at 1440 x 900 and
 // 960 x 600, and at the first screen also at 1280 x 600, 1920 x 1080, 2560 x 1440 and 1600 x 1900, each line of the
 // column's words (its box, on a screenshot taken with the words made transparent, so the picture and the glass under
@@ -6738,13 +6769,14 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widefree = wideFree;
+module.exports.widecards = wideCards;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

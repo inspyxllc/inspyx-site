@@ -517,6 +517,8 @@ var ROAD_K = 1.75, LINE_K = 1.44, KERB = 0.03, DASH = [30, 52];
    Each is drawn once per light key at a third of its size on the screen into a small kept bitmap and scaled up, so it
    reads soft, as something close does while the eye is on the truck. Their shadows lie on a ground of their own (see
    _gp): beyond NEAR_V of the ground's depth, the near layer, NEAR_ROW of its rows to a unit. */
+/* The sound button's foot on a wide screen, px from the window's top (index.html: 102 px down, 44 px tall). */
+var SND_WIDE_BOTTOM = 146;
 var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
 /* The far plane, at depth SKY_K, behind the backyard trees: a hazed skyline of far roofs and trees (SKYLINE: roofs as
    [left, right, eave, ridge], trees as [x, top of the crown, radius], in its own units, standing on a band whose top
@@ -7393,7 +7395,7 @@ this._screen(ctx);
 /* the phone on the dash (its top, where the strings and Mia's cards come from), and the bottom of the eave */
 const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1], phone = { x: pp[0], y: pp[1] - 6 * s };
 /* (the band the cards may use across: the screen less 12 px each side on a phone, the free part in the wide layout) */
-const Fw = this._isWide && this._frC ? this._frC : null, lo = Fw ? Fw[0] : 12, hi = Fw ? Fw[2] : W - 12;
+const Fw = this._isWide && this._frC ? this._frC : null, fw = Fw ? this._free(1) : null, lo = Fw ? Fw[0] : 12, hi = Fw ? fw.x + fw.w - 12 : W - 12;
 const maxW = Math.min(hi - lo, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 /* the pill (the ringing call, then Mia's answer), and the job on the calendar */
@@ -7658,7 +7660,7 @@ const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => { const q = cl(v); re
 this._screen(ctx);
 /* the top of the tablet on the tailgate, and its middle */
 const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66), tab = { x: tp[0], y: tp[1] - 4 * s };
-const cr = W - 12, maxW = Math.min(W - 24, 372 * s);
+const fr = this._free(2), cr = this._isWide ? fr.x + fr.w - 12 : W - 12, maxW = Math.min(W - 24, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 let slot = 0;
 for (const b of box) slot = Math.max(slot, b.h);
@@ -7695,7 +7697,6 @@ if (nShow === 1 && room < rowH) rowH = Math.max(room, 20 * s);
 hCal = headH + nShow * rowH + 8 * s;
 yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s); yCal = yTop + exH + gap;
 }
-const fr = this._free(2);
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
 const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
 const xs = (k) => (M[k].s == null ? null : X[k]);
@@ -7781,7 +7782,10 @@ calOut = { grow: grow, e: e, op: st.op, q: q4, scr: s4, up: st.up0, tip: grow ? 
 if (grow && x0 < CAL_OUT.line[1]) this._moving = true;
 } else {
 const pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
-st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: W + it.w / 2 + 12 * cs, y: it.y + it.h / 2 }, fr, an);
+/* (wide: a request whose row reaches up beside the sound button comes in over its last 8 px only, turning in as it
+   comes, so it never passes over the button) */
+const sb = this._isWide && this._sndL != null && it.y < SND_WIDE_BOTTOM + 8, fx0 = sb ? cr - it.w / 2 + 8 : W + it.w / 2 + 12 * cs;
+st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: fx0, y: it.y + it.h / 2 }, fr, an);
 st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = it.v.n >= 0 ? 'speak' : 'rest'; st.kick = it.v.kick || 0; st.beat = it.v.n;
 if (!it.biz) {
 /* a request: the reading light passes over it at the pace of its words; the email's envelope tips as it is
@@ -8989,12 +8993,16 @@ ctx.fillStyle = 'rgba(255,194,52,' + b0.toFixed(3) + ')'; ctx.fill();
    its bottom. Read from the page's own boxes as they stand in the layout (their offsets, so the words' entrance and
    a card's own way in, which move them for a moment, are not read), when the layout changes, never in a frame. */
 _frees(wide, cards) {
-this._frH = this._frC = this._heroBox = this._hintWL = null;
+this._frH = this._frC = this._heroBox = this._hintWL = this._sndL = null;
 if (!wide) return;
 const left = (el) => { let x = 0; for (let e = el; e; e = e.offsetParent) x += e.offsetLeft; return x; };
 /* (the scroll pill's left edge, in the words' bottom left corner: the mailbox stands left of it, see _nearPlace) */
 const hn = doc.querySelector('.hero .hint');
 this._hintWL = hn && hn.offsetWidth ? left(hn) : null;
+/* (the sound button's left edge: it stands fixed in the free part's top right corner, and no card of the film comes
+   within 8 px of it, see _free) */
+const sb = doc.querySelector('[data-snd]'), sr = sb && sb.offsetWidth ? sb.getBoundingClientRect() : null;
+this._sndL = sr ? sr.left : null;
 const hi = doc.querySelector('.hero-in'), story = doc.querySelector('[data-story]'), cd = cards && cards.length ? cards[0] : null;
 /* (--g, resolved: the story carries it as its column gap, which a block box does not use otherwise) */
 const g = story ? parseFloat(window.getComputedStyle(story).columnGap) || 24 : 24;
@@ -9016,7 +9024,10 @@ this._frC = F(cd ? left(cd) + cd.offsetWidth : Wv * 0.4);
    the part of the window beside the scene's card (see _frees). The cards ask for this rectangle and never for the
    canvas's size, so a wider layout changes this rectangle and not the scenes. */
 _free(n) {
-if (this._isWide && this._frC) { const F = this._frC; return { x: F[0], y: F[1], w: F[2] - F[0], h: F[3] - F[1] }; }
+/* (wide: the part the cards may use ends 4 px left of the sound button, so the cards, which stand 12 px inside it at
+   rest and 4 px inside it on their way, keep 8 px clear of the button at every height: the requests' way in from the
+   right is cut short to match, see _office) */
+if (this._isWide && this._frC) { const F = this._frC, r = this._sndL != null ? Math.min(F[2], this._sndL - 4) : F[2]; return { x: F[0], y: F[1], w: r - F[0], h: F[3] - F[1] }; }
 const y = this._tops[n] || 0;
 return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
 }
@@ -9391,13 +9402,23 @@ if (!out && was.p < 1 && q >= 1 && al > 0.9) was.t0 = this._now;
 was.p = q;
 if (was.t0 != null) { const e = (this._now - was.t0) / 400; if (e < 1) { sheen = e; this._moving = true; } else was.t0 = null; }
 }
-return {
+const st = {
 key: key, x: x, y: y, w: w, h: h, al: al, pop: pop, out: out, cs: an.cs, t: an.t,
 cx: cx, cy: cy, k: k, z: z, ry: ry, rx: R[1] + lean, rz: R[2], op: op,
 P: this._isWide ? 1700 : 1250, ox: fr.x + fr.w / 2, oy: fr.y + fr.h / 2,
 level: level, lit: lit, sheen: sheen,
 shx: ux * reach * lt / k, shy: (uy * reach * lt + (4 + 6 * zf) * (1 - lt)) / k, shk: 1 + 0.03 * zf, sho: Math.min(1, 0.4 + 0.35 * L.torch + 0.6 * L.flash)
 };
+/* (wide: the card as the engine draws it, its turn and the perspective widening its near side, never closer than 1 px
+   to the free rectangle's right edge, which stands 4 px short of the sound button; a request that comes in from beyond the
+   window's edge below the button keeps its way in) */
+if (this._isWide && (role !== 'req' || y < SND_WIDE_BOTTOM + 8)) {
+let r = -Infinity;
+for (const c of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r = Math.max(r, this._cards.pt(st, c[0] * w / 2, c[1] * h / 2)[0]);
+const lim = fr.x + fr.w - 5;
+if (r > lim) st.cx -= r - lim;
+}
+return st;
 }
 
 /* A string from a device to its card, tapered: 0.75 px wide at the device, 2 px where it runs in under the card. */
