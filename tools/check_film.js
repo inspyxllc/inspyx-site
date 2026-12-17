@@ -6603,6 +6603,12 @@ async function wideFree(browser, url, ok) {
       { const s4 = f._scn.find((x) => x.n === 4); await at(Math.round(s4.top - f._V + 900)); house('dusk', f._frC); } sndGap('dusk');
       await at(f.repMark(1, 40)); { const q = f._rep3dAt(f._W, f._Hh); const cy = q.oy + 294 * q.g; inside('the small report (left top)', f._frC, q.ox - 222.5 * q.g, cy - 291 * q.g); inside('the small report (right bottom)', f._frC, q.ox + 222.5 * q.g, cy + 291 * q.g); } sndGap('end');
       await at(0); { const h1 = document.querySelector('h1'), rg = document.createRange(); rg.selectNodeContents(h1); let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right); house('first screen', [hr, 88, f._W, f._Hh - 24]); } sndGap('first screen');
+      // (the mailbox, the near plane's thing in the bottom left corner, 4 px or more clear of the scroll pill there:
+      // its box as the film bounds it, MAIL_BOX, -17 to 17 units across and 52 up to 6 down from its foot)
+      { const N = f._nearAt, see = f._nearSeen, z = f._cam.z * 1.9, hb = document.querySelector('.hero .hint').getBoundingClientRect();
+        if (N && N.mail && see && see.mail) { const p = f._pt(1.9, N.mail.x, N.mail.y), mb = [p[0] - 17 * z, p[1] - 52 * z, p[0] + 17 * z, p[1] + 6 * z];
+          const gap = Math.max(hb.left - mb[2], mb[0] - hb.right, hb.top - mb[3], mb[1] - hb.bottom);
+          if (!(gap >= 4)) bad.push('first screen: the mailbox ' + mb.map(Math.round).join(',') + ' is ' + Math.round(gap) + ' px from the scroll pill ' + [hb.left, hb.top, hb.right, hb.bottom].map(Math.round).join(',')); } }
       // (Mia's close-up at each of the call's three rests, its cards drawn as the call's moments leave them)
       let calls = 0;
       for (const k of [0, 1, 2]) {
@@ -6614,7 +6620,7 @@ async function wideFree(browser, url, ok) {
       await at(f.deskMoment(1)); { const p = f._pt(G.k, G.xF + 323, G.yG - 66); inside('office: the tablet', f._frC, p[0], p[1]); } sndGap('office');
       return { bad, frH: (f._frH || []).map(Math.round), frC: (f._frC || []).map(Math.round), calls, snd: Math.round(clear * 10) / 10, sndNear: near };
     });
-    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), and the sound button 8 px or more clear of every word', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
+    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), the sound button 8 px or more clear of every word, and the mailbox 4 px or more clear of the scroll pill', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 }

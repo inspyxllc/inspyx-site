@@ -6243,7 +6243,12 @@ return { x: c.x + hand * 3 * Math.sin(lt * 1.03) / c.z, y: c.y + hand * 1.8 * Ma
 _nearPlace(W, H, A) {
 const G = this._G, ck = this._ckAt, k = NEAR_K;
 const A0 = this._breathe(A, 0, 1);
-const mail = { x: A0.x + (MAILBOX[0] * W - W / 2) / (A0.z * k), y: A0.y + (H / 2 - MAILBOX[1]) / (A0.z * k) };
+let mx = MAILBOX[0] * W;
+/* (wide: the scroll pill stands where a phone's mailbox would, in the words' bottom left corner, and neither it nor
+   the words move: the mailbox stands along the street to the left of the pill, 6 px clear of it, cut by the window's
+   edge where the window is large) */
+if (this._isWide && this._hintWL != null) mx = Math.min(mx, this._hintWL - 6 - MAIL_BOX[2] * A0.z * k);
+const mail = { x: A0.x + (mx - W / 2) / (A0.z * k), y: A0.y + (H / 2 - MAILBOX[1]) / (A0.z * k) };
 const Pm = ck ? this._camPath((ck.go + ck.office) / 2) : null;
 let post = null;
 if (Pm) {
@@ -8984,9 +8989,12 @@ ctx.fillStyle = 'rgba(255,194,52,' + b0.toFixed(3) + ')'; ctx.fill();
    its bottom. Read from the page's own boxes as they stand in the layout (their offsets, so the words' entrance and
    a card's own way in, which move them for a moment, are not read), when the layout changes, never in a frame. */
 _frees(wide, cards) {
-this._frH = this._frC = this._heroBox = null;
+this._frH = this._frC = this._heroBox = this._hintWL = null;
 if (!wide) return;
 const left = (el) => { let x = 0; for (let e = el; e; e = e.offsetParent) x += e.offsetLeft; return x; };
+/* (the scroll pill's left edge, in the words' bottom left corner: the mailbox stands left of it, see _nearPlace) */
+const hn = doc.querySelector('.hero .hint');
+this._hintWL = hn && hn.offsetWidth ? left(hn) : null;
 const hi = doc.querySelector('.hero-in'), story = doc.querySelector('[data-story]'), cd = cards && cards.length ? cards[0] : null;
 /* (--g, resolved: the story carries it as its column gap, which a block box does not use otherwise) */
 const g = story ? parseFloat(window.getComputedStyle(story).columnGap) || 24 : 24;
