@@ -26,6 +26,13 @@
 .bkg-link[hidden]{display:none}
 .bkg-link a{font-weight:600; color:var(--navy); overflow-wrap:anywhere}
 .bkg-copied{font-size:14px; color:#17924F}
+.bkg-embed[hidden]{display:none}
+.bkg-embed h3{margin:6px 0 0; font-size:16px}
+.bkg-embed-say, .bkg-embed-off{margin:0; font-size:14.5px; color:var(--ink-soft)}
+.bkg-embed-off{color:#8C1D18}
+.bkg-embed-off[hidden]{display:none}
+.bkg-embed-preview{margin:0; padding:16px; border-radius:14px; background:#EEF4FF}
+.bkg-embed-row{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center}
 .bkg .btn.small{min-height:40px; padding:0 16px; border:0; font:600 14.5px var(--font); cursor:pointer}
 
 /* The switch: a real checkbox, drawn. */

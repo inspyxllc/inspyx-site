@@ -116,6 +116,21 @@ async function walk(page) {
   // text, so its style never applies, with or without a rule: tried on inspyx.com, 2026-11-17. The home page's
   // rule allows the style written into it ('unsafe-inline' for styles), which tools/check_rules.js checks.)
 
+  // ---- a booking page (/book/<name>) may be framed by an inspector's own https site: the one exception (2026-12-17).
+  // The page's own rule is checked here as a browser lives under it; who may frame it, and who still may not, is in
+  // tools/check_embed.js (which frames it from an https site) and tools/check_rules.js (the rules as Vercel reads them).
+  {
+    const BOOK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:";
+    const { ctx, res } = await open(browser, 'book/morales');
+    const h = res.headers();
+    ok('/book/<name>: may be framed by any https site, and has no X-Frame-Options', h['content-security-policy'] === BOOK_CSP && !h['x-frame-options'], JSON.stringify([h['x-frame-options'] || null, h['content-security-policy']]));
+    ok('/book/<name>: still nosniff, no-referrer, never cached and noindex', h['x-content-type-options'] === 'nosniff' && h['referrer-policy'] === 'no-referrer' && h['cache-control'] === 'no-store' && /noindex/.test(h['x-robots-tag'] || ''));
+    await ctx.close();
+    const bare = await open(browser, 'book');
+    ok('/book (no name) is not framed: DENY and frame-ancestors none', bare.res.headers()['x-frame-options'] === 'DENY' && /frame-ancestors 'none'/.test(bare.res.headers()['content-security-policy'] || ''));
+    await bare.ctx.close();
+  }
+
   // ---- no other site shows these pages in a frame
   {
     const ctx = await browser.newContext();

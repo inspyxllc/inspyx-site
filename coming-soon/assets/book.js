@@ -39,6 +39,34 @@
     }
   };
 
+  // Shown inside an inspector's own website (the embed code on /booking): a compact look, the page's height sent up so
+  // the host's frame fits it, and nothing that must leave the page (Stripe refuses frames) opens inside the frame.
+  // A try: reading window.top is allowed cross-origin, but a sandboxed frame may refuse anything else.
+  var framed = false;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  function leave(url) {
+    if (!framed) { window.location.assign(url); return; }
+    try { window.top.location.assign(url); return; } catch (e) { /* a frame that may not steer the page above it */ }
+    if (!window.open(url, '_blank', 'noopener')) window.location.assign(url);
+  }
+  if (framed) {
+    document.documentElement.classList.add('bk-framed');
+    all('a[href]', main).forEach(function (a) {
+      if (a.getAttribute('href').charAt(0) !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
+    });
+    var lastSent = 0;
+    var sendHeight = function () {
+      var h = Math.ceil(main.getBoundingClientRect().height);
+      if (h === lastSent) return;
+      lastSent = h;
+      // Any origin: the host page is whatever site the inspector pasted the code into, and a height is not secret.
+      try { window.parent.postMessage({ type: 'gablewalk-height', height: h }, '*'); } catch (e) { /* no parent to tell */ }
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(sendHeight).observe(main);
+    window.addEventListener('load', sendHeight);
+    sendHeight();
+  }
+
   // The texting consent step's own page (a reserved name: no inspector can have it), or the same as ?preview.
   var preview = /^\/book\/sms-consent\/?$/.test(location.pathname) || /(?:^|[?&])preview=sms-consent(?:&|$)/.test(location.search);
   var slug = (location.pathname.match(/^\/book\/([a-z0-9-]{3,40})\/?$/) || [])[1] || '';
@@ -556,7 +584,7 @@
       if (r.status === 200 && r.body.state === 'pay' && /^https:\/\/checkout\.stripe\.com\//.test(String(r.body.url || ''))) {
         // The address the confirmation goes to, for the booked screen when the client comes back (this tab only).
         try { sessionStorage.setItem('bk-email', d.client.email); } catch (e) { /* none kept: the line leaves it out */ }
-        window.location.assign(r.body.url);
+        leave(r.body.url);
         return;
       }
       lockBooking(btn, false);

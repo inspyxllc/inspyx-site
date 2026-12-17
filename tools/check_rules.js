@@ -119,13 +119,27 @@ ok('every address, files and a wrong address too: nosniff and never in a frame',
 // matter which of two rules Vercel lets win for the same header. One address alone may be framed: /email-frame, the
 // designed email /emails shows inside itself, by this site only (SAMEORIGIN, and its own frame-ancestors 'self',
 // which browsers follow first).
-const all = cfg.headers.filter((r) => r.source === '/(.*)');
+// A booking page may be shown on an inspector's own website (embed code, 2026-12-17): /book/<name> alone, by any https
+// site (frame-ancestors https:, and no X-Frame-Options at all: DENY would win over it in every browser, and ALLOW-FROM is
+// dead). Vercel adds the headers of every rule that matches, so "send nothing" cannot be done by a later rule: the rule
+// for every address leaves /book/... out of its own source instead.
+const BOOKED = '/book/(.*)';
+const CATCH = '/((?!book/).*)';
+const all = cfg.headers.filter((r) => r.source === CATCH);
 const FRAMED = '/email-frame';
 const same = cfg.headers.every((r) => r.headers.every((x) => !['X-Content-Type-Options', 'X-Frame-Options'].includes(x.key) || x.value === (x.key === 'X-Frame-Options' ? (r.source === FRAMED ? 'SAMEORIGIN' : 'DENY') : 'nosniff')));
-ok('the rule for every address sends nosniff and DENY alone, and no rule sends them otherwise', all.length === 1 && all[0].headers.map((x) => x.key).join(',') === 'X-Content-Type-Options,X-Frame-Options' && same);
+ok('the rule for every address sends nosniff and DENY alone, and no rule sends them otherwise', all.length === 1 && all[0].headers.map((x) => x.key).join(',') === 'X-Content-Type-Options,X-Frame-Options' && same && !cfg.headers.some((r) => r.source === '/(.*)'));
 const framed = cfg.headers.filter((r) => r.headers.some((x) => x.key === 'X-Frame-Options' && x.value !== 'DENY'));
 const framedCsp = (framed[0] || { headers: [] }).headers.find((x) => x.key === 'Content-Security-Policy');
-ok('only ' + FRAMED + ' may be framed, by this site alone', framed.length === 1 && framed[0].source === FRAMED && !!framedCsp && /frame-ancestors 'self'(;|$)/.test(framedCsp.value) && got(FRAMED)['X-Frame-Options'] === 'SAMEORIGIN', framed.map((r) => r.source).join(' '));
+ok('only ' + FRAMED + ' may be framed by headers of X-Frame-Options, by this site alone', framed.length === 1 && framed[0].source === FRAMED && !!framedCsp && /frame-ancestors 'self'(;|$)/.test(framedCsp.value) && got(FRAMED)['X-Frame-Options'] === 'SAMEORIGIN', framed.map((r) => r.source).join(' '));
+// Both halves of the booking rule: a booking page may be framed by any https site, and nothing else changed.
+const csp = (p) => got(p)['Content-Security-Policy'] || '';
+const BOOKS = ['/book/morales', '/book/a-b-c', '/book/'];
+ok('a booking page (/book/<name>) may be framed by any https site: frame-ancestors https:, and no X-Frame-Options', BOOKS.every((p) => /frame-ancestors https:(;|$)/.test(csp(p)) && !('X-Frame-Options' in got(p))), BOOKS.map((p) => p + ' ' + got(p)['X-Frame-Options'] + ' ' + csp(p)).join(' | '));
+ok('a booking page keeps nosniff, no-referrer, no-store and noindex', BOOKS.every((p) => got(p)['X-Content-Type-Options'] === 'nosniff' && got(p)['Referrer-Policy'] === 'no-referrer' && got(p)['Cache-Control'] === 'no-store' && /noindex/.test(got(p)['X-Robots-Tag'] || '')));
+ok('a booking page still runs only this site\'s scripts and styles and reaches only Inspyx\'s server', BOOKS.every((p) => csp(p) === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:"));
+ok('/book alone (no name: the page behind the rewrite) and every other address keep DENY and frame-ancestors \'none\'', ['/book', '/booking', '/bookings', '/books', '/book-now', '/assets/book.js', '/assets/embed.js', '/signin', '/pay/x', '/', '/pricing', '/no-such-page'].every((p) => got(p)['X-Frame-Options'] === 'DENY' && !/frame-ancestors https:/.test(csp(p))), ['/book', '/booking', '/bookings', '/books', '/book-now', '/assets/book.js', '/assets/embed.js', '/signin', '/pay/x', '/', '/pricing'].filter((p) => got(p)['X-Frame-Options'] !== 'DENY' || /frame-ancestors https:/.test(csp(p))).join(' '));
+ok('only the booking rule names a frame-ancestors wider than none or self', cfg.headers.every((r) => (r.headers.find((x) => x.key === 'Content-Security-Policy') || { value: "frame-ancestors 'none'" }).value.match(/frame-ancestors ([^;]+)/)[1].match(/^('none'|'self')$/) || r.source === BOOKED));
 // What the rules allow is what the pages hold: no script written into a page (the home page's runs from
 // /assets/home-early.js), no style written into a policy page, no on...= handler anywhere.
 {
