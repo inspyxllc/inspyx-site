@@ -86,6 +86,10 @@
   function planOf(json) {
     if (!json || typeof json.status !== 'string' || typeof json.has_plan !== 'boolean') return null;
     var cents = json.plan_amount, every = json.plan_interval;
+    // Using Gablewalk needs a plan (Moises, 2026-12-17), and this company has yet to start one: every other page waits
+    // for it (closed), and this one is its plan to start, not a payment that failed. Someone who can't start it is told
+    // who can.
+    var starts = json.locked === true && json.needs_plan === true, fixes = json.can_fix !== false;
     return {
       status: json.status,
       hasPlan: json.has_plan,
@@ -109,8 +113,9 @@
       moneyBack: MONEY_BACK_ON ? moneyBackOf(json.money_back) : null,
       // The payment lock: the company's plan payment failed (or its plan ended), so every other page is on hold
       // until it's paid. canFix: the person whose card it is (the owner, or someone on their own).
-      locked: json.locked === true,
-      canFix: json.can_fix !== false,
+      locked: json.locked === true && !(starts && fixes),
+      canFix: fixes,
+      closed: starts,
       mia: miaOf(json.mia)
     };
   }
@@ -168,7 +173,7 @@
   function standing(plan) {
     var s = plan.status;
     if (plan.locked) {
-      if (!plan.canFix) return { line: 'locked-member', button: '', signout: true };
+      if (!plan.canFix) return { line: plan.closed ? 'closed-member' : 'locked-member', button: '', signout: true };
       if (s === 'past_due') return { line: 'locked', button: 'card', signout: true };
       if (s === 'canceled' || s === 'incomplete_expired') return { line: 'locked-ended', button: 'start', signout: true };
       return { line: 'locked', button: 'manage', signout: true };
@@ -220,7 +225,7 @@
       if (!p.hidden) fill(p, 'date', what.underDate ? longDate(what.underDate) : '');
     });
     if (moneyButton) { moneyButton.hidden = !(mb && mb.eligible) || what.signout === true; moneyButton.disabled = busy; }
-    if (signoutButton) signoutButton.hidden = what.signout !== true;
+    if (signoutButton) signoutButton.hidden = what.signout !== true && !(plan && plan.closed);
     // Stripe's last word is said only when the plan agrees with it: all set with a plan running, no charge with none.
     // While Plan + Mia still awaits Step 2 (Mia), hold "You're all set." so the top Mia card leads without contradicting it.
     // A money back just made is said until the page is looked at afresh.
