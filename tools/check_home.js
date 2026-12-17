@@ -400,8 +400,10 @@ async function open(browser, opts) {
     await ctx.close();
   }
   // at every size, at the three rests and the four posed mid-states: the cards stay on the screen, below the page's
-  // own card and the eave he kneels on, and clear of the phone on the dash
-  for (const [w, h, desktop, roomy] of [[390, 844, false, true], [390, 664, false, true], [375, 667, false, true], [360, 640, false, true], [430, 932, false, true], [320, 568, false, false], [768, 1024, false, true], [1440, 900, true, true], [1280, 620, true, true]]) {
+  // own card and the eave he kneels on, and clear of the phone on the dash; on a wide screen inside the free part
+  // beside the words (8 px or more right of its left edge, so never in the words' column, inside its right edge, and
+  // 104 px or more down, so never under the header)
+  for (const [w, h, desktop, roomy] of [[390, 844, false, true], [390, 664, false, true], [375, 667, false, true], [360, 640, false, true], [430, 932, false, true], [320, 568, false, false], [768, 1024, false, true], [960, 600, true, true], [1280, 600, true, true], [1280, 620, true, true], [1440, 900, true, true], [1920, 1080, true, true], [2560, 1440, true, true]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
     const bad = [];
     let count = '';
@@ -411,14 +413,15 @@ async function open(browser, opts) {
       const r = await page.evaluate(() => {
         const f = window.__inspyxFilm, G = f._G, kk = f._cam.z * G.k;
         const phone = f._pt(G.k, G.xF + 106, G.yG - 69), eave = f._pt(1, 0, -139)[1];
-        return { boxes: f._callBoxes, W: f._W, H: f._Hh, top: Math.max(f._tops[1] + 13, eave + 7), phoneTop: phone[1] - 4.8 * kk, phoneBottom: phone[1] + 4.8 * kk, roomy: f._callRoomy, s: f._sB };
+        return { boxes: f._callBoxes, W: f._W, H: f._Hh, top: Math.max(f._isWide ? 103.5 : f._tops[1] + 13, eave + 7), phoneTop: phone[1] - 4.8 * kk, phoneBottom: phone[1] + 4.8 * kk, roomy: f._callRoomy, s: f._sB, fr: f._isWide ? f._frC : null };
       });
       count += r.boxes.length;
       if (r.roomy !== roomy) bad.push(u + ': roomy ' + r.roomy);
       if (r.phoneBottom > r.H - 4) bad.push(u + ': the phone on the dash is off the screen');
       if (r.s < 0.78) bad.push(u + ': the cards are drawn too small, ' + r.s.toFixed(2));
+      if (desktop && !r.fr) bad.push(u + ': not the wide layout');
       for (const b of r.boxes) {
-        if (b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side');
+        if (r.fr ? b[1] < r.fr[0] + 7.5 || b[1] + b[3] > r.fr[2] + 0.5 : b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side' + (r.fr ? ' of the free part ' + r.fr.map(Math.round).join(',') + ': ' + Math.round(b[1]) + ' to ' + Math.round(b[1] + b[3]) : ''));
         if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits too high');
         if (b[2] + b[4] > r.phoneTop + 0.5) bad.push(u + ': ' + b[0] + ' covers the phone on the dash');
       }
@@ -479,13 +482,14 @@ async function open(browser, opts) {
           window.__inspyxClock.pose = x == null ? null : { moment: x };
           window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.deskMoment(k)); await fr(); f.settle(); await fr();
           const n = f._deskNow;
-          return { live: f._deskLive.join(' | '), boxes: f._deskBoxes, tight: n ? n.tight : null, tab: n ? n.tab : null, W: f._W, top: f._tops[2] + 13 };
+          return { live: f._deskLive.join(' | '), boxes: f._deskBoxes, tight: n ? n.tight : null, tab: n ? n.tab : null, W: f._W, top: f._isWide ? 103.5 : f._tops[2] + 13, fr: f._isWide ? f._frC : null };
         }, [k, x]);
         seen.push(r.live);
         const u = k + '/' + x;
         if (r.tight != null && r.tight !== isTight) bad.push(u + ': tight ' + r.tight);
+        if (desktop && !r.fr) bad.push(u + ': not the wide layout');
         for (const b of r.boxes) {
-          if (b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side');
+          if (r.fr ? b[1] < r.fr[0] + 7.5 || b[1] + b[3] > r.fr[2] + 0.5 : b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side');
           if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits under the page\'s card');
           if (r.tab && b[2] + b[4] > r.tab[1] + 0.5) bad.push(u + ': ' + b[0] + ' covers the tablet');
         }

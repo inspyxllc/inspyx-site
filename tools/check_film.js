@@ -664,7 +664,7 @@ async function film(browser, url, ok) {
           // (on the way in: the attic's dark seen through the vent's gap lies under the whole of the page's card)
           const v = f._ventNow, cr = document.querySelector('[data-scene="3"] [data-card]').getBoundingClientRect();
           const under = !!v && v.close && v.attic && v.gap[0] <= cr.top && v.gap[1] >= cr.bottom;
-          const want = !f._isOff && !!f._cutNow && (f._cutNow.scene === 'attic' || under) && !f._isWide, has = html.classList.contains('film-night');
+          const want = !f._isOff && !!f._cutNow && (f._cutNow.scene === 'attic' || under), has = html.classList.contains('film-night');
           if (want) out.attic++;
           if (has) out.on++;
           if (want !== has && out.wrong.length < 4) out.wrong.push(dir + ' ' + Math.round(y));
@@ -679,7 +679,7 @@ async function film(browser, url, ok) {
       return Object.assign(r, { errs: errs.length });
     };
     const phone = await walk(), wide = await walk({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
-    ok('the page\'s glass is night glass only while the film draws the attic alone, or the attic seen through the vent lies under the whole page\'s card (on a phone, both ways down the page), and never in the wide layout', phone.wrong.length === 0 && phone.down > 5 && phone.up > 5 && wide.on === 0 && wide.wrong.length === 0 && phone.errs === 0 && wide.errs === 0, JSON.stringify({ phone, wide }));
+    ok('the page\'s glass is night glass only while the film draws the attic alone, or the attic seen through the vent lies under the whole page\'s card, both ways down the page, on a phone and in the wide layout (where the attic takes the whole window behind the words)', phone.wrong.length === 0 && phone.down > 5 && phone.up > 5 && wide.wrong.length === 0 && wide.down > 5 && wide.up > 5 && phone.errs === 0 && wide.errs === 0, JSON.stringify({ phone, wide }));
   }
 
   // ---- life at rest in the attic: it lives for a while after the last scroll, then rests and draws nothing
@@ -802,6 +802,8 @@ async function film(browser, url, ok) {
   await wideStreet(browser, url, ok);
   await wideStill(browser, url, ok);
   await wideCards(browser, url, ok);
+  await wideAttic(browser, url, ok);
+  await wideObjects(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6622,40 +6624,167 @@ async function wideFree(browser, url, ok) {
         sndGap('Mia ' + k); for (const b of f._callBoxes || []) { calls++; inside('Mia ' + k + ': ' + b[0] + ' (left top)', f._frC, b[1], b[2]); inside('Mia ' + k + ': ' + b[0] + ' (right bottom)', f._frC, b[1] + b[3], b[2] + b[4]); }
       }
       await at(f.deskMoment(1)); { const p = f._pt(G.k, G.xF + 323, G.yG - 66); inside('office: the tablet', f._frC, p[0], p[1]); } sndGap('office');
-      return { bad, frH: (f._frH || []).map(Math.round), frC: (f._frC || []).map(Math.round), calls, snd: Math.round(clear * 10) / 10, sndNear: near };
+      // (the office's stack over the tablet at its three rests: the box of its cards stands above the tablet's screen
+      // and spans its middle)
+      const stack = [];
+      for (const k of [0, 1, 2]) {
+        const fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.deskMoment(k)); await fr(); f.settle(); await fr(); await f.rest();
+        const C = f._cards.cards, bs = Object.keys(C).filter((q) => /^desk\./.test(q) && C[q].el.classList.contains('on')).map((q) => C[q].el.getBoundingClientRect());
+        const Sm = f._tabMini(), mp = (u, v) => f._pt(G.k, G.xF + Sm.o[0] + u * Sm.a[0] + v * Sm.b[0], G.yG + Sm.o[1] + u * Sm.a[1] + v * Sm.b[1]), tq = [mp(0, 0), mp(Sm.w, 0), mp(Sm.w, Sm.h), mp(0, Sm.h)];
+        const tb = [Math.min(...tq.map((q) => q[0])), Math.min(...tq.map((q) => q[1])), Math.max(...tq.map((q) => q[0])), Math.max(...tq.map((q) => q[1]))];
+        if (!bs.length) { bad.push('office ' + k + ': no card'); continue; }
+        const sbx = [Math.min(...bs.map((b) => b.left)), Math.min(...bs.map((b) => b.top)), Math.max(...bs.map((b) => b.right)), Math.max(...bs.map((b) => b.bottom))];
+        stack.push(k + ': ' + sbx.map(Math.round).join(',') + ' over ' + tb.map(Math.round).join(','));
+        if (!(sbx[3] <= tb[1] + 0.5)) bad.push('office ' + k + ': the stack\'s foot ' + Math.round(sbx[3]) + ' is below the tablet\'s top ' + Math.round(tb[1]));
+        const tm = (tb[0] + tb[2]) / 2;
+        if (!(Math.min(sbx[2], tb[2]) - Math.max(sbx[0], tb[0]) > 0 && sbx[0] <= tm && sbx[2] >= tm)) bad.push('office ' + k + ': the stack ' + sbx.map(Math.round).join(',') + ' is not over the tablet ' + tb.map(Math.round).join(','));
+      }
+      return { bad, frH: (f._frH || []).map(Math.round), frC: (f._frC || []).map(Math.round), calls, snd: Math.round(clear * 10) / 10, sndNear: near, stack };
     });
-    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), the sound button 8 px or more clear of every word, and the mailbox 4 px or more clear of the scroll pill; the scene\'s own card fully up at the call\'s three rests and at dusk', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
+    ok('wide (' + w + ' x ' + h + '): what each shot must show lies inside the free part of the window beside the words (the house on the first screen and at dusk, the dash phone and the call\'s cards, the tablet, the small report), the sound button 8 px or more clear of every word, and the mailbox 4 px or more clear of the scroll pill; the scene\'s own card fully up at the call\'s three rests and at dusk; the office\'s stack of cards over the tablet at its three rests (above its screen, spanning its middle)', r.bad.length === 0 && r.calls > 0 && r.snd >= 8 && errs.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+}
+
+// The film's cards as objects on a wide window (1440 x 900): at rests of the call, the office and the attic each card
+// shown stands on whole pixels (its corner, translate3d less half its size), and over 3 s of clock with motion reduced
+// no card's transform changes; and as the camera moves on from the call's first rest to its second, the gap between
+// Mia's two cards changes by a px or more (the nearer one travels further: the stack parts), and is back within half a
+// px once the camera rests.
+async function wideObjects(browser, url, ok) {
+  const look = async (reduce) => {
+    const o = reduce ? await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }) : await wideOpen(browser, url, 1440, 900, STEPPED);
+    const r = await o.page.evaluate(async (reduce) => {
+      const f = window.__inspyxFilm, { steps } = window.__t, C = f._cards.cards, out = { bad: [], rests: 0, cards: 0 };
+      const shown = () => Object.keys(C).filter((k) => C[k].el.classList.contains('on') && parseFloat(C[k].el.style.opacity) > 0.05);
+      const tf = (k) => { const e = C[k].el, m = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(e.style.transform); return m ? [+m[1] - parseFloat(e.style.width) / 2, +m[2] - parseFloat(e.style.height) / 2] : null; };
+      for (const y of [f.callMoment(1), f.callMoment(2), f.deskMoment(1), f.deskMoment(2), f.talkScroll(0.2), f.talkScroll(0.6)]) {
+        window.scrollTo(0, y); await steps(300, 1000 / 60);
+        for (let i = 0; i < 40 && f._moving; i++) await steps(15, 1000 / 60);
+        out.rests++;
+        const ks = shown(), a = {};
+        for (const k of ks) { const p = tf(k); if (!p) continue; out.cards++; a[k] = C[k].el.style.transform; if (Math.abs(p[0] - Math.round(p[0])) > 0.011 || Math.abs(p[1] - Math.round(p[1])) > 0.011) out.bad.push('not whole at ' + Math.round(y) + ': ' + k + ' ' + p.join(',')); }
+        if (reduce) { await steps(180, 1000 / 60); for (const k of ks) if (a[k] && C[k].el.style.transform !== a[k]) out.bad.push('moved with motion reduced at ' + Math.round(y) + ': ' + k); }
+      }
+      if (!reduce) {
+        // (the offset between the two cards' middles, across and down)
+        const gap = () => { const ks = shown().filter((k) => /^call\./.test(k)).map((k) => C[k].el.getBoundingClientRect()).sort((p, q) => p.top - q.top); return ks.length >= 2 ? [ks[1].left + ks[1].width / 2 - ks[0].left - ks[0].width / 2, ks[1].top + ks[1].height / 2 - ks[0].top - ks[0].height / 2] : null; };
+        window.scrollTo(0, f.callMoment(1)); await steps(300, 1000 / 60);
+        const g0 = gap(); let most = 0;
+        const y0 = f.callMoment(1), y1 = f.callMoment(2) - 60;
+        for (let y = y0; y < y1; y += 8) { window.scrollTo(0, y); await steps(1, 1000 / 60); const g = gap(); if (g != null && g0 != null) most = Math.max(most, Math.hypot(g[0] - g0[0], g[1] - g0[1])); }
+        await steps(240, 1000 / 60); const g1 = gap();
+        out.part = { g0: g0 && g0.map((v) => Math.round(v * 10) / 10), most: Math.round(most * 10) / 10, g1: g1 && g1.map((v) => Math.round(v * 10) / 10) };
+        if (!(most >= 1)) out.bad.push('the stack moved as one sheet: ' + JSON.stringify(out.part));
+      }
+      return out;
+    }, reduce);
+    await o.ctx.close();
+    return Object.assign(r, { errs: o.errs.length });
+  };
+  const moving = await look(false), still = await look(true);
+  ok('wide (1440 x 900): the film\'s cards stand on whole pixels at the rests of the call, the office and the attic, none of them moves over 3 s with motion reduced, and as the camera moves on from the call\'s first rest Mia\'s two cards part by a px or more',
+    moving.bad.length === 0 && still.bad.length === 0 && moving.cards > 6 && still.cards > 6 && moving.errs === 0 && still.errs === 0, JSON.stringify({ moving, still }));
+}
+
+// The attic across a wide window: at the six wide sizes, the light's spot (where Spex's light lands on the roof) lies
+// inside the free part beside the words once the light is on; at 1440 x 900 and 2560 x 1440 the window is dark
+// before the light comes on and brighter after (the canvas's mean light), the canvas's left and right 5% are the
+// room at three places once it is lit (not a flat fill: its light varies across the strip), and one even pass down
+// through the attic fires the flash exactly once, and never with motion reduced.
+async function wideAttic(browser, url, ok) {
+  for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+    const full = (w === 1440 && h === 900) || (w === 2560 && h === 1440);
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h, STEPPED);
+    const r = await page.evaluate(async (full) => {
+      const f = window.__inspyxFilm, { steps } = window.__t, F = f._frC;
+      const go = async (u, n) => { window.scrollTo(0, f.talkScroll(u)); await steps(n, 1000 / 60); };
+      const lum = (x0, x1) => {
+        const cv = f._cv, d = cv.getContext('2d').getImageData(Math.round(x0 * cv.width), 0, Math.max(1, Math.round((x1 - x0) * cv.width)), cv.height).data;
+        let s = 0, s2 = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4 * 37) { const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; s += v; s2 += v * v; n++; }
+        const m = s / n; return { m: Math.round(m * 10) / 10, sd: Math.round(Math.sqrt(Math.max(0, s2 / n - m * m)) * 10) / 10 };
+      };
+      const out = { free: F.map(Math.round), spots: [], bad: [] };
+      await go(0.06, 240);
+      if (full) out.before = lum(0, 1);
+      for (const u of [0.3, 0.45, 0.6]) {
+        await go(u, 240);
+        const p = f._atticSpot; out.spots.push(p ? p.map(Math.round) : null);
+        if (!p || p[0] < F[0] || p[0] > F[2] || p[1] < F[1] || p[1] > F[3]) out.bad.push('spot at ' + u + ': ' + (p ? p.map(Math.round).join(',') : 'none'));
+        if (full) {
+          const a = lum(0, 0.05), b = lum(0.95, 1);
+          (out.edges = out.edges || []).push([a.sd, b.sd]);
+          if (!(a.sd >= 2 && b.sd >= 2)) out.bad.push('edge at ' + u + ': ' + JSON.stringify([a, b]));
+          if (u === 0.3) out.after = lum(0, 1);
+        }
+      }
+      if (full && !(out.after.m >= out.before.m * 1.25 && out.before.m < 60)) out.bad.push('not dark before and bright after: ' + JSON.stringify([out.before, out.after]));
+      return out;
+    }, full);
+    let fl = null;
+    if (full) {
+      const pass = async (reduce) => {
+        const o = await (reduce ? opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }) : wideOpen(browser, url, w, h, STEPPED));
+        const n = await o.page.evaluate(async () => {
+          const f = window.__inspyxFilm, { steps } = window.__t, y0 = f.talkScroll(0), y1 = f.talkScroll(1);
+          let y = y0, fl = 0, was = false;
+          window.scrollTo(0, y); await steps(30, 1000 / 60);
+          while (y < y1) { y = Math.min(y1, y + 250 / 60); window.scrollTo(0, y); await steps(1, 1000 / 60); const on = f._flashNow > 0; if (on && !was) fl++; was = on; }
+          return fl;
+        });
+        await o.ctx.close();
+        return n;
+      };
+      fl = { moving: await pass(false), reduced: await pass(true) };
+    }
+    ok('wide (' + w + ' x ' + h + '): the attic\'s light lands inside the free part beside the words' + (full ? '; the window is dark before the light and brighter after, the room reaches both edges of the window, and one pass down through the attic fires the flash once, never with motion reduced' : ''),
+      r.bad.length === 0 && (!full || (fl.moving === 1 && fl.reduced === 0)) && errs.length === 0, JSON.stringify(Object.assign(r, { flashes: fl })));
     await ctx.close();
   }
 }
 
 // The film's own cards on a wide window (the page elements of _cards, each while its opacity is over 0.05), at every
-// frame of an even sweep at 250 px a second from the first screen to where the page's white sheet has risen half the
-// window, at the six wide sizes: each card's box (as the engine draws it, its turn and perspective included) stays
-// 8 px or more clear of the sound button's 44 px box, which stands fixed in the free part's top right corner.
+// frame of an even sweep at 250 px a second and of a thumb's pass (250 px in half a second, then 1.5 s still), from
+// the first screen to where the page's white sheet has risen half the window, at the six wide sizes: each card's box
+// (as the engine draws it, its turn and perspective included) stays out of the words' column (its left edge 8 px or
+// more right of the free part's left edge), out from under the header (its top 104 px or more down), and 8 px or more
+// clear of the sound button's 44 px box, which stands fixed in the free part's top right corner.
 async function wideCards(browser, url, ok) {
-  for (const [w, h] of WIDE_SIZES) {
-    const { ctx, page, errs } = await wideOpen(browser, url, w, h, STEPPED);
-    const r = await page.evaluate(async () => {
-      const f = window.__inspyxFilm, { frame } = window.__t, F = 1000 / 60, H = window.innerHeight, C = f._cards.cards;
-      const sb = document.querySelector('[data-snd]').getBoundingClientRect();
-      const end = document.querySelector('[data-sheet]').getBoundingClientRect().top + window.scrollY - H * 0.5;
-      let y = 0, frames = 0, seen = 0, worst = 1e9, at = '';
-      const look = () => {
-        for (const k in C) {
-          const el = C[k].el;
-          if (!el.classList.contains('on') || !(parseFloat(getComputedStyle(el).opacity) > 0.05)) continue;
-          const b = el.getBoundingClientRect(); if (!(b.width > 0)) continue;
-          seen++;
-          const d = Math.hypot(Math.max(b.left - sb.right, sb.left - b.right, 0), Math.max(b.top - sb.bottom, sb.top - b.bottom, 0));
-          if (d < worst) { worst = d; at = k + ' at y ' + Math.round(y) + ': ' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(','); }
+  for (const [w, h, how] of [[960, 600, 'sweep'], [960, 600, 'thumb'], [1280, 600, 'sweep'], [1280, 600, 'thumb'], [1440, 900, 'sweep'], [1440, 900, 'thumb'], [1920, 1080, 'sweep'], [1920, 1080, 'thumb'], [2560, 1440, 'sweep'], [2560, 1440, 'thumb'], [1600, 1900, 'sweep'], [1600, 1900, 'thumb']]) {
+    {
+      const { ctx, page, errs } = await wideOpen(browser, url, w, h, STEPPED);
+      const r = await page.evaluate(async (how) => {
+        const f = window.__inspyxFilm, { frame } = window.__t, F = 1000 / 60, H = window.innerHeight, C = f._cards.cards, L = f._frC[0] + 8;
+        const sb = document.querySelector('[data-snd]').getBoundingClientRect();
+        const end = document.querySelector('[data-sheet]').getBoundingClientRect().top + window.scrollY - H * 0.5;
+        let y = 0, frames = 0, seen = 0, snd = 1e9, sndAt = '', left = 1e9, leftAt = '', top = 1e9, topAt = '';
+        const look = () => {
+          for (const k in C) {
+            const el = C[k].el;
+            if (!el.classList.contains('on') || !(parseFloat(getComputedStyle(el).opacity) > 0.05)) continue;
+            const b = el.getBoundingClientRect(); if (!(b.width > 0)) continue;
+            seen++;
+            const at = k + ' at y ' + Math.round(y) + ': ' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(',');
+            const d = Math.hypot(Math.max(b.left - sb.right, sb.left - b.right, 0), Math.max(b.top - sb.bottom, sb.top - b.bottom, 0));
+            if (d < snd) { snd = d; sndAt = at; }
+            if (b.left - L < left) { left = b.left - L; leftAt = at; }
+            if (b.top < top) { top = b.top; topAt = at; }
+          }
+        };
+        const step = async (dy) => { y = Math.min(end, y + dy); window.scrollTo(0, y); window.__clk += F; await frame(); frames++; look(); };
+        while (y < end) {
+          if (how === 'sweep') await step(250 / 60);
+          else { for (let i = 0; i < 30 && y < end; i++) await step(250 / 30); for (let i = 0; i < 90; i++) await step(0); }
         }
-      };
-      while (y < end) { y = Math.min(end, y + 250 / 60); window.scrollTo(0, y); window.__clk += F; await frame(); frames++; look(); }
-      return { frames, seen, snd: [sb.left, sb.top, sb.right, sb.bottom].map(Math.round), worst: Math.round(worst * 10) / 10, at };
-    });
-    ok('wide (' + w + ' x ' + h + '), an even sweep at 250 px a second from the first screen to the sheet: at every frame every card of the film stays 8 px or more clear of the sound button', r.worst >= 8 && r.frames > 500 && r.seen > 100 && errs.length === 0, JSON.stringify(r));
-    await ctx.close();
+        const R = (v) => Math.round(v * 10) / 10;
+        return { frames, seen, free: f._frC.map(Math.round), snd: R(snd), sndAt, left: R(left), leftAt, top: R(top), topAt };
+      }, how);
+      ok('wide (' + w + ' x ' + h + '), ' + (how === 'sweep' ? 'an even sweep at 250 px a second' : 'a thumb\'s pass (250 px in 0.5 s, rests of 1.5 s)') + ' from the first screen to the sheet: at every frame every card of the film stays out of the words\' column (8 px or more right of the free part\'s left edge), out from under the header (104 px or more down) and 8 px or more clear of the sound button',
+        r.snd >= 8 && r.left >= -0.5 && r.top >= 103.5 && r.frames > 500 && r.seen > 100 && errs.length === 0, JSON.stringify(r));
+      await ctx.close();
+    }
   }
 }
 
@@ -6772,7 +6901,7 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
@@ -6780,6 +6909,8 @@ module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
+module.exports.wideattic = wideAttic;
+module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 

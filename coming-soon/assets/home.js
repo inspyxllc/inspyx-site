@@ -15,6 +15,11 @@ var TALK_MOMENTS = [0.02, 0.18, 0.34, 0.575, 0.81];
 /* The attic's far vanishing point (the far gable's middle, in the Spex scene's units) and his depth in the room, in
    the rafters' steps (the far gable is 1, the nearest rafters 9): the camera moves every depth at its own rate. */
 var ATTIC_VP = [150, 236], ATTIC_KM = 8;
+/* The attic on a wide screen: at most this many times its phone size; the room carried on to the depth ATTIC_FAR_WIDE
+   (a phone's stops at 12, its own edges), so its slopes and floor reach both edges of the window, with two more pairs
+   of rafters (ATTIC_KS_WIDE) passing near the camera. */
+var ATTIC_WIDE_MAX = 2.4, ATTIC_FAR_WIDE = 24, ATTIC_KS_WIDE = [14, 22];
+var FLASH_BIG_PX = 2e6, FLASH_BIG = 0.85;
 /* the depth at which the vent pipe stands on the floor: the left eave's point below the stain (0.42 of the way up
    the rafter at depth 2.9) */
 var PIPE_K = 2.9 * 0.58;
@@ -246,6 +251,17 @@ try { var cardsQ = /[?&]cards=(page|canvas)\b/.exec(location.search); if (cardsQ
    parties talking; the result turns toward the middle of the screen. The newest and most important floats nearest. */
 var CARD_POSE = { you: [-6, 3, -0.6, 60], spex: [6, 3, 0.5, 100], filed: [-8, 4, 0, 140], booked: [-8, 4, 0, 140], pill: [0, 2, 0, 80], req: [-6, 3, -0.6, 60], reply: [6, 3, 0.5, 100], cal: [-4, 3, 0, 80] };
 var SEQ_STILLS = { 3: TALK_STILLS };
+/* The cards as objects on a wide screen, in the report stage's point of view (see _cardSt):
+   - CARD_K_WIDE: each card's plane, in the scene's depths, the truck's being CARD_K_BASE: during a camera move a card
+     nearer the camera travels that much further than the device it hangs from, so a stack parts by a few px and
+     closes again at rest (CARD_PART_S, how long a move is felt; at most CARD_PART_MAX px);
+   - CARD_LEAN_WIDE: its rest turn toward the device it hangs from, in degrees, a spoken line less than a result;
+   - CARD_DRIFT_WIDE: a slow float of [px, s] at rest, each card on a period of its own between 6 and 8 s, so no two
+     move together. None of it under reduce motion. */
+var CARD_K_BASE = 1.22, CARD_PART_S = 1, CARD_PART_MAX = 9;
+var CARD_K_WIDE = { call: { you: 1.42, spex: 1.50, pill: 1.50, booked: 1.58 }, desk: { req: 1.40, reply: 1.48, cal: 1.56 }, talk: { you: 1.40, spex: 1.48, filed: 1.56 } };
+var CARD_LEAN_WIDE = { you: 3, spex: 3, req: 3, reply: 3, pill: 6, booked: 6, cal: 6, filed: 6 };
+var CARD_DRIFT_WIDE = [3, 6, 8];
 /* How tall the Spex Business scene's cards stand, before scaling: a request with its reply under it and
    the full calendar (roomy), or one card's place and the full calendar (tight). */
 var DESK_ROOMY = 310, DESK_TIGHT = 225;
@@ -519,6 +535,14 @@ var ROAD_K = 1.75, LINE_K = 1.44, KERB = 0.03, DASH = [30, 52];
    _gp): beyond NEAR_V of the ground's depth, the near layer, NEAR_ROW of its rows to a unit. */
 /* The sound button's foot on a wide screen, px from the window's top (index.html: 102 px down, 44 px tall). */
 var SND_WIDE_BOTTOM = 146;
+/* The film's cards on a wide screen: never under the header (their top at least CARD_TOP_WIDE px down), never in the
+   words' column (their left edge at least CARD_LEFT_WIDE px right of the free part's left edge), and at the size of
+   the words beside them: clamp(1, min(free part's width / 560, window's height / 720), 1.5) of a phone's (see
+   _cardWide), no larger than the room the scene leaves them. The office's stack, at a scale of 1, is DESK_WIDE_ROOM
+   px tall with its 26 px over the tablet; its right edge reaches DESK_WIDE_OVER of the calendar's width right of the
+   tablet. The attic's captions: clamp(1, free part's width / 520, 1.3), their stack's foot ATTIC_CAP_GAP px over his
+   cap, their right edge ATTIC_CAP_OVER of the widest caption right of his head. */
+var CARD_TOP_WIDE = 104, CARD_LEFT_WIDE = 8, DESK_WIDE_ROOM = 336, DESK_WIDE_OVER = 0.75, ATTIC_CAP_GAP = 36, ATTIC_CAP_OVER = 0.55;
 var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
 /* The far plane, at depth SKY_K, behind the backyard trees: a hazed skyline of far roofs and trees (SKYLINE: roofs as
    [left, right, eave, ridge], trees as [x, top of the crown, radius], in its own units, standing on a band whose top
@@ -3514,6 +3538,9 @@ const u = Math.min(1, Math.max(0, (now - D.r0) / (DOWN.rise * 1000)));
 this._downRise = D.s === 'gone' ? 1 : D.s === 'act' ? 0 : Math.min(0.999, 1 - u * u * (3 - 2 * u));
 }
 
+/* The film's cards' scale on a wide screen (see CARD_TOP_WIDE), before the room each scene leaves them. */
+_cardWide() { const F = this._frC; return Math.max(1, Math.min((F[2] - F[0]) / 560, this._Hh / 720, 1.5)); }
+
 /* The scroll position at which the first screen's words are gone on a wide screen (see HERO_WIDE_GONE). */
 _heroGone() { return Math.min(this._heroEnd, HERO_WIDE_GONE); }
 
@@ -3866,6 +3893,9 @@ if (!(h > 0)) continue;
 const stick = parseFloat(window.getComputedStyle(el).top) || 0;
 if (!wide && n >= 1 && n <= 4) tops[n] = stick + h;
 if (n === 3) this._stick3 = wide ? 0 : stick;
+/* (on a wide screen the attic's card stands in the words' column, from its sticky top down its height: the night glass
+   comes on once the attic's dark lies under the whole of it, see _ventNow's cover) */
+if (n === 3) this._card3W = wide ? [stick, stick + h] : null;
 const scs = window.getComputedStyle(sec), pb = parseFloat(scs.paddingBottom) || 0;
 /* (where the card sits in its scene before it sticks, from the styles: its box is moved by its stickiness and by
    its own way in) */
@@ -4467,7 +4497,7 @@ const dash = [G.xF + 106, G.yG - 69], tab = [G.xF + 323, G.yG - 66];
 return {
 A: this._fit(1, -408, 0, (wr - Fh[0]) / aH, 0.735, zA, Fh),
 B: this._fit(k, dash[0], dash[1], 0.36, 0.73, zB, Fc), B2: this._fit(k, dash[0], dash[1], 0.36, 0.73, zB * 292 / 274, Fc),
-C: this._fit(k, tab[0], tab[1], 0.52, 0.75, zC, Fc), C2: this._fit(k, tab[0], tab[1], 0.52, 0.75, zC * 262 / 248, Fc),
+C: this._fit(k, tab[0], tab[1], 0.62, 0.75, zC, Fc), C2: this._fit(k, tab[0], tab[1], 0.62, 0.75, zC * 262 / 248, Fc),
 E: this._fit(1, -408, 0, 0, 0.76, zE, Fc), E2: this._fit(1, -408, 0, 0, 0.76, zE * 585 / 640, Fc)
 };
 }
@@ -4612,8 +4642,15 @@ return keys[keys.length - 1][1];
 }
 
 /* Where the attic is drawn on a W by H screen: its scale s and its origin (see _shotD). On a very short screen it is
-   drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words. */
+   drawn smaller, down to 0.6, so the panel, the phone and his head still fit under the words. On a wide screen it
+   stands in the part the words leave free, as large as that part's width and the window's height under the header
+   allow, up to ATTIC_WIDE_MAX times a phone's (beyond that his drawing would show its lines), and the room itself
+   reaches both edges of the window (see _atticRoom). */
 _atticFrame(W, H) {
+if (this._isWide && this._frC) {
+const F = this._frC, sw = Math.min((F[2] - F[0]) / 390, (H - 88) / 440, ATTIC_WIDE_MAX);
+return { s: sw, ox: (F[0] + F[2]) / 2 - 195 * sw, oy: Math.max(88, H - 492 * sw) };
+}
 const top = this._tops[3];
 const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(W / 390, (H - top) / 440));
 return { s: s, ox: W / 2 - 195 * s, oy: Math.max(top, H - 492 * s) };
@@ -4819,6 +4856,15 @@ let E2 = this._pose(1, -40, 0, 0.5, ayE, 640);
 /* (the wide layout composes the same shots into the free part of the window; its creeps slide across that part) */
 const wideShots = this._isWide && this._frH && this._frC ? this._wideShots(W, H, G) : null;
 if (wideShots) ({ A, B, B2, C, C2, E, E2 } = wideShots);
+/* (wide: the call's and the office's cards at the size of the words beside them, no larger than the room their shot
+   leaves: Mia's between the eave and the truck's roof (18 units over the point on the cab the camera aims at), a
+   question over its answer; the office's between the header and the tablet's top. Measured on the shots' rests) */
+if (wideShots) {
+const cw = this._cardWide(), hh = this._Hh, ys = (P, k, y) => hh / 2 + (y - P.y) * P.z * k;
+const roomB = ys(B, G.k, G.yG - 93) + 6 - Math.max(CARD_TOP_WIDE, ys(B, 1, -139) + 8);
+this._sB = Math.max(0.82, Math.min(cw, roomB / CALL_ROOMY)); this._callRoomy = true;
+this._sC = Math.max(0.82, Math.min(cw, (ys(C, G.k, G.yG - 79) - CARD_TOP_WIDE) / DESK_WIDE_ROOM)); this._deskRoomy = true;
+}
 this._camKeys(wideShots ? this._frC[2] - this._frC[0] : W, H, A, B, B2, C, C2);
 /* (the evening's last pose, without the camera's breath: where the small report scene is measured from, see _rep3dAt) */
 this._camEnd = E2;
@@ -4929,11 +4975,12 @@ x: [ap[0] + (V.x + V.rim - V.aim[0]) * z, ap[0] + (V.x + V.w - V.rim - V.aim[0])
 vn.attic = vn.gap[1] - vn.gap[0] >= 3;
 /* (the boards have all but left: the gap is the whole screen, to within half a px, and the attic is drawn alone) */
 vn.whole = vn.gap[0] <= 0.5 && vn.gap[1] >= Hc - 0.5 && vn.x[0] <= 0 && vn.x[1] >= W;
-vn.cover = vn.close && vn.gap[0] <= (this._stick3 || 0) && vn.gap[1] >= tops[3];
+vn.cover = this._card3W ? vn.close && vn.gap[0] <= this._card3W[0] && vn.gap[1] >= this._card3W[1] : vn.close && vn.gap[0] <= (this._stick3 || 0) && vn.gap[1] >= tops[3];
 }
 this._ventNow = vn;
-/* the page's glass is smoked while only the dark attic is drawn, on a phone, where the card lies over the film */
-this._nightWant = (inAttic || !!(vn && vn.cover)) && !this._isWide;
+/* the page's glass is smoked while only the dark attic is drawn: on a phone, where the card lies over the film, and
+   on a wide screen, where the attic takes the whole window behind the words */
+this._nightWant = inAttic || !!(vn && vn.cover);
 /* the evening's page card waits while the attic is the picture and the camera has not begun to leave it (the boards
    have not begun to close, or are opening again on the way back up), see _evening */
 const OS = this._outS;
@@ -7417,7 +7464,7 @@ this._screen(ctx);
 /* the phone on the dash (its top, where the strings and Mia's cards come from), and the bottom of the eave */
 const pp = this._pt(G.k, G.xF + 106, G.yG - 69), eave = this._pt(1, 0, -139)[1], phone = { x: pp[0], y: pp[1] - 6 * s };
 /* (the band the cards may use across: the screen less 12 px each side on a phone, the free part in the wide layout) */
-const Fw = this._isWide && this._frC ? this._frC : null, fw = Fw ? this._free(1) : null, lo = Fw ? Fw[0] : 12, hi = Fw ? fw.x + fw.w - 12 : W - 12;
+const Fw = this._isWide && this._frC ? this._frC : null, fw = Fw ? this._free(1) : null, lo = Fw ? Fw[0] + CARD_LEFT_WIDE : 12, hi = Fw ? fw.x + fw.w - 12 : W - 12;
 const maxW = Math.min(hi - lo, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 /* the pill (the ringing call, then Mia's answer), and the job on the calendar */
@@ -7435,7 +7482,7 @@ for (let i = 0; i < box.length; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone;
    the upper place under the eave, the lower one sitting on the truck's roof */
 const x0 = Math.max(lo, Math.min(hi - widest, pp[0] - 150 * s));
-const yTop = Math.max(this._tops[1] + 14, eave + 8), yBot = yTop + CALL_ROOMY * s;
+const yTop = Math.max(Fw ? CARD_TOP_WIDE : this._tops[1] + 14, eave + 8), yBot = yTop + CALL_ROOMY * s;
 const fr = this._free(1), TP = 6.2832;
 /* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
    and daylight (paper at its full white) */
@@ -7467,7 +7514,7 @@ while (n < wt.at.length && wt.at[n] <= now - t0) n++;
 return { said: n, n: n, kick: n ? Math.exp(-(now - t0 - wt.at[n - 1]) / 0.12) : 0, t0: t0, last: wt.last };
 };
 /* One flight at a time: the cards that go are taken first, so a card that comes waits its turn after them. A card
-   done goes up under the page's card; the pill and the result go into the phone, the pill back where it came from,
+   done goes up under the page's card (on a wide screen up to the header's edge, fading); the pill and the result go into the phone, the pill back where it came from,
    the result down its string (and, scrolled back above the booking, back up into Mia's card). */
 const kept = this._saidKept || (this._saidKept = {});
 for (const pass of [0, 1]) for (const it of cards) {
@@ -7476,7 +7523,7 @@ if (it.want !== (pass === 1)) continue;
 const pa = this._come(it.key, it.reached, it.replaced, 'call', it.at);
 it.p = pa[0]; it.a = pa[1]; it.x = x0;
 it.yW = tight || it.slot === 0 ? yTop : yBot - it.h;
-it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? this._tops[1] - it.h - 10 * cs : null, it.p * it.a > 0);
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? (Fw ? CARD_TOP_WIDE : this._tops[1] - it.h - 10 * cs) : null, it.p * it.a > 0);
 it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
 else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
@@ -7494,7 +7541,7 @@ let st;
 if (it.home) {
 const leaving = !it.want;
 const from = it.kind === 'pill' || it.away || !mia2 ? phone : { x: mia2.x + Math.min(34 * cs, mia2.w * 0.3), y: mia2.y + mia2.h };
-st = this._cardSt(it.key, it.kind, it.x, it.y, it.w, it.h, leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, from, fr, an);
+st = this._cardSt(it.key, it.kind, it.x, it.y, it.w, it.h, leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, from, fr, an, phone);
 st.kind = it.kind;
 if (it.kind === 'pill') {
 /* the pill: its width springs from the ringing call's to the answer's, the handset turns into a tick, and five
@@ -7525,7 +7572,10 @@ st.op *= 1 - sm((g - 0.75) / 0.25);
 } else {
 /* scrolled back, a card goes back the way it came; done, it keeps its size and fades as it goes up */
 const back = !it.want && !it.replaced, pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
-st = this._cardSt(it.key, it.mia ? 'spex' : 'you', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, it.mia ? phone : { x: -0.5 * W, y: it.y + it.h / 2 }, fr, an);
+/* (the caller's words come from far away, from the left: on a wide screen from no further than the free part's
+   left edge, so they never pass over the words' column) */
+const yx = Fw ? it.x + it.w / 2 - Math.max(0, it.x + it.w / 2 - lo - 0.61 * it.w) / 0.3 : -0.5 * W;
+st = this._cardSt(it.key, it.mia ? 'spex' : 'you', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, it.mia ? phone : { x: yx, y: it.y + it.h / 2 }, fr, an, phone);
 let sign = 'rest', kick = 0, beat = 0;
 if (it.v.n >= 0) { sign = 'speak'; kick = it.v.kick; beat = it.v.n; }
 else if (!it.mia) { const ans = cards.find((c) => c.mia && c.k === it.k && c.v && c.v.n >= 0 && c.a * c.p > 0.004); if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; } }
@@ -7682,11 +7732,15 @@ const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => { const q = cl(v); re
 this._screen(ctx);
 /* the top of the tablet on the tailgate, and its middle */
 const tp = this._pt(G.k, G.xF + 324, G.yG - 79), tc = this._pt(G.k, G.xF + 323, G.yG - 66), tab = { x: tp[0], y: tp[1] - 4 * s };
-const fr = this._free(2), cr = this._isWide ? fr.x + fr.w - 12 : W - 12, maxW = Math.min(W - 24, 372 * s);
+const fr = this._free(2), maxW = Math.min(W - 24, 372 * s);
 const box = D.say.map((l) => this._sayBox(ctx, l, s, maxW));
 let slot = 0;
 for (const b of box) slot = Math.max(slot, b.h);
-const headH = 32 * s, calW = Math.min(W - 24, 300 * s), nGap = tight ? 1 : 2, yMin = this._tops[2] + 14;
+const headH = 32 * s, calW = Math.min(W - 24, 300 * s), nGap = tight ? 1 : 2, yMin = this._isWide ? CARD_TOP_WIDE : this._tops[2] + 14;
+/* (the stack's right edge: the screen's on a phone; on a wide screen over the tablet, DESK_WIDE_OVER of the calendar's
+   width right of it, inside the free part and never into the words' column, in whole px) */
+let cr = W - 12;
+if (this._isWide && this._frC) { let wd = calW; for (const b of box) wd = Math.max(wd, b.w); cr = Math.round(Math.max(this._frC[0] + CARD_LEFT_WIDE + wd, Math.min(fr.x + fr.w - 12, tab.x + DESK_WIDE_OVER * calW))); }
 /* The cards stand between the page's card and the top of the tablet. A phone's screen may not have the room for
    them all: there the gaps between them close first, then the calendar's lines draw closer, so that no card ever
    covers the tablet the jobs come from. */
@@ -7750,7 +7804,7 @@ it.want = it.reached && !it.replaced;
 if (it.want !== (pass === 1)) continue;
 const pa = this._come(it.key, it.reached, it.replaced, 'desk', it.at);
 it.p = pa[0]; it.a = pa[1];
-it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.kind === 'say' && it.p > 0 ? this._tops[2] - it.h - 10 * cs : null, it.p * it.a > 0);
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.kind === 'say' && it.p > 0 ? (this._isWide ? CARD_TOP_WIDE : this._tops[2] - it.h - 10 * cs) : null, it.p * it.a > 0);
 it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
 else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
@@ -7771,7 +7825,7 @@ const leaving = !it.want;
 const x0 = xs(0), M0 = M[0];
 if (kept.calS !== M0.s) { kept.calS = M0.s; kept.calBack = kept.calFc === this._fc - 1; }
 const grow = it.want && !(this._snap || x0 == null || !isFinite(x0) || M0.fast || (M0.h != null && !M0.w) || kept.calBack);
-st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, grow ? 1 : leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an);
+st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, grow ? 1 : leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an, tab);
 st.kind = 'cal'; calSt = st;
 const Sm = this._tabMini(), mp = (u, v) => this._pt(G.k, G.xF + Sm.o[0] + u * Sm.a[0] + v * Sm.b[0], G.yG + Sm.o[1] + u * Sm.a[1] + v * Sm.b[1]);
 const s4 = [mp(0, 0), mp(Sm.w, 0), mp(Sm.w, Sm.h), mp(0, Sm.h)], r4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((c) => this._cards.pt(st, c[0] * st.w / 2, c[1] * st.h / 2));
@@ -7807,7 +7861,7 @@ const pop = back ? it.p * it.a : it.p, al = back ? 1 : it.a;
 /* (wide: a request whose row reaches up beside the sound button comes in over its last 8 px only, turning in as it
    comes, so it never passes over the button) */
 const sb = this._isWide && this._sndL != null && it.y < SND_WIDE_BOTTOM + 8, fx0 = sb ? cr - it.w / 2 + 8 : W + it.w / 2 + 12 * cs;
-st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: fx0, y: it.y + it.h / 2 }, fr, an);
+st = this._cardSt(it.key, it.biz ? 'reply' : 'req', it.x, it.y, it.w, it.h, pop, al, it.replaced && !it.want, !it.want, { x: fx0, y: it.y + it.h / 2 }, fr, an, tab);
 st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = it.v.n >= 0 ? 'speak' : 'rest'; st.kick = it.v.kick || 0; st.beat = it.v.n;
 if (!it.biz) {
 /* a request: the reading light passes over it at the pace of its words; the email's envelope tips as it is
@@ -7827,7 +7881,9 @@ if (it.want || back) {
 if (tight) { st.ry = -90 * (1 - Math.min(1, q)) + st.ry * Math.min(1, q); if (q < 1) flip = 1 + q; }
 else {
 const rx = -90 * (1 - q) + st.rx * Math.min(1, q);
-st.rx = rx; st.cy = it.y + it.h / 2 * Math.cos(rx * Math.PI / 180) + an.sway[1];
+st.rx = rx; st.cy = it.y + it.h / 2 * Math.cos(rx * Math.PI / 180) + an.sway[1] + (st.objDy || 0);
+/* (wide, at rest: on whole pixels, as _cardSt leaves every card) */
+if (st.wideRest && q >= 1) st.cy = Math.round(st.cy - it.h / 2) + it.h / 2;
 if (q < 1) hinge = q;
 }
 if (q < 0.04) st.op = 0;
@@ -8130,7 +8186,7 @@ _atticRoom(ctx, W, Hc, X, Y, s, cam) {
    each depth k toward us by its own amount, 1 / (1 + k dl), and slides it by k times the sideways step, so near
    rafters pass the far ones. M gives where the camera sees a point (x, y) at depth k, in the places of his plane
    (the context is already under his plane's zoom); Wk, the size of something at depth k in those places. */
-const vx = ATTIC_VP[0], vy = ATTIC_VP[1], far = 12;
+const wide = this._isWide && !!this._frC, vx = ATTIC_VP[0], vy = ATTIC_VP[1], far = wide ? ATTIC_FAR_WIDE : 12;
 const C = cam || { dl: 0, cx: 0, cy: 0, zoom: 1, zx: 0, zy: 0, shx: 0, shy: 0 };
 const M = (x, y, k) => {
 const gk = 1 / (1 + k * C.dl), kk = k * gk, px = X(vx + gk * (x - vx) - kk * C.cx), py = Y(vy + gk * (y - vy) - kk * C.cy);
@@ -8138,7 +8194,7 @@ return [(px - C.shx - C.zx) / C.zoom + C.zx, (py - C.shy - C.zy) / C.zoom + C.zy
 };
 const Wk = (k) => 1 / (1 + k * C.dl) / C.zoom;
 const PA = (k) => M(vx, vy - 64 * k, k), PL = (k) => M(vx - 54 * k, vy + 32 * k, k), PR = (k) => M(vx + 54 * k, vy + 32 * k, k);
-const KS = [1, 1.5, 2.3, 3.6, 5.7, 9];
+const KS = [1, 1.5, 2.3, 3.6, 5.7, 9].concat(wide ? ATTIC_KS_WIDE : []);
 let g;
 ctx.fillStyle = '#2B2118'; ctx.fillRect(-60, -60, W + 120, Hc + 120);
 /* the two slopes of the roof from underneath: boards, lighter the nearer they are */
@@ -8194,6 +8250,9 @@ ctx.lineTo(xr, y1); ctx.closePath(); ctx.fill();
 ctx.fillStyle = '#7C5E3D'; ctx.fillRect(xl, y1 - 1.5 * k2 * s * Wk(k2), xr - xl, 2.4 * k2 * s * Wk(k2));
 }
 ctx.restore();
+/* (on a wide screen, things on the floor of the room's right side, where a phone's screen ends: a foil duct lying
+   along the floor from near the camera toward the far gable, and two boxes by the right eave) */
+if (wide) this._atticProps(ctx, M, Wk, s, vx, vy);
 /* the rafters, pair by pair, and the ridge they meet at */
 for (let i = 0; i < KS.length; i++) {
 const k = KS[i], a = PA(k), w = 3.1 * k * s * Wk(k);
@@ -8230,6 +8289,41 @@ tie: { x0: tieX, x1: tieR, y: tieY, w: 2.5 * 5.7 * s * Wk(5.7) },
 pipe: M(vx - 54 * PIPE_K, vy + 32 * PIPE_K, PIPE_K)[1] + 7 * s,
 map: M, wk: Wk
 };
+}
+
+/* Things on the attic's floor on a wide screen (see _atticRoom): drawn in the room's own perspective, a point (u, h)
+   at depth k being u units right of the middle and h above the floor, each unit k times its size on the far gable.
+   - the duct: a flexible foil duct lying on the floor, from near the camera toward the far gable, its ribs across;
+   - two boxes by the right eave, the nearer one larger, each its front, its top and its side toward the middle. */
+_atticProps(ctx, M, Wk, s, vx, vy) {
+const P = (u, h, k) => M(vx + u * k, vy + (32 - h) * k, k);
+/* the duct: drawn far to near, each piece as wide as its depth gives it */
+const K = [3.2, 4, 5, 6.3, 8, 10, 12.5, 15.5, 19, 23];
+for (let i = 0; i < K.length - 1; i++) {
+const a = P(27 + 0.6 * i, 2.2, K[i]), b = P(27 + 0.6 * (i + 1), 2.2, K[i + 1]), w = 4.4 * K[i + 1] * s * Wk(K[i + 1]);
+ctx.lineCap = 'round';
+ctx.strokeStyle = '#6E716F'; ctx.lineWidth = w + 1.4 * s; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+ctx.strokeStyle = '#B6B9B4'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.3 * w; ctx.beginPath(); ctx.moveTo(a[0], a[1] - 0.22 * w); ctx.lineTo(b[0], b[1] - 0.22 * w); ctx.stroke();
+}
+ctx.lineCap = 'butt';
+ctx.strokeStyle = 'rgba(70,72,70,0.55)';
+for (let j = 0; j < 26; j++) {
+const k = 3.4 + j * 0.75 * (1 + j * 0.06), q = P(27 + 0.6 * (K.findIndex((x) => x > k) - 0.5), 2.2, k), w = 4.4 * k * s * Wk(k);
+if (k > 22.5) break;
+ctx.lineWidth = Math.max(0.6, 0.12 * w); ctx.beginPath(); ctx.moveTo(q[0] - 0.12 * w, q[1] - 0.5 * w); ctx.lineTo(q[0] + 0.12 * w, q[1] + 0.5 * w); ctx.stroke();
+}
+/* the boxes: u0 to u1 across, h high, from depth k0 (far) to k1 (near) */
+for (const [u0, u1, h, k0, k1] of [[40, 51, 10, 7.2, 8.4], [36, 50, 13, 10.6, 12.6]]) {
+const ft = [P(u0, h, k1), P(u1, h, k1), P(u1, 0, k1), P(u0, 0, k1)], bt = [P(u0, h, k0), P(u1, h, k0)];
+ctx.fillStyle = '#9C7A4E'; this._poly(ctx, [bt[0], ft[0], ft[3], P(u0, 0, k0)]); ctx.fill();
+ctx.fillStyle = '#C9A774'; this._poly(ctx, [bt[0], bt[1], ft[1], ft[0]]); ctx.fill();
+ctx.fillStyle = '#B48E5C'; this._poly(ctx, ft); ctx.fill();
+ctx.strokeStyle = 'rgba(90,64,34,0.6)'; ctx.lineWidth = 1.2 * s * k1 / 8;
+const m0 = P((u0 + u1) / 2, h, k1), m1 = P((u0 + u1) / 2, h, k0);
+ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(m1[0], m1[1]); ctx.stroke();
+ctx.fillStyle = 'rgba(214,196,150,0.8)'; const tw = (ft[1][0] - ft[0][0]) * 0.1; ctx.fillRect(m0[0] - tw / 2, m0[1], tw, (ft[3][1] - ft[0][1]) * 0.35);
+}
 }
 
 /* The attic's light buffer, filled (see LightBuf). `g` holds the numbers of the frame (see _shotD): the room's
@@ -8512,6 +8606,9 @@ let flash = fT < 0 ? 0 : fT < 0.12 ? 1 : Math.exp(-(fT - 0.12) / 0.09);
 let veil = fT < 0 ? 0 : fT < 0.033 ? 1 : Math.exp(-(fT - 0.033) / 0.03), ghost = fT >= 0.12 && fT < 0.9 ? 0.3 * Math.exp(-(fT - 0.12) / 0.25) : 0;
 let knock = fT < 0.12 ? 1 : fT < 0.4 ? 1 - 0.12 * (fT - 0.12) / 0.28 : 1 - 0.12 * Math.exp(-(fT - 0.4) / 0.35);
 const shutter = fT >= 0 && fT < 0.033 ? 'black' : fT >= 0.033 && fT < 0.6 ? 'photo' : 'live';
+/* (on a wide window of more than FLASH_BIG_PX the flash and its veil peak at FLASH_BIG of a phone's: the same white
+   over a screen that size, close to the eyes, is a glare rather than a photograph) */
+if (this._isWide && W * H > FLASH_BIG_PX) { flash *= FLASH_BIG; veil *= FLASH_BIG; }
 if (this._force && this._force.flash != null) { flash = this._force.flash; veil = 0; ghost = 0; knock = 1; }
 if (flash < 0.004) flash = 0;
 if (veil < 0.004) veil = 0;
@@ -8939,8 +9036,8 @@ const cf = this._camFrame(room, s, 1, 0), slope = { c: Z(cf.c), a: [cf.a[0] * zo
    while the attic is seen through the vent on the way in (the voice waits for them: _vStart) */
 this._talkShown = !way || !!way.out;
 if (this._talkShown) this._talkCards(ctx, this._free(3), {
-s: s, cs: Math.max(s, 0.9), top: Y(18), t: t,
-head: Z([X(272), Y(300 - 49 * f + rise)]), phone: Z([X(hx), Y(hy) - ph / 2]),
+s: s, cs: this._isWide && this._frC ? Math.max(1, Math.min((this._frC[2] - this._frC[0]) / 520, 1.3)) : Math.max(s, 0.9), top: Y(18), t: t,
+head: Z([X(272), Y(300 - 49 * f + rise)]), phone: Z([X(hx), Y(hy) - ph / 2]), cap: Z([X(272), Y(300 - 49 * f - 12)]),
 /* the camera's hand-held sway alone (not its creep with the scroll, nor its push as the light strikes): the cards
    sway with the room at rest, and hold still through the camera's fast moves */
 sway: [-s * kkM * (swx - creep), -s * kkM * swy],
@@ -9065,8 +9162,31 @@ return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
 _talkCards(ctx, fr, an, cue) {
 const M = cue.M, TP = cue.TP, ch = cue.ch, now = cue.now, stl = cue.stl, s = an.s;
 const say = this._say || [], WT = this._talkWords || [];
-const cs = an.cs, cr = fr.x + fr.w - 12, maxW = Math.min(fr.w - 24, 372 * cs), gap = 8 * cs;
+const cs = an.cs, gap = 8 * cs;
+/* (on a wide screen a caption is never wider than the room right of the print, so the two never cover each other) */
+const maxW = Math.max(200 * cs, Math.min(fr.w - 24, 372 * cs, this._isWide && this._frC ? fr.x + fr.w - 12 - (this._photoRight(cs) + 12) : Infinity));
 const head = an.head, phone = an.phone;
+/* the captions' right edge, and their top: on a phone the free part's right edge and the scene's top; on a wide
+   screen over his head (ATTIC_CAP_OVER of the widest caption right of it, never into the words' column) with the
+   whole stack's foot ATTIC_CAP_GAP px over his cap. The stack's height is the tallest of the moments' (its cards and
+   their gaps, the "filed" card's with its moment), kept for the whole scene, so nothing shifts as Spex answers. */
+let cr = fr.x + fr.w - 12, top0 = an.top;
+const filedW = () => { if (!this._filed) return 0; ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT; const nw = ctx.measureText(this._filed[1]).width; ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT; return 69 * cs + Math.max(nw, ctx.measureText(this._filed[0]).width) + 22 * cs; };
+if (this._isWide && this._frC && an.cap) {
+const key = fr.w + ':' + cs, R = this._capRes && this._capRes.key === key ? this._capRes : (this._capRes = { key: key, h: 0, w: filedW() });
+if (!R.h) for (let k = 0; k < TALK_MOMENTS.length; k++) {
+let hk = 0;
+for (const cd of TP[k].cards) {
+if (cd.i === 'filed') { hk += 60 * cs + gap; continue; }
+if (!say[cd.i]) continue;
+const b = this._sayBox(ctx, say[cd.i], cs, maxW);
+R.w = Math.max(R.w, b.w); hk += Math.max(b.h, say[cd.i].who === 'spex' ? 0 : 56 * cs) + gap;
+}
+R.h = Math.max(R.h, hk);
+}
+cr = Math.round(Math.min(cr, Math.max(this._photoRight(cs) + 12 + R.w, an.cap[0] + ATTIC_CAP_OVER * R.w)));
+top0 = Math.round(Math.max(CARD_TOP_WIDE, an.cap[1] - ATTIC_CAP_GAP - R.h));
+}
 const fromHead = { x: head[0], y: head[1] - 4 * s }, fromPhone = { x: phone[0], y: phone[1] };
 const AWAY = TALK_MOMENTS.length, away = M[AWAY].s != null && now >= M[AWAY].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
 /* The cards, in the order of the story. Each is wanted once its cue is due, until a later moment starts (or this one
@@ -9107,18 +9227,18 @@ cards.push({ key: 'talk.ask', k: aq.k, cd: aq.cd, ask: true, box: Object.assign(
 const filed = this._filed, fDue = filed && filedCue ? ch.due(filedCue.k, filedCue.cd.in) : Infinity, fReached = now >= fDue;
 let wanted = cards.filter((c) => c.reached && !c.replaced);
 /* three captions fit over his head on most screens; where they don't, his last words make way for the card */
-const tooTall = (list) => { let all = 60 * cs; for (let i = 0; i < list.length; i++) all += list[i].box.h + gap; return list.length > 1 && an.top + all > head[1] - 10 * s; };
+const tooTall = (list) => { let all = 60 * cs; for (let i = 0; i < list.length; i++) all += list[i].box.h + gap; return list.length > 1 && top0 + all > head[1] - 10 * s; };
 const tight = fReached && !away && tooTall(wanted);
 if (tight) { wanted[0].replaced = true; wanted[0].at = ms(fDue); wanted = wanted.slice(1); }
-let y = an.top;
+let y = top0;
 for (let i = 0; i < wanted.length; i++) {
 const it = wanted[i];
 /* Spex's answer always sits under his words, also while his are still alone on screen */
 if (it.spex && i === 0 && !tight) y += 56 * cs + gap;
 it.yW = y; y += it.box.h + gap;
 }
-/* where a card pushed out goes: up, under the page's card */
-const yUp = (it) => fr.y - it.box.h - 10 * cs;
+/* where a card pushed out goes: up, under the page's card (on a wide screen up to the header's edge, fading) */
+const yUp = (it) => (this._isWide ? CARD_TOP_WIDE : fr.y - it.box.h - 10 * cs);
 /* who is speaking: a card's words are said from its cue on; its sign speaks while they come, and his listens while
    Spex answers him */
 const voice = (it) => {
@@ -9166,7 +9286,7 @@ else if (!it.spex) {
 const ans = cards.find((c) => c.spex && c.k === it.k && c.v.n >= 0);
 if (ans) { sign = 'listen'; kick = ans.v.kick; beat = ans.v.n; }
 }
-const st = this._cardSt(it.key, it.spex ? 'spex' : 'you', it.x, it.y, it.box.w, it.box.h, it.pop, it.al, it.replaced && !it.want, !it.want, it.spex ? fromPhone : fromHead, fr, an);
+const st = this._cardSt(it.key, it.spex ? 'spex' : 'you', it.x, it.y, it.box.w, it.box.h, it.pop, it.al, it.replaced && !it.want, !it.want, it.spex ? fromPhone : fromHead, fr, an, fromPhone);
 st.kind = 'say'; st.box = it.box; st.said = it.v.said; st.sign = sign; st.kick = kick; st.beat = beat;
 if (it.ask) { st.boxes = it.boxes; st.line = it.line; st.prev = it.prev; st.fade = it.fade; st.inA = it.inA; }
 /* its string, from the phone or his cap to a point 6 px in under the card's lower edge (above his head, or near
@@ -9183,18 +9303,12 @@ const ans = cards.find((c) => c.ask);
 const pf = fp[0], af = fp[1];
 if (filed) y = this._place('talk.filed.y', fReached && !away ? y : null, pf * af > 0);
 /* its size: 12 px wider than its words need, for the photo's place at its left (see _photoSt) */
-let fw = 0;
-if (filed) {
-ctx.font = '500 ' + (13.5 * cs) + 'px ' + this._FONT;
-const nw = ctx.measureText(filed[1]).width;
-ctx.font = '700 ' + (15.5 * cs) + 'px ' + this._FONT;
-fw = 69 * cs + Math.max(nw, ctx.measureText(filed[0]).width) + 22 * cs;
-}
+const fw = filed ? filedW() : 0;
 let fst = null;
 if (pf * af > 0.004) {
 const h = 60 * cs, w = fw;
 const leaving = !fReached || away, from = away ? fromPhone : { x: ans ? ans.x + Math.min(34 * cs, ans.box.w * 0.3) : cr - w / 2, y: ans ? ans.y + ans.box.h : y };
-const st = this._cardSt('talk.pop6', 'filed', cr - w, y, w, h, leaving ? pf * af : pf, leaving ? 1 : af, false, leaving, from, fr, an);
+const st = this._cardSt('talk.pop6', 'filed', cr - w, y, w, h, leaving ? pf * af : pf, leaving ? 1 : af, false, leaving, from, fr, an, fromPhone);
 st.kind = 'filed'; st.title = filed[0]; st.note = filed[1];
 sts.push(st); fst = st;
 }
@@ -9257,12 +9371,16 @@ this._photoNow = { phase: phase, l: l, c: c, wh: wh, cap: cap, f: f, mark: wh >=
    narrow for its caption at 11 px), 4 by 3 with a white border of 3.5% of it; at the left, under his card so his
    words never lie on it, and above the phone; turned 2.5 degrees clockwise, so that its right end, under his card
    and over the phone, keeps clear of both on the smallest phone. */
-const cs = an.cs, pw = Math.max(Math.ceil(0.46 * fr.w), this._captionFit()), ph = Math.round(pw * 0.75), pb = Math.round(pw * 0.035);
+/* (its width a share of the free part's; on a wide screen of no more of it than the captions' scale gives 520 px, so
+   the photo keeps the captions' size beside them and leaves the room's open middle to the light) */
+const cs = an.cs, pw = this._photoW(fr, cs), ph = Math.round(pw * 0.75), pb = Math.round(pw * 0.035);
 /* the picture (with its marks as far as they have run) is ready whenever the photo or the card's picture shows */
 this._photoPic(pw, ph, pb, land ? { c: 1, wh: 1, cap: 1 } : { c: c, wh: wh, cap: cap }, fst ? fst.cs : cs);
 if (land || (fst && x[2] == null)) return out;
-const y0 = Math.min(an.top + askH + 8 * cs, an.phone[1] - 8 - ph);
-const rx = fr.x + 14 + pw / 2, ry = y0 + ph / 2, rz = 2.5 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz);
+const y0 = Math.min(Math.max(this._isWide ? CARD_TOP_WIDE : -Infinity, an.top + askH + 8 * cs), an.phone[1] - 8 - ph);
+const rz = 2.5 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz), ry = y0 + ph / 2;
+/* (on a wide screen its turned corners keep CARD_LEFT_WIDE px and one more inside the free part) */
+const rx = this._isWide && this._frC ? this._frC[0] + CARD_LEFT_WIDE + 1 + (pw * co + ph * si) / 2 : fr.x + 14 + pw / 2;
 let C = [rx, ry], A = [co * pw / 2, si * pw / 2], B = [-si * ph / 2, co * ph / 2];
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 if (l < 1) {
@@ -9291,6 +9409,14 @@ shx: 3 * up, shy: 2 + 10 * up, shk: 1, sho: 0.25 + 0.45 * up
 out.st = st;
 return out;
 }
+
+/* The print's width: a share of the free part's; on a wide screen of no more of it than the captions' scale gives
+   520 px, so the photo keeps the captions' size beside them and leaves the room's open middle to the light. Never
+   narrower than its caption needs (_captionFit). */
+_photoW(fr, cs) { return Math.max(Math.ceil(0.46 * (this._isWide ? Math.min(fr.w, 520 * cs) : fr.w)), this._captionFit()); }
+
+/* The right edge of the print on a wide screen, turned as it hangs (see _photoSt): the captions keep clear of it. */
+_photoRight(cs) { const pw = this._photoW(this._free(3), cs), ph = Math.round(pw * 0.75), a = 2.5 * Math.PI / 180; return this._frC[0] + CARD_LEFT_WIDE + 1 + pw * Math.cos(a) + ph * Math.sin(a); }
 
 /* How wide the print must be at least for its caption to fit at 11 px (its words measured once a font). */
 _captionFit() {
@@ -9373,8 +9499,9 @@ x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.cv, 0, 0, W, H);
    more the nearer it is. The light (in daylight, `light.day`, paper is its own white): paper at 84% in the dark, 92% under the torch, 100% in the flash (`level`); a
    tint of at most 6% toward the torch, and the flash's white frame as its own brightening (`lit`); its shadow plate
    lies away from the lens when the light is on and under it in the dark, at 40% there (shx, shy, sho, shk); a band
-   of sheen crosses it once as it lands (`sheen`, 0 to 1 while it crosses). */
-_cardSt(key, role, x, y, w, h, pop, al, push, out, from, fr, an) {
+   of sheen crosses it once as it lands (`sheen`, 0 to 1 while it crosses). On a wide screen, in daylight, its shadow
+   falls to the side the hour's sun casts the house's (see _sun), and it is an object as well (see _cardObj). */
+_cardSt(key, role, x, y, w, h, pop, al, push, out, from, fr, an, dev) {
 /* Its way in is drawn on a slower spring that follows `pop` (about 2.7 a second, a little bounce), so a card is seen
    to travel and settle with some weight; its way out follows `pop` itself, so it is gone when the card is. */
 /* (a result drops on a heavier spring: slower, with more of a bounce) */
@@ -9404,7 +9531,15 @@ z -= 80 * r; k *= 1 - 0.08 * r;
 if (role !== 'req') cx = Math.min(cx, fr.x + fr.w - 4 - w * k / 2);
 if (this._cards.page && this._cutNow) op *= 1 - this._cutNow.veil;
 const near = 1 + z / 400;
+let wideRest = false, objDy = 0;
 cx += an.sway[0] * near; cy += an.sway[1] * near;
+/* (wide: the card as an object, see CARD_K_WIDE: its rest turn toward its device, its parting during a camera move
+   and its drift) */
+if (this._isWide && this._frC) {
+const ob = this._cardObj(key, role, cx, cy, q, dev);
+cx += ob.dx; cy += ob.dy; ry += ob.ry; objDy = ob.dy;
+wideRest = ob.rest !== false && q >= 0.999 && Math.abs(qv - pop) <= 0.005;
+}
 const lean = this._still() ? 0 : 3 * Math.tanh((this._speed || 0) / 1500);
 const wash = Math.max(L.flash, L.veil), lt = Math.max(L.torch, L.flash), zf = Math.max(0, z) / 80;
 /* (in daylight, L.day, paper is its own white) */
@@ -9429,18 +9564,77 @@ key: key, x: x, y: y, w: w, h: h, al: al, pop: pop, out: out, cs: an.cs, t: an.t
 cx: cx, cy: cy, k: k, z: z, ry: ry, rx: R[1] + lean, rz: R[2], op: op,
 P: this._isWide ? 1700 : 1250, ox: fr.x + fr.w / 2, oy: fr.y + fr.h / 2,
 level: level, lit: lit, sheen: sheen,
-shx: ux * reach * lt / k, shy: (uy * reach * lt + (4 + 6 * zf) * (1 - lt)) / k, shk: 1 + 0.03 * zf, sho: Math.min(1, 0.4 + 0.35 * L.torch + 0.6 * L.flash)
+shx: (ux * reach * lt + (L.day && this._isWide && this._sun ? (4 + 6 * zf) * Math.max(-1.2, Math.min(1.2, this._sun.dir[0] * this._sun.len)) : 0) * (1 - lt)) / k, shy: (uy * reach * lt + (4 + 6 * zf) * (1 - lt)) / k, shk: 1 + 0.03 * zf, sho: Math.min(1, 0.4 + 0.35 * L.torch + 0.6 * L.flash)
 };
-/* (wide: the card as the engine draws it, its turn and the perspective widening its near side, never closer than 1 px
-   to the free rectangle's right edge, which stands 4 px short of the sound button; a request that comes in from beyond the
-   window's edge below the button keeps its way in) */
-if (this._isWide && (role !== 'req' || y < SND_WIDE_BOTTOM + 8)) {
-let r = -Infinity;
-for (const c of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r = Math.max(r, this._cards.pt(st, c[0] * w / 2, c[1] * h / 2)[0]);
-const lim = fr.x + fr.w - 5;
-if (r > lim) st.cx -= r - lim;
+/* (wide: the card as the engine draws it, its turn and the perspective widening its near side, its sway and its way
+   in and out, never closer than 1 px to the edges of the part the cards may use: the free rectangle's right edge,
+   which stands 4 px short of the sound button, CARD_LEFT_WIDE px right of its left edge, so never in the words'
+   column, and CARD_TOP_WIDE px down, so never under the header. A request that comes in from beyond the window's
+   edge below the button keeps its way in) */
+if (this._isWide && this._frC) {
+let l = Infinity, r = -Infinity, tp = Infinity;
+for (const c of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = this._cards.pt(st, c[0] * w / 2, c[1] * h / 2); l = Math.min(l, q[0]); r = Math.max(r, q[0]); tp = Math.min(tp, q[1]); }
+const R = fr.x + fr.w - 5, Lm = this._frC[0] + CARD_LEFT_WIDE + 1, Tm = CARD_TOP_WIDE + 1;
+if (r > R && (role !== 'req' || y < SND_WIDE_BOTTOM + 8)) st.cx -= r - R;
+else if (l < Lm) st.cx += Lm - l;
+if (tp < Tm) st.cy += Tm - tp;
+/* (at rest, its middle on whole pixels: a card's width and height are whole, so its words are drawn sharp) */
+if (wideRest) { st.cx = Math.round(st.cx - w / 2) + w / 2; st.cy = Math.round(st.cy - h / 2) + h / 2; }
+st.wideRest = wideRest; st.objDy = objDy;
 }
 return st;
+}
+
+/* A card as an object on a wide screen (see CARD_K_WIDE), for _cardSt: { dx, dy } to add to its middle and ry to its
+   turn.
+   - Its turn: the role's own rest turn (CARD_POSE) is replaced, once it has landed, by CARD_LEAN_WIDE toward the
+     device it hangs from (the side of the device's middle).
+   - Its parting: each frame the device's plane moves on the screen by the camera's step (its pose's change since
+     the last frame, measured at the card's middle); a card in a nearer plane moves by (its plane / the truck's - 1)
+     of that step more, kept in a store that lets go over CARD_PART_S, so the stack parts while the camera moves and
+     closes when it stops.
+   - Its drift: a slow float on a period of its own (the key's), CARD_DRIFT_WIDE.
+   With motion off, or as things land finished, none of it moves: the turn alone, and at rest the place in whole px. */
+_cardObj(key, role, cx, cy, q, dev) {
+const sc = key.slice(0, key.indexOf('.')), K = (CARD_K_WIDE[sc] || CARD_K_WIDE.talk)[role] || 1.48, land = Math.min(1, Math.max(0, q));
+const dvx = dev ? (Array.isArray(dev) ? dev[0] : dev.x) : cx;
+const R0 = CARD_POSE[role] ? CARD_POSE[role][0] : 0, lean = (dvx >= cx ? 1 : -1) * (CARD_LEAN_WIDE[role] || 3);
+const out = { dx: 0, dy: 0, ry: (lean - R0) * land };
+if (this._still()) return out;
+/* parting: the camera's step at the card's middle since the frame before (the street's camera; the attic has its
+   own sway, see _shotD). A card or a camera not seen in the frame before starts closed. */
+const CF = this._camF || (this._camF = { fc: -9, now: null, was: null }), c = this._cam;
+if (CF.fc !== this._fc) { CF.was = CF.fc === this._fc - 1 ? CF.now : null; CF.now = c ? { x: c.x, y: c.y, z: c.z } : null; CF.fc = this._fc; }
+const S = this._parts || (this._parts = {}), p = CF.was;
+let o = S[key];
+if (!o || this._snap || o.fc < this._fc - 1) o = S[key] = { x: 0, y: 0, fc: this._fc - 1 };
+if (sc !== 'talk' && c && p && o.fc === this._fc - 1) {
+const W = this._W, H = this._Hh, kz = CARD_K_BASE * c.z, wx = c.x + (cx - W / 2) / kz, wy = c.y + (cy - H / 2) / kz;
+const sx = cx - (W / 2 + (wx - p.x) * CARD_K_BASE * p.z), sy = cy - (H / 2 + (wy - p.y) * CARD_K_BASE * p.z);
+const g = Math.exp(-(this._dt || 0) / CARD_PART_S), m = K / CARD_K_BASE - 1, lim = (v) => Math.max(-CARD_PART_MAX, Math.min(CARD_PART_MAX, v));
+/* (a jump of the camera, as when a place is reached at once: closed. The camera's step is taken in every frame, the
+   letting go only as the film's time runs) */
+if (Math.hypot(sx, sy) > 80) { o.x = 0; o.y = 0; }
+else {
+o.x = lim(o.x * g + m * sx); o.y = lim(o.y * g + m * sy);
+/* (under half a px once the camera has all but stood still for a quarter of a second, as at a rest, it is closed:
+   the card stands on whole pixels) */
+o.still = m * Math.hypot(sx, sy) < 0.02 ? (o.still || 0) + (this._dt || 0) : 0;
+if (o.still > 0.25 && Math.hypot(o.x, o.y) < 0.5) { o.x = 0; o.y = 0; }
+if ((o.x || o.y) && this._dt > 0) this._moving = true;
+}
+}
+o.fc = this._fc;
+/* drift: each card's own period, from its key */
+let hsh = 0;
+for (let i = 0; i < key.length; i++) hsh = (hsh * 31 + key.charCodeAt(i)) % 997;
+const per = CARD_DRIFT_WIDE[1] + (CARD_DRIFT_WIDE[2] - CARD_DRIFT_WIDE[1]) * (hsh / 997), ph = hsh * 0.37, t = this._lifeT || 0;
+const dA = CARD_DRIFT_WIDE[0] / 2 * land;
+/* (the drift in whole px, so a card at rest stands on whole pixels, see _cardSt) */
+out.dx = o.x + Math.round(dA * 0.35 * Math.sin(6.2832 * t / (per * 1.31) + ph));
+out.dy = o.y + Math.round(dA * Math.sin(6.2832 * t / per + ph));
+out.rest = !o.x && !o.y;
+return out;
 }
 
 /* A string from a device to its card, tapered: 0.75 px wide at the device, 2 px where it runs in under the card. */

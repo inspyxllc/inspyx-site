@@ -46,13 +46,32 @@ GitHub changed nothing live.
     the phone's at the same keys (`_camKeys`, `_streetCam`, `_camPath`) and film times: the first screen (A: the
     garage's gable starts `--g` to the right of the headline's longest line, and the zoom brings the truck's
     tailgate to 8 px inside the window's right edge), Mia's close-up and its closer twin (B, B2: the phone on the
-    dash at 0.36, 0.73 of the free part), the office's (C, C2: the tablet at 0.52, 0.75), dusk and its wider twin
+    dash at 0.36, 0.73 of the free part), the office's (C, C2: the tablet at 0.62, 0.75), dusk and its wider twin
     (E, E2: the whole house from the gable at the free part's left edge to the tailgate 8 px inside its right).
     The close-ups show 480 units top to bottom on a usual window, never under 1.6 px a unit and never over 2.6.
     The creeps slide across the free part's width. The timeline and `_mixPose` are as on a phone. The call's cards
     keep to the free part's band across (`_reception`), and the small copy of the report stands in it (`_rep3dAt`).
     Where the picture is wider than the travel along the truck carries the near plane across it, the post is left
     out (`_postFits`): it would stand in the picture at both of the travel's rests.
+  - **The film's cards on the free part.** Every card stays in `_frC`: its left edge `CARD_LEFT_WIDE` (8) px right
+    of its left edge, its top `CARD_TOP_WIDE` (104) px down, its right edge 1 px inside (4 px short of the sound
+    button); `_cardSt` measures the card as the engine draws it (its four corners through `pt`) and moves it in.
+    Size: `_cardWide()`, clamp(1, min(free width / 560, height / 720), 1.5), then the room the shot leaves (the
+    camera keys B and C): Mia's pair from the eave to the truck's roof over `CALL_ROOMY`, the office's stack from
+    the header to the tablet's top over `DESK_WIDE_ROOM` (336). The office's stack hangs over the tablet, its right
+    edge `DESK_WIDE_OVER` (0.75) of the calendar's width right of it; Mia's pair under the eave from the free part's
+    left; the attic's captions over his head (`ATTIC_CAP_OVER`, `ATTIC_CAP_GAP`), the tallest stack of its moments
+    kept, and never wider than the room right of the print (`_photoRight`). A card that leaves goes up to the
+    header's edge, fading.
+  - **The cards as objects** (`_cardObj`, wide only, none of it with motion off): a plane each (`CARD_K_WIDE`, the
+    truck's 1.22): the camera's step each frame moves a nearer card further, kept over `CARD_PART_S` and at most
+    `CARD_PART_MAX` px, so the stack parts while the camera moves and closes at rest; a rest turn toward its device
+    (`CARD_LEAN_WIDE`: 3 degrees for a spoken line, 6 for a result); a drift of 3 px on a period of 6 to 8 s of its
+    own, in whole px; at rest its corner on whole pixels. In daylight its shadow falls to the side of the hour's sun.
+  - **The attic across the window.** `_atticFrame` on wide: min(free width / 390, (height - 88) / 440, 2.4),
+    from the free part's middle; the room carried to depth `ATTIC_FAR_WIDE` (24) with rafter pairs at 14 and 22
+    (`ATTIC_KS_WIDE`), so it reaches both edges; a foil duct and two boxes on the right side (`_atticProps`); the
+    captions at clamp(1, free width / 520, 1.3). The page's glass turns to night glass in the attic as on a phone.
   - **The words' mist.** Over the street's left part the first screen's words stand on a plate of the morning's
     mist (`_wordsMist`), in the colour `_mist` has at first light: full from the window's left edge to the words'
     column's right edge, then a cosine fall to nothing `MIST_FADE[0]` (70) px into the free part, its edge wavering
@@ -1691,7 +1710,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     0.28 s (no fade with reduce motion). Only colours change. The blur stays on the element itself. The card's top
     edge catches Spex's lamp where it is along the edge, and the flash (`_cardLight`: `--hi` and `--hi-x` on the
     attic's card, stepped, so the page is restyled only when the light visibly changes). Two checks: the class is
-    on only in the attic (both ways down the page, never in the wide layout), and every word on it stands out at
+    on only in the attic (both ways down the page, on a phone and in the wide layout), and every word on it stands out at
     4.5 to 1 or more in the dark, in torchlight and in the flash's white frame (measured from the screen, the words
     taken out: 14.4, 14.4 and 4.9 at the least). A third (`.wayout`): at 250 px a second through the way in and the
     way out, the page's transitions stepped on the film's clock at 60 frames a second, no frame's step of a card's
