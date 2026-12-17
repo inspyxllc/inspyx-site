@@ -263,6 +263,7 @@
       <p class="bk-say" role="alert" data-say="consent" hidden>Please tick the box to agree to the balance being charged to your card.</p>
       <p class="bk-say" role="alert" data-say="unpaid" hidden>You didn’t finish paying, so the time wasn’t booked. Pick a time to try again.</p>
       <p class="bk-say" role="alert" data-say="pay" hidden>Paying couldn’t start right now. Please try again in a minute.</p>
+      <p class="bk-say" data-pay-open-box hidden><a data-pay-open href="#" target="_blank" rel="noopener">Open the payment page</a></p>
       <p class="bk-say" role="alert" data-say="missing" hidden>Please fill in your name, email and the home’s address.</p>
       <p class="bk-say" role="alert" data-say="phone" hidden>To get texts, please add your phone number, or untick the box.</p>
       <p class="bk-say" role="alert" data-say="pick" hidden>Please pick a time and an inspection first.</p>
@@ -293,7 +294,7 @@
   <span class="bk-status-kicker">BOOKING CONFIRMED</span>
   <h1>You’re booked</h1>
   <p class="bk-done-when"><strong data-v="when"></strong></p>
-  <p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-v="company"></span> will see your booking right away.</p>
+  <p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-booked-noemail hidden>A confirmation is on its way to your email. </span><span data-v="company"></span> will see your booking right away.</p>
 </section>
 
 </main>

@@ -839,3 +839,10 @@
   .bk-live-dot, .bk-loader-ring, .bk-done-badge, .bk-pass-total.is-pop, .bk-day-active { animation: none !important; }
   .bk-day-tab, .bk-time, .bk-svc, .bk-book, .bk-pass { transition: none !important; }
 }
+
+/* ---- Inside an inspector's own website (embed code): no page-sized margins, and no height tied to the frame's own,
+   which would stop the page ever shrinking back after it was measured. ---- */
+.bk-framed .bk-body { min-height: 0; background-image: none; }
+.bk-framed .bk { padding: 12px 12px 20px; max-width: none; }
+.bk-framed .bk-status-shell { margin: 16px auto; padding: 28px 20px; }
+.bk-framed .bk-sticky { position: static; }

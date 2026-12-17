@@ -39,6 +39,61 @@
     }
   };
 
+  // Shown inside an inspector's own website (the embed code on /booking): a compact look, the page's height sent up so
+  // the host's frame fits it, and nothing that must leave the page (Stripe refuses frames) opens inside the frame.
+  // A try: reading window.top is allowed cross-origin, but a sandboxed frame may refuse anything else.
+  var framed = false;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  // Stripe refuses frames, and a page inside another site's frame may not read or steer the window above it. So in a
+  // frame the payment goes to a tab opened by the click itself (only a click's own moment may open one: after the
+  // booking call the browser would block it), then to the top window (written, never read), then to a link the client taps.
+  var payTab = null;
+  function openPayTab() {
+    closePayTab();
+    if (framed) { try {
+        payTab = window.open('', '_blank');
+        // No noopener at open (it would give the tab an empty copy of this tab's storage and lose the client's email), so the
+        // link back is cut here, while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
+        if (payTab) payTab.opener = null;
+      } catch (e) { payTab = null; } }
+  }
+  function closePayTab() {
+    if (payTab) { try { payTab.close(); } catch (e) { /* already gone */ } }
+    payTab = null;
+  }
+  function leave(url) {
+    if (!framed) { window.location.assign(url); return; }
+    var tab = payTab; payTab = null;
+    if (tab && !tab.closed) { try { tab.location.href = url; return; } catch (e) { /* fall through to the next way */ } }
+    try { window.top.location.href = url; return; } catch (e) { /* a frame that may not steer the page above it */ }
+    var link = $('[data-pay-open]', main);
+    link.href = url; $('[data-pay-open-box]', main).hidden = false;
+    lockBooking($('[data-book]', main), false);
+  }
+  if (framed) {
+    document.documentElement.classList.add('bk-framed');
+    all('a[href]', main).forEach(function (a) {
+      if (a.getAttribute('href').charAt(0) !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
+    });
+    var lastSent = 0;
+    var sendHeight = function () {
+      var h = Math.ceil(main.getBoundingClientRect().height);
+      if (h === lastSent) return;
+      lastSent = h;
+      // Any origin: the host page is whatever site the inspector pasted the code into, and a height is not secret.
+      try { window.parent.postMessage({ type: 'gablewalk-height', height: h }, '*'); } catch (e) { /* no parent to tell */ }
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(sendHeight).observe(main);
+    window.addEventListener('load', sendHeight);
+    sendHeight();
+    // The host's embed.js may start after the first height was sent (and lost): it asks, and is answered now. Only the
+    // page above is answered, and at the address it came from.
+    window.addEventListener('message', function (event) {
+      if (event.source !== window.parent || !event.data || event.data.type !== 'gablewalk-ping') return;
+      try { window.parent.postMessage({ type: 'gablewalk-height', height: Math.ceil(main.getBoundingClientRect().height) }, event.origin); } catch (e) { /* no parent to tell */ }
+    });
+  }
+
   // The texting consent step's own page (a reserved name: no inspector can have it), or the same as ?preview.
   var preview = /^\/book\/sms-consent\/?$/.test(location.pathname) || /(?:^|[?&])preview=sms-consent(?:&|$)/.test(location.search);
   var slug = (location.pathname.match(/^\/book\/([a-z0-9-]{3,40})\/?$/) || [])[1] || '';
@@ -534,14 +589,23 @@
     var ready = quotedFor === key ? Promise.resolve(true) : (pendingKey === key && pending ? pending : changed());
     var btn = $('[data-book]', main);
     lockBooking(btn, true);
+    $('[data-pay-open-box]', main).hidden = true;
+    // The address the confirmation goes to is kept before the new tab opens: a tab takes a copy of this tab's storage as it
+    // opens, never later. (It never goes in an address.)
+    // A price still on its way may turn out to need payment, and the tab can only be opened now, in the click: so a tab is
+    // reserved whenever payment is due or not yet known, and closed again if the answer needs none.
+    var mayPay = !!payInfo || quotedFor !== key;
+    if (mayPay && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
+    if (mayPay) openPayTab(); else closePayTab();
     ready.then(function (priced) {
-      if (!priced || quotedFor !== choicesKey()) { lockBooking(btn, false); say('price'); return; }
+      if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
       // The form may have changed while the price was on its way (the text box unticked, a new phone): send what it
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
-      if (now) { lockBooking(btn, false); say(now); return; }
+      if (now) { closePayTab(); lockBooking(btn, false); say(now); return; }
+      if (!payInfo) closePayTab();
       // A deposit: the client's yes to the balance on their card, in the words the server keeps.
-      if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { lockBooking(btn, false); say('consent'); return; }
+      if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { closePayTab(); lockBooking(btn, false); say('consent'); return; }
       send(d, btn);
     });
   }
@@ -556,9 +620,10 @@
       if (r.status === 200 && r.body.state === 'pay' && /^https:\/\/checkout\.stripe\.com\//.test(String(r.body.url || ''))) {
         // The address the confirmation goes to, for the booked screen when the client comes back (this tab only).
         try { sessionStorage.setItem('bk-email', d.client.email); } catch (e) { /* none kept: the line leaves it out */ }
-        window.location.assign(r.body.url);
+        leave(r.body.url);
         return;
       }
+      closePayTab();
       lockBooking(btn, false);
       if (r.status === 400 && r.body.error === 'consent') { say('consent'); return; }
       if (r.status === 502 && r.body.error === 'pay') { say('pay'); return; }
@@ -757,6 +822,7 @@
         try { email = sessionStorage.getItem('bk-email'); } catch (e) { /* none */ }
         setAll('email', email || '');
         all('[data-booked-email]', main).forEach(function (el) { el.hidden = !email; });
+        all('[data-booked-noemail]', main).forEach(function (el) { el.hidden = !!email; });
         state('booked');
         window.scrollTo(0, 0);
         return;

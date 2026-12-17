@@ -250,6 +250,38 @@ async function open(browser, o) {
     o = await open(browser, { rows: [profile, service, saved] });
     const s = await o.page.evaluate(() => ({ slug: document.querySelector('[data-f="slug"]').value, tz: document.querySelector('[data-f="timeZone"]').value, link: document.querySelector('[data-link-a]').textContent, tue: document.querySelector('.bkg-day[data-day="2"] [data-from]').value + '-' + document.querySelector('.bkg-day[data-day="2"] [data-to]').value }));
     ok('a saved page shows as saved, with its link', s.slug === 'morales' && s.tz === 'America/Chicago' && s.link === 'gablewalk.com/book/morales' && s.tue === '09:00-15:30', JSON.stringify(s));
+
+    // Put it on your website (2026-12-17): the button and the frame, with this page's saved address and company.
+    await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+    const copyOf = async (which) => {
+      await o.page.click('[data-embed-copy="' + which + '"]');
+      await o.page.waitForSelector('[data-embed-copied="' + which + '"]:not([hidden])', { timeout: 2000 });
+      return o.page.evaluate(() => navigator.clipboard.readText());
+    };
+    const e1 = await o.page.evaluate(() => ({ shown: !document.querySelector('[data-embed]').hidden, off: !document.querySelector('[data-embed-off]').hidden, href: document.querySelector('[data-embed-button]').href, bg: getComputedStyle(document.querySelector('[data-embed-button]')).backgroundColor, text: document.querySelector('[data-embed-button]').textContent }));
+    ok('Put it on your website: shown for a saved page that is on, the preview button is black and links to the page', e1.shown && !e1.off && e1.href === 'https://gablewalk.com/book/morales' && e1.bg === 'rgb(0, 0, 0)' && e1.text === 'Book an inspection', JSON.stringify(e1));
+    const btnCode = await copyOf('button'), frameCode = await copyOf('frame');
+    ok('the button code is one self-contained link with inline styles and this page\'s address', /^<a href="https:\/\/gablewalk\.com\/book\/morales" target="_blank" rel="noopener" style="[^"]+">Book an inspection<\/a>$/.test(btnCode) && !/<script|<style|class=/.test(btnCode), btnCode);
+    ok('the embed code is the frame with this page\'s address and company, and the embed script', frameCode === '<iframe data-gablewalk src="https://gablewalk.com/book/morales" style="width:100%;min-height:900px;border:0" title="Book an inspection with Morales Home Inspections" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>', frameCode);
+    // The saved address changes: the codes follow it; a company name cannot break out of its attribute.
+    await o.page.fill('[data-f="slug"]', 'morales-two');
+    await o.page.click('[data-save]');
+    await o.page.waitForTimeout(500);
+    const frame2 = await copyOf('frame');
+    ok('the codes follow the address when it is saved', frame2.includes('https://gablewalk.com/book/morales-two"') && (await copyOf('button')).includes('https://gablewalk.com/book/morales-two"'), frame2);
+    ok('the page loads under its own rule with nothing refused', o.errs.length === 0, JSON.stringify(o.errs));
+    await o.ctx.close();
+
+    // An off page: the codes are still given, with the note that they work once it is on. A quote in the company name stays inside its attribute.
+    const offRow = JSON.parse(JSON.stringify(saved)); offRow.data.on = false;
+    const quoted = JSON.parse(JSON.stringify(profile)); quoted.data.companyName = 'Mo "The <Best>" & Sons';
+    o = await open(browser, { rows: [quoted, service, offRow] });
+    await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+    const e2 = await o.page.evaluate(() => ({ shown: !document.querySelector('[data-embed]').hidden, off: !document.querySelector('[data-embed-off]').hidden }));
+    ok('an off page still shows the codes, with the note that they work once the page is on', e2.shown && e2.off, JSON.stringify(e2));
+    await o.page.click('[data-embed-copy="frame"]');
+    const q = await o.page.evaluate(() => navigator.clipboard.readText());
+    ok('a company name with quotes, brackets and an ampersand cannot break out of the title attribute', q.includes('title="Book an inspection with Mo &quot;The &lt;Best&gt;&quot; &amp; Sons"') && (q.match(/<iframe/g) || []).length === 1 && (q.match(/<script/g) || []).length === 1, q);
     await o.ctx.close();
 
     // Inspector read-only, owner positive control (#160).

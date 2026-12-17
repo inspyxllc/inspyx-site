@@ -228,7 +228,41 @@
   function linkShown(s) {
     var box = $('[data-link]', main), ok = s && SLUG.test(s.slug || '') && held() !== null && held().slug === s.slug;
     box.hidden = !ok;
-    if (ok) { var url = 'https://gablewalk.com/book/' + s.slug; $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = 'gablewalk.com/book/' + s.slug; }
+    if (ok) { var url = bookUrl(s.slug); $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = url.replace(/^https:\/\//, ''); }
+    embedShown(s, ok);
+  }
+  // The two codes for an inspector's own website. Every value that goes into the markup is escaped, so a company name
+  // with a quote or a bracket cannot break out of its attribute. The button's look is one inline style string, used
+  // for the pasted code and (through the style object, which this page's rule allows) for the preview, so the two match.
+  var BUTTON_STYLE = 'display:inline-block;background:#000000;color:#ffffff;padding:14px 26px;border-radius:10px;' +
+    'font:600 16px/1.2 Arial,Helvetica,sans-serif;text-decoration:none';
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  // The one place a booking address is made: only a well-formed name, encoded, never the raw text of a field.
+  function bookUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/book/' + encodeURIComponent(slug) : ''; }
+  function embedCodes(slug, company) {
+    var url = bookUrl(slug);
+    var who = company ? ' with ' + esc(company) : '';
+    return {
+      button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
+      frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
+        '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>'
+    };
+  }
+  var embedCode = { button: '', frame: '' };
+  function embedShown(s, ok) {
+    var box = $('[data-embed]', main);
+    box.hidden = !ok;
+    if (!ok) return;
+    var company = String((standing('inspector_profile')[0] || {}).companyName || '').trim();
+    embedCode = embedCodes(s.slug, company);
+    var a = $('[data-embed-button]', box);
+    a.href = bookUrl(s.slug);
+    a.style.cssText = BUTTON_STYLE;
+    $('[data-embed-off]', box).hidden = s.on === true;
+  }
+  function copyOut(text, note) {
+    var done = function () { note.hidden = false; setTimeout(function () { note.hidden = true; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
   }
   function say(which) { showOne(form, 'data-say', which || ''); }
   var edits = 0;   // counts every change, so a save that lands knows whether more came after it (Codex on #77)
@@ -288,6 +322,12 @@
       }
       say(/slug|taken/.test(String(skip.reason || '')) ? 'taken' : 'refused');
     }, function () { say('failed'); }).then(function () { save.disabled = readOnly(); });
+  });
+  all('[data-embed-copy]', main).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var which = btn.getAttribute('data-embed-copy');
+      copyOut(embedCode[which], $('[data-embed-copied="' + which + '"]', main));
+    });
   });
   $('[data-copy]', main).addEventListener('click', function () {
     var url = $('[data-link-a]', main).href, done = function () { var c = $('[data-copied]', main); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
