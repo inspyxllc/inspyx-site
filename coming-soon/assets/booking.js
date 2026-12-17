@@ -228,7 +228,7 @@
   function linkShown(s) {
     var box = $('[data-link]', main), ok = s && SLUG.test(s.slug || '') && held() !== null && held().slug === s.slug;
     box.hidden = !ok;
-    if (ok) { var url = 'https://gablewalk.com/book/' + s.slug; $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = 'gablewalk.com/book/' + s.slug; }
+    if (ok) { var url = bookUrl(s.slug); $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = url.replace(/^https:\/\//, ''); }
     embedShown(s, ok);
   }
   // The two codes for an inspector's own website. Every value that goes into the markup is escaped, so a company name
@@ -237,8 +237,10 @@
   var BUTTON_STYLE = 'display:inline-block;background:#000000;color:#ffffff;padding:14px 26px;border-radius:10px;' +
     'font:600 16px/1.2 Arial,Helvetica,sans-serif;text-decoration:none';
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  // The one place a booking address is made: only a well-formed name, encoded, never the raw text of a field.
+  function bookUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/book/' + encodeURIComponent(slug) : ''; }
   function embedCodes(slug, company) {
-    var url = 'https://gablewalk.com/book/' + slug;
+    var url = bookUrl(slug);
     var who = company ? ' with ' + esc(company) : '';
     return {
       button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
@@ -254,7 +256,7 @@
     var company = String((standing('inspector_profile')[0] || {}).companyName || '').trim();
     embedCode = embedCodes(s.slug, company);
     var a = $('[data-embed-button]', box);
-    a.href = 'https://gablewalk.com/book/' + s.slug;
+    a.href = bookUrl(s.slug);
     a.style.cssText = BUTTON_STYLE;
     $('[data-embed-off]', box).hidden = s.on === true;
   }

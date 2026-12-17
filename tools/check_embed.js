@@ -15,6 +15,8 @@ const SITE = 'https://gablewalk.com';
 const HOST = 'https://inspector-site.example';
 const FN = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/booking';
 let failed = 0;
+const originOf = (u) => { try { return new URL(u).origin; } catch (e) { return ''; } };
+const pathOf = (u) => { try { return new URL(u).pathname; } catch (e) { return ''; } };
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 
 const T0 = Date.UTC(2026, 11, 2, 14);
@@ -95,7 +97,7 @@ async function newContext(browser, opts) {
     page.on('pageerror', (e) => errs.push(e.message));
     if (process.env.DEBUG) { page.on('console', (m) => console.log('CONSOLE', m.text())); page.on('requestfailed', (r) => console.log('FAILED', r.url())); page.on('request', (r) => console.log('REQ', r.method(), r.url().slice(0, 100))); }
     await page.goto(HOST + '/');
-    const frameOf = (id) => page.frames().find((f) => f.parentFrame() && f.url().startsWith(SITE + '/book/' + (id === 'a' ? 'morales' : 'other')));
+    const frameOf = (id) => page.frames().find((f) => f.parentFrame() && originOf(f.url()) === SITE && pathOf(f.url()) === '/book/' + (id === 'a' ? 'morales' : 'other'));
     const fa = frameOf('a');
     await fa.waitForSelector('.bk-open:not([hidden])', { timeout: 6000 }).catch(async (e) => { console.log('DEBUG', fa.url(), (await fa.evaluate(() => document.body.innerText).catch((x) => String(x))).slice(0, 200), stray); throw e; });
     ok('a booking page loads inside another site\'s frame, with its services', (await fa.locator('.bk-open').count()) === 1 && (await fa.textContent('body')).includes('Rivera Home Inspections'));
@@ -187,13 +189,13 @@ async function newContext(browser, opts) {
     const top0 = page.url(), frameUrl = f.url();
     if (mode !== 'no-tab') {
       await tab.waitForLoadState().catch(() => {});
-      ok('paying from a frame on another site' + (mode === 'pending-quote' ? ' (Book pressed while the price was still on its way)' : '') + ': the payment page opens in a new tab', !!tab && tab.url().startsWith('https://checkout.stripe.com/'), tab ? tab.url() : 'no tab');
-      ok('...and the frame itself never goes to Stripe, nor does the inspector\'s page', frameUrl.startsWith(SITE + '/book/morales') && page.url().startsWith(HOST), frameUrl + ' ' + page.url());
+      ok('paying from a frame on another site' + (mode === 'pending-quote' ? ' (Book pressed while the price was still on its way)' : '') + ': the payment page opens in a new tab', !!tab && originOf(tab.url()) === 'https://checkout.stripe.com', tab ? tab.url() : 'no tab');
+      ok('...and the frame itself never goes to Stripe, nor does the inspector\'s page', originOf(frameUrl) === SITE && pathOf(frameUrl) === '/book/morales' && originOf(page.url()) === HOST, frameUrl + ' ' + page.url());
     } else {
       const link = await f.evaluate(() => { const a = document.querySelector('[data-pay-open]'); return { shown: !a.closest('[data-pay-open-box]').hidden, href: a.href, target: a.target }; }).catch(() => ({ detached: true }));
       const top = page.url();
-      ok('when no tab can be opened: the top window is taken to the payment page, or a link to it is shown (target=_blank)', (top.startsWith('https://checkout.stripe.com/')) || (link.shown && link.href.startsWith('https://checkout.stripe.com/') && link.target === '_blank'), JSON.stringify({ top, link }));
-      ok('...and the frame is never the one that goes to Stripe', link.detached ? top.startsWith('https://checkout.stripe.com/') : frameUrl.startsWith(SITE), frameUrl + ' ' + top);
+      ok('when no tab can be opened: the top window is taken to the payment page, or a link to it is shown (target=_blank)', (originOf(top) === 'https://checkout.stripe.com') || (link.shown && originOf(link.href) === 'https://checkout.stripe.com' && link.target === '_blank'), JSON.stringify({ top, link }));
+      ok('...and the frame is never the one that goes to Stripe', link.detached ? originOf(top) === 'https://checkout.stripe.com' : originOf(frameUrl) === SITE, frameUrl + ' ' + top);
     }
     await ctx.close();
   }
