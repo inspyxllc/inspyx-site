@@ -190,6 +190,7 @@ async function newContext(browser, opts) {
     if (mode !== 'no-tab') {
       await tab.waitForLoadState().catch(() => {});
       ok('paying from a frame on another site' + (mode === 'pending-quote' ? ' (Book pressed while the price was still on its way)' : '') + ': the payment page opens in a new tab', !!tab && originOf(tab.url()) === 'https://checkout.stripe.com', tab ? tab.url() : 'no tab');
+      ok('...and that tab has no link back to the booking page (window.opener is null)', await tab.evaluate(() => window.opener === null), '');
       ok('...and the frame itself never goes to Stripe, nor does the inspector\'s page', originOf(frameUrl) === SITE && pathOf(frameUrl) === '/book/morales' && originOf(page.url()) === HOST, frameUrl + ' ' + page.url());
     } else {
       const link = await f.evaluate(() => { const a = document.querySelector('[data-pay-open]'); return { shown: !a.closest('[data-pay-open-box]').hidden, href: a.href, target: a.target }; }).catch(() => ({ detached: true }));

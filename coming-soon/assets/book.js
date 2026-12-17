@@ -50,7 +50,12 @@
   var payTab = null;
   function openPayTab() {
     closePayTab();
-    if (framed) { try { payTab = window.open('', '_blank'); } catch (e) { payTab = null; } }
+    if (framed) { try {
+        payTab = window.open('', '_blank');
+        // No noopener at open (it would give the tab an empty copy of this tab's storage and lose the client's email), so the
+        // link back is cut here, while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
+        if (payTab) payTab.opener = null;
+      } catch (e) { payTab = null; } }
   }
   function closePayTab() {
     if (payTab) { try { payTab.close(); } catch (e) { /* already gone */ } }
