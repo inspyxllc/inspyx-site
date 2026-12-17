@@ -44,10 +44,26 @@
   // A try: reading window.top is allowed cross-origin, but a sandboxed frame may refuse anything else.
   var framed = false;
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  // Stripe refuses frames, and a page inside another site's frame may not read or steer the window above it. So in a
+  // frame the payment goes to a tab opened by the click itself (only a click's own moment may open one: after the
+  // booking call the browser would block it), then to the top window (written, never read), then to a link the client taps.
+  var payTab = null;
+  function openPayTab() {
+    closePayTab();
+    if (framed) { try { payTab = window.open('', '_blank'); } catch (e) { payTab = null; } }
+  }
+  function closePayTab() {
+    if (payTab) { try { payTab.close(); } catch (e) { /* already gone */ } }
+    payTab = null;
+  }
   function leave(url) {
     if (!framed) { window.location.assign(url); return; }
-    try { window.top.location.assign(url); return; } catch (e) { /* a frame that may not steer the page above it */ }
-    if (!window.open(url, '_blank', 'noopener')) window.location.assign(url);
+    var tab = payTab; payTab = null;
+    if (tab && !tab.closed) { try { tab.location.href = url; return; } catch (e) { /* fall through to the next way */ } }
+    try { window.top.location.href = url; return; } catch (e) { /* a frame that may not steer the page above it */ }
+    var link = $('[data-pay-open]', main);
+    link.href = url; $('[data-pay-open-box]', main).hidden = false;
+    lockBooking($('[data-book]', main), false);
   }
   if (framed) {
     document.documentElement.classList.add('bk-framed');
@@ -65,6 +81,12 @@
     if (typeof ResizeObserver === 'function') new ResizeObserver(sendHeight).observe(main);
     window.addEventListener('load', sendHeight);
     sendHeight();
+    // The host's embed.js may start after the first height was sent (and lost): it asks, and is answered now. Only the
+    // page above is answered, and at the address it came from.
+    window.addEventListener('message', function (event) {
+      if (event.source !== window.parent || !event.data || event.data.type !== 'gablewalk-ping') return;
+      try { window.parent.postMessage({ type: 'gablewalk-height', height: Math.ceil(main.getBoundingClientRect().height) }, event.origin); } catch (e) { /* no parent to tell */ }
+    });
   }
 
   // The texting consent step's own page (a reserved name: no inspector can have it), or the same as ?preview.
@@ -562,14 +584,16 @@
     var ready = quotedFor === key ? Promise.resolve(true) : (pendingKey === key && pending ? pending : changed());
     var btn = $('[data-book]', main);
     lockBooking(btn, true);
+    $('[data-pay-open-box]', main).hidden = true;
+    if (payInfo) openPayTab(); else closePayTab();
     ready.then(function (priced) {
-      if (!priced || quotedFor !== choicesKey()) { lockBooking(btn, false); say('price'); return; }
+      if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
       // The form may have changed while the price was on its way (the text box unticked, a new phone): send what it
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
-      if (now) { lockBooking(btn, false); say(now); return; }
+      if (now) { closePayTab(); lockBooking(btn, false); say(now); return; }
       // A deposit: the client's yes to the balance on their card, in the words the server keeps.
-      if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { lockBooking(btn, false); say('consent'); return; }
+      if (payInfo && payInfo.kind === 'deposit' && !($('#bk-pay-ok').checked && payOkFor === termsOf(payInfo))) { closePayTab(); lockBooking(btn, false); say('consent'); return; }
       send(d, btn);
     });
   }
@@ -587,6 +611,7 @@
         leave(r.body.url);
         return;
       }
+      closePayTab();
       lockBooking(btn, false);
       if (r.status === 400 && r.body.error === 'consent') { say('consent'); return; }
       if (r.status === 502 && r.body.error === 'pay') { say('pay'); return; }

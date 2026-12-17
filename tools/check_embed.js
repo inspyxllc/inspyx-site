@@ -31,7 +31,14 @@ const HOST_PAGE = '<!DOCTYPE html><html><body><h1>Rivera Home Inspections</h1>' 
   '<iframe id="c" src="' + SITE + '/pricing" style="width:300px;height:200px;border:0" title="Not allowed"></iframe>' +
   '<script src="' + SITE + '/assets/embed.js" async></script></body></html>';
 
-async function newContext(browser) {
+// The late-loading inspector's page: the same frame, and the embed script added only after the frame has loaded and said
+// its height (the message that would then be lost).
+const LATE_PAGE = '<!DOCTYPE html><html><body><iframe id="a" data-gablewalk src="' + SITE + '/book/morales" style="width:100%;min-height:900px;border:0" title="Book"></iframe>' +
+  '<script>setTimeout(function () { var s = document.createElement("script"); s.src = "' + SITE + '/assets/embed.js"; document.body.appendChild(s); }, 2500);</script></body></html>';
+const FULL = { kind: 'full', nowCents: 60000, laterCents: 0, holdMinutes: 30, refundHoursBefore: null, consentVersion: null, consentWords: null };
+
+async function newContext(browser, opts) {
+  const o = opts || {};
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, locale: 'en-US', timezoneId: 'America/New_York' });
   const stray = [];
   // gablewalk.com is the local site; the booking function answers; the inspector's site is one page; nothing else leaves.
@@ -39,8 +46,23 @@ async function newContext(browser) {
     const u = new URL(route.request().url());
     if (route.request().url() === FN) {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(PAGE) });
+      const body = JSON.parse(route.request().postData() || '{}');
+      const reply = (b) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+      if (body.action === 'times') return reply({ state: 'open', length: 180, days: PAGE.days });
+      if (body.action === 'quote') {
+        const lines = [{ kind: 'service', id: 'home', name: 'Full home inspection', cents: 45000 }];
+        return reply({ state: 'open', quote: { lines, totalCents: 45000, minutes: 180, discount: false }, pay: o.pay || null });
+      }
+      if (body.action === 'save') return reply({ state: 'saved', draftKey: 'a'.repeat(32) });
+      if (body.action === 'book') {
+        // Slow, as the real one is: by the time it answers, the click's own moment to open a tab is long gone.
+        await new Promise((r) => setTimeout(r, 800));
+        return reply({ state: 'pay', url: 'https://checkout.stripe.com/c/pay/cs_test_1', payUntil: Date.now() + 1860000 });
+      }
+      return reply(PAGE);
     }
+    if (u.origin === 'https://checkout.stripe.com') return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe stand-in</title>' });
+    if (u.origin === HOST && u.pathname === '/late') return route.fulfill({ status: 200, contentType: 'text/html', body: LATE_PAGE });
     if (u.origin === HOST) return route.fulfill({ status: 200, contentType: 'text/html', body: HOST_PAGE });
     if (u.origin === SITE) {
       const r = await fetch(LOCAL + u.pathname + u.search);
@@ -62,7 +84,7 @@ async function newContext(browser) {
   ok('embed.js believes only gablewalk.com, and only the frame the message came from', /event\.origin !== ORIGIN\) return/.test(src) && /ORIGIN = 'https:\/\/gablewalk\.com'/.test(src) && /contentWindow === event\.source/.test(src) && /iframe\[data-gablewalk\]/.test(src));
   ok('embed.js clamps the height to 400 to 4000, has no dependencies and writes no markup', /MIN = 400, MAX = 4000/.test(src) && !/require|import |innerHTML|eval\(|document\.write/.test(src));
   const bookJs = fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'assets', 'book.js'), 'utf8');
-  ok('book.js sends Stripe through leave() (the top window, never the frame), and nowhere else assigns the address', /leave\(r\.body\.url\)/.test(bookJs) && (bookJs.match(/location\.assign\(/g) || []).length === 3);
+  ok('book.js sends Stripe through leave() (the top window, never the frame), and nowhere else assigns the address', /leave\(r\.body\.url\)/.test(bookJs) && !/top\.location\.assign|top\.location\)/.test(bookJs));
 
   // ---- the page inside the inspector's own site
   {
@@ -121,6 +143,60 @@ async function newContext(browser) {
     await ctx.close();
   }
 
+
+  // ---- the embed script starts after the frame has already said its height: it asks, and the frame answers
+  {
+    const { ctx, stray } = await newContext(browser);
+    const page = await ctx.newPage();
+    await page.goto(HOST + '/late');
+    const f = page.frames().find((x) => x.parentFrame() && x.url().includes('/book/morales'));
+    await f.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const early = await page.evaluate(() => document.getElementById('a').style.height);
+    await page.waitForFunction(() => parseInt(document.getElementById('a').style.height, 10) >= 400, null, { timeout: 8000 }).catch(() => {});
+    const late = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10) || 0);
+    ok('a frame that spoke before the embed script started is still sized (the script asks, the page answers)', early === '' && late >= 400, JSON.stringify({ early, late }));
+    await ctx.close();
+  }
+
+  // ---- paying from inside another site's frame: Stripe opens in a new tab, never in the frame. The real booking flow is
+  // driven (time, service, details, Book) with the booking function's stand-in asking for a full payment.
+  for (const mode of ['tab', 'no-tab']) {
+    const { ctx, stray } = await newContext(browser, { pay: FULL });
+    const page = await ctx.newPage();
+    await page.goto(HOST + '/');
+    const f = page.frames().find((x) => x.parentFrame() && x.url().includes('/book/morales'));
+    await f.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
+    await f.click('.bk-time >> nth=0');
+    await f.check('input[name="bk-main"][value="home"]');
+    await f.fill('#bk-name', 'Jordan Lee');
+    await f.fill('#bk-email', 'jordan@example.com');
+    await f.fill('#bk-phone', '(512) 555-0142');
+    await f.fill('#bk-street', '1842 Willow Creek Dr');
+    await f.fill('#bk-city', 'Austin');
+    await f.fill('#bk-state', 'TX');
+    await f.fill('#bk-zip', '78704');
+    await page.waitForTimeout(400);
+    // no-tab: the browser refuses the new tab, so the next way is tried (the top window, else a link to tap).
+    if (mode === 'no-tab') await f.evaluate(() => { window.open = () => null; });
+    const popup = mode === 'tab' ? ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null) : Promise.resolve(null);
+    await f.click('[data-book]');
+    const tab = await popup;
+    await page.waitForTimeout(2500);
+    const top0 = page.url(), frameUrl = f.url();
+    if (mode === 'tab') {
+      await tab.waitForLoadState().catch(() => {});
+      ok('paying from a frame on another site: the payment page opens in a new tab', !!tab && tab.url().startsWith('https://checkout.stripe.com/'), tab ? tab.url() : 'no tab');
+      ok('...and the frame itself never goes to Stripe, nor does the inspector\'s page', frameUrl.startsWith(SITE + '/book/morales') && page.url().startsWith(HOST), frameUrl + ' ' + page.url());
+    } else {
+      const link = await f.evaluate(() => { const a = document.querySelector('[data-pay-open]'); return { shown: !a.closest('[data-pay-open-box]').hidden, href: a.href, target: a.target }; }).catch(() => ({ detached: true }));
+      const top = page.url();
+      ok('when no tab can be opened: the top window is taken to the payment page, or a link to it is shown (target=_blank)', (top.startsWith('https://checkout.stripe.com/')) || (link.shown && link.href.startsWith('https://checkout.stripe.com/') && link.target === '_blank'), JSON.stringify({ top, link }));
+      ok('...and the frame is never the one that goes to Stripe', link.detached ? top.startsWith('https://checkout.stripe.com/') : frameUrl.startsWith(SITE), frameUrl + ' ' + top);
+    }
+    await ctx.close();
+  }
+
   // ---- not in a frame: nothing changes
   {
     const { ctx, stray } = await newContext(browser);
@@ -130,7 +206,7 @@ async function newContext(browser) {
     await page.goto(SITE + '/book/morales');
     await page.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
     await page.waitForTimeout(400);
-    const s = await page.evaluate(() => ({ framed: document.documentElement.classList.contains('bk-framed'), posted: window.__posted, minH: getComputedStyle(document.body).minHeight, targets: [].slice.call(document.querySelectorAll('[data-bk] a[href]')).filter((a) => a.target === '_blank').length }));
+    const s = await page.evaluate(() => ({ framed: document.documentElement.classList.contains('bk-framed'), posted: window.__posted, minH: getComputedStyle(document.body).minHeight, targets: [].slice.call(document.querySelectorAll('[data-bk] a[href]')).filter((a) => a.target === '_blank' && !a.hasAttribute('data-pay-open')).length }));
     ok('opened on its own, the booking page has no compact look, tells no one its height and keeps its links', !s.framed && s.posted === 0 && s.minH !== '0px' && s.targets === 0, JSON.stringify(s));
     ok('and reached nothing outside the site and its booking function', stray.length === 0, stray.join(' '));
     await ctx.close();

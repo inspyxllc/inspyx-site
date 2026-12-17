@@ -18,4 +18,14 @@
       }
     }
   });
+  // This script may start after a frame has already said its height (the message would be lost), and a frame may
+  // load after this script starts: so each frame is asked now, and again whenever it loads.
+  function ask(frame) {
+    try { frame.contentWindow.postMessage({ type: 'gablewalk-ping' }, ORIGIN); } catch (e) { /* not loaded yet */ }
+  }
+  var present = document.querySelectorAll('iframe[data-gablewalk]');
+  for (var j = 0; j < present.length; j++) {
+    present[j].addEventListener('load', (function (f) { return function () { ask(f); }; })(present[j]));
+    ask(present[j]);
+  }
 })();
