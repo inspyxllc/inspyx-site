@@ -467,6 +467,7 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     ok('paid: the booked screen, the page asked first, then the payment by its page', await r.page.isVisible('[data-state="booked"]') &&
       r.calls[0].action === 'page' && r.calls.some((c) => c.action === 'paid' && c.session === 'cs_test_1') && new URL(r.page.url()).search === '', r.page.url());
     ok('…its time in the inspector\'s zone, with no empty address line', (await r.page.textContent('[data-state="booked"] [data-v="when"]')).length > 5 && !(await r.page.isVisible('[data-booked-email]')));
+    ok('…and says a confirmation is on its way to your email, with no address', (await r.page.textContent('[data-state="booked"] [data-booked-noemail]')).trim() === 'A confirmation is on its way to your email.' && await r.page.isVisible('[data-booked-noemail]'));
     await r.ctx.close();
     r = await open(browser, '/book/rivera?paid=cs_test_1', { paid: 'unpaid' });
     await r.page.waitForSelector('[data-say="unpaid"]:not([hidden])', { timeout: 6000 }).catch(() => {});

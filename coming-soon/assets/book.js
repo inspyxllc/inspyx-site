@@ -585,6 +585,9 @@
     var btn = $('[data-book]', main);
     lockBooking(btn, true);
     $('[data-pay-open-box]', main).hidden = true;
+    // The address the confirmation goes to is kept before the new tab opens: a tab takes a copy of this tab's storage as it
+    // opens, never later. (It never goes in an address.)
+    if (payInfo && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
     if (payInfo) openPayTab(); else closePayTab();
     ready.then(function (priced) {
       if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
@@ -810,6 +813,7 @@
         try { email = sessionStorage.getItem('bk-email'); } catch (e) { /* none */ }
         setAll('email', email || '');
         all('[data-booked-email]', main).forEach(function (el) { el.hidden = !email; });
+        all('[data-booked-noemail]', main).forEach(function (el) { el.hidden = !!email; });
         state('booked');
         window.scrollTo(0, 0);
         return;
