@@ -800,6 +800,7 @@ async function film(browser, url, ok) {
   await wideContrast(browser, url, ok);
   await wideMist(browser, url, ok);
   await wideMistHouse(browser, url, ok);
+  await wideMistSoft(browser, url, ok);
   await wideSky(browser, url, ok);
   await wideStreet(browser, url, ok);
   await wideTrees(browser, url, ok);
@@ -6491,6 +6492,35 @@ async function wideMistHouse(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, rows }));
 }
 
+// The first screen's mist has no edge anyone can point at: at the six wide sizes the plate it is drawn from (one plate
+// px for MIST_FADE[2] px of the page) never changes its strength by more than 0.035 a page px between two neighbouring
+// plate px, across or down. A cosine fall over 60 px is 0.026 at its steepest; a bank whose rows end at the lines'
+// widths, or that stops square under the last line or along a wall, steps by 0.07 to 0.23.
+async function wideMistSoft(browser, url, ok) {
+  const rows = [], bad = [];
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm;
+      window.scrollTo(0, 1); f.settle(); await f.rest(); window.scrollTo(0, 0); f.settle(); await f.rest();
+      const M = f._wMist; if (!M || !f._wMistNow) return null;
+      const c = M.cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, q = (f._wMistNow[2] || 1) / c.width;
+      let mx = 0, at = null, full = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const a = d[4 * (y * c.width + x) + 3]; full = Math.max(full, a);
+        if (x + 1 < c.width) { const s = Math.abs(d[4 * (y * c.width + x + 1) + 3] - a); if (s > mx) { mx = s; at = [Math.round(x * q), y, 'across']; } }
+        if (y + 1 < c.height) { const s = Math.abs(d[4 * ((y + 1) * c.width + x) + 3] - a); if (s > mx) { mx = s; at = [Math.round(x * q), y, 'down']; } }
+      }
+      return { plate: [c.width, c.height], perPx: Math.round(mx / 255 / q * 10000) / 10000, full: Math.round(full / 255 * 100) / 100, at };
+    });
+    await ctx.close();
+    rows.push({ size: w + 'x' + h, r });
+    if (!r || !(r.perPx <= 0.035) || !(r.full >= 0.95) || errs.length) bad.push(w + 'x' + h);
+  }
+  ok('wide: the first screen\'s mist falls off softly, with no step and no corner: its plate\'s strength changes by at most 0.035 a page px between neighbouring plate px, and it is full under the words (six sizes)',
+    bad.length === 0, JSON.stringify({ bad, rows }));
+}
+
 // The wide layout's sky. At the six wide sizes, at eight places from the first screen to the film's end (the first
 // screen, Mia's close-up, noon in the office, the attic, the way out of it, dusk, the film's end, the white sheet risen),
 // and every 10 px of the pull-back out of the attic to dusk (where the camera brings the evening sun in from the
@@ -7312,13 +7342,14 @@ module.exports.downact = downAct;
 module.exports.downwide = downWide;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideTrees(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideCab(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideMistSoft(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideTrees(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideCab(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widemisthouse = wideMistHouse;
+module.exports.widemistsoft = wideMistSoft;
 module.exports.widelower = wideLower;
 module.exports.widegrain = wideGrain;
 module.exports.widetrees = wideTrees;

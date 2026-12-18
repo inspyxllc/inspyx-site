@@ -77,22 +77,25 @@ GitHub changed nothing live.
     outside both window edges (`_atticFar`, 24 to 32), with rafter pairs at 14 and 22 (`ATTIC_KS_WIDE`); a foil duct and two boxes on the right side (`_atticProps`); the
     captions at clamp(1, free width / 520, 1.3). The page's glass turns to night glass in the attic as on a phone.
   - **The words' mist.** Over the street's left part the first screen's words stand on a plate of the morning's
-    mist (`_wordsMist`), in the colour `_mist` has at first light. It hugs the words, row by row: full from the
-    window's left edge to `MIST_HUG[0]` (16) px right of the words and buttons that stand within `MIST_HUG[1]` (6)
-    px of the row (`_heroLines`, measured with the layout, never in a frame; a button, which has its own fill, counts
-    only as far as leaves the fall its room), then a cosine fall that ends 8 px before the house's left edge on that row
-    (the eave's overhang below the garage's eave, the gable's slope above it, as the first screen's pose `_poseA`
-    places them; above the gable's peak, the sky), never shorter than `MIST_HUG[2]` (28) px nor longer than
-    `MIST_HUG[3]` (220); the rows' edges are softened along the height (`MIST_HUG[4]`, 28
-    px) and the fall's start wavers a little, so the bank has no straight edge. So it reads as mist over the
+    mist (`_wordsMist`), in the colour `_mist` has at first light. It is a field of strength with no edge one can
+    point at: full under the words, from the window's left edge to `MIST_HUG[0]` (16) px right of every line and
+    button, `MIST_HUG[1]` (6) px above and below each (`_heroLines`, measured with the layout, never in a frame; a
+    button, which has its own fill, counts only as far as leaves the house its room); away from them it falls off
+    with the distance, a cosine over `MIST_SOFT[0]` (60) px the same way in every direction, so where two lines end at
+    different widths and under the last line it rounds off instead of stepping or cornering; before the house (the
+    eave's overhang below the garage's eave, the gable's slope above it, as the first screen's pose `_poseA` places
+    them; above the gable's peak, the sky) it thins out over `MIST_SOFT[1]` (56) px to nothing 8 px before the wall;
+    and the whole field is evened out with a box of `MIST_SOFT[2]` (2) plate px a side, three times, so the thinning
+    before the house does not draw the wall's line. Its strength never changes by more than about 0.026 a px. So it
+    reads as mist over the
     street's left part and thins to nothing before the house: no pale band on its wall, no bleached garage. It thins
-    out over `MIST_FADE[1]`
+    out within `MIST_FADE[1]`
     (90) px above and below the words, and lies thicker toward the ground (`MIST_LOW` 0.78 of `WORDS_MIST` 0.95 at
     the words' top, all of it at their foot, where the street is darkest). It rides up with the words and lifts
     (thins away) from 0.1 to 0.7 of the first screen's scroll (`MIST_LIFT`). No glass card stands behind the
     headline. The plate is one small canvas, a quarter of the size it is drawn at a side (`MIST_FADE[2]`), made once
     for a size of the window and the words' box (`_wMistMade` counts them) and drawn stretched: no blur, no gradient
-    and no clip in a frame. With it the worst line at the first screen reads at 4.6 to 1 (1280 x 600) to 8.2 to 1
+    and no clip in a frame. With it the worst line at the first screen reads at 4.6 to 1 (1280 x 600) to 8.0 to 1
     (1600 x 1900); without it, 2.7 to 1 against the trees and the garage at 1440 x 900.
   - **The sky's grain.** A tall sky gradient across many hundred px of a wide window shows its colour's steps as
     bands; a fixed fine grain over it hides them (`_skyGrain`, `SKY_GRAIN`): one 128 px tile of light and dark
@@ -168,7 +171,9 @@ GitHub changed nothing live.
     mist alone, no element with a background behind the headline), `widemist` (one plate a size, not made again in a
     scroll; it lifts), `widemisthouse` (the plate's own share
     of the picture, the canvas drawn with and without it, over the house's walls at six sizes: no pixel lightened by
-    more than 12 levels, the mean by 2, the steepest step across or down 10 px at most 6), `widesky` (the sun's and the moon's discs never cut by the window's
+    more than 12 levels, the mean by 2, the steepest step across or down 10 px at most 6), `widemistsoft` (the
+    plate's strength changes by at most 0.035 a page px between neighbouring plate px, across or down, and is full
+    under the words, at six sizes; a bank cut at the lines' ends or square under them steps by 0.07 to 0.23), `widesky` (the sun's and the moon's discs never cut by the window's
     edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
     and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
     house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon, and

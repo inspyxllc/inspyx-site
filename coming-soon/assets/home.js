@@ -53,7 +53,10 @@ var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
    first screen's scroll over which it lifts (from the first to the second). */
 /* The grain over a wide window's sky (see _skyGrain): its tile's side in px and its specks' strength. */
 var SKY_GRAIN = [128, 0.03];
-var WORDS_MIST = 0.95, MIST_LOW = 0.78, MIST_FADE = [70, 90, 4], MIST_LIFT = [0.1, 0.7], MIST_HUG = [16, 6, 28, 220, 28];
+var WORDS_MIST = 0.95, MIST_LOW = 0.78, MIST_FADE = [70, 90, 4], MIST_LIFT = [0.1, 0.7], MIST_HUG = [16, 6, 28];
+/* The mist's bank (see _wordsMist): over how many px it thins out away from the words, over how many before the house,
+   and the side of the box it is evened out with (plate px). */
+var MIST_SOFT = [60, 56, 2];
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
@@ -7160,45 +7163,59 @@ c.width = w; c.height = h;
 /* (the colour of the mist at first light: the first screen's hour, so the plate is not made again as the light
    changes with the scroll; by the time the light has moved on, the mist has lifted) */
 const hor = this._lightAt(0).hor, col = [0, 1, 2].map((k) => Math.round((hor[k] + 510) / 3));
-/* row by row it hugs the words: full to MIST_HUG[0] px right of the words that stand within MIST_HUG[1] px of the
-   row (above or below), then a cosine fall that ends 8 px before the house's left edge on that row (the plate is drawn
-   stretched, which softens its edge by a few px) (the first
-   screen's pose places the garage's gable a gap right of the headline; above the gable's peak, the sky), never shorter than MIST_HUG[2] px nor longer than MIST_HUG[3]; the rows' edges are softened
-   along the height (MIST_HUG[4] px), and the fall's start wavers by up to a fifth of its width (two slow waves), so
-   the bank has no straight edge (it starts at the words' margin, never before it). So it lies under the words and over the street's left part, and thins to nothing
-   before the house: no pale band over the house's wall and no bleached garage. */
-const yP = B[1] - MIST_FADE[1], ra = new Float32Array(h), edge = [Infinity, 0];
+/* The bank is a field of strength on the plate's grid, made so that it has no edge anyone can point at:
+   - its core lies under the words: every row band of a line (MIST_HUG[1] px above and below it) from the window's
+     left to MIST_HUG[0] px past the line's end (a button carries its own fill and counts only as far as leaves the
+     house its room); there it is full, so the words keep their contrast;
+   - away from the core it falls off with the distance, a cosine over MIST_SOFT[0] px, the same way in every
+     direction, so where two lines end at different widths and below the last line the bank rounds off instead of
+     stepping or cornering;
+   - before the house (the first screen's pose: the eave's overhang from the garage's eave down to the ground, the
+     gable's slope above it up to its peak; nothing above) it thins out over MIST_SOFT[1] px, so it adds nothing over
+     the walls;
+   - then the whole field is evened out (a box of MIST_SOFT[2] plate px a side, three times, nearly a bell), which
+     rounds what is left of a corner and keeps the thinning before the house from drawing the wall's line.
+   Between the box's top and its foot it lies thicker toward the ground, as morning mist does: MIST_LOW of its
+   strength at the top, all of it at the foot, where the street is darkest. Made once for a size, never in a scroll. */
+const yP = B[1] - MIST_FADE[1], edge = [Infinity, 0], N = w * h, core = new Uint8Array(N);
 for (let r = 0; r < h; r++) {
 const y = yP + (r + 0.5) * q;
-let m = B[0];
-/* (a button carries its own fill and needs no mist under it: it counts only as far as leaves the fall its room
-   before the house) */
+let m = -1;
 for (const L of HL) if (y >= L[0] - MIST_HUG[1] && y <= L[1] + MIST_HUG[1]) m = Math.max(m, L[3] ? Math.min(L[2], hr - 4 - MIST_HUG[2] - MIST_HUG[0]) : L[2]);
-ra[r] = m + MIST_HUG[0];
+if (y >= B[1] && y <= B[3]) m = Math.max(m, B[0]);
+if (m < 0) continue;
+const xe = Math.min(w, Math.ceil((m + MIST_HUG[0]) / q));
+for (let c0 = 0; c0 < xe; c0++) core[r * w + c0] = 1;
 }
-/* (the widest within MIST_HUG[4] px, then the mean of that over as much: soft, and never short of a row's own) */
-const sm = Math.max(1, Math.round(MIST_HUG[4] / q)), rc = new Float32Array(h), rb = new Float32Array(h);
-for (let r = 0; r < h; r++) { let m0 = 0; for (let k = Math.max(0, r - sm); k <= Math.min(h - 1, r + sm); k++) m0 = Math.max(m0, ra[k]); rc[r] = m0; }
-/* (the house's left edge on each row, as the first screen's pose places it: the eave's overhang from the garage's
-   eave down to the ground, the gable's slope above it up to its peak; nothing above) */
+/* (the distance to the core in plate px, by two sweeps, the diagonal step at 1.41: near enough to a circle) */
+const dist = new Float32Array(N), BIG = 1e6;
+for (let i = 0; i < N; i++) dist[i] = core[i] ? 0 : BIG;
+for (let r = 0; r < h; r++) for (let c0 = 0; c0 < w; c0++) { const i = r * w + c0; let v = dist[i]; if (c0 > 0) v = Math.min(v, dist[i - 1] + 1); if (r > 0) { v = Math.min(v, dist[i - w] + 1); if (c0 > 0) v = Math.min(v, dist[i - w - 1] + 1.414); if (c0 < w - 1) v = Math.min(v, dist[i - w + 1] + 1.414); } dist[i] = v; }
+for (let r = h - 1; r >= 0; r--) for (let c0 = w - 1; c0 >= 0; c0--) { const i = r * w + c0; let v = dist[i]; if (c0 < w - 1) v = Math.min(v, dist[i + 1] + 1); if (r < h - 1) { v = Math.min(v, dist[i + w] + 1); if (c0 < w - 1) v = Math.min(v, dist[i + w + 1] + 1.414); if (c0 > 0) v = Math.min(v, dist[i + w - 1] + 1.414); } dist[i] = v; }
+/* (the house's left edge on each row, as the first screen's pose places it) */
 const A = this._poseA || { x: 0, y: 0, z: 0 }, Wv = this._W, Hv = this._Hh, sxA = (x) => Wv / 2 + (x - A.x) * A.z, syA = (y) => Hv / 2 + (y - A.y) * A.z;
 const yE = syA(-128), yK = syA(-237), xE = sxA(-423), xK = sxA(-245);
 const lim = (y) => (!A.z ? hr - 8 : y >= yE ? xE - 8 : y >= yK ? xK + (xE - xK) * (y - yK) / (yE - yK) - 8 : Infinity);
-for (let r = 0; r < h; r++) { let s0 = 0, n0 = 0; for (let k = Math.max(0, r - sm); k <= Math.min(h - 1, r + sm); k++) { s0 += rc[k]; n0++; } rb[r] = Math.max(ra[r], Math.min(s0 / n0, lim(yP + (r + 0.5) * q) - MIST_HUG[2])); }
+const cosf = (u) => (u <= 0 ? 1 : u >= 1 ? 0 : 0.5 + 0.5 * Math.cos(u * Math.PI));
+let a = new Float32Array(N);
 for (let r = 0; r < h; r++) {
-const xa = rb[r] / q, xb = Math.min(x1 / q, Math.max(xa + MIST_HUG[2] / q, Math.min(xa + MIST_HUG[3] / q, lim(yP + (r + 0.5) * q) / q)));
-edge[0] = Math.min(edge[0], xb * q); edge[1] = Math.max(edge[1], xb * q);
-const v = r / h, wob = 0.2 * (xb - xa) * (0.6 * Math.sin(v * 6.1 + 0.7) + 0.4 * Math.sin(v * 13.7 + 2.1)), a0 = Math.max(0, Math.min(xb - 1, xa + wob + 0.2 * (xb - xa)));
-const gx = g.createLinearGradient(a0, 0, xb, 0);
-for (let k = 0; k <= 6; k++) { const u = k / 6; gx.addColorStop(u, this._rgba(col, 0.5 + 0.5 * Math.cos(u * Math.PI))); }
-g.fillStyle = this._rgba(col, 1); g.fillRect(0, r, a0, 1);
-g.fillStyle = gx; g.fillRect(a0, r, xb - a0, 1);
+const y = yP + (r + 0.5) * q, lx = lim(y), s = MIST_LOW + (1 - MIST_LOW) * Math.max(0, Math.min(1, (y - B[1]) / Math.max(1, B[3] - B[1])));
+for (let c0 = 0; c0 < w; c0++) { const x = (c0 + 0.5) * q; a[r * w + c0] = s * cosf(dist[r * w + c0] * q / MIST_SOFT[0]) * (1 - cosf((lx - x) / MIST_SOFT[1])); }
 }
-/* (and above and below the words' box it thins out the same way; between, it lies thicker toward the ground, as
-   morning mist does: MIST_LOW of its strength at the box's top, all of it at its foot, where the street is darkest) */
-const py = Math.min(0.49, MIST_FADE[1] / (y1 - y0)), gy = g.createLinearGradient(0, 0, 0, h);
-for (let k = 0; k <= 6; k++) { const u = k / 6, a = 0.5 - 0.5 * Math.cos(u * Math.PI); gy.addColorStop(u * py, 'rgba(0,0,0,' + (a * MIST_LOW).toFixed(3) + ')'); gy.addColorStop(1 - u * py, 'rgba(0,0,0,' + a.toFixed(3) + ')'); }
-g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+/* (the evening out: a running box along the rows, then down the columns, three times; past the plate's edge it goes on
+   as at the edge, so the window's left side stays as full as the words need) */
+const rad = MIST_SOFT[2], tmp = new Float32Array(N);
+for (let pass = 0; pass < 3; pass++) {
+for (let r = 0; r < h; r++) for (let c0 = 0; c0 < w; c0++) { let sum = 0; for (let k = -rad; k <= rad; k++) { sum += a[r * w + Math.max(0, Math.min(w - 1, c0 + k))]; } tmp[r * w + c0] = sum / (2 * rad + 1); }
+for (let r = 0; r < h; r++) for (let c0 = 0; c0 < w; c0++) { let sum = 0; for (let k = -rad; k <= rad; k++) { sum += tmp[Math.max(0, Math.min(h - 1, r + k)) * w + c0]; } a[r * w + c0] = sum / (2 * rad + 1); }
+}
+const im = g.createImageData(w, h), d = im.data;
+for (let r = 0; r < h; r++) {
+let last = -1;
+for (let c0 = 0; c0 < w; c0++) { const i = r * w + c0, v = Math.round(255 * Math.max(0, Math.min(1, a[i]))); d[4 * i] = col[0]; d[4 * i + 1] = col[1]; d[4 * i + 2] = col[2]; d[4 * i + 3] = v; if (v > 1) last = c0; }
+if (last >= 0) { edge[0] = Math.min(edge[0], (last + 1) * q); edge[1] = Math.max(edge[1], (last + 1) * q); }
+}
+g.putImageData(im, 0, 0);
 M = this._wMist = { cv: c, key: key, edge: edge };
 /* (how many plates were made, for the page's self-checks) */
 this._wMistMade = (this._wMistMade || 0) + 1;
