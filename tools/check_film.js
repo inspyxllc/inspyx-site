@@ -6409,12 +6409,6 @@ async function wideMist(browser, url, ok) {
     JSON.stringify({ r, r2, errs: errs.slice(0, 2) }));
 }
 
-// The wide layout's sky. At the six wide sizes, at eight places from the first screen to the film's end (the first
-// screen, Mia's close-up, noon in the office, the attic, the way out of it, dusk, the film's end, the white sheet risen),
-// and every 10 px of the pull-back out of the attic to dusk (where the camera brings the evening sun in from the
-// window's right), the sun's disc and the moon's are never drawn cut by the window's edge (a disc drawn at all stands
-// whole inside it),
-// and where the sun stands clearly to one side (the street's shadows' side, _sun.side, beyond 0.3) and its disc is
 // The first screen's mist lies over the street's left part, not over the house. At the six wide sizes, the clock
 // held, at the top: the canvas as drawn, and drawn again with the plate made empty (the film's own plate canvas
 // swapped for a blank one of its size), so their difference is the plate alone; over the house's walls (from the garage's
@@ -6452,6 +6446,12 @@ async function wideMistHouse(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, rows }));
 }
 
+// The wide layout's sky. At the six wide sizes, at eight places from the first screen to the film's end (the first
+// screen, Mia's close-up, noon in the office, the attic, the way out of it, dusk, the film's end, the white sheet risen),
+// and every 10 px of the pull-back out of the attic to dusk (where the camera brings the evening sun in from the
+// window's right), the sun's disc and the moon's are never drawn cut by the window's edge (a disc drawn at all stands
+// whole inside it),
+// and where the sun stands clearly to one side (the street's shadows' side, _sun.side, beyond 0.3) and its disc is
 // drawn with the house's middle in the window, it is on that side of the house's middle. The clouds (at the first screen) and the stars (at the film's end)
 // are counted by the window's area: a phone's 5 and 46 at 393 x 852, never fewer on a wide window, more on a larger
 // one, the stars within one of 46 times the window's area over the phone's.
@@ -6978,6 +6978,7 @@ module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
+module.exports.widemisthouse = wideMistHouse;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
 module.exports.wideattic = wideAttic;
@@ -6999,4 +7000,3 @@ if (require.main === module) {
     process.exit(failed ? 1 : 0);
   })().catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports.widemisthouse = wideMistHouse;

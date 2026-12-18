@@ -9177,6 +9177,16 @@ this._frH = F(hi ? left(hi) + hi.offsetWidth : Wv * 0.42);
 /* (the first screen's words' box in px of the page: where the mist they stand in lies, see _wordsMist) */
 let ht = 0; for (let e = hi; e; e = e.offsetParent) ht += e.offsetTop;
 this._heroBox = hi ? [left(hi), ht, left(hi) + hi.offsetWidth, ht + hi.offsetHeight] : null;
+/* (and each line of its words and each of its buttons, as [top, bottom, right, a button?] in px of the page, measured from the
+   words' own box so that their entrance, which moves them for a moment, is not read: the mist hugs them, see
+   _wordsMist) */
+const ln = this._heroLines = [];
+if (hi) {
+const hb = hi.getBoundingClientRect(), dx = left(hi) - hb.left, dy = ht - hb.top, put = (q, btn) => { if (q.width > 0 && q.height > 0) ln.push([q.top + dy, q.bottom + dy, q.right + dx, btn ? 1 : 0]); };
+const tw = doc.createTreeWalker(hi, NodeFilter.SHOW_TEXT);
+for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (!n.textContent.trim() || (n.parentElement && n.parentElement.closest('.sr, a, button'))) continue; const rg = doc.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) put(q); }
+for (const b of hi.querySelectorAll('a, button')) put(b.getBoundingClientRect(), true);
+}
 /* (the headline's own right edge, its longest line's: the first screen's house starts a gap to the right of it) */
 const h1 = hi && hi.querySelector('h1');
 let hr = 0;
@@ -9192,16 +9202,6 @@ _free(n) {
 /* (wide: the part the cards may use ends 4 px left of the sound button, so the cards, which stand 12 px inside it at
    rest and 4 px inside it on their way, keep 8 px clear of the button at every height: the requests' way in from the
    right is cut short to match, see _office) */
-/* (and each line of its words and each of its buttons, as [top, bottom, right, a button?] in px of the page, measured from the
-   words' own box so that their entrance, which moves them for a moment, is not read: the mist hugs them, see
-   _wordsMist) */
-const ln = this._heroLines = [];
-if (hi) {
-const hb = hi.getBoundingClientRect(), dx = left(hi) - hb.left, dy = ht - hb.top, put = (q, btn) => { if (q.width > 0 && q.height > 0) ln.push([q.top + dy, q.bottom + dy, q.right + dx, btn ? 1 : 0]); };
-const tw = doc.createTreeWalker(hi, NodeFilter.SHOW_TEXT);
-for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (!n.textContent.trim() || (n.parentElement && n.parentElement.closest('.sr, a, button'))) continue; const rg = doc.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) put(q); }
-for (const b of hi.querySelectorAll('a, button')) put(b.getBoundingClientRect(), true);
-}
 if (this._isWide && this._frC) { const F = this._frC, r = this._sndL != null ? Math.min(F[2], this._sndL - 4) : F[2]; return { x: F[0], y: F[1], w: r - F[0], h: F[3] - F[1] }; }
 const y = this._tops[n] || 0;
 return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
