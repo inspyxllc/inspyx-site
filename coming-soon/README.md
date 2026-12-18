@@ -57,7 +57,9 @@ GitHub changed nothing live.
     of its left edge, its top `CARD_TOP_WIDE` (104) px down, its right edge 1 px inside (4 px short of the sound
     button); `_cardSt` measures the card as the engine draws it (its four corners through `pt`) and moves it in.
     Size: `_cardWide()`, clamp(1, min(free width / 560, height / 720), 1.5), then the room the shot leaves (the
-    camera keys B and C): Mia's pair from the eave to the truck's roof over `CALL_ROOMY`, the office's stack from
+    camera keys B and C): Mia's pair from the eave to the truck's roof over `CALL_ROOMY`, its lower card's foot
+    kept `CALL_GLASS_WIDE` (9) px above the cab's glass as the camera stands (4 px clear and room for its lean; on a
+    600 px tall window it stood in the glass); the office's stack from
     the header to the tablet's top over `DESK_WIDE_ROOM` (336). The office's stack hangs over the tablet, its right
     edge `DESK_WIDE_OVER` (0.75) of the calendar's width right of it; Mia's pair under the eave from the free part's
     left; the attic's captions over his head (`ATTIC_CAP_OVER`, `ATTIC_CAP_GAP`), the tallest stack of its moments
@@ -68,7 +70,8 @@ GitHub changed nothing live.
     `CARD_PART_S` and at most `CARD_PART_MAX` px, so the stack parts while the camera moves and closes once it has
     stood still a quarter of a second; the step is taken in every frame, the letting go only as time runs; a rest turn toward its device
     (`CARD_LEAN_WIDE`: 3 degrees for a spoken line, 6 for a result); a drift of 3 px on a period of 6 to 8 s of its
-    own, in whole px; at rest its corner on whole pixels. In daylight its shadow falls to the side of the hour's sun.
+    own, in whole px; at rest its corner on whole pixels, the attic's print too (its turned picture's corner, where the
+    turn starts from). In daylight its shadow falls to the side of the hour's sun.
   - **The attic across the window.** `_atticFrame` on wide: min(free width / 390, (height - 88) / 440, 2.4),
     from the free part's middle; the room carried as deep as its slopes need to pass `ATTIC_REACH` (12) units
     outside both window edges (`_atticFar`, 24 to 32), with rafter pairs at 14 and 22 (`ATTIC_KS_WIDE`); a foil duct and two boxes on the right side (`_atticProps`); the

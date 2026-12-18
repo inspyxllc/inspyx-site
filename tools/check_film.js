@@ -804,6 +804,7 @@ async function film(browser, url, ok) {
   await wideTrees(browser, url, ok);
   await wideStill(browser, url, ok);
   await wideCards(browser, url, ok);
+  await wideCab(browser, url, ok);
   await wideAttic(browser, url, ok);
   await wideObjects(browser, url, ok);
   await wideLower(browser, url, ok);
@@ -6981,6 +6982,39 @@ async function wideCards(browser, url, ok) {
   }
 }
 
+// Mia's cards over the cab (a part of the wide cards' own, `widecab`), at the call's three rests at the six wide
+// sizes, the clock held: every card that stands over the cab's glass (across) has its foot (its box as drawn, the
+// lean included) 4 px or more above the glass's top, its top 104 px or more down, and 8 px or more clear of the
+// sound button.
+async function wideCab(browser, url, ok) {
+  const rows = [], bad = [];
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, C = f._cards.cards, out = [], sb = document.querySelector('[data-snd]').getBoundingClientRect();
+      for (const i of [0, 1, 2]) {
+        window.scrollTo(0, f.callMoment(i)); f.settle(); await f.rest(); f.settle();
+        const G = f._G, gl = f._cabGlass.map((p) => f._pt(G.k, G.xF + p[0], G.yG + p[1])), gt = Math.min(...gl.map((p) => p[1])), gx = [Math.min(...gl.map((p) => p[0])), Math.max(...gl.map((p) => p[0]))];
+        for (const k in C) {
+          const el = C[k].el;
+          if (!/^call\./.test(k) || !el.classList.contains('on') || !(parseFloat(getComputedStyle(el).opacity) > 0.05)) continue;
+          const b = el.getBoundingClientRect(), over = b.right > gx[0] && b.left < gx[1];
+          const d = Math.hypot(Math.max(b.left - sb.right, sb.left - b.right, 0), Math.max(b.top - sb.bottom, sb.top - b.bottom, 0));
+          out.push({ rest: i, k, top: Math.round(b.top * 10) / 10, foot: Math.round(b.bottom * 10) / 10, glass: Math.round(gt * 10) / 10, over, snd: Math.round(d * 10) / 10 });
+        }
+      }
+      return out;
+    });
+    await ctx.close();
+    rows.push(w + 'x' + h + ' ' + r.map((q) => q.rest + ':' + q.k + ' ' + q.top + '-' + q.foot + (q.over ? ' glass ' + q.glass : '')).join(' '));
+    for (const q of r) if ((q.over && q.foot > q.glass - 4) || q.top < 104 || q.snd < 8) bad.push(w + 'x' + h + ' rest ' + q.rest + ' ' + q.k + ': ' + JSON.stringify(q));
+    if (!r.some((q) => q.rest === 0 && q.over)) bad.push(w + 'x' + h + ': no card over the cab at the first rest');
+    if (errs.length) bad.push(w + 'x' + h + ': ' + errs[0]);
+  }
+  ok('wide: at the call\'s three rests at the six wide sizes, Mia\'s cards over the cab stand with their foot 4 px or more above the cab\'s glass, their top 104 px or more down and 8 px or more clear of the sound button',
+    bad.length === 0, JSON.stringify({ bad, rows }).slice(0, 2400));
+}
+
 // The words over the picture: at the first screen, at noon (the office), in the attic and at dusk, at 1440 x 900 and
 // 960 x 600, and at the first screen also at 1280 x 600, 1920 x 1080, 2560 x 1440 and 1600 x 1900, each line of the
 // column's words (its box, on a screenshot taken with the words made transparent, so the picture and the glass under
@@ -7106,6 +7140,7 @@ module.exports.widegrain = wideGrain;
 module.exports.widetrees = wideTrees;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
+module.exports.widecab = wideCab;
 module.exports.wideattic = wideAttic;
 module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;

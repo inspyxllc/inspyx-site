@@ -278,6 +278,9 @@ var DESK_MAN_IN = 40;
 /* How tall the cards of Mia's scene stand, before scaling: a question with its answer under it (roomy), or
    one card at a time (tight). */
 var CALL_ROOMY = 145, CALL_TIGHT = 75;
+/* How far above the cab's glass the lower card's own foot stays on a wide screen, in px: 4 px clear of the glass, and
+   room for the card's lean, which lowers its lower corner by about 4 px more. */
+var CALL_GLASS_WIDE = 9;
 /* A one-off moment (the flash, a ring) does not go off while the page flies past faster than this many screens a
    second: that is a link's glide down the page, not a visitor scrolling. */
 var RUSH = 6;
@@ -7559,7 +7562,10 @@ for (let i = 0; i < box.length; i++) widest = Math.max(widest, box[i].w);
 /* every card starts at the same left edge: over the truck's cab where there is room, at the screen's edge on a phone;
    the upper place under the eave, the lower one sitting on the truck's roof */
 const x0 = Math.max(lo, Math.min(hi - widest, pp[0] - 150 * s));
-const yTop = Math.max(Fw ? CARD_TOP_WIDE : this._tops[1] + 14, eave + 8), yBot = yTop + CALL_ROOMY * s;
+/* (on a wide screen the lower place's foot keeps CALL_GLASS_WIDE px above the cab's glass, as the camera stands now:
+   on a short window the room down to the roof is less than the cards' room, and the foot stood in the glass) */
+const glassTop = Fw ? Math.min(...CAB_GLASS.map((q) => this._pt(G.k, G.xF + q[0], G.yG + q[1])[1])) : Infinity;
+const yTop = Math.max(Fw ? CARD_TOP_WIDE : this._tops[1] + 14, eave + 8), yBot = Math.min(yTop + CALL_ROOMY * s, glassTop - CALL_GLASS_WIDE);
 const fr = this._free(1), TP = 6.2832;
 /* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
    and daylight (paper at its full white) */
