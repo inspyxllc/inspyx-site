@@ -427,6 +427,10 @@ var BEYOND = [[-1150, -900, 104], [815, 1055, 108]];
 var STREET_TREES = [[-560, 74], [520, 70]];
 var WIDE_FENCES = [[-1160, -845], [-520, -400], [290, 380], [818, 1060]];
 var NEIGH_ON = [4.866, 4.871, 4.879, 4.889, 4.9, 4.912];
+/* At night the eye must go to the house: of the neighbours' four windows only one a house lights (NEIGH_LIT, in the
+   order of their windows, the left house's first), and a lit one shows NEIGH_DIM of a lit pane's warmth, its glow
+   that share of the house's and of a cooler light (NEIGH_GLOW): a lamp left on deep in a room, not a lit front room. */
+var NEIGH_LIT = [0, 1, 1, 0], NEIGH_DIM = 0.5, NEIGH_GLOW = [232, 206, 176];
 /* The sun, in the evening: on the far trees' layer, over the right of the picture (SUN_X of the width at the
    evening's pose), the side the street's shadows fall away from, so the pull-back out of the attic brings it into
    the frame over the trees. At film time SUN_SET[0] its disc's lower edge is SUN_ABOVE px above their tops; it goes
@@ -5912,7 +5916,7 @@ ctx.fillStyle = c(j ? P.siding2 : P.siding, 0.25 + S.front, NEIGH_HAZE); ctx.fil
 this._siding(ctx, N.x0, -h, N.x1 - N.x0, h, 10);
 this._shade(ctx, [[[N.x0, -h + 1], [N.x1, -h + 1], [N.x1, -h + 1 + es], [N.x0, -h + 1 + es]]], 0.6);
 ctx.globalAlpha = NEIGH_SOFT;
-for (let i = 0; i < 2; i++) { const x = N.win[i]; this._win(ctx, x, -h + 22, 52, 38, 2, 2, Q[2 + 2 * j + i] || 0); wins.push([...this._pt(NEIGH_K, x + 13, -h + 31), Q[2 + 2 * j + i] || 0]); }
+for (let i = 0; i < 2; i++) { const x = N.win[i], on = (Q[2 + 2 * j + i] || 0) * NEIGH_LIT[2 * j + i] * NEIGH_DIM; this._win(ctx, x, -h + 22, 52, 38, 2, 2, on); wins.push([...this._pt(NEIGH_K, x + 13, -h + 31), on]); }
 ctx.fillStyle = c(P.trim, 0, NEIGH_HAZE); ctx.fillRect(N.door - 4, -78, 36, 78);
 ctx.fillStyle = c(P.door, 0.15, NEIGH_HAZE); ctx.fillRect(N.door, -74, 28, 74);
 ctx.fillStyle = c(P.shutter, 0, NEIGH_HAZE); this._rr(ctx, N.door - 13, -66, 6, 11, 1.5); ctx.fill();
@@ -6852,7 +6856,8 @@ if (Q[4] > 0.002) this._glow(ctx, lamp, VENT.aim[0], VENT.aim[1] - 2, 22, 0.1 * 
 /* (the neighbours' windows, in the wide layout, as much quieter as their houses are) */
 if (this._isWide && this._nbr) {
 this._layer(ctx, NEIGH_K);
-NEIGHBOURS.forEach((N, j) => { N.win.forEach((x, i) => { const on = this._nbr[2 + 2 * j + i]; this._glow(ctx, lamp, x + 26, -N.h + 40, 48, NEIGH_SOFT * (0.3 * L.win + 0.36 * on * this._liteDark)); }); });
+const cool = this._lightBmp('window', 128, [[0, 1], [1, 0]], NEIGH_GLOW);
+NEIGHBOURS.forEach((N, j) => { N.win.forEach((x, i) => { const on = this._nbr[2 + 2 * j + i] * NEIGH_LIT[2 * j + i] * NEIGH_DIM; this._glow(ctx, cool, x + 26, -N.h + 40, 48, NEIGH_SOFT * (0.3 * L.win + 0.36 * on * this._liteDark)); }); });
 }
 }
 ctx.globalCompositeOperation = 'source-over';

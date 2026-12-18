@@ -112,7 +112,9 @@ GitHub changed nothing live.
     street tree on each side's lawn (`STREET_TREES`, swaying with the film's wind and casting its shadow with the
     house's casters); the fences carried on with the neighbours' front yards open (`WIDE_FENCES`). Their porch lamps
     and then their windows light one by one at dusk at their own moments of film time (`NEIGH_ON`, after the house's
-    small window), with a soft glow on the light buffer. Nothing of it is drawn on a phone or a tablet's column: the
+    small window), with a soft glow on the light buffer. At night the eye goes to the house: only one window a
+    neighbour lights (`NEIGH_LIT`), at half a lit pane's warmth (`NEIGH_DIM`), its glow of a cooler light
+    (`NEIGH_GLOW`). Nothing of it is drawn on a phone or a tablet's column: the
     phone's picture stays the same to the pixel. The parked car, the lamp post, birds and shooting stars stay out.
   - **Checks:** `wideonce` (one text block at a time, an even sweep and a thumb's pass, 1440 x 900 and 960 x 600),
     `widefree` (what each shot must show lies inside the free part, at six wide sizes), `widecontrast` (every line
@@ -124,8 +126,9 @@ GitHub changed nothing live.
     more than 12 levels, the mean by 2, the steepest step across or down 10 px at most 6), `widesky` (the sun's and the moon's discs never cut by the window's
     edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
     and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
-    house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon and
-    lit at night; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
+    house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon, and
+    at night at most half of their windows lit (one at least in the window), each plainly dimmer and cooler than
+    the house's own big window; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
     `widestill` (with motion turned off the first screen, noon and dusk stand still at 1440 x 900, no new mist
     plate; nothing of the street's ends or the first screen's mist is drawn inside the attic),
     and in `check_home.js` the window at six

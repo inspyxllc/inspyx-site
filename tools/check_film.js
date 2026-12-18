@@ -6494,8 +6494,8 @@ async function wideSky(browser, url, ok) {
 // The wide layout's street's ends (_streetEnds). At 2560 x 1440, at the first screen and at dusk, the street's things
 // (the house, the neighbours' houses, the roofs beyond, the street trees, the fences and the backyard crowns) stand in
 // every tenth of the window's width. The neighbours' windows: at 2560 x 1440 at noon (the office's rest) those in the
-// window are dark (not lit, and the canvas under their middles not warm), at the film's end (night) every one in the
-// window is lit (and warm under its middle). At 1440 x 900 with the clock held, the picture at four places (Mia's
+// window are dark (not lit, and the canvas under their middles not warm), at the film's end (night) at most half of their
+// windows are lit (at least one of those in the window), each plainly dimmer and cooler than the house's own big window. At 1440 x 900 with the clock held, the picture at four places (Mia's
 // close-up, noon, dusk, the film's end) is the same, pixel for pixel, reached from above and from below.
 async function wideStreet(browser, url, ok) {
   const out = {}, bad = [];
@@ -6515,7 +6515,12 @@ async function wideStreet(browser, url, ok) {
         await at(y);
         const w = (f._nbrWin || []).filter((q) => q[0] > 2 && q[0] < W - 2 && q[1] > 2 && q[1] < H - 2);
         res[n] = w.map((q) => { const c = px(q[0], q[1]); return { at: [Math.round(q[0]), Math.round(q[1])], on: Math.round(q[2] * 1000) / 1000, rgb: c, warm: c[0] - c[2] > 40 }; });
-        res[n + 'All'] = { y, sy: window.scrollY, all: (f._nbrWin || []).length, cam: [Math.round(f._cam.x), Math.round(f._cam.z * 100) / 100] };
+        res[n + 'All'] = { y, sy: window.scrollY, all: (f._nbrWin || []).length, lit: (f._nbrWin || []).filter((q) => q[2] > 0).length, cam: [Math.round(f._cam.x), Math.round(f._cam.z * 100) / 100] };
+        // (the house's own big lit window, the brightest pixel of a small grid round its middle, to weigh theirs against)
+        const hw = f._pt(1, 115, -73), g = [];
+        for (let dx = -12; dx <= 12; dx += 6) for (let dy = -8; dy <= 8; dy += 4) g.push(px(hw[0] + dx, hw[1] + dy));
+        g.sort((a, b) => (b[0] + b[1] + b[2]) - (a[0] + a[1] + a[2]));
+        res[n + 'House'] = { at: hw.map(Math.round), rgb: g[0] };
       }
       return res;
     });
@@ -6523,7 +6528,15 @@ async function wideStreet(browser, url, ok) {
     out.big = r;
     for (const n of ['first', 'dusk']) if (r[n].empty.length) bad.push('2560x1440 ' + n + ': no street thing in the tenths ' + r[n].empty.join(','));
     if (!(r.noon.length >= 1) || r.noon.some((q) => q.on > 0 || q.warm)) bad.push('noon: the neighbours\' windows in the window are not all dark (' + r.noon.length + ' seen)');
-    if (!(r.night.length >= 1) || r.night.some((q) => q.on < 0.99 || !q.warm)) bad.push('night: the neighbours\' windows in the window are not all lit (' + r.night.length + ' seen)');
+    // at night the house wins: of the neighbours' windows in the window at most half are lit, at least one, and a lit
+    // one is plainly dimmer (its sum of levels 60 or more under the house's big window's) and cooler (its red over its
+    // blue 20 or more under the house's), and the house's own window is warm
+    {
+      const lum = (c) => c[0] + c[1] + c[2], hs = r.nightHouse.rgb, lit = r.night.filter((q) => q.on > 0);
+      if (!(lit.length >= 1) || r.nightAll.lit > r.nightAll.all / 2) bad.push('night: ' + r.nightAll.lit + ' of the neighbours\' ' + r.nightAll.all + ' windows are lit (at most half), ' + lit.length + ' of those in the window (at least one)');
+      if (!(hs[0] - hs[2] > 40)) bad.push('night: the house\'s own window is not warm (' + hs + ')');
+      for (const q of lit) if (!(lum(q.rgb) <= lum(hs) - 60 && q.rgb[0] - q.rgb[2] <= hs[0] - hs[2] - 20)) bad.push('night: a neighbour\'s lit window at ' + q.at + ' (' + q.rgb + ') is not plainly dimmer and cooler than the house\'s (' + hs + ')');
+    }
     if (errs.length) bad.push(errs[0]);
   }
   {
@@ -6544,7 +6557,7 @@ async function wideStreet(browser, url, ok) {
     for (const q of r) if (!q.same) bad.push('1440x900 ' + q.n + ': the picture differs reached from above and from below');
     if (errs.length) bad.push(errs[0]);
   }
-  ok('wide: the street goes on to both ends (at 2560 x 1440, at the first screen and at dusk, a house, a roof, a tree or a fence in every tenth of the window\'s width); the neighbours\' windows dark at noon and lit at night (their flags and the canvas under them); at 1440 x 900 the same picture reached from above and from below at four places, the clock held',
+  ok('wide: the street goes on to both ends (at 2560 x 1440, at the first screen and at dusk, a house, a roof, a tree or a fence in every tenth of the window\'s width); the neighbours\' windows dark at noon, and at night at most half of them lit, each plainly dimmer and cooler than the house\'s own (their flags and the canvas under them); at 1440 x 900 the same picture reached from above and from below at four places, the clock held',
     bad.length === 0, JSON.stringify({ bad, out }).slice(0, 1800));
 }
 
