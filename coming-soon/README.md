@@ -64,13 +64,14 @@ GitHub changed nothing live.
     kept, and never wider than the room right of the print (`_photoRight`). A card that leaves goes up to the
     header's edge, fading.
   - **The cards as objects** (`_cardObj`, wide only, none of it with motion off): a plane each (`CARD_K_WIDE`, the
-    truck's 1.22): the camera's step each frame moves a nearer card further, kept over `CARD_PART_S` and at most
-    `CARD_PART_MAX` px, so the stack parts while the camera moves and closes at rest; a rest turn toward its device
+    truck's 1.22): the camera's step each frame moves a nearer card further (times `CARD_PART_GAIN`, 2.5), kept over
+    `CARD_PART_S` and at most `CARD_PART_MAX` px, so the stack parts while the camera moves and closes once it has
+    stood still a quarter of a second; the step is taken in every frame, the letting go only as time runs; a rest turn toward its device
     (`CARD_LEAN_WIDE`: 3 degrees for a spoken line, 6 for a result); a drift of 3 px on a period of 6 to 8 s of its
     own, in whole px; at rest its corner on whole pixels. In daylight its shadow falls to the side of the hour's sun.
   - **The attic across the window.** `_atticFrame` on wide: min(free width / 390, (height - 88) / 440, 2.4),
-    from the free part's middle; the room carried to depth `ATTIC_FAR_WIDE` (24) with rafter pairs at 14 and 22
-    (`ATTIC_KS_WIDE`), so it reaches both edges; a foil duct and two boxes on the right side (`_atticProps`); the
+    from the free part's middle; the room carried as deep as its slopes need to pass `ATTIC_REACH` (12) units
+    outside both window edges (`_atticFar`, 24 to 32), with rafter pairs at 14 and 22 (`ATTIC_KS_WIDE`); a foil duct and two boxes on the right side (`_atticProps`); the
     captions at clamp(1, free width / 520, 1.3). The page's glass turns to night glass in the attic as on a phone.
   - **The words' mist.** Over the street's left part the first screen's words stand on a plate of the morning's
     mist (`_wordsMist`), in the colour `_mist` has at first light: full from the window's left edge to the words'

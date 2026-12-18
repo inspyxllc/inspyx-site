@@ -15,10 +15,10 @@ var TALK_MOMENTS = [0.02, 0.18, 0.34, 0.575, 0.81];
 /* The attic's far vanishing point (the far gable's middle, in the Spex scene's units) and his depth in the room, in
    the rafters' steps (the far gable is 1, the nearest rafters 9): the camera moves every depth at its own rate. */
 var ATTIC_VP = [150, 236], ATTIC_KM = 8;
-/* The attic on a wide screen: at most this many times its phone size; the room carried on to the depth ATTIC_FAR_WIDE
-   (a phone's stops at 12, its own edges), so its slopes and floor reach both edges of the window, with two more pairs
-   of rafters (ATTIC_KS_WIDE) passing near the camera. */
-var ATTIC_WIDE_MAX = 2.4, ATTIC_FAR_WIDE = 24, ATTIC_KS_WIDE = [14, 22];
+/* The attic on a wide screen: at most this many times its phone size; the room carried on to a depth of 24 to 32 (a
+   phone's stops at 12, its own edges), as deep as its slopes and floor need to pass ATTIC_REACH units outside both
+   edges of the window (see _atticFar), with two more pairs of rafters (ATTIC_KS_WIDE) passing near the camera. */
+var ATTIC_WIDE_MAX = 2.4, ATTIC_FAR_WIDE = [24, 32], ATTIC_REACH = 12, ATTIC_KS_WIDE = [14, 22];
 var FLASH_BIG_PX = 2e6, FLASH_BIG = 0.85;
 /* the depth at which the vent pipe stands on the floor: the left eave's point below the stain (0.42 of the way up
    the rafter at depth 2.9) */
@@ -254,11 +254,12 @@ var SEQ_STILLS = { 3: TALK_STILLS };
 /* The cards as objects on a wide screen, in the report stage's point of view (see _cardSt):
    - CARD_K_WIDE: each card's plane, in the scene's depths, the truck's being CARD_K_BASE: during a camera move a card
      nearer the camera travels that much further than the device it hangs from, so a stack parts by a few px and
-     closes again at rest (CARD_PART_S, how long a move is felt; at most CARD_PART_MAX px);
+     closes again at rest (CARD_PART_S, how long a move is felt; CARD_PART_GAIN, how strongly, as the planes lie so
+     near together that the true step alone parts a stack by under a px at a scroll's pace; at most CARD_PART_MAX px);
    - CARD_LEAN_WIDE: its rest turn toward the device it hangs from, in degrees, a spoken line less than a result;
    - CARD_DRIFT_WIDE: a slow float of [px, s] at rest, each card on a period of its own between 6 and 8 s, so no two
      move together. None of it under reduce motion. */
-var CARD_K_BASE = 1.22, CARD_PART_S = 1, CARD_PART_MAX = 9;
+var CARD_K_BASE = 1.22, CARD_PART_S = 1, CARD_PART_GAIN = 2.5, CARD_PART_MAX = 9;
 var CARD_K_WIDE = { call: { you: 1.42, spex: 1.50, pill: 1.50, booked: 1.58 }, desk: { req: 1.40, reply: 1.48, cal: 1.56 }, talk: { you: 1.40, spex: 1.48, filed: 1.56 } };
 var CARD_LEAN_WIDE = { you: 3, spex: 3, req: 3, reply: 3, pill: 6, booked: 6, cal: 6, filed: 6 };
 var CARD_DRIFT_WIDE = [3, 6, 8];
@@ -8186,7 +8187,7 @@ _atticRoom(ctx, W, Hc, X, Y, s, cam) {
    each depth k toward us by its own amount, 1 / (1 + k dl), and slides it by k times the sideways step, so near
    rafters pass the far ones. M gives where the camera sees a point (x, y) at depth k, in the places of his plane
    (the context is already under his plane's zoom); Wk, the size of something at depth k in those places. */
-const wide = this._isWide && !!this._frC, vx = ATTIC_VP[0], vy = ATTIC_VP[1], far = wide ? ATTIC_FAR_WIDE : 12;
+const wide = this._isWide && !!this._frC, vx = ATTIC_VP[0], vy = ATTIC_VP[1], far = wide ? this._atticFar(W, X, Y, s) : 12;
 const C = cam || { dl: 0, cx: 0, cy: 0, zoom: 1, zx: 0, zy: 0, shx: 0, shy: 0 };
 const M = (x, y, k) => {
 const gk = 1 / (1 + k * C.dl), kk = k * gk, px = X(vx + gk * (x - vx) - kk * C.cx), py = Y(vy + gk * (y - vy) - kk * C.cy);
@@ -8287,8 +8288,21 @@ left: [PA(1), PL(1), PL(far), [PL(far)[0], PA(far)[1]], PA(far)], far: [PA(1.8),
 rafters: [5.7, 9].map((k) => [PA(k), PL(k), 3.1 * k * s * Wk(k)]),
 tie: { x0: tieX, x1: tieR, y: tieY, w: 2.5 * 5.7 * s * Wk(5.7) },
 pipe: M(vx - 54 * PIPE_K, vy + 32 * PIPE_K, PIPE_K)[1] + 7 * s,
+/* (the room's farthest ridge and eaves, for the page's self-checks: how far its slopes reach) */
+reach: [PA(far), PL(far), PR(far)],
 map: M, wk: Wk
 };
+}
+
+/* How deep the attic is drawn on a wide screen: the slope from the farthest ridge PA(k) to the farthest eave PL(k)
+   crosses the window's top edge at vx - 0.5625 (top - vy) - 36 k (in the scene's units; the right slope the same
+   way across), so the depth that carries both slopes ATTIC_REACH units past the window's left and right edges at its
+   top, where they come nearest. At least ATTIC_FAR_WIDE[0]; up to [1] on a short wide window, where the attic is
+   drawn small. */
+_atticFar(W, X, Y, s) {
+const vx = ATTIC_VP[0], vy = ATTIC_VP[1], o = X(0), t = -Y(0) / s, up = 0.5625 * (vy - t);
+const kL = (vx + o / s + up + ATTIC_REACH) / 36, kR = ((W - o) / s - vx + up + ATTIC_REACH) / 36;
+return Math.max(ATTIC_FAR_WIDE[0], Math.min(ATTIC_FAR_WIDE[1], Math.ceil(Math.max(kL, kR))));
 }
 
 /* Things on the attic's floor on a wide screen (see _atticRoom): drawn in the room's own perspective, a point (u, h)
@@ -9591,7 +9605,7 @@ return st;
      device it hangs from (the side of the device's middle).
    - Its parting: each frame the device's plane moves on the screen by the camera's step (its pose's change since
      the last frame, measured at the card's middle); a card in a nearer plane moves by (its plane / the truck's - 1)
-     of that step more, kept in a store that lets go over CARD_PART_S, so the stack parts while the camera moves and
+     of that step more (times CARD_PART_GAIN), kept in a store that lets go over CARD_PART_S, so the stack parts while the camera moves and
      closes when it stops.
    - Its drift: a slow float on a period of its own (the key's), CARD_DRIFT_WIDE.
    With motion off, or as things land finished, none of it moves: the turn alone, and at rest the place in whole px. */
@@ -9611,7 +9625,7 @@ if (!o || this._snap || o.fc < this._fc - 1) o = S[key] = { x: 0, y: 0, fc: this
 if (sc !== 'talk' && c && p && o.fc === this._fc - 1) {
 const W = this._W, H = this._Hh, kz = CARD_K_BASE * c.z, wx = c.x + (cx - W / 2) / kz, wy = c.y + (cy - H / 2) / kz;
 const sx = cx - (W / 2 + (wx - p.x) * CARD_K_BASE * p.z), sy = cy - (H / 2 + (wy - p.y) * CARD_K_BASE * p.z);
-const g = Math.exp(-(this._dt || 0) / CARD_PART_S), m = K / CARD_K_BASE - 1, lim = (v) => Math.max(-CARD_PART_MAX, Math.min(CARD_PART_MAX, v));
+const g = Math.exp(-(this._dt || 0) / CARD_PART_S), m = (K / CARD_K_BASE - 1) * CARD_PART_GAIN, lim = (v) => Math.max(-CARD_PART_MAX, Math.min(CARD_PART_MAX, v));
 /* (a jump of the camera, as when a place is reached at once: closed. The camera's step is taken in every frame, the
    letting go only as the film's time runs) */
 if (Math.hypot(sx, sy) > 80) { o.x = 0; o.y = 0; }

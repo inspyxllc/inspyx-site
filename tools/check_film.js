@@ -6673,10 +6673,16 @@ async function wideObjects(browser, url, ok) {
         window.scrollTo(0, f.callMoment(1)); await steps(300, 1000 / 60);
         const g0 = gap(); let most = 0;
         const y0 = f.callMoment(1), y1 = f.callMoment(2) - 60;
-        for (let y = y0; y < y1; y += 8) { window.scrollTo(0, y); await steps(1, 1000 / 60); const g = gap(); if (g != null && g0 != null) most = Math.max(most, Math.hypot(g[0] - g0[0], g[1] - g0[1])); }
+        // (and the film's own account of each card's step ahead of its device, f._parts: the two differ by a px or more)
+        let apart = 0;
+        for (let y = y0; y < y1; y += 8) {
+          window.scrollTo(0, y); await steps(1, 1000 / 60); const g = gap(); if (g != null && g0 != null) most = Math.max(most, Math.hypot(g[0] - g0[0], g[1] - g0[1]));
+          const P = f._parts || {}, ks = Object.keys(P).filter((k) => /^call\.pop/.test(k) && C[k] && C[k].el.classList.contains('on'));
+          for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) apart = Math.max(apart, Math.hypot(P[ks[i]].x - P[ks[j]].x, P[ks[i]].y - P[ks[j]].y));
+        }
         await steps(240, 1000 / 60); const g1 = gap();
-        out.part = { g0: g0 && g0.map((v) => Math.round(v * 10) / 10), most: Math.round(most * 10) / 10, g1: g1 && g1.map((v) => Math.round(v * 10) / 10) };
-        if (!(most >= 1)) out.bad.push('the stack moved as one sheet: ' + JSON.stringify(out.part));
+        out.part = { g0: g0 && g0.map((v) => Math.round(v * 10) / 10), most: Math.round(most * 10) / 10, apart: Math.round(apart * 10) / 10, g1: g1 && g1.map((v) => Math.round(v * 10) / 10) };
+        if (!(most >= 1 && apart >= 1)) out.bad.push('the stack moved as one sheet: ' + JSON.stringify(out.part));
       }
       return out;
     }, reduce);
@@ -6689,7 +6695,8 @@ async function wideObjects(browser, url, ok) {
 }
 
 // The attic across a wide window: at the six wide sizes, the light's spot (where Spex's light lands on the roof) lies
-// inside the free part beside the words once the light is on; at 1440 x 900 and 2560 x 1440 the window is dark
+// inside the free part beside the words once the light is on and the room's slopes pass outside both window edges
+// (before the camera's zoom, which only enlarges it); at 1440 x 900 and 2560 x 1440 the window is dark
 // before the light comes on and brighter after (the canvas's mean light), the canvas's left and right 5% are the
 // room at three places once it is lit (not a flat fill: its light varies across the strip), and one even pass down
 // through the attic fires the flash exactly once, and never with motion reduced.
@@ -6713,6 +6720,18 @@ async function wideAttic(browser, url, ok) {
         await go(u, 240);
         const p = f._atticSpot; out.spots.push(p ? p.map(Math.round) : null);
         if (!p || p[0] < F[0] || p[0] > F[2] || p[1] < F[1] || p[1] > F[3]) out.bad.push('spot at ' + u + ': ' + (p ? p.map(Math.round).join(',') : 'none'));
+        // (the room's slopes, from its farthest ridge to its farthest eaves, pass outside both edges of the window from
+        // its top to its bottom, under the camera's zoom: the room, not a flat fill, is what the window's edges show)
+        {
+          const R = f._atticRoomNow, H = window.innerHeight;
+          if (!R || !R.reach) out.bad.push('no room at ' + u);
+          else {
+            const [A, Lf, Rf] = R.reach, xAt = (p, q, y) => p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
+            const xs = [xAt(A, Lf, 0), xAt(A, Lf, H), xAt(A, Rf, 0), xAt(A, Rf, H)].map((v) => Math.round(v));
+            (out.reach = out.reach || []).push(xs);
+            if (!(xs[0] <= 0 && xs[1] <= 0 && xs[2] >= window.innerWidth && xs[3] >= window.innerWidth)) out.bad.push('the room stops short of the window\'s edges at ' + u + ': ' + xs.join(','));
+          }
+        }
         if (full) {
           const a = lum(0, 0.05), b = lum(0.95, 1);
           (out.edges = out.edges || []).push([a.sd, b.sd]);
