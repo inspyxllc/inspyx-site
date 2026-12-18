@@ -4349,8 +4349,11 @@ const MAN_TODAY = {
   '375x667': { roof: { head: [247.94, 411.75], neck: [251.25, 415.96], pelvis: [261.59, 429.8], knee: [250.4, 434.82], ankle: [263.41, 435.61], shoulder: [253.4, 418.03], elbow: [251.69, 428.35], hand: [241.78, 426.7] }, attic: { top: [248.69, 530.5], hand: [173.6, 588.59], phone: [166.43, 567.09] } },
   // 1440 x 900: the wide layout's film fills the window, so he stands elsewhere and larger: these are the places
   // measured before his rig, carried through the camera and the attic's frame as they stand now (the street's zoom
-  // 1.3448 times, the attic's 1.3894 times what they were), and his 0.5 px is at the size he was measured at
-  '1440x900': { scale: { roof: 1.3448, attic: 1.3894 }, roof: { head: [1132.75, 448.43], neck: [1138.9, 456.25], pelvis: [1158.11, 481.96], knee: [1137.32, 491.3], ankle: [1161.48, 492.75], shoulder: [1142.88, 460.08], elbow: [1139.7, 479.26], hand: [1121.31, 476.2] }, attic: { top: [866.27, 575.91], hand: [687.99, 713.84], phone: [670.97, 662.79] } },
+  // 1.3448 times, the attic's 1.3894 times what they were), and his 0.5 px is at the size he was measured at. The
+  // attic's three stand 278.89 px further right than they were measured: on a wide screen the attic now stands in
+  // the middle of the part the words leave free instead of the window's, at the same size and height (measured on
+  // the committed page, unit inspectorRig)
+  '1440x900': { scale: { roof: 1.3448, attic: 1.3894 }, roof: { head: [1132.75, 448.43], neck: [1138.9, 456.25], pelvis: [1158.11, 481.96], knee: [1137.32, 491.3], ankle: [1161.48, 492.75], shoulder: [1142.88, 460.08], elbow: [1139.7, 479.26], hand: [1121.31, 476.2] }, attic: { top: [1145.16, 575.91], hand: [966.87, 713.84], phone: [949.86, 662.79] } },
 };
 // ---- the inspector acts (a part of its own: `acts`), 393 x 852, the clock stepped at 60 fps. On the roof his act is
 // the call's: from the ring he stops his work and looks toward the truck (film._callNow.look), and when Mia picks up
