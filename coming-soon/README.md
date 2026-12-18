@@ -119,6 +119,15 @@ GitHub changed nothing live.
     to keep his box 36 px inside the window's edges (on a 600 px tall window his feet came down to its bottom edge
     by the door), eased in and out (0.06 s). A jump of the page ends the act as before. Check: `downact` (six wide
     sizes, scrolled on by 60, 200 and 400 px while he acts).
+  - **Depth under the mouse** (`PTR`, `_pointerStep`; wide windows only). The report's own test for a mouse (hover
+    and a fine pointer, and a mouse's pointer events); never on touch, with motion off or under a held clock. The
+    mouse's place, -1 to 1 across the window and down it, is chased with a 120 ms time constant and goes back to the
+    middle when it leaves the window; the street's camera moves by up to clamp(8, 0.008 of the width, 20) px on the
+    house's plane across (half of it up and down), added where the camera's breath is, so each plane shifts by its
+    depth (at 1440 x 900, 11.5 px on the house, 9.7 on the far skyline, 21.9 on the mailbox). At rest the shift
+    stands on a quarter px, so a still mouse adds no frame of its own: the film draws as often as with no mouse. The film's cards turn
+    up to 3 degrees more toward it (2 up or down), the nearer card more (by its plane, `CARD_K_WIDE`); the page's
+    glass cards never turn. The attic does not answer the mouse: its light is never moved by it. Check: `pointer`.
   - **The lower page on a large monitor.** From 1920 px wide (`index.html`, its own rule after the wide one) the
     calculator's inner sheet (`.calc`) grows to min(1,360 px, the window less 160), centred on the sheet's column
     by equal negative margins, its padding 56 px and its type one step up (heading 42 px, figures 52, rows 20,

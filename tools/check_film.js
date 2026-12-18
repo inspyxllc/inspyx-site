@@ -811,6 +811,7 @@ async function film(browser, url, ok) {
   await wideLower(browser, url, ok);
   await wideGrain(browser, url, ok);
   await wheelGlide(browser, url, ok);
+  await pointerDepth(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6965,6 +6966,92 @@ async function wheelGlide(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, res: Object.assign({}, res, { home: undefined }) }).slice(0, 1600));
 }
 
+// Depth under the mouse (PTR, _pointerStep): at 1440 x 900, the clock stepped. Where the near post stands in the
+// picture (the call's rests and the way along the truck, the first place it is drawn), with the mouse in the middle
+// and then at the window's right edge, the film come to rest each time: the near post (as drawn, _nearNow.post), the
+// house's plane and the far skyline's (where the film's camera puts a point of each) shift by more px the nearer they
+// are, the throw on the house's plane is clamp(8, 0.008 x 1440, 20) = 11.5 px to the quarter px, and the picture
+// changes. With the mouse still, two pictures a second apart are the same. The film's cards at the call's first rest
+// turn toward the mouse by more than nothing and at most PTR.ry degrees more. The same move in a context with touch
+// (a finger's tap at the right edge too), with motion reduced and with the clock held shifts nothing.
+async function pointerDepth(browser, url, ok) {
+  // (each look: the mouse moved there, 1.5 s on the clock for its ease, then the picture drawn again at the life time
+  // 0, so the camera's breath and what lives by itself stand as they stood in the look before and only the mouse
+  // differs)
+  const LOOK = async (page) => {
+    const at = async (x, y) => { await page.mouse.move(x, y, { steps: 4 }); return page.evaluate(async () => {
+      const f = window.__inspyxFilm, { steps, picture } = window.__t, step = window.__inspyxClock.mode === 'step';
+      if (step) await steps(90, 1000 / 60);
+      // (and at one reading of the clock, the first look's, as the picture is drawn again)
+      if (step) { if (window.__c0 == null) window.__c0 = window.__clk; window.__clk = window.__c0; }
+      f._lifeT = 0; f._swayT = 0; f._workT = 0; f.settle();
+      const C = f._cards.cards, ry = {};
+      for (const k in C) { const m = /rotateY\(([-\d.]+)deg\)/.exec(C[k].el.style.transform); if (C[k].el.classList.contains('on') && m) ry[k] = +m[1]; }
+      const p = f._nearNow && f._nearNow.mail;
+      return { cam: [f._cam.x, f._cam.y, f._cam.z].map((v) => Math.round(v * 1e4) / 1e4).join(','), cut: window.__cut || null, post: p ? p[0] : null, house: f._pt(1, 0, 0)[0], far: f._pt(0.84, 0, 0)[0], off: f._ptrOff, pic: picture(), ry };
+    }); };
+    return at;
+  };
+  // (a still mouse, at dusk, where the roof is empty: once what lives by itself has come to rest, 12 s on, over one
+  // second the mouse's shift stands, its ease is at rest, and the film draws as often as it does there with no mouse
+  // at all (what lives by itself at dusk is drawn on its own slow beat))
+  const STILL = (page) => page.evaluate(async () => { const f = window.__inspyxFilm, { steps, count } = window.__t; window.scrollTo(0, Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)); await steps(720, 1000 / 60); const o = String(f._ptrOff), n = count('_draw'); await steps(60, 1000 / 60); return { off: o, same: o === String(f._ptrOff) && !f._ptrMoving, draws: n.n }; });
+  const go = (page, which) => page.evaluate(async (which) => {
+    const f = window.__inspyxFilm, { steps } = window.__t, step = window.__inspyxClock.mode === 'step';
+    // (the near plane's thing in a wide window is the mailbox at the first screen: the near post stands in none at
+    // 1440 x 900, the camera's travel along the truck being too short to bring it in and take it out)
+    const tries = which === 'cards' ? [f.callMoment(0)] : [0];
+    for (const y of tries) { window.scrollTo(0, y); f.settle(); if (step) await steps(60, 1000 / 60); if (which === 'cards' || (f._nearNow && f._nearNow.mail)) return y; }
+    return null;
+  }, which);
+  const bad = [], res = {};
+  {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+    const look = await LOOK(page);
+    res.y = await go(page, 'post');
+    const a = await look(720, 450), b = await look(1439, 450);
+    const d = (k) => (a[k] == null || b[k] == null ? null : Math.round(Math.abs(b[k] - a[k]) * 100) / 100);
+    res.shift = { post: d('post'), house: d('house'), far: d('far'), off: [a.off, b.off] };
+    res.still = await STILL(page);
+    {
+      const z = await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+      res.still.alone = (await STILL(z.page)).draws;
+      await z.ctx.close();
+    }
+    await page.evaluate(() => { window.__c0 = null; });
+    if (!(res.shift.post > res.shift.house && res.shift.house > res.shift.far && res.shift.far > 0)) bad.push('the planes do not part by depth: ' + JSON.stringify(res.shift));
+    if (!(Math.abs(res.shift.house - 11.5) <= 0.25 && a.pic !== b.pic)) bad.push('the throw is not 11.5 px on the house: ' + JSON.stringify(res.shift));
+    if (!(res.still.same && res.still.off !== '0,0' && res.still.draws === res.still.alone)) bad.push('a still mouse: the film drew more than it does with no mouse: ' + JSON.stringify(res.still));
+    await go(page, 'cards');
+    const c = await look(720, 450), e = await look(1439, 450);
+    const turns = Object.keys(e.ry).filter((k) => c.ry[k] != null).map((k) => Math.round((e.ry[k] - c.ry[k]) * 1000) / 1000);
+    res.cards = turns;
+    if (!(turns.length > 0 && turns.every((t) => t > 0 && t <= 3.001))) bad.push('the cards\' turn toward the mouse: ' + JSON.stringify(turns));
+    // (the attic, its light on: the mouse at the left edge and at the right, the light the same: its beam's cut and
+    // the whole picture the same)
+    await page.evaluate(async () => { const f = window.__inspyxFilm, own = f._beamCut; window.__c0 = null; f._beamCut = function (bmp, pts) { window.__cut = JSON.stringify(pts); return own.apply(this, arguments); }; window.scrollTo(0, f.talkScroll(0.3)); f.settle(); await window.__t.steps(120, 1000 / 60); });
+    const L = await look(0, 450), Rr = await look(1439, 450);
+    res.attic = { cut: L.cut != null && L.cut === Rr.cut };
+    if (!(L.cut != null && L.cut === Rr.cut)) bad.push('the attic\'s light moved with the mouse: ' + JSON.stringify(res.attic));
+    await ctx.close();
+    if (errs.length) bad.push(errs[0]);
+  }
+  for (const [name, init, more, tap] of [['touch', STEPPED, { hasTouch: true }, true], ['reduce', STEPPED, { reducedMotion: 'reduce' }], ['held', HELD, {}]]) {
+    const { ctx, page, errs } = await opener(browser, url)(init, null, Object.assign({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false }, more));
+    const look = await LOOK(page);
+    await go(page, 'post');
+    const a = await look(720, 450);
+    if (tap) await page.touchscreen.tap(1439, 450);
+    const b = await look(1439, 450);
+    res[name] = { same: a.cam === b.cam && a.house === b.house && a.post === b.post, off: b.off };
+    if (!(res[name].same && (!b.off || (!b.off[0] && !b.off[1])))) bad.push(name + ': the mouse moved the picture ' + JSON.stringify(res[name]));
+    await ctx.close();
+    if (errs.length) bad.push(errs[0]);
+  }
+  ok('depth under the mouse (1440 x 900): the mouse from the middle to the right edge shifts the near plane (the mailbox) more than the house and the house more than the far skyline, the house by 11.5 px; a still mouse adds no draw; the cards turn toward it by at most 3 degrees more; in the attic the beam\'s cut is the same with the mouse at either edge; with touch, with motion reduced and with the clock held it moves nothing (the camera and the planes stand)',
+    bad.length === 0, JSON.stringify({ bad, res }).slice(0, 1600));
+}
+
 // The attic across a wide window: at the six wide sizes, the light's spot (where Spex's light lands on the roof) lies
 // inside the free part beside the words once the light is on and the room's slopes pass outside both window edges
 // (before the camera's zoom, which only enlarges it); at 1440 x 900 and 2560 x 1440 the window is dark
@@ -7242,6 +7329,7 @@ module.exports.wideattic = wideAttic;
 module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
+module.exports.pointer = pointerDepth;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

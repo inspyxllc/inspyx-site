@@ -206,6 +206,15 @@ var DOWN_WIDE = 80;
    window, `m` px clear of its edges (on a short window his feet came down to its bottom edge as he walked to the
    door), eased in and out with a time constant of `tau` s; nothing of it is left once he has gone in. */
 var DOWN_KEEP = { m: 36, tau: 0.06 };
+/* The mouse over a wide window (see _pointerStep): where it is, -1 to 1 across the window and down it, chased with a time
+   constant of `tau` s and back to the middle when it leaves the window, moves the street's camera by up to `throw` px
+   on the house's plane (clamp(8, 0.008 of the width, 20) px across, half of it up and down), so each plane shifts by
+   its depth: the clouds hardly, the far skyline less than the house, the truck and the mailbox more, the near post
+   most. At rest the shift stands on a quarter of a px, so a still mouse adds no frame of its own: the film draws
+   as often as with no mouse. The film's cards turn up to `ry` degrees more toward it (`rx` up or down), the nearer card more. A mouse
+   only (the report's own test: hover and a fine pointer, and a mouse's pointer events); never on touch, with motion
+   off or under a held clock. */
+var PTR = { tau: 0.12, throw: [8, 0.008, 20], ry: 3, rx: 2 };
 var GLIDE = { ms: 400, tau: 0.09, jump: 1.5, notch: 40, catch: 0.45 };
 var GLIDE_KEYS = { ' ': 1, Spacebar: 1, PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
@@ -2654,6 +2663,7 @@ if (this._lidUse) doc.documentElement.classList.add('lid-on');
 this._groundCol = ''; this._marks = null;
 this._mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 this._wide = window.matchMedia ? window.matchMedia(WIDE_Q) : null;
+this._fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
 this._life = 0; this._lastFk = -1;
 this._initFilm();
 /* the attic's photo and its copy in the "filed" card: two small canvases (see _photoPic) */
@@ -2684,6 +2694,9 @@ const stir = () => { this._stir = true; this.wake(); };
    rest (see _filmScroll); a trackpad's small steps are not marked */
 window.addEventListener('wheel', (e) => { if (e.deltaMode !== 0 || Math.abs(e.deltaY) >= GLIDE.notch) { this._notch = true; this.wake(); } }, { passive: true });
 window.addEventListener('keydown', (e) => { if (GLIDE_KEYS[e.key]) { this._notch = true; this.wake(); } }, { passive: true });
+/* a mouse's place over the window, and its leaving it: stored as they come, for the film's frame (see _pointerStep) */
+window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this._ptrX = e.clientX; this._ptrY = e.clientY; this._ptrIn = true; } }, { passive: true });
+doc.documentElement.addEventListener('mouseleave', () => { this._ptrIn = false; this.wake(); });
 window.addEventListener('resize', wake);
 /* a tab or a page that comes back gets a fresh frame, whatever became of the one that was asked for before it left */
 const back = () => { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } this.wake(); };
@@ -3478,6 +3491,7 @@ if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; resize
 if (!this._ctx) { this._ctx = cv.getContext('2d'); resized = true; }
 if (H !== this._lastH) { this._lastH = H; resized = true; }
 const still = this._still();
+const po = this._pointerStep(gapMs, held, W);
 const T = this._filmTime(fs, still);
 this._repPics();
 this._repStep(now, st);
@@ -3495,14 +3509,14 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
    - The way into the attic moves with every px of the scroll (see _wayIn), also where the film's time moves on
      slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
-const changed = resized || settle || stirred || !!this._picsNew || this._opening || st !== this._drawnSt || fs !== this._drawnFs || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
+const changed = resized || settle || stirred || !!this._picsNew || this._opening || st !== this._drawnSt || fs !== this._drawnFs || po !== this._drawnPo || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
 const alive = !still && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive && !(this._vBusy && gapMs > 0)) return this._done(true);
-this._drawnSt = st; this._drawnFs = fs; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
+this._drawnSt = st; this._drawnFs = fs; this._drawnPo = po; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
-if (this._gliding || this._keepMoving) this._moving = true;
+if (this._gliding || this._keepMoving || this._ptrMoving) this._moving = true;
 this._keepMoving = false;
 this._picsNew = false;
 if (this._O < OPEN.develop) this._develop(this._ctx, W, Hc, dpr, this._O / OPEN.develop);
@@ -3542,6 +3556,25 @@ if (Math.abs(to - F.s) < 0.5) { F.s = to; F.c = false; F.tail = false; } else if
 /* (while it chases, the film is not at rest: see _frame) */
 this._gliding = F.s !== st;
 return F.s;
+}
+
+/* The mouse (see PTR): this._ptr, its eased place (-1 to 1 each way), and this._ptrOff, the camera's shift on the house's
+   plane in quarter px; returns a key of the shift, which a frame is drawn for when it changes. The place goes to the
+   middle at once with motion off, under a held clock and off a wide window; the listener stores numbers only. */
+_pointerStep(gapMs, held, W) {
+const P = this._ptr || (this._ptr = { x: 0, y: 0 }), H = window.innerHeight || 1, cl = (v) => Math.max(-1, Math.min(1, v));
+const on = this._isWide && !held && !this._still() && !!this._ptrIn && !!this._fine && this._fine.matches && W > 0;
+const tx = on ? cl(2 * this._ptrX / W - 1) : 0, ty = on ? cl(2 * this._ptrY / H - 1) : 0;
+const thr = Math.max(PTR.throw[0], Math.min(PTR.throw[2], PTR.throw[1] * W));
+if (!on && (held || this._still() || !this._isWide)) { P.x = tx; P.y = ty; }
+else { const a = 1 - Math.exp(-Math.min(Math.max(gapMs, 0), 50) / 1000 / PTR.tau); P.x += (tx - P.x) * a; P.y += (ty - P.y) * a; }
+/* (within an eighth of a px of where it is going it is there: the picture comes to rest) */
+if (Math.abs(tx - P.x) * thr < 0.125) P.x = tx;
+if (Math.abs(ty - P.y) * thr / 2 < 0.125) P.y = ty;
+this._ptrMoving = P.x !== tx || P.y !== ty;
+const ox = Math.round(P.x * thr * 4) / 4, oy = Math.round(P.y * thr / 2 * 4) / 4;
+if (!this._ptrOff || this._ptrOff[0] !== ox || this._ptrOff[1] !== oy) this._ptrOff = [ox, oy];
+return ox + ',' + oy;
 }
 
 /* How far the camera is carried, in px on the house's plane, to keep the man of the way down inside a wide window
@@ -4984,6 +5017,9 @@ const lt = still ? 0 : this._lifeT || 0;
 this._camBare = cam;
 this._hand = hand;
 cam = this._breathe(cam, lt, hand);
+/* (wide: the mouse's place, see PTR, as much of it as the breath plays) */
+const pof = this._ptrOff;
+if (pof && (pof[0] || pof[1])) cam = { x: cam.x + hand * pof[0] / cam.z, y: cam.y + hand * pof[1] / cam.z, z: cam.z };
 /* (wide: while the way down plays, the camera keeps him wholly inside the window, see DOWN_KEEP) */
 const kp = this._downKeep(W, H);
 if (kp[0] || kp[1]) cam = { x: cam.x + kp[0] / cam.z, y: cam.y + kp[1] / cam.z, z: cam.z };
@@ -9692,7 +9728,7 @@ _cardSt(key, role, x, y, w, h, pop, al, push, out, from, fr, an, dev) {
 const heavy = role === 'booked', qv = this._to(key + '.fly', pop, heavy ? 12 : 17, heavy ? 0.6 : 0.72), q = Math.max(0, out ? Math.min(pop, qv) : qv);
 if (Math.abs(qv - pop) > 0.005) this._moving = true;
 const R = CARD_POSE[role], r = push ? 1 - Math.max(0, Math.min(1, al)) : 0, L = an.light;
-let cx = x + w / 2, cy = y + h / 2, k = 1, z = R[3], ry = R[0], op = al;
+let cx = x + w / 2, cy = y + h / 2, k = 1, z = R[3], ry = R[0], op = al, rxP = 0;
 if (role === 'req') {
 /* (the office's requests come in from the screen's right edge, turned a little further away, to their place) */
 const rx0 = Math.min(cx, fr.x + fr.w - 4 - w / 2);
@@ -9721,7 +9757,7 @@ cx += an.sway[0] * near; cy += an.sway[1] * near;
    and its drift) */
 if (this._isWide && this._frC) {
 const ob = this._cardObj(key, role, cx, cy, q, dev);
-cx += ob.dx; cy += ob.dy; ry += ob.ry; objDy = ob.dy;
+cx += ob.dx; cy += ob.dy; ry += ob.ry; rxP = ob.rx || 0; objDy = ob.dy;
 wideRest = ob.rest !== false && q >= 0.999 && Math.abs(qv - pop) <= 0.005;
 }
 const lean = this._still() ? 0 : 3 * Math.tanh((this._speed || 0) / 1500);
@@ -9745,7 +9781,7 @@ if (was.t0 != null) { const e = (this._now - was.t0) / 400; if (e < 1) { sheen =
 }
 const st = {
 key: key, x: x, y: y, w: w, h: h, al: al, pop: pop, out: out, cs: an.cs, t: an.t,
-cx: cx, cy: cy, k: k, z: z, ry: ry, rx: R[1] + lean, rz: R[2], op: op,
+cx: cx, cy: cy, k: k, z: z, ry: ry, rx: R[1] + lean + rxP, rz: R[2], op: op,
 P: this._isWide ? 1700 : 1250, ox: fr.x + fr.w / 2, oy: fr.y + fr.h / 2,
 level: level, lit: lit, sheen: sheen,
 shx: (ux * reach * lt + (L.day && this._isWide && this._sun ? (4 + 6 * zf) * Math.max(-1.2, Math.min(1.2, this._sun.dir[0] * this._sun.len)) : 0) * (1 - lt)) / k, shy: (uy * reach * lt + (4 + 6 * zf) * (1 - lt)) / k, shk: 1 + 0.03 * zf, sho: Math.min(1, 0.4 + 0.35 * L.torch + 0.6 * L.flash)
@@ -9783,8 +9819,12 @@ _cardObj(key, role, cx, cy, q, dev) {
 const sc = key.slice(0, key.indexOf('.')), K = (CARD_K_WIDE[sc] || CARD_K_WIDE.talk)[role] || 1.48, land = Math.min(1, Math.max(0, q));
 const dvx = dev ? (Array.isArray(dev) ? dev[0] : dev.x) : cx;
 const R0 = CARD_POSE[role] ? CARD_POSE[role][0] : 0, lean = (dvx >= cx ? 1 : -1) * (CARD_LEAN_WIDE[role] || 3);
-const out = { dx: 0, dy: 0, ry: (lean - R0) * land };
+const out = { dx: 0, dy: 0, ry: (lean - R0) * land, rx: 0 };
 if (this._still()) return out;
+/* (toward the mouse, see PTR: the nearest plane, the result's, by the whole of PTR.ry and PTR.rx, the others by their
+   share of its depth) */
+const pt = this._ptr;
+if (pt && (pt.x || pt.y)) { const kq = K / 1.58; out.ry += PTR.ry * pt.x * kq; out.rx = -PTR.rx * pt.y * kq; }
 /* parting: the camera's step at the card's middle since the frame before (the street's camera; the attic has its
    own sway, see _shotD). A card or a camera not seen in the frame before starts closed. */
 const CF = this._camF || (this._camF = { fc: -9, now: null, was: null }), c = this._cam;
