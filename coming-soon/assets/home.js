@@ -51,6 +51,8 @@ var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
    free part of the window beside the words before it is gone (px), and over how many px above and below the words'
    box it thins out; the plate's scale (one plate pixel for MIST_FADE[2] screen pixels a side); and the share of the
    first screen's scroll over which it lifts (from the first to the second). */
+/* The grain over a wide window's sky (see _skyGrain): its tile's side in px and its specks' strength. */
+var SKY_GRAIN = [128, 0.03];
 var WORDS_MIST = 0.95, MIST_LOW = 0.78, MIST_FADE = [70, 90, 4], MIST_LIFT = [0.1, 0.7], MIST_HUG = [16, 6, 28, 220, 28];
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
@@ -5090,6 +5092,32 @@ const vr = Math.hypot(W - 11 / dpr - W / 2, Hc - 20 / dpr - Hc * 0.56), vk = 1 -
 this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step((b + (cut.col[i] - b) * cut.veil) * vk); }).join(', ') + ')';
 }
 
+/* A grain plate over a wide window's sky: a tall gradient across many hundred px shows its colour's steps as bands;
+   a fine fixed grain over it hides them. One SKY_GRAIN[0] px tile of noise, light and dark specks at SKY_GRAIN[1] of their
+   strength, made once (from fixed numbers, so a place keeps one picture) and drawn plainly over the sky as a
+   repeated pattern, under no blending mode; never on a phone or a tablet's column. */
+_skyGrain(ctx, W, hy) {
+let G = this._skyGrainT;
+if (!G) {
+const n = SKY_GRAIN[0], c = doc.createElement('canvas'), g = c.getContext('2d');
+c.width = c.height = n;
+const im = g.createImageData(n, n), d = im.data;
+let s = 0x2f6b1d;
+for (let i = 0; i < n * n; i++) {
+s = (s * 1103515245 + 12345) & 0x7fffffff;
+const v = (s >> 8) & 255, lt = v > 127;
+d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = lt ? 255 : 0; d[4 * i + 3] = Math.round(255 * SKY_GRAIN[1] * Math.abs(v - 127.5) / 127.5);
+}
+g.putImageData(im, 0, 0);
+G = this._skyGrainT = { pat: ctx.createPattern(c, 'repeat') };
+/* (how many tiles were made, for the page's self-checks) */
+this._skyGrainMade = (this._skyGrainMade || 0) + 1;
+}
+ctx.fillStyle = G.pat; ctx.fillRect(0, 0, W, hy);
+/* (that it was drawn in this frame, and how far down, for the page's self-checks) */
+this._skyGrainNow = hy;
+}
+
 _sky(ctx, W, H, t) {
 const L = this._L, Hc = this._Hc || H;
 /* the street lives slowly by itself: clouds drift, treetops sway, stars twinkle, the camera breathes */
@@ -5099,6 +5127,7 @@ const hy = Math.max(H * 0.5, Math.min(H, this._pt(1, 0, -60)[1]));
 const g = ctx.createLinearGradient(0, 0, 0, hy);
 g.addColorStop(0, this._rgba(L.top)); g.addColorStop(0.58, this._rgba(L.mid)); g.addColorStop(1, this._rgba(L.hor));
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
+if (this._isWide) this._skyGrain(ctx, W, hy);
 /* at first light a faint haze lies over the sky behind the first screen's words, below the top bar's rows: most of it
    at the top, where the sky is deepest and the words are smallest */
 const hz = HAZE * (this._dawnW || 0), hw = this._heroY;

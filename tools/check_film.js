@@ -807,6 +807,7 @@ async function film(browser, url, ok) {
   await wideAttic(browser, url, ok);
   await wideObjects(browser, url, ok);
   await wideLower(browser, url, ok);
+  await wideGrain(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6784,6 +6785,30 @@ async function wideLower(browser, url, ok) {
     bad.length === 0 && rows.every((x) => x.kids === rows[0].kids), JSON.stringify({ bad, rows }));
 }
 
+// The grain over a wide window's sky (_skyGrain): at 1440 x 900 and 2560 x 1440 its tile is made once as the page
+// loads and not again through a scroll down the whole film and back up (every 240 px), and it is drawn at the first
+// screen; on a phone (393 x 852) it is never made.
+async function wideGrain(browser, url, ok) {
+  const rows = [];
+  for (const [w, h] of [[1440, 900], [2560, 1440], [393, 852]]) {
+    const phone = w < 960;
+    const { ctx, page, errs } = phone ? await opener(browser, url)(HELD, null, { viewport: { width: w, height: h } }) : await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
+      await at(0);
+      const made0 = f._skyGrainMade || 0, drawn = f._skyGrainNow || 0, end = document.documentElement.scrollHeight - window.innerHeight;
+      for (let y = 0; y <= end; y += 240) await at(y);
+      for (let y = end; y >= 0; y -= 240) await at(y);
+      await at(0);
+      return { made0, made1: f._skyGrainMade || 0, drawn: Math.round(drawn) };
+    });
+    await ctx.close();
+    rows.push({ size: w + 'x' + h, phone, r, errs: errs.slice(0, 1) });
+  }
+  ok('wide: the grain over the sky is one tile made once as the page loads, not again through a scroll down the whole film and back, and drawn at the first screen (1440 x 900, 2560 x 1440); never made on a phone (393 x 852)',
+    rows.every((x) => x.errs.length === 0 && (x.phone ? x.r.made0 === 0 && x.r.made1 === 0 : x.r.made0 === 1 && x.r.made1 === 1 && x.r.drawn > 0)), JSON.stringify(rows));
+}
+
 async function wideObjects(browser, url, ok) {
   const look = async (reduce) => {
     const o = reduce ? await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }) : await wideOpen(browser, url, 1440, 900, STEPPED);
@@ -7060,6 +7085,7 @@ module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widemisthouse = wideMistHouse;
 module.exports.widelower = wideLower;
+module.exports.widegrain = wideGrain;
 module.exports.widetrees = wideTrees;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
