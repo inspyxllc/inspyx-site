@@ -6408,13 +6408,27 @@ async function wideMist(browser, url, ok) {
     await at(0); await f.rest();
     return { made0, made1: f._wMistMade, a0, a1: f._wMistNow && f._wMistNow[4], al, gone: (await (async () => { await at(Math.round(H * 0.72)); const g = f._wMistNow; await at(0); return g; })()) };
   });
+  // The resize: a frame drawn while the window passes through a size of its own on the way (a loaded Mac's WebKit
+  // draws one now and then) rightly makes a plate for that size, so the count of plates is not the question. What is:
+  // a plate is made only for a size it was not made for before (every plate's key new), the window's new size has its
+  // plate, and a scroll down the first screen and back at that size makes none. Every frame's plate is watched.
+  await page.evaluate(() => { const f = window.__inspyxFilm, w = window.__mistWatch = { keys: [f._wMist && f._wMist.key], made: f._wMistMade, fresh: 0, again: 0, on: true }; const look = () => { if (!w.on) return; if (f._wMistMade !== w.made) { const k = f._wMist && f._wMist.key; if (w.keys.indexOf(k) >= 0) w.again++; else { w.fresh++; w.keys.push(k); } w.made = f._wMistMade; } requestAnimationFrame(look); }; requestAnimationFrame(look); });
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.waitForTimeout(400);
-  const r2 = await page.evaluate(async () => { const f = window.__inspyxFilm; f.settle(); await f.rest(); return { made: f._wMistMade }; });
+  const r2 = await page.evaluate(async () => {
+    const f = window.__inspyxFilm, w = window.__mistWatch, at = async (y) => { window.scrollTo(0, y); await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))); };
+    f.settle(); await f.rest();
+    const made = f._wMistMade, H = window.innerHeight, key = f._wMist && f._wMist.key;
+    for (let y = 0; y <= H; y += 60) await at(y);
+    for (let y = H; y >= 0; y -= 60) await at(y);
+    await at(0); await f.rest(); await at(0);
+    w.on = false;
+    return { made, made2: f._wMistMade, fresh: w.fresh, again: w.again, sizeKey: key === w.keys[w.keys.length - 1] && w.keys.length >= 2 && key !== w.keys[0] };
+  });
   await ctx.close();
   const thins = r.al.slice(0, 22).every((a, i, A) => i === 0 || a <= A[i - 1] + 1e-6) && r.al[0] > 0.6 && r.al[3] >= r.al[0] - 0.001;
-  ok('wide: the first screen\'s mist is one plate made once for the window\'s size (not again through a scroll down the first screen and back), thinning as the first screen scrolls away and gone by 0.7 of the window\'s height, whole again at the top; a new size makes one new plate (1440 x 900, 2560 x 1440)',
-    r.made0 === 1 && r.made1 === 1 && r.a0 > 0.6 && Math.abs(r.a1 - r.a0) < 1e-6 && thins && r.gone === null && r2.made === 2 && errs.length === 0,
+  ok('wide: the first screen\'s mist is one plate made once for the window\'s size (not again through a scroll down the first screen and back), thinning as the first screen scrolls away and gone by 0.7 of the window\'s height, whole again at the top; a resize makes a plate only for a size it had none for, the new size has its own, and a scroll there makes none (1440 x 900, 2560 x 1440)',
+    r.made0 === 1 && r.made1 === 1 && r.a0 > 0.6 && Math.abs(r.a1 - r.a0) < 1e-6 && thins && r.gone === null && r2.fresh >= 1 && r2.again === 0 && r2.sizeKey && r2.made2 === r2.made && r2.made === 1 + r2.fresh && errs.length === 0,
     JSON.stringify({ r, r2, errs: errs.slice(0, 2) }));
 }
 
