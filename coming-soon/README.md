@@ -74,9 +74,16 @@ GitHub changed nothing live.
     outside both window edges (`_atticFar`, 24 to 32), with rafter pairs at 14 and 22 (`ATTIC_KS_WIDE`); a foil duct and two boxes on the right side (`_atticProps`); the
     captions at clamp(1, free width / 520, 1.3). The page's glass turns to night glass in the attic as on a phone.
   - **The words' mist.** Over the street's left part the first screen's words stand on a plate of the morning's
-    mist (`_wordsMist`), in the colour `_mist` has at first light: full from the window's left edge to the words'
-    column's right edge, then a cosine fall to nothing `MIST_FADE[0]` (70) px into the free part, its edge wavering
-    a little along the rows so the bank has no straight edge beside the house; it thins out over `MIST_FADE[1]`
+    mist (`_wordsMist`), in the colour `_mist` has at first light. It hugs the words, row by row: full from the
+    window's left edge to `MIST_HUG[0]` (16) px right of the words and buttons that stand within `MIST_HUG[1]` (6)
+    px of the row (`_heroLines`, measured with the layout, never in a frame; a button, which has its own fill, counts
+    only as far as leaves the fall its room), then a cosine fall that ends 8 px before the house's left edge on that row
+    (the eave's overhang below the garage's eave, the gable's slope above it, as the first screen's pose `_poseA`
+    places them; above the gable's peak, the sky), never shorter than `MIST_HUG[2]` (28) px nor longer than
+    `MIST_HUG[3]` (220); the rows' edges are softened along the height (`MIST_HUG[4]`, 28
+    px) and the fall's start wavers a little, so the bank has no straight edge. So it reads as mist over the
+    street's left part and thins to nothing before the house: no pale band on its wall, no bleached garage. It thins
+    out over `MIST_FADE[1]`
     (90) px above and below the words, and lies thicker toward the ground (`MIST_LOW` 0.78 of `WORDS_MIST` 0.95 at
     the words' top, all of it at their foot, where the street is darkest). It rides up with the words and lifts
     (thins away) from 0.1 to 0.7 of the first screen's scroll (`MIST_LIFT`). No glass card stands behind the
@@ -112,7 +119,9 @@ GitHub changed nothing live.
     of the words against the picture under it, measured on a picture taken with the words made transparent: 4.5 to
     1, the headline 3 to 1, the worst 5% of each line's box aside; at the first screen at the six sizes, on the
     mist alone, no element with a background behind the headline), `widemist` (one plate a size, not made again in a
-    scroll; 70 px into the free part; it lifts), `widesky` (the sun's and the moon's discs never cut by the window's
+    scroll; it lifts), `widemisthouse` (the plate's own share
+    of the picture, the canvas drawn with and without it, over the house's walls at six sizes: no pixel lightened by
+    more than 12 levels, the mean by 2, the steepest step across or down 10 px at most 6), `widesky` (the sun's and the moon's discs never cut by the window's
     edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
     and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
     house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon and

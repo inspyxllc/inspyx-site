@@ -798,6 +798,7 @@ async function film(browser, url, ok) {
   await wideFree(browser, url, ok);
   await wideContrast(browser, url, ok);
   await wideMist(browser, url, ok);
+  await wideMistHouse(browser, url, ok);
   await wideSky(browser, url, ok);
   await wideStreet(browser, url, ok);
   await wideStill(browser, url, ok);
@@ -6392,19 +6393,19 @@ async function wideMist(browser, url, ok) {
   const r = await page.evaluate(async () => {
     const f = window.__inspyxFilm, at = async (y) => { window.scrollTo(0, y); await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))); };
     await f.rest();
-    const made0 = f._wMistMade, reach = f._wMistNow && Math.round(f._wMistNow[2] - f._frH[0]), a0 = f._wMistNow && f._wMistNow[4], H = window.innerHeight, al = [];
+    const made0 = f._wMistMade, a0 = f._wMistNow && f._wMistNow[4], H = window.innerHeight, al = [];
     for (let y = 0; y <= H; y += 30) { await at(y); al.push(f._wMistNow ? Math.round(f._wMistNow[4] * 1000) / 1000 : 0); }
     for (let y = H; y >= 0; y -= 30) await at(y);
     await at(0); await f.rest();
-    return { made0, made1: f._wMistMade, reach, a0, a1: f._wMistNow && f._wMistNow[4], al, gone: (await (async () => { await at(Math.round(H * 0.72)); const g = f._wMistNow; await at(0); return g; })()) };
+    return { made0, made1: f._wMistMade, a0, a1: f._wMistNow && f._wMistNow[4], al, gone: (await (async () => { await at(Math.round(H * 0.72)); const g = f._wMistNow; await at(0); return g; })()) };
   });
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.waitForTimeout(400);
-  const r2 = await page.evaluate(async () => { const f = window.__inspyxFilm; f.settle(); await f.rest(); return { made: f._wMistMade, reach: f._wMistNow && Math.round(f._wMistNow[2] - f._frH[0]) }; });
+  const r2 = await page.evaluate(async () => { const f = window.__inspyxFilm; f.settle(); await f.rest(); return { made: f._wMistMade }; });
   await ctx.close();
   const thins = r.al.slice(0, 22).every((a, i, A) => i === 0 || a <= A[i - 1] + 1e-6) && r.al[0] > 0.6 && r.al[3] >= r.al[0] - 0.001;
-  ok('wide: the first screen\'s mist is one plate made once for the window\'s size (not again through a scroll down the first screen and back), reaching 70 px into the free part beside the words, thinning as the first screen scrolls away and gone by 0.7 of the window\'s height, whole again at the top; a new size makes one new plate (1440 x 900, 2560 x 1440)',
-    r.made0 === 1 && r.made1 === 1 && r.reach === 70 && r.a0 > 0.6 && Math.abs(r.a1 - r.a0) < 1e-6 && thins && r.gone === null && r2.made === 2 && r2.reach === 70 && errs.length === 0,
+  ok('wide: the first screen\'s mist is one plate made once for the window\'s size (not again through a scroll down the first screen and back), thinning as the first screen scrolls away and gone by 0.7 of the window\'s height, whole again at the top; a new size makes one new plate (1440 x 900, 2560 x 1440)',
+    r.made0 === 1 && r.made1 === 1 && r.a0 > 0.6 && Math.abs(r.a1 - r.a0) < 1e-6 && thins && r.gone === null && r2.made === 2 && errs.length === 0,
     JSON.stringify({ r, r2, errs: errs.slice(0, 2) }));
 }
 
@@ -6414,6 +6415,43 @@ async function wideMist(browser, url, ok) {
 // window's right), the sun's disc and the moon's are never drawn cut by the window's edge (a disc drawn at all stands
 // whole inside it),
 // and where the sun stands clearly to one side (the street's shadows' side, _sun.side, beyond 0.3) and its disc is
+// The first screen's mist lies over the street's left part, not over the house. At the six wide sizes, the clock
+// held, at the top: the canvas as drawn, and drawn again with the plate made empty (the film's own plate canvas
+// swapped for a blank one of its size), so their difference is the plate alone; over the house's walls (from the garage's
+// wall to the house's right end, from the garage's eave to the ground, as the film places them) the plate lightens no pixel by more
+// than 12 luminance levels and the mean by no more than 2, and its steepest step, across 10 px or down 10 px, is at
+// most 6 levels.
+async function wideMistHouse(browser, url, ok) {
+  const rows = [], bad = [];
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, cv = f._cv, W = window.innerWidth, H = window.innerHeight, sx = cv.width / W;
+      const draw = async () => { window.scrollTo(0, 1); f.settle(); await f.rest(); window.scrollTo(0, 0); f.settle(); await f.rest(); };
+      await draw();
+      const lum = () => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, o = new Float32Array(cv.width * cv.height); for (let i = 0; i < o.length; i++) o[i] = 0.2126 * d[4 * i] + 0.7152 * d[4 * i + 1] + 0.0722 * d[4 * i + 2]; return o; };
+      const A = lum(), M = f._wMist, keep = M && M.cv;
+      if (!keep) return null;
+      const blank = document.createElement('canvas'); blank.width = keep.width; blank.height = keep.height; M.cv = blank;
+      await draw();
+      const B = lum(); M.cv = keep; await draw();
+      const x0 = Math.max(0, Math.round(f._pt(1, -408, 0)[0])), x1 = Math.min(W - 1, Math.round(f._pt(1, 309, 0)[0])), y0 = Math.max(0, Math.round(f._pt(1, 0, -128)[1])), y1 = Math.min(H - 1, Math.round(f._pt(1, 0, 0)[1]));
+      const D = (x, y) => { const i = Math.round(y * sx) * cv.width + Math.round(x * sx); return A[i] - B[i]; };
+      let mx = 0, sum = 0, n = 0, step = 0, at = null;
+      for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) {
+        const d = D(x, y); mx = Math.max(mx, d); sum += d; n++;
+        for (const [qx, qy] of [[x + 10, y], [x, y + 10]]) if (qx <= x1 && qy <= y1) { const s = Math.abs(D(qx, qy) - d); if (s > step) { step = s; at = [x, y]; } }
+      }
+      return { box: [x0, y0, x1, y1], max: Math.round(mx * 10) / 10, mean: Math.round(sum / Math.max(1, n) * 100) / 100, step: Math.round(step * 10) / 10, at, edge: f._wMistNow && f._wMistNow[5] && f._wMistNow[5].map(Math.round), heroR: Math.round(f._heroR) };
+    });
+    await ctx.close();
+    rows.push({ size: w + 'x' + h, r });
+    if (!r || !(r.max <= 12 && r.mean <= 2 && r.step <= 6) || errs.length) bad.push(w + 'x' + h);
+  }
+  ok('wide: the first screen\'s mist thins to nothing before the house: over the house\'s walls it lightens no pixel by more than 12 levels, the mean by no more than 2, and its steepest step across or down 10 px is at most 6 levels (six sizes, the plate\'s own share of the picture)',
+    bad.length === 0, JSON.stringify({ bad, rows }));
+}
+
 // drawn with the house's middle in the window, it is on that side of the house's middle. The clouds (at the first screen) and the stars (at the film's end)
 // are counted by the window's area: a phone's 5 and 46 at 393 x 852, never fewer on a wide window, more on a larger
 // one, the stars within one of 46 times the window's area over the phone's.
@@ -6934,7 +6972,7 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
@@ -6961,3 +6999,4 @@ if (require.main === module) {
     process.exit(failed ? 1 : 0);
   })().catch((e) => { console.error(e); process.exit(1); });
 }
+module.exports.widemisthouse = wideMistHouse;

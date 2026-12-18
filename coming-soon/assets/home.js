@@ -51,7 +51,7 @@ var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
    free part of the window beside the words before it is gone (px), and over how many px above and below the words'
    box it thins out; the plate's scale (one plate pixel for MIST_FADE[2] screen pixels a side); and the share of the
    first screen's scroll over which it lifts (from the first to the second). */
-var WORDS_MIST = 0.95, MIST_LOW = 0.78, MIST_FADE = [70, 90, 4], MIST_LIFT = [0.1, 0.7];
+var WORDS_MIST = 0.95, MIST_LOW = 0.78, MIST_FADE = [70, 90, 4], MIST_LIFT = [0.1, 0.7], MIST_HUG = [16, 6, 28, 220, 28];
 var VOICE = { lead: 0.06, late: 0.3, fast: 900, finish: 0.7, gap: 0.15, answer: 0.3, heard: 0.15, shutter: 0.12, got: 0.35, near: 2, scenes: { call: 1, talk: 3 } };
 /* The attic's photo, in seconds: lifting off the roof and turning upright, the red circle drawn round the pipe, the
    circle turning white, the caption writing itself, the flight into the "filed" card (see _talkPlan and _photoSt). */
@@ -6993,7 +6993,8 @@ const lift = 1 - this._ease(this._ramp(MIST_LIFT[0], MIST_LIFT[1], st / Hh));
 if (!(lift > 0.004)) return;
 const x1 = F[0] + MIST_FADE[0], y0 = B[1] - MIST_FADE[1] - st, y1 = B[3] + MIST_FADE[1] - st;
 if (y1 <= 0 || y0 >= Hh) return;
-const key = Math.round(x1) + '|' + Math.round(B[1]) + '|' + Math.round(B[3]) + '|' + Math.round(B[2]);
+const HL = this._heroLines || [], hr = this._heroR || x1;
+const key = Math.round(x1) + '|' + Math.round(B[1]) + '|' + Math.round(B[3]) + '|' + Math.round(B[2]) + '|' + Math.round(hr) + '|' + HL.map((q) => Math.round(q[2])).join(',') + '|' + (this._poseA ? [this._poseA.x, this._poseA.y, this._poseA.z * 100].map(Math.round).join(',') : '');
 let M = this._wMist;
 if (!M || M.key !== key) {
 const q = MIST_FADE[2], w = Math.max(8, Math.ceil(x1 / q)), h = Math.max(8, Math.ceil((y1 - y0) / q));
@@ -7002,11 +7003,35 @@ c.width = w; c.height = h;
 /* (the colour of the mist at first light: the first screen's hour, so the plate is not made again as the light
    changes with the scroll; by the time the light has moved on, the mist has lifted) */
 const hor = this._lightAt(0).hor, col = [0, 1, 2].map((k) => Math.round((hor[k] + 510) / 3));
-/* row by row: full to the column's right edge, a cosine fall to nothing at x1, the fall's start wavering by up to
-   a fifth of its width along the rows (two slow waves), so the bank has no straight edge beside the house */
-const xa = Math.min(B[2], x1 - 8) / q, xb = x1 / q;
+/* row by row it hugs the words: full to MIST_HUG[0] px right of the words that stand within MIST_HUG[1] px of the
+   row (above or below), then a cosine fall that ends 8 px before the house's left edge on that row (the plate is drawn
+   stretched, which softens its edge by a few px) (the first
+   screen's pose places the garage's gable a gap right of the headline; above the gable's peak, the sky), never shorter than MIST_HUG[2] px nor longer than MIST_HUG[3]; the rows' edges are softened
+   along the height (MIST_HUG[4] px), and the fall's start wavers by up to a fifth of its width (two slow waves), so
+   the bank has no straight edge (it starts at the words' margin, never before it). So it lies under the words and over the street's left part, and thins to nothing
+   before the house: no pale band over the house's wall and no bleached garage. */
+const yP = B[1] - MIST_FADE[1], ra = new Float32Array(h), edge = [Infinity, 0];
 for (let r = 0; r < h; r++) {
-const v = r / h, wob = 0.2 * (xb - xa) * (0.6 * Math.sin(v * 6.1 + 0.7) + 0.4 * Math.sin(v * 13.7 + 2.1)), a0 = Math.max(0, Math.min(xb - 1, xa + wob - 0.2 * (xb - xa)));
+const y = yP + (r + 0.5) * q;
+let m = B[0];
+/* (a button carries its own fill and needs no mist under it: it counts only as far as leaves the fall its room
+   before the house) */
+for (const L of HL) if (y >= L[0] - MIST_HUG[1] && y <= L[1] + MIST_HUG[1]) m = Math.max(m, L[3] ? Math.min(L[2], hr - 4 - MIST_HUG[2] - MIST_HUG[0]) : L[2]);
+ra[r] = m + MIST_HUG[0];
+}
+/* (the widest within MIST_HUG[4] px, then the mean of that over as much: soft, and never short of a row's own) */
+const sm = Math.max(1, Math.round(MIST_HUG[4] / q)), rc = new Float32Array(h), rb = new Float32Array(h);
+for (let r = 0; r < h; r++) { let m0 = 0; for (let k = Math.max(0, r - sm); k <= Math.min(h - 1, r + sm); k++) m0 = Math.max(m0, ra[k]); rc[r] = m0; }
+/* (the house's left edge on each row, as the first screen's pose places it: the eave's overhang from the garage's
+   eave down to the ground, the gable's slope above it up to its peak; nothing above) */
+const A = this._poseA || { x: 0, y: 0, z: 0 }, Wv = this._W, Hv = this._Hh, sxA = (x) => Wv / 2 + (x - A.x) * A.z, syA = (y) => Hv / 2 + (y - A.y) * A.z;
+const yE = syA(-128), yK = syA(-237), xE = sxA(-423), xK = sxA(-245);
+const lim = (y) => (!A.z ? hr - 8 : y >= yE ? xE - 8 : y >= yK ? xK + (xE - xK) * (y - yK) / (yE - yK) - 8 : Infinity);
+for (let r = 0; r < h; r++) { let s0 = 0, n0 = 0; for (let k = Math.max(0, r - sm); k <= Math.min(h - 1, r + sm); k++) { s0 += rc[k]; n0++; } rb[r] = Math.max(ra[r], Math.min(s0 / n0, lim(yP + (r + 0.5) * q) - MIST_HUG[2])); }
+for (let r = 0; r < h; r++) {
+const xa = rb[r] / q, xb = Math.min(x1 / q, Math.max(xa + MIST_HUG[2] / q, Math.min(xa + MIST_HUG[3] / q, lim(yP + (r + 0.5) * q) / q)));
+edge[0] = Math.min(edge[0], xb * q); edge[1] = Math.max(edge[1], xb * q);
+const v = r / h, wob = 0.2 * (xb - xa) * (0.6 * Math.sin(v * 6.1 + 0.7) + 0.4 * Math.sin(v * 13.7 + 2.1)), a0 = Math.max(0, Math.min(xb - 1, xa + wob + 0.2 * (xb - xa)));
 const gx = g.createLinearGradient(a0, 0, xb, 0);
 for (let k = 0; k <= 6; k++) { const u = k / 6; gx.addColorStop(u, this._rgba(col, 0.5 + 0.5 * Math.cos(u * Math.PI))); }
 g.fillStyle = this._rgba(col, 1); g.fillRect(0, r, a0, 1);
@@ -7017,7 +7042,7 @@ g.fillStyle = gx; g.fillRect(a0, r, xb - a0, 1);
 const py = Math.min(0.49, MIST_FADE[1] / (y1 - y0)), gy = g.createLinearGradient(0, 0, 0, h);
 for (let k = 0; k <= 6; k++) { const u = k / 6, a = 0.5 - 0.5 * Math.cos(u * Math.PI); gy.addColorStop(u * py, 'rgba(0,0,0,' + (a * MIST_LOW).toFixed(3) + ')'); gy.addColorStop(1 - u * py, 'rgba(0,0,0,' + a.toFixed(3) + ')'); }
 g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
-M = this._wMist = { cv: c, key: key };
+M = this._wMist = { cv: c, key: key, edge: edge };
 /* (how many plates were made, for the page's self-checks) */
 this._wMistMade = (this._wMistMade || 0) + 1;
 }
@@ -7026,8 +7051,9 @@ ctx.save();
 ctx.globalAlpha = WORDS_MIST * lift;
 ctx.drawImage(M.cv, 0, y0, x1, y1 - y0);
 ctx.restore();
-/* (where it lies and how strong, for the page's self-checks) */
-this._wMistNow = [0, y0, x1, y1, WORDS_MIST * lift];
+/* (where it lies and how strong, and the nearest and farthest x where it has thinned to nothing, for the page's
+   self-checks) */
+this._wMistNow = [0, y0, x1, y1, WORDS_MIST * lift, M.edge];
 }
 
 /* ---- small interface pieces laid over the film ---- */
@@ -9166,6 +9192,16 @@ _free(n) {
 /* (wide: the part the cards may use ends 4 px left of the sound button, so the cards, which stand 12 px inside it at
    rest and 4 px inside it on their way, keep 8 px clear of the button at every height: the requests' way in from the
    right is cut short to match, see _office) */
+/* (and each line of its words and each of its buttons, as [top, bottom, right, a button?] in px of the page, measured from the
+   words' own box so that their entrance, which moves them for a moment, is not read: the mist hugs them, see
+   _wordsMist) */
+const ln = this._heroLines = [];
+if (hi) {
+const hb = hi.getBoundingClientRect(), dx = left(hi) - hb.left, dy = ht - hb.top, put = (q, btn) => { if (q.width > 0 && q.height > 0) ln.push([q.top + dy, q.bottom + dy, q.right + dx, btn ? 1 : 0]); };
+const tw = doc.createTreeWalker(hi, NodeFilter.SHOW_TEXT);
+for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (!n.textContent.trim() || (n.parentElement && n.parentElement.closest('.sr, a, button'))) continue; const rg = doc.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) put(q); }
+for (const b of hi.querySelectorAll('a, button')) put(b.getBoundingClientRect(), true);
+}
 if (this._isWide && this._frC) { const F = this._frC, r = this._sndL != null ? Math.min(F[2], this._sndL - 4) : F[2]; return { x: F[0], y: F[1], w: r - F[0], h: F[3] - F[1] }; }
 const y = this._tops[n] || 0;
 return { x: 0, y: y, w: this._W, h: Math.max(0, this._Hh - y) };
