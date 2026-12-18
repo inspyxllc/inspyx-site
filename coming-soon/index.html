@@ -573,6 +573,18 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .foot{padding:48px 40px 64px}
   .foot-in{max-width:1040px; margin:0 auto}
 }
+/* On a large monitor (1920 px wide and more) the lower page's two boxes of reading grow with the window: the
+   calculator's inner sheet up to 1,360 px, centred on the sheet's column, its type one step up, and the waitlist's
+   column to 620 px. Widths and type only: nothing moves out of its place in the page or its order. */
+@media (min-width:1920px) and (min-height:520px){
+  .calc{--cx:min(1360px, 100vw - 160px); width:var(--cx); margin-left:calc((100% - var(--cx)) / 2); margin-right:calc((100% - var(--cx)) / 2); padding:56px}
+  .calc h2{max-width:900px; font-size:42px}
+  .row-l{font-size:20px}
+  .fig-n{font-size:52px}
+  .fig-l{font-size:17px}
+  .est{font-size:15.5px}
+  .wait-in{max-width:620px}
+}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

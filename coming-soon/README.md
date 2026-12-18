@@ -91,6 +91,12 @@ GitHub changed nothing live.
     for a size of the window and the words' box (`_wMistMade` counts them) and drawn stretched: no blur, no gradient
     and no clip in a frame. With it the worst line at the first screen reads at 4.6 to 1 (1280 x 600) to 8.2 to 1
     (1600 x 1900); without it, 2.7 to 1 against the trees and the garage at 1440 x 900.
+  - **The lower page on a large monitor.** From 1920 px wide (`index.html`, its own rule after the wide one) the
+    calculator's inner sheet (`.calc`) grows to min(1,360 px, the window less 160), centred on the sheet's column
+    by equal negative margins, its padding 56 px and its type one step up (heading 42 px, figures 52, rows 20,
+    their labels 17, the estimate's note 15.5), and the waitlist's column (`.wait-in`) to 620 px. Widths and type
+    only: nothing moves out of its place or its order. Check: `widelower` (1440 x 900 as before; 1920 x 1080 and
+    2560 x 1440 grown; the calculator's children in the same order; never wider than the window).
   - **The wide sky.** A phone's sky is measured by its screen; a wide window's by the scene. The sun's disc, its
     glow and its wash keep the size they have beside the house on a phone (`_sunW`: `SKY_WIDE` 620 px times the
     first screen's zoom, in place of the screen's width). The sun stands where a phone has it, but across the free

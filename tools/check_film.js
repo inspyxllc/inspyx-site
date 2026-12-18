@@ -806,6 +806,7 @@ async function film(browser, url, ok) {
   await wideCards(browser, url, ok);
   await wideAttic(browser, url, ok);
   await wideObjects(browser, url, ok);
+  await wideLower(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -6760,6 +6761,29 @@ async function wideFree(browser, url, ok) {
 // no card's transform changes; and as the camera moves on from the call's first rest to its second, the gap between
 // Mia's two cards changes by a px or more (the nearer one travels further: the stack parts), and is back within half a
 // px once the camera rests.
+// The lower page on a large monitor: from 1920 px wide the calculator's inner sheet grows to 1,360 px (centred on the
+// sheet's column, its type one step up: the heading 42 px, the figures 52, the rows' words 20) and the waitlist's
+// column to 620 px; at 1440 x 900 both stay as they were (the sheet's column, 1,040 px; 36 px; 560 px). Widths and
+// type only: the calculator's children keep their order and the page never runs wider than the window.
+async function wideLower(browser, url, ok) {
+  const rows = [], bad = [];
+  for (const [w, h] of [[1440, 900], [1920, 1080], [2560, 1440]]) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s), box = (e) => e.getBoundingClientRect(), fs = (s) => parseFloat(getComputedStyle(q(s)).fontSize);
+      const c = box(q('[data-calc]')), si = box(q('.sheet-in')), wi = box(q('.wait-in'));
+      const kids = [...q('[data-calc]').children].map((e) => e.tagName + '.' + e.className).join('|');
+      return { calc: Math.round(c.width * 10) / 10, mid: Math.round((c.left + c.width / 2 - (si.left + si.width / 2)) * 10) / 10, sheet: Math.round(si.width), h2: fs('.calc h2'), fig: fs('.fig-n'), row: fs('.row-l'), wait: Math.round(wi.width * 10) / 10, kids, over: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    await ctx.close();
+    rows.push(Object.assign({ size: w + 'x' + h }, r));
+    const big = w >= 1920, want = big ? [1360, 42, 52, 20, 620] : [r.sheet, 36, 44, 18, 560];
+    if (!(Math.abs(r.calc - want[0]) <= 1 && Math.abs(r.mid) <= 1 && r.h2 === want[1] && r.fig === want[2] && r.row === want[3] && Math.abs(r.wait - want[4]) <= 1 && r.over <= 0) || errs.length) bad.push(w + 'x' + h);
+  }
+  ok('wide: on a large monitor (1920 x 1080, 2560 x 1440) the calculator\'s inner sheet is 1,360 px wide, centred on the sheet\'s column, its type one step up (42, 52, 20 px), and the waitlist\'s column 620 px; at 1440 x 900 both as before (the column\'s width, 36, 44, 18 px; 560 px); the calculator\'s children in the same order at every size, and the page never wider than the window',
+    bad.length === 0 && rows.every((x) => x.kids === rows[0].kids), JSON.stringify({ bad, rows }));
+}
+
 async function wideObjects(browser, url, ok) {
   const look = async (reduce) => {
     const o = reduce ? await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }) : await wideOpen(browser, url, 1440, 900, STEPPED);
@@ -7035,6 +7059,7 @@ module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widemisthouse = wideMistHouse;
+module.exports.widelower = wideLower;
 module.exports.widetrees = wideTrees;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
