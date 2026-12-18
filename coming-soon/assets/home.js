@@ -9493,6 +9493,10 @@ const e = io(f), T = this._cards.pt(fst, 35 * fst.cs - fst.w / 2, 0), hw = 24 * 
 C = lerp(C, T, e); C[1] -= 28 * cs * Math.sin(Math.PI * e);
 A = lerp(A, [hw, 0], e); B = lerp(B, [0, hh], e);
 }
+/* (on a wide screen, at rest, its corner, where the turn starts from, on a whole pixel, as every other card stands at
+   rest there: a turned picture's edges never lie on whole pixels, but its place can, so it is drawn the same at every
+   rest and not now half a pixel this side, now that) */
+else if (this._isWide) C = [Math.round(C[0] - A[0] - B[0]) + A[0] + B[0], Math.round(C[1] - A[1] - B[1]) + A[1] + B[1]];
 const P = this._photo, fresh = P.fc !== this._fc - 1;
 P.op = this._snap || this._still() || l < 1 ? 1 : fresh ? 0 : Math.min(1, P.op + (this._dt || 0) / 0.3);
 P.fc = this._fc;

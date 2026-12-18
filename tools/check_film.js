@@ -6829,13 +6829,16 @@ async function wideObjects(browser, url, ok) {
     const r = await o.page.evaluate(async (reduce) => {
       const f = window.__inspyxFilm, { steps } = window.__t, C = f._cards.cards, out = { bad: [], rests: 0, cards: 0 };
       const shown = () => Object.keys(C).filter((k) => C[k].el.classList.contains('on') && parseFloat(C[k].el.style.opacity) > 0.05);
-      const tf = (k) => { const e = C[k].el, m = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(e.style.transform); return m ? [+m[1] - parseFloat(e.style.width) / 2, +m[2] - parseFloat(e.style.height) / 2] : null; };
+      // (a card's corner from its translate3d; the attic's print, which is turned, has a matrix whose last two numbers
+      // are its corner)
+      const tf = (k) => { const e = C[k].el, m = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(e.style.transform), q = /matrix\(([^)]*)\)/.exec(e.style.transform); if (q) { const n = q[1].split(',').map(Number); return [n[4], n[5]]; } return m ? [+m[1] - parseFloat(e.style.width) / 2, +m[2] - parseFloat(e.style.height) / 2] : null; };
+      out.print = 0;
       for (const y of [f.callMoment(1), f.callMoment(2), f.deskMoment(1), f.deskMoment(2), f.talkScroll(0.2), f.talkScroll(0.6)]) {
         window.scrollTo(0, y); await steps(300, 1000 / 60);
         for (let i = 0; i < 40 && f._moving; i++) await steps(15, 1000 / 60);
         out.rests++;
         const ks = shown(), a = {};
-        for (const k of ks) { const p = tf(k); if (!p) continue; out.cards++; a[k] = C[k].el.style.transform; if (Math.abs(p[0] - Math.round(p[0])) > 0.011 || Math.abs(p[1] - Math.round(p[1])) > 0.011) out.bad.push('not whole at ' + Math.round(y) + ': ' + k + ' ' + p.join(',')); }
+        for (const k of ks) { const p = tf(k); if (!p) continue; out.cards++; if (k === 'talk.photo') out.print++; a[k] = C[k].el.style.transform; if (Math.abs(p[0] - Math.round(p[0])) > 0.011 || Math.abs(p[1] - Math.round(p[1])) > 0.011) out.bad.push('not whole at ' + Math.round(y) + ': ' + k + ' ' + p.join(',')); }
         if (reduce) { await steps(180, 1000 / 60); for (const k of ks) if (a[k] && C[k].el.style.transform !== a[k]) out.bad.push('moved with motion reduced at ' + Math.round(y) + ': ' + k); }
       }
       if (!reduce) {
@@ -6861,8 +6864,8 @@ async function wideObjects(browser, url, ok) {
     return Object.assign(r, { errs: o.errs.length });
   };
   const moving = await look(false), still = await look(true);
-  ok('wide (1440 x 900): the film\'s cards stand on whole pixels at the rests of the call, the office and the attic, none of them moves over 3 s with motion reduced, and as the camera moves on from the call\'s first rest Mia\'s two cards part by a px or more',
-    moving.bad.length === 0 && still.bad.length === 0 && moving.cards > 6 && still.cards > 6 && moving.errs === 0 && still.errs === 0, JSON.stringify({ moving, still }));
+  ok('wide (1440 x 900): the film\'s cards, the attic\'s print among them, stand on whole pixels at the rests of the call, the office and the attic, none of them moves over 3 s with motion reduced, and as the camera moves on from the call\'s first rest Mia\'s two cards part by a px or more',
+    moving.bad.length === 0 && still.bad.length === 0 && moving.cards > 6 && still.cards > 6 && moving.print >= 1 && still.print >= 1 && moving.errs === 0 && still.errs === 0, JSON.stringify({ moving, still }));
 }
 
 // The attic across a wide window: at the six wide sizes, the light's spot (where Spex's light lands on the roof) lies
