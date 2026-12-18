@@ -6536,13 +6536,14 @@ async function wideStreet(browser, url, ok) {
     for (const n of ['first', 'dusk']) if (r[n].empty.length) bad.push('2560x1440 ' + n + ': no street thing in the tenths ' + r[n].empty.join(','));
     if (!(r.noon.length >= 1) || r.noon.some((q) => q.on > 0 || q.warm)) bad.push('noon: the neighbours\' windows in the window are not all dark (' + r.noon.length + ' seen)');
     // at night the house wins: of the neighbours' windows in the window at most half are lit, at least one, and a lit
-    // one is plainly dimmer (its sum of levels 60 or more under the house's big window's) and cooler (its red over its
-    // blue 20 or more under the house's), and the house's own window is warm
+    // one is plainly dimmer (lit at most about half of a pane's full light, and its sum of levels 60 or more under the
+    // house's big window's) and cooler (its red over its blue at most 0.3 of the house's), and the house's own window
+    // is warm
     {
       const lum = (c) => c[0] + c[1] + c[2], hs = r.nightHouse.rgb, lit = r.night.filter((q) => q.on > 0);
       if (!(lit.length >= 1) || r.nightAll.lit > r.nightAll.all / 2) bad.push('night: ' + r.nightAll.lit + ' of the neighbours\' ' + r.nightAll.all + ' windows are lit (at most half), ' + lit.length + ' of those in the window (at least one)');
       if (!(hs[0] - hs[2] > 40)) bad.push('night: the house\'s own window is not warm (' + hs + ')');
-      for (const q of lit) if (!(lum(q.rgb) <= lum(hs) - 60 && q.rgb[0] - q.rgb[2] <= hs[0] - hs[2] - 20)) bad.push('night: a neighbour\'s lit window at ' + q.at + ' (' + q.rgb + ') is not plainly dimmer and cooler than the house\'s (' + hs + ')');
+      for (const q of lit) if (!(q.on <= 0.55 && lum(q.rgb) <= lum(hs) - 60 && q.rgb[0] - q.rgb[2] <= 0.3 * (hs[0] - hs[2]))) bad.push('night: a neighbour\'s lit window at ' + q.at + ' (' + q.rgb + ') is not plainly dimmer and cooler than the house\'s (' + hs + '; lit ' + q.on + ')');
     }
     if (errs.length) bad.push(errs[0]);
   }

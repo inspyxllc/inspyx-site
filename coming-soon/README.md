@@ -129,8 +129,8 @@ GitHub changed nothing live.
     edge at eight places and every 10 px of the pull-back, at six sizes, the sun on the shadows' side; the clouds
     and the stars grow with the window's area), `widestreet` (at 2560 x 1440 at the first screen and at dusk a
     house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon, and
-    at night at most half of their windows lit (one at least in the window), each plainly dimmer and cooler than
-    the house's own big window; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
+    at night at most half of their windows lit (one at least in the window), each plainly dimmer (lit at most about half)
+    and cooler (red over blue at most 0.3 of the house's) than the house's own big window; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
     `widetrees` (six sizes, dusk and night: what shows of a street tree under the cards is at least 12 px of leaves
     over at most one and a half times that of bare trunk), `widestill` (with motion turned off the first screen, noon and dusk stand still at 1440 x 900, no new mist
     plate; nothing of the street's ends or the first screen's mist is drawn inside the attic),
