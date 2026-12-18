@@ -114,7 +114,9 @@ GitHub changed nothing live.
     and then their windows light one by one at dusk at their own moments of film time (`NEIGH_ON`, after the house's
     small window), with a soft glow on the light buffer. At night the eye goes to the house: only one window a
     neighbour lights (`NEIGH_LIT`), at half a lit pane's warmth (`NEIGH_DIM`), its glow of a cooler light
-    (`NEIGH_GLOW`). Nothing of it is drawn on a phone or a tablet's column: the
+    (`NEIGH_GLOW`). The street trees carry a lower tier of leaves down to `STREET_TIER[2]` (19) units above the lawn
+    (`STREET_TIER`), so that where a scene's card hides a crown, what shows under it is leaves on a short trunk,
+    never a bare pole. Nothing of it is drawn on a phone or a tablet's column: the
     phone's picture stays the same to the pixel. The parked car, the lamp post, birds and shooting stars stay out.
   - **Checks:** `wideonce` (one text block at a time, an even sweep and a thumb's pass, 1440 x 900 and 960 x 600),
     `widefree` (what each shot must show lies inside the free part, at six wide sizes), `widecontrast` (every line
@@ -129,7 +131,8 @@ GitHub changed nothing live.
     house, a roof, a tree or a fence in every tenth of the window's width; the neighbours' windows dark at noon, and
     at night at most half of their windows lit (one at least in the window), each plainly dimmer and cooler than
     the house's own big window; at 1440 x 900 the same picture reached from above and from below at four places, the clock held),
-    `widestill` (with motion turned off the first screen, noon and dusk stand still at 1440 x 900, no new mist
+    `widetrees` (six sizes, dusk and night: what shows of a street tree under the cards is at least 12 px of leaves
+    over at most one and a half times that of bare trunk), `widestill` (with motion turned off the first screen, noon and dusk stand still at 1440 x 900, no new mist
     plate; nothing of the street's ends or the first screen's mist is drawn inside the attic),
     and in `check_home.js` the window at six
     sizes (with the first screen's house to the right of the headline), the grounds and the tablet column's rows

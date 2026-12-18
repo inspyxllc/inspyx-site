@@ -388,6 +388,8 @@ MUTATIONS = [
     ("wide: the neighbours' windows never light", JS,
      'on = (Q[2 + 2 * j + i] || 0) * NEIGH_LIT[2 * j + i] * NEIGH_DIM; this._win(',
      'on = 0; this._win('),
+    ("wide: the street trees' leaves stop high on the trunk, a bare pole under the card", JS,
+     'STREET_TIER = [92, 1.05, 19];', 'STREET_TIER = [186, 0.01, 100];'),
     ("wide: every neighbour's window lights at night, as bright and warm as the house's", JS,
      'var NEIGH_LIT = [0, 1, 1, 0], NEIGH_DIM = 0.5,',
      'var NEIGH_LIT = [1, 1, 1, 1], NEIGH_DIM = 1,'),

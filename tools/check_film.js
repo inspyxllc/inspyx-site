@@ -801,6 +801,7 @@ async function film(browser, url, ok) {
   await wideMistHouse(browser, url, ok);
   await wideSky(browser, url, ok);
   await wideStreet(browser, url, ok);
+  await wideTrees(browser, url, ok);
   await wideStill(browser, url, ok);
   await wideCards(browser, url, ok);
   await wideAttic(browser, url, ok);
@@ -6561,6 +6562,41 @@ async function wideStreet(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, out }).slice(0, 1800));
 }
 
+// The wide layout's street trees read as trees while a scene's card hides their crowns. At the six wide sizes, at
+// dusk and at the film's end (night), for each street tree whose trunk stands in the window: what shows of it under
+// (or beside) every card that is up is leaves on a short trunk, never a bare pole: at least 12 px of leaves seen, and
+// the bare trunk seen at most one and a half times the leaves seen (the film's own account of the tree, _treeNow, and
+// the cards' boxes as they stand).
+async function wideTrees(browser, url, ok) {
+  const rows = [], bad = [];
+  for (const [w, h] of WIDE_SIZES) {
+    const { ctx, page, errs } = await wideOpen(browser, url, w, h);
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, out = [];
+      const op = (e) => { let o = 1; for (let q = e; q && q.nodeType === 1; q = q.parentElement) o *= parseFloat(getComputedStyle(q).opacity); return o; };
+      for (const [n, y] of [['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)], ['night', f.repMark(1, 40)]]) {
+        window.scrollTo(0, y); f.settle(); await f.rest();
+        const cards = [...document.querySelectorAll('[data-card]')].filter((c) => op(c) > 0.5).map((c) => c.getBoundingClientRect()).filter((k) => k.bottom > 0 && k.top < H && k.width > 0);
+        for (const t of f._treeNow || []) {
+          const [x, top, low, foot] = t;
+          if (x < 0 || x > W || foot < 0 || top > H) continue;
+          let vis = Math.max(0, top);
+          for (const k of cards) if (x >= k.left && x <= k.right && k.top <= vis + 1) vis = Math.max(vis, k.bottom);
+          const end = Math.min(H, foot), leaves = Math.max(0, Math.min(low, end) - vis), bare = Math.max(0, end - Math.max(low, vis));
+          out.push({ n, x: Math.round(x), top: Math.round(top), low: Math.round(low), foot: Math.round(foot), from: Math.round(vis), leaves: Math.round(leaves), bare: Math.round(bare), cards: cards.length });
+        }
+      }
+      return out;
+    });
+    await ctx.close();
+    rows.push({ size: w + 'x' + h, r });
+    for (const q of r) if (q.from < Math.min(h, q.foot) && !(q.leaves >= 12 && q.bare <= 1.5 * q.leaves)) bad.push(w + 'x' + h + ' ' + q.n + ': the tree at x ' + q.x + ' shows ' + q.leaves + ' px of leaves over ' + q.bare + ' px of bare trunk');
+    if (errs.length) bad.push(w + 'x' + h + ': ' + errs[0]);
+  }
+  ok('wide: the street trees read as trees while a card hides their crowns (six sizes, dusk and night: what shows of each under the cards is at least 12 px of leaves, over at most one and a half times that of bare trunk)',
+    bad.length === 0 && rows.some((q) => q.r.length > 0), JSON.stringify({ bad, rows }).slice(0, 2400));
+}
+
 // The wide layout's own things stand still with motion turned off, and none of them is drawn inside the attic.
 // At 1440 x 900 with reduce motion, at the first screen, noon and dusk: two seconds on the film's clock, then the
 // picture drawn again twice (a scroll of 1 px and back, each settled), and it is the same picture to the pixel, with
@@ -6985,13 +7021,14 @@ module.exports.short = shortPhones;
 module.exports.downact = downAct;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideTrees(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
 module.exports.widestreet = wideStreet;
 module.exports.widestill = wideStill;
 module.exports.widemisthouse = wideMistHouse;
+module.exports.widetrees = wideTrees;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;
 module.exports.wideattic = wideAttic;

@@ -424,7 +424,7 @@ var FAR_WIDE = [[-820, -140, 94], [-985, -136, 98], [-1150, -132, 92], [950, -13
 var NEIGH_K = 0.9, NEIGH_HAZE = 0.62, NEIGH_SOFT = 0.72, BEYOND_K = 0.86;
 var NEIGHBOURS = [{ x0: -790, x1: -520, h: 112, door: -768, win: [-724, -646], drive: [-835, -798] }, { x0: 455, x1: 755, h: 118, door: 708, win: [478, 566], drive: [772, 808] }];
 var BEYOND = [[-1150, -900, 104], [815, 1055, 108]];
-var STREET_TREES = [[-560, 74], [520, 70]];
+var STREET_TREES = [[-560, 74], [520, 70]], STREET_TIER = [92, 1.05, 19];
 var WIDE_FENCES = [[-1160, -845], [-520, -400], [290, 380], [818, 1060]];
 var NEIGH_ON = [4.866, 4.871, 4.879, 4.889, 4.9, 4.912];
 /* At night the eye must go to the house: of the neighbours' four windows only one a house lights (NEIGH_LIT, in the
@@ -5378,7 +5378,7 @@ if (this._manUp) { const m = this._upCast(); if (m) out.push(m); }
 if (down != null && this._roofNow) { const p = this._roofNow, x0 = 70 + p.at[0]; out.push({ who: 'man', foot: [[x0 + p.Kn[0], -2], [x0 + p.An[0] + 9, -2]], shade: this._hull(MAN.roofOutline(p, 70, 150 - 64 * down * down).map((q) => [q[0] + q[2] * dx, q[1] + q[2] * dv])) }); }
 for (const sb of shrubs) { const x = sb[0], r = sb[1]; cast('shrub', ring(x, r * 0.9, r * 1.15, r * 0.9, 0).map((p) => [p[0], p[1]]), ring(x, r * 0.9, r * 0.95, r * 0.7, r * 0.75)); }
 /* (the wide layout's street trees: the trunk, then the crown on it) */
-if (this._isWide) for (const [x, R] of STREET_TREES) { const r = R * 1.25; cast('street tree', ring(x, 8, 6, 5, 0).map((p) => [p[0], p[1]]), ring(x, 8, 4, 3, 150).concat(ring(x, 8, r * 0.9, r * 0.6, 160), ring(x, 8, r * 0.6, r * 0.4, 240))); }
+if (this._isWide) for (const [x, R] of STREET_TREES) { const r = R * 1.25; cast('street tree', ring(x, 8, 6, 5, 0).map((p) => [p[0], p[1]]), ring(x, 8, 4, 3, 150).concat(ring(x, 8, r * 0.9, r * 0.6, 160), ring(x, 8, r * 0.6, r * 0.4, 240), ring(x, 8, R * STREET_TIER[1] * 0.75, R * STREET_TIER[1] * 0.5, STREET_TIER[0]))); }
 if (this._ladderOn) for (const x of LADDER.rail) cast('ladder', [[x - 1.5, 30], [x + 1.5, 30]], [[x - 1.5, 10, -LADDER.top], [x + 1.5, 10, -LADDER.top]]);
 /* the truck (its own units from G.xF; its near wheels touch the ground at the street layer's row G.yG) */
 const vT = LAWN + (G.yG - G.swT) / ROW, vF = vT - TRUCK_DEPTH, X = G.xF + this._truckDx(), gone = !!(this._driveNow && this._driveNow.gone);
@@ -5801,14 +5801,20 @@ if (this._manUp) this._upDraw(ctx, 'wall');
 for (let i = 0; i < shrubs.length; i++) { ctx.save(); ctx.translate(0, 2); this._shrub(ctx, shrubs[i][0], shrubs[i][1], hx, shrubs[i][2], lean[i]); ctx.restore(); }
 /* the shrubs' crowns toward the sun (the top puff of each, see _shrub) */
 this._rim(ctx, 1, [[0.55, (cx) => { shrubs.forEach((sb, i) => { const q = 0.78 * sb[1], ay = 2 - 0.55 * sb[1], ax = sb[0] + lean[i]; cx.moveTo(ax + q * Math.cos(sa - 0.75), ay + q * Math.sin(sa - 0.75)); cx.arc(ax, ay, q, sa - 0.75, sa + 0.75); }); }]]);
-/* (the street trees, in the wide layout: on each side's lawn, a trunk and a crown lit toward the sun) */
+/* (the street trees, in the wide layout: on each side's lawn, a trunk and a crown lit toward the sun, and a lower
+   tier of leaves down to STREET_TIER[2] above the lawn, so that where a scene's card hides the crown, what shows under
+   the card is still leaves on a short trunk, never a bare pole) */
+this._treeNow = [];
 if (this._isWide) for (let i = 0; i < STREET_TREES.length; i++) {
 const [x, R] = STREET_TREES[i];
 if (!this._seen(1, x - R * 1.4, x + R * 1.4)) continue;
+/* (for the page's self-checks: the trunk's x, the leaves' top and lowest edge and the trunk's foot, on the screen) */
+this._treeNow.push([this._pt(1, x, 0)[0], this._pt(1, x, -267)[1], this._pt(1, x, -STREET_TIER[2])[1], this._pt(1, x, 0)[1]]);
 const ln = GUST.shrub * 2 * this._gust(x, w), cx = x + ln + Math.sin(t * 0.45 + i * 2.3) * 1.2;
 ctx.fillStyle = c(P.door, 0.45); ctx.fillRect(x - 4, -150, 8, 152);
 ctx.fillStyle = this._shadow(0.25 * (1 - L.stars * 0.5)); ctx.fillRect(this._sun.side > 0 ? x : x - 4, -150, 4, 152);
 this._canopy(ctx, cx, -186, R * 1.25, i % 2 ? P.treeA : P.treeB, 0.15, hx);
+this._canopy(ctx, x + ln * 0.5, -STREET_TIER[0], R * STREET_TIER[1], i % 2 ? P.treeB : P.treeA, 0.15, hx);
 this._rim(ctx, 1, [[0.5, (q) => { for (const p of [[-0.32, -0.44, 0.72], [0.36, -0.42, 0.74]]) { const ax = cx + p[0] * R * 1.25, ay = -186 + p[1] * R * 1.25, r = p[2] * R * 1.25 * 0.62; q.moveTo(ax + r * Math.cos(sa - 0.8), ay + r * Math.sin(sa - 0.8)); q.arc(ax, ay, r, sa - 0.8, sa + 0.8); } }]]);
 }
 /* dew on the shrubs' crowns, on their sunny side, catching first light (DEW) */
