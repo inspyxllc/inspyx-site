@@ -430,6 +430,9 @@ MUTATIONS = [
      '  decide();\n  window.addEventListener("resize", decide);',
      '  window.addEventListener("load", decide);\n  window.addEventListener("resize", decide);'),
     # ---- the way down, as an act (DOWN, _downStep; checks part downact)
+    ("the way down: a wide window waits for the phone's mark, where the pan has carried him out", JS,
+     "this._e3, this._isWide ? DOWN_WIDE : DOWN.at, DOWN.give)",
+     "this._e3, DOWN.at, DOWN.give)"),
     ('the way down: at the door he is drawn whole to the last frame', JS,
      "if (fade != null && fade < 1) ctx.globalAlpha = fade;",
      "if (false) ctx.globalAlpha = fade;"),

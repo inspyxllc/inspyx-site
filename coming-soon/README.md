@@ -759,7 +759,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       door journey's walk turned round; not one of `JOURNEY`'s own), at his own approved pace, played through the
       door for tools (`film._manUp` with `roofOff`, marked `act: 'down'`, so there is one man in every frame and a
       tool's own journey is never touched). It starts on the film's clock in the frame the scroll first passes
-      `DOWN.at` px into the Spex scene's stretch going down, slower than a fly-past (`RUSH`), and plays to its end
+      `DOWN.at` px into the Spex scene's stretch going down (on a wide window `DOWN_WIDE`, 80 px: there the way into
+      the attic carries the roof out of the window before `DOWN.at`, and at 80 he still kneels wholly in the
+      picture at the six wide sizes), slower than a fly-past (`RUSH`), and plays to its end
       whatever the scroll does below the mark (a stop half-way, a scroll on: he still finishes) while he can be
       seen; carried on until the pan has taken him wholly out of the picture (his hips a whole height of his past its
       edge, as last drawn) it is put away there, unseen, so the film comes to rest (a flick past the office); its last pose (at the

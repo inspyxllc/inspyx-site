@@ -186,6 +186,10 @@ try { if (/[?&]act=none\b/.test(location.search)) DOOR_ACT = false; else if (/[?
    step and his stand at the door) he is drawn fainter to nothing, as a man stepping into the doorway's shade, and
    his shadow draws in to his feet with him, so he is not gone between two frames; the door does not swing. */
 var DOWN = { at: 130, give: 16, rise: 0.4, fade: 0.25 };
+/* On a wide window the way into the attic aims at the attic in the middle of the free part, and its pan carries the
+   roof past the window's right edge before DOWN.at: the wide window has a mark of its own, DOWN_WIDE px into the
+   same stretch, where at the six wide sizes he still kneels wholly in the picture with the ladder's foot in view. */
+var DOWN_WIDE = 80;
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -3514,7 +3518,7 @@ this._manUp = { pose: 'journey', name: ACT.name, t: Math.max(0, Math.min(t, A.du
    sunk behind the eave (0 kneeling, 1 not on the roof). */
 _downStep(now, T) {
 const D = this._down || (this._down = { s: 'roof', t0: 0, r0: -1e9 });
-const below = this._on('roof.leave', this._e3, DOWN.at, DOWN.give), mine = !this._manUp || this._manUp.act === 'down';
+const below = this._on('roof.leave', this._e3, this._isWide ? DOWN_WIDE : DOWN.at, DOWN.give), mine = !this._manUp || this._manUp.act === 'down';
 if (this._snap) { D.s = below ? 'gone' : 'roof'; D.r0 = -1e9; }
 else if (!below) { if (D.s !== 'roof') { D.s = 'roof'; D.r0 = now; } }
 else if (D.s === 'roof') {
