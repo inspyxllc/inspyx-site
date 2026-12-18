@@ -280,6 +280,8 @@ async function voiceGuards(browser, url, ok) {
     const { ctx, page, errs, asked } = await P(async (c) => { await c.route(/\/assets\/voice\/(call|talk)\.js/, (rt) => rt.fulfill({ status: 404, contentType: 'text/html', body: 'not here' })); });
     await page.evaluate(WALKER);
     const s = await page.evaluate(async () => { const w = window.__w, s = w.call(); await w.go(s[0] - 300, 40); await w.wait(500); return s; });
+    // (the live region beside the sound button, as the page loads: there, empty)
+    const at0 = await page.evaluate(() => { const e = document.querySelector('[data-snd-said]'); return e && e.textContent; });
     await page.click('#__vtap');
     const r = await page.evaluate(async (s) => {
       const w = window.__w, f = window.__inspyxFilm;
@@ -287,9 +289,22 @@ async function voiceGuards(browser, url, ok) {
       for (const y of s.slice(0, 3)) { await w.go(y, 30); await w.wait(2500); }
       return { failed: f._vo.failed, on: f._vo.on, said: f._vo.log.length, top: f._callNow && f._callNow.top, booked: !!(f._callNow && f._callNow.booked) };
     }, s);
+    // the visitor presses the real button now that the voices could not load: it shakes, and the line is said
+    await page.evaluate(() => { const e = document.querySelector('[data-snd-said]'); if (e) e.textContent = ''; window.__saidLog = []; if (e) new MutationObserver(() => window.__saidLog.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); });
+    await page.click('[data-snd]');
+    const said = await page.evaluate(async () => {
+      await new Promise((k) => setTimeout(k, 600));
+      const e = document.querySelector('[data-snd-said]'), b = document.querySelector('[data-snd]');
+      if (!e) return null;
+      const q = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      return { text: e.textContent, log: window.__saidLog, role: e.getAttribute('role'), live: e.getAttribute('aria-live'), w: q.width, h: q.height, clip: cs.clipPath, next: e.nextElementSibling === b };
+    });
     await ctx.close();
     ok('the voices: a pack the server answers with 404 leaves the film silent and whole: sound() says off, nothing is thrown, no line starts, and the call plays on to the booking (393x852, real clock)',
       r.failed && r.on === false && r.said === 0 && r.booked && errs.length === 0 && asked.length >= 2, JSON.stringify({ r, asked, errs: errs.slice(0, 2) }));
+    ok('the voices: when they could not load, a press of the sound button (it shakes) is heard once by a screen reader: the polite live region just before the button, empty at load, says exactly "The voices could not load." and is never seen (1 px, clipped) (393x852, real clock)',
+      at0 === '' && !!said && said.text === 'The voices could not load.' && said.log.filter((x) => x).length === 1 && said.role === 'status' && said.live === 'polite' && said.w <= 1 && said.h <= 1 && /inset/.test(said.clip) && said.next && errs.length === 0,
+      JSON.stringify({ at0, said, errs: errs.slice(0, 2) }));
   }
   {
     const { ctx, page, errs } = await P();

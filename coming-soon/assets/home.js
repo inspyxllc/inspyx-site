@@ -3575,7 +3575,7 @@ if (st > 0 && !this._hintMoved) { this._hintMoved = true; h.classList.add('moved
 _sndInit() {
 const b = doc.querySelector('[data-snd]');
 if (!b || this._snd) return;
-const S = this._snd = { b, d: b.querySelector('b'), r: b.querySelectorAll('i'), w: b.querySelectorAll('.w'), k: b.querySelectorAll('.k'), was: {}, cls: '', st: 's-off', pressed: false, down: null, up: null, lv: [0, 0, 0] };
+const S = this._snd = { b, said: doc.querySelector('[data-snd-said]'), d: b.querySelector('b'), r: b.querySelectorAll('i'), w: b.querySelectorAll('.w'), k: b.querySelectorAll('.k'), was: {}, cls: '', st: 's-off', pressed: false, down: null, up: null, lv: [0, 0, 0] };
 const down = () => { S.down = -1; S.up = null; this.wake(); };
 const up = () => { if (S.down != null && S.up == null) { S.up = -1; this.wake(); } };
 b.addEventListener('pointerdown', down);
@@ -3584,6 +3584,8 @@ b.addEventListener('click', (e) => {
 /* (a key's press has no pointer: it dips and springs back at once) */
 if (!e.detail || S.down == null) { down(); up(); }
 S.pressed = true;
+/* (a press empties the spoken line, so that a second failure is said again) */
+if (S.said && S.said.textContent) S.said.textContent = '';
 const on = !(this._vo && this._vo.on);
 const got = this.sound(on);
 if (on && !got && this._vo && this._vo.failed) S.shake = -1;
@@ -3601,9 +3603,13 @@ S.t = n;
 /* the moments that start with a tap begin at this frame's time */
 if (S.down === -1) S.down = n;
 if (S.up === -1) S.up = n;
+const shook0 = S.shake;
 if (S.shake === -1) S.shake = n;
 /* (sound that went off by itself, its pack not loaded: one shake, then off) */
 if (S.wasOn && !on && V && V.failed) S.shake = n;
+/* a screen reader hears once, as the shake starts, what the shake shows: the polite live region beside the button
+   (never seen) takes the line kept in its own markup */
+if (S.shake !== shook0 && S.said) S.said.textContent = S.said.getAttribute('data-said') || '';
 S.wasOn = on;
 /* the invitation: once a visit, when the phone on the dash first rings with sound off, from the start of that ring;
    never with motion off, never at the speed of a flick, never once the button has been pressed */

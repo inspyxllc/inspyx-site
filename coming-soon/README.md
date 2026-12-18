@@ -1802,7 +1802,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   - **The button** (`.snd`, `[data-snd]`, in `index.html` just before the film's box, which is hidden from screen
     readers; `_sndInit` and `_sndStep` in `home.js`). The visitor's one control of the voices: its click calls
     `film.sound(true)` inside the tap (a phone's browser starts sound only there), and again `sound(false)`. Its
-    name for screen readers is "Play the voices", with `aria-pressed` saying on or off; no visible word. In the tab
+    name for screen readers is "Play the voices", with `aria-pressed` saying on or off; no visible word. When the
+    voices could not load and the button shakes (`s-fail`), a polite live region just before it (`[data-snd-said]`,
+    visually hidden by `.sr`, empty at rest) is given its own `data-said` line, "The voices could not load.", in the
+    frame the shake starts, so a screen reader hears it once; a press empties it first, so a second failure is said
+    again (checked in `voiceGuards`). In the tab
     order right after "Try Spex now"; Space and Enter press it; the page's focus ring. A 44 px touch area round a
     40 px disc of the scroll hint's white glass (no blur behind it: the film moves its disc, and a blur would be
     worked out again at each step), the speaker drawn in the page's line style inside the page (no picture file,
