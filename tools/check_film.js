@@ -790,6 +790,7 @@ async function film(browser, url, ok) {
   await doorAct(browser, url, ok);
   await shortPhones(browser, url, ok);
   await downAct(browser, url, ok);
+  await downWide(browser, url, ok);
   await evening(browser, url, ok);
   await reportPages(browser, url, ok);
   await readOrder(browser, url, ok);
@@ -809,6 +810,7 @@ async function film(browser, url, ok) {
   await wideObjects(browser, url, ok);
   await wideLower(browser, url, ok);
   await wideGrain(browser, url, ok);
+  await wheelGlide(browser, url, ok);
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -5412,11 +5414,35 @@ async function shortPhones(browser, url, ok) {
 //      front door, where he is gone; below the mark the roof is empty for the rest of the film. A part of its own:
 //      `downact`.
 const DOWN_BEAT = 0.1;
-async function downAct(browser, url, ok) {
+// The way down at the six wide sizes, a part of its own (`downwide`), one size a unit: past the wide mark at a
+// thumb's pace, and on down while he acts, as a visitor scrolls on: after a second of the act the page is carried on
+// by 60, 200 or 400 px over half a second, then left there. The act plays to its end and is put away within its
+// length and one beat, and in every frame from his kneel to the last one he is drawn in, he stands wholly inside the
+// window (his box: half his height to each side of his hips, from 0.6 of it above them, the top of his cap, to 0.6
+// below, his feet; kneeling, his place on the roof inside the window).
+async function downWide(browser, url, ok) {
+  for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+    const K = await downKit(browser, url);
+    const { DW, run, D, N } = K || {};
+    const W6 = [];
+    for (const by of (K && DW != null ? [60, 200, 400] : [])) {
+      const R = await run(w, h, DW - 50, [[12, DW + 10], [60], [30, DW + 10 + by], [N - 60]]), rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
+      const during = rows.slice(0, g0 < 0 ? rows.length : g0), out = during.filter((q) => !(q.box && q.box[0] >= 0 && q.box[2] <= q.box[4] && q.box[1] + 0.4 * (q.box[2] - q.box[0]) >= 0 && q.box[3] <= q.box[5]) && !(q.roof && q.rx != null && q.rx > 0 && q.rx < q.W));
+      // (playMax is kept to the ms, so it is matched to the act's length to the ms)
+      W6.push({ size: w + 'x' + h, by, errs: R.errs, played: a0 >= 0, playMax: Math.round(Math.max(0, ...rows.map((q) => q.t || 0)) * 1000) / 1000, putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, out: out.length, at: out.slice(0, 2).map((q) => q.box || q.rx) });
+    }
+    ok('the way down (' + w + ' x ' + h + '): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and scrolled on by 60, 200 or 400 px while he acts, the act plays to its end (' + (D ? D.toFixed(2) : '?') + ' s) and is put away within its length and one beat, and he stands wholly inside the window in every frame from his kneel until he has gone in',
+      K && DW != null && W6.length === 3 && W6.every((x) => x.errs.length === 0 && x.played && Math.abs(x.playMax - D) < 1e-3 && x.putAway != null && x.putAway >= D && x.putAway <= D + DOWN_BEAT + 2 / 60 && x.out === 0), JSON.stringify(W6).slice(0, 2000));
+  }
+}
+
+// What the way down's checks share: the film's DOWN, DOWN_WIDE and the act's length read from home.js, and `run`, one
+// load at a size played through legs of scroll (see downAct); null where DOWN cannot be read.
+async function downKit(browser, url) {
   const open = opener(browser, url);
   const src = await (await fetch(new URL('assets/home.js', url))).text();
   const DM = src.match(/\nvar DOWN = ([^;]+);/);
-  if (!DM) { ok('the way down: DOWN can be read from home.js', false); return; }
+  if (!DM) return null;
   const DOWN = new Function('return ' + DM[1])();
   const DWM = src.match(/\nvar DOWN_WIDE = ([0-9.]+);/), DW = DWM ? Number(DWM[1]) : null;
   const sized = (w, h, more) => Object.assign(w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } }, more || {});
@@ -5456,6 +5482,13 @@ async function downAct(browser, url, ok) {
   };
   const dur = await (async () => { const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0)); const MAN = new Function(src.slice(a0, b0 + 6) + '\nreturn MAN;')(); const K = new Function('return ' + src.match(/\nvar LADDER = ([^;]+);/)[1])(), AT = new Function('return ' + src.match(/\nvar KNEEL_AT = ([^;]+);/)[1])(); return { MAN, K, AT, dur: MAN.journey('in', 0, K, AT, null, 0).dur }; })();
   const D = dur.dur, N = Math.ceil((D + DOWN_BEAT) * 60) + 40;
+  return { open, src, DOWN, DW, sized, run, dur, D, N };
+}
+
+async function downAct(browser, url, ok) {
+  const K = await downKit(browser, url);
+  if (!K) { ok('the way down: DOWN can be read from home.js', false); return; }
+  const { open, src, DOWN, DW, sized, run, dur, D, N } = K;
   // (1) at a thumb's pace (60 px in 0.2 s) to just past the mark, then resting there, at four sizes: it starts in the
   // first frame past the mark, plays on the clock to its end and is put away within its length and one beat of the
   // film's slow life; exactly one man in every frame until then, none after (the roof empty, no man outside, no cap's
@@ -5488,19 +5521,6 @@ async function downAct(browser, url, ok) {
   ok('the way down: at the front door he goes in, not gone between two frames: drawn whole until the act\'s last ' + DOWN.fade + ' s, then fainter over at least 12 frames (never more than 0.2 at a step, never back up) to nothing in the last frame he is drawn, his shadow drawn in to his feet with him (under a sixth of its reach) (three phone sizes and 1440 x 900)',
     A.every((x) => x.door.whole && x.door.frames >= 12 && x.door.up === 0 && x.door.jump <= 0.2 && x.door.lastAlpha != null && x.door.lastAlpha <= 0.02 && x.door.reach[0] > 0 && x.door.reach[1] != null && x.door.reach[1] <= x.door.reach[0] / 6),
     JSON.stringify(A.map((x) => Object.assign({ size: x.size }, x.door))));
-  {
-    // at the six wide sizes: past the wide mark at a thumb's pace and resting there, the act plays, and over its first
-    // two seconds (getting up, the ladder) the man stands wholly inside the window in every frame (his box: half his
-    // height to each side of his hips, from 0.6 of it above them, the top of his cap, to 0.6 below, his feet)
-    const W6 = [];
-    for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
-      const R = await run(w, h, DW - 50, [[12, DW + 10], [120]]), rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a');
-      const first = a0 < 0 ? [] : rows.slice(a0, a0 + 120), out = first.filter((q) => !(q.box && q.box[0] >= 0 && q.box[2] <= q.box[4] && q.box[1] + 0.4 * (q.box[2] - q.box[0]) >= 0 && q.box[3] <= q.box[5]) && !(q.roof && q.rx != null && q.rx > 0 && q.rx < q.W));
-      W6.push({ size: w + 'x' + h, errs: R.errs, played: a0 >= 0, frames: first.length, out: out.length, at: out.slice(0, 2).map((q) => q.box || q.rx) });
-    }
-    ok('the way down (six wide sizes): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and resting there, the act plays, and over its first two seconds he stands wholly inside the window in every frame',
-      DW != null && W6.every((x) => x.errs.length === 0 && x.played && x.frames === 120 && x.out === 0), JSON.stringify(W6));
-  }
   // (2) a stop made half-way and a scroll on: past the mark, then on down 60 px while he is on the ladder (2 s in),
   // where the ladder and the door are still in the picture: the act plays to its end all the same (finish the
   // moment, then wait); and carried on 300 px, where the pan has taken him out of the picture, it is put away in the
@@ -6869,6 +6889,82 @@ async function wideObjects(browser, url, ok) {
     moving.bad.length === 0 && still.bad.length === 0 && moving.cards > 6 && still.cards > 6 && moving.print >= 1 && still.print >= 1 && moving.errs === 0 && still.errs === 0, JSON.stringify({ moving, still }));
 }
 
+// The wheel's follower (GLIDE, _filmScroll): on a wide window (1440 x 900), the clock stepped at 60 frames a second.
+// The input is made as the browser makes it, and the page scrolled as the browser scrolls it: a wheel event (or a key
+// event) dispatched to the window, then the page's scroll moved by its step; the film's scroll (f._lastFs) against the
+// page's (scrollY), every frame.
+// - Five notches of 100 px a quarter of a second apart through the call: the film glides (after a notch it trails the
+//   page by 30 px or more in the next frame, never ahead of it, never going back), and from GLIDE.ms and 100 ms (the
+//   settle) after the last notch on it is the page's to 0 px, its last step to it under a px (no hop at the end).
+// - A Page Down (0.85 of the window): glides too, never a hop, and is exact within 800 ms (a long step's settle).
+// - A trackpad's small steps (4 px each frame, deltaY 4): the film reads the page's scroll in every frame.
+// - Home from far down (a jump of over 1.5 windows): the film is the page's in the first frame.
+// - The same notches with the clock held, and with motion reduced: the film is the page's in every frame.
+async function wheelGlide(browser, url, ok) {
+  const src = await (await fetch(new URL('assets/home.js', url))).text();
+  const G = new Function('return ' + src.match(/\nvar GLIDE = ([^;]+);/)[1])();
+  const NOTCH = async (page, how) => page.evaluate(async (how) => {
+    const f = window.__inspyxFilm, step = window.__inspyxClock.mode === 'step', fr = window.__t.frame, rows = [];
+    const tick = async () => { if (step) window.__clk += 1000 / 60; await fr(); rows.push([Math.round(window.scrollY), Math.round(f._lastFs * 100) / 100]); };
+    const wheel = (dy) => window.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0 }));
+    const key = (k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+    const out = {};
+    window.scrollTo(0, f.callMoment(0) - 200); f.settle(); for (let i = 0; i < 6; i++) await tick();
+    rows.length = 0;
+    const marks = [];
+    for (let n = 0; n < 5; n++) { wheel(100); window.scrollBy(0, 100); marks.push(rows.length); for (let i = 0; i < 15; i++) await tick(); }
+    for (let i = 0; i < 40; i++) await tick();
+    out.notch = { rows: rows.slice(), marks };
+    if (how !== 'full') return out;
+    rows.length = 0;
+    key('PageDown'); window.scrollBy(0, Math.round(window.innerHeight * 0.85));
+    for (let i = 0; i < 60; i++) await tick();
+    out.page = { rows: rows.slice() };
+    rows.length = 0;
+    for (let i = 0; i < 40; i++) { wheel(4); window.scrollBy(0, 4); await tick(); }
+    out.pad = { rows: rows.slice() };
+    window.scrollTo(0, f.deskMoment(1)); f.settle(); for (let i = 0; i < 4; i++) await tick();
+    rows.length = 0;
+    key('Home'); window.scrollTo(0, 0); await tick(); await tick();
+    out.home = { rows: rows.slice(), vh: window.innerHeight };
+    return out;
+  }, how);
+  const res = {}, bad = [];
+  {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+    const r = await NOTCH(page, 'full');
+    await ctx.close();
+    const lim = Math.round((G.ms + 100) / (1000 / 60)), limP = 48;
+    // (the largest step the film's scroll takes in its last 6 frames before it is the page's: under a px, no hop)
+    const hop = (rows, from) => { let k = rows.length - 1; while (k > from && rows[k][0] === rows[k][1]) k--; let m = 0; for (let i = Math.max(from + 1, k - 5); i <= Math.min(rows.length - 1, k + 1); i++) m = Math.max(m, Math.abs(rows[i][1] - rows[i - 1][1])); return Math.round(m * 100) / 100; };
+    const n = r.notch, last = n.marks[n.marks.length - 1];
+    let trail = 0, ahead = 0, back = 0;
+    for (const m of n.marks) trail = Math.max(trail, n.rows[m][0] - n.rows[m][1]);
+    for (let i = 0; i < n.rows.length; i++) { if (n.rows[i][1] > n.rows[i][0] + 1e-9) ahead++; if (i && n.rows[i][1] < n.rows[i - 1][1] - 1e-9) back++; }
+    const exactFrom = (rows, from) => { for (let i = rows.length - 1; i >= from; i--) if (rows[i][0] !== rows[i][1]) return i + 1 - from; return 0; };
+    res.notch = { trail, ahead, back, exactAfter: exactFrom(n.rows, last), lim, hop: hop(n.rows, last) };
+    if (!(trail >= 30 && ahead === 0 && back === 0 && res.notch.exactAfter <= lim && res.notch.exactAfter > 2 && res.notch.hop < 1)) bad.push('notches: ' + JSON.stringify(res.notch));
+    const pg = r.page.rows;
+    res.page = { trail: pg[0][0] - pg[0][1], exactAfter: exactFrom(pg, 0), hop: hop(pg, 0) };
+    if (!(res.page.trail >= 30 && res.page.exactAfter <= limP && res.page.hop < 1)) bad.push('Page Down: ' + JSON.stringify(res.page));
+    res.pad = { differ: r.pad.rows.filter((q) => q[0] !== q[1]).length, frames: r.pad.rows.length };
+    if (res.pad.differ) bad.push('trackpad: ' + JSON.stringify(res.pad));
+    res.home = { rows: r.home.rows };
+    if (!(r.home.rows[0][0] === 0 && r.home.rows[0][1] === 0)) bad.push('Home: ' + JSON.stringify(r.home.rows));
+    if (errs.length) bad.push(errs[0]);
+  }
+  for (const [name, init, more] of [['held', HELD, {}], ['reduce', STEPPED, { reducedMotion: 'reduce' }]]) {
+    const { ctx, page, errs } = await opener(browser, url)(init, null, Object.assign({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false }, more));
+    const r = await NOTCH(page, 'notch');
+    await ctx.close();
+    res[name] = { differ: r.notch.rows.filter((q) => q[0] !== q[1]).length, frames: r.notch.rows.length };
+    if (res[name].differ || res[name].frames < 100) bad.push(name + ': ' + JSON.stringify(res[name]));
+    if (errs.length) bad.push(errs[0]);
+  }
+  ok('the wheel\'s follower (1440 x 900): five notches of 100 px glide (the film trails the page after each, never ahead, never back) and end on the page\'s scroll to 0 px within ' + G.ms + ' ms and the settle (100 ms) of the last, with no hop at the end; a Page Down glides and ends exact within 800 ms, no hop; a trackpad\'s small steps, a jump Home, a held clock and motion reduced read the page\'s scroll in every frame',
+    bad.length === 0, JSON.stringify({ bad, res: Object.assign({}, res, { home: undefined }) }).slice(0, 1600));
+}
+
 // The attic across a wide window: at the six wide sizes, the light's spot (where Spex's light lands on the roof) lies
 // inside the free part beside the words once the light is on and the room's slopes pass outside both window edges
 // (before the camera's zoom, which only enlarges it); at 1440 x 900 and 2560 x 1440 the window is dark
@@ -7126,9 +7222,10 @@ module.exports.upright = upright;
 module.exports.dooract = doorAct;
 module.exports.short = shortPhones;
 module.exports.downact = downAct;
+module.exports.downwide = downWide;
 module.exports.stageMarks = stageMarks;
 module.exports.voice = voiceScene;
-module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideTrees(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
+module.exports.wide = async (b, u, ok) => { await wideOnce(b, u, ok); await wideFree(b, u, ok); await wideContrast(b, u, ok); await wideMist(b, u, ok); await wideMistHouse(b, u, ok); await wideSky(b, u, ok); await wideStreet(b, u, ok); await wideTrees(b, u, ok); await wideStill(b, u, ok); await wideCards(b, u, ok); await wideCab(b, u, ok); await wideAttic(b, u, ok); await wideObjects(b, u, ok); };
 module.exports.widecontrast = wideContrast;
 module.exports.widemist = wideMist;
 module.exports.widesky = wideSky;
@@ -7144,6 +7241,7 @@ module.exports.widecab = wideCab;
 module.exports.wideattic = wideAttic;
 module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
+module.exports.glide = wheelGlide;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {

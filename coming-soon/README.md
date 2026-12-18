@@ -100,6 +100,25 @@ GitHub changed nothing live.
     as a repeated pattern right after the sky's gradient, under no blending mode; never on a phone or a tablet's
     column. Check: `widegrain` (made once at load, not again through a scroll of the whole film and back; drawn at
     the first screen; never made at 393 x 852).
+  - **The wheel's glide** (`GLIDE`, `_filmScroll`; wide windows only). A wheel's notch moves the page about 100 px in
+    one step, and a scrolling key (Space, Page Up and Down, the arrows, Home, End) a line or a screen: the film would
+    jump a step of a scene with it. A passive wheel listener marks a notch (a `deltaMode` other than pixels, or 40 px
+    or more) and a keydown listener the keys; each only notes that one came. For 400 ms after a mark the film's time
+    reads a copy of the scroll that chases the page's with a 90 ms time constant (each frame's time counted for 50 ms
+    at most, on the film's clock) and takes the page's own once within half a px (`film._lastFs`; the page's own is
+    `film._lastSt`). Only the film's time, the street's camera and the scroll's speed read the copy: the page, its
+    glass cards, `_layout` and the switch-off at the film's end keep the page's own scroll, and the page scrolls as
+    the browser scrolls it. A trackpad's small steps and a finger are never marked. It takes the page's own at once
+    on a jump of more than 1.5 windows, with motion off and under a held clock (the tools scroll with no input
+    event). Chrome on Windows may smooth a notch by itself as well; that has not been tried on a Windows machine.
+    Check: `glide`.
+  - **The way down on a wide window waits for him** (`_filmScroll`, `DOWN_KEEP`, `_downKeep`). While the way down
+    plays, the film's copy of the scroll stays where the act began (or with the page, above it), so the pan toward
+    the attic never carries him out of the window whatever the page does; once he has gone in at the door the film
+    catches up with the page (a time constant of 0.45 s). Meanwhile the camera is carried by as many px as it takes
+    to keep his box 36 px inside the window's edges (on a 600 px tall window his feet came down to its bottom edge
+    by the door), eased in and out (0.06 s). A jump of the page ends the act as before. Check: `downact` (six wide
+    sizes, scrolled on by 60, 200 and 400 px while he acts).
   - **The lower page on a large monitor.** From 1920 px wide (`index.html`, its own rule after the wide one) the
     calculator's inner sheet (`.calc`) grows to min(1,360 px, the window less 160), centred on the sheet's column
     by equal negative margins, its padding 56 px and its type one step up (heading 42 px, figures 52, rows 20,
