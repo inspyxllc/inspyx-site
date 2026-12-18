@@ -767,9 +767,13 @@ async function open(browser, opts) {
     // hands over to the way in), on a phone and on a small one (where a wheel of the truck lies in those rows during
     // the call, and the sidewalk in the office): each reached by an instant jump and read once the page is there, so
     // each is its own place
+    // The clock is held: the camera's breath goes with the film's life time, which a live page has run for as long as
+    // its load took, so a live read stood at a breath of its own on every load. At dusk on 375x667 the tablet's lit
+    // calendar lies in the rows read, and a breath of a few px moved its lines across the 6 px read there, between
+    // 148,112,92 and 124,88,68 or 160,124,92 from load to load. Held, every load reads the same picture.
     const seen = [], errAll = [];
     for (const [w, h] of [[390, 844], [375, 667]]) {
-      const { ctx, page, errs } = await open(browser, { w, h });
+      const { ctx, page, errs } = await open(browser, { w, h, init: HELD });
       for (const stop of ['top', 'call', 'desk', 'way', 'talk', 'last']) {
         seen.push(await page.evaluate(async ([stop, w, h]) => {
           const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
