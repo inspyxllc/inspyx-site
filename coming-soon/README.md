@@ -2191,7 +2191,8 @@ five moments in a picture and on his private preview, with the two new phrases n
 then you can talk to him conversationally like a person."). In the attic he says "Hey Spex" in his
 first line only; every later line of his is plain talk. The rule: in the talk, a line of his that
 begins "Hey Spex" or "Spex," stands first and nowhere else, in the page's text and in what the
-film draws. His six lines now read, and were recorded anew in the same voice (Spex's three
+film draws (check: "the wake word once" in `tools/check_home.js`, with its undo entry "a later line of
+his wakes Spex again"). His six lines now read, and were recorded anew in the same voice (Spex's three
 answers kept their takes):
 
 - "Hey Spex, open the camera." (was "Spex, open the camera.")

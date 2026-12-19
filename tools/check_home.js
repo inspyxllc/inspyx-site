@@ -632,6 +632,21 @@ async function open(browser, opts) {
     const z = await at(0.009), a = await at(0.105), c = await at(0.265), d0 = await at(0.45), d1 = await at(0.7), d = await at(1);
     ok('scrolling: each moment rests on his words with Spex\'s answer', z === '' && a === '\u201CHey Spex, open the camera.\u201D | \u201CCamera open.\u201D' && c === '\u201CPut the flash on, put the light on, and zoom in 4\u00D7.\u201D | \u201CFlash on, light on, 4\u00D7.\u201D' && errs.length === 0, [z, a, c].join(' || '));
     ok('then the photo is taken, he asks for a circle and for white, and it ends with his caption and the photo filed', d0 === '\u201COkay, now take it.\u201D | \u201CGot it.\u201D' && d1 === '\u201CChange it to white.\u201D' && d === '\u201CAdd a caption: water stain at the vent pipe.\u201D | Filed under Attic', [d0, d1, d].join(' || '));
+    // the wake word once: he wakes Spex in his first line and then talks to it plainly, so a line of his that begins
+    // "Hey Spex" or "Spex," stands first and nowhere else, in the page's text, in the film's own words and in every
+    // card the film rests on through the scene
+    {
+      const wake = (s) => /^“?(Hey Spex\b|Spex,)/.test(s);
+      const hidden = await page.evaluate(() => Array.from(document.querySelectorAll('[data-talk] [data-who="you"] q')).map((q) => q.textContent.replace(/\s+/g, ' ').trim()));
+      const film = w.say.filter((l) => l.startsWith('You: ')).map((l) => l.slice(5));
+      const drawn = [];
+      for (let u = 0.02; u < 1.01; u += 0.02) for (const s of (await at(u)).split(' | ')) if (s && !drawn.includes(s)) drawn.push(s);
+      const once = (L) => L.length >= 6 && wake(L[0]) && L.filter(wake).length === 1;
+      const first = '“' + film[0] + '”', woke = drawn.filter(wake);
+      ok('the wake word once: his first line wakes Spex ("Hey Spex"), and no later line of his begins "Hey Spex" or "Spex," in the page\'s text, in the film\'s words or in any card the film rests on',
+        once(hidden) && once(film) && hidden.join('|') === film.join('|') && /^Hey Spex, /.test(film[0]) && woke.length === 1 && woke[0] === first && drawn.length >= 6,
+        JSON.stringify({ hidden: hidden.filter(wake), film: film.filter(wake), drawn: woke, cards: drawn.length }));
+    }
     const T = [];
     for (const u of [0, 0.5, 1]) { await at(u); T.push(await page.evaluate(() => { const f = window.__inspyxFilm; return Math.round(f._lastT * 1000) / 1000; })); }
     ok('the film\'s clock does not stop in the attic: it moves on all through the conversation and stays inside the scene', T[0] > 3.5 && T[1] > T[0] + 0.02 && T[2] > T[1] + 0.02 && T[2] < 4, T.join(', '));
