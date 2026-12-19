@@ -117,10 +117,7 @@ const turnDone = { serverContent: { turnComplete: true } };
   await group('the button and the overlay', async () => {
     const r = relay(); const { ctx, page } = await open(browser, r);
     await page.waitForSelector('[data-try]');
-    ok('"Try Spex now" sits in the hero, in the film\'s row of two, beside "Start your plan"', await page.evaluate(() => {
-      const b = document.querySelector('[data-try]'), row = b.parentElement;
-      return row.matches('.hero-in > .cta') && row.children.length === 2 && row.children[0].getAttribute('href') === '/pricing' && row.children[1] === b;
-    }));
+    ok('"Try Spex now" and "Try Mia now" sit in the hero, beside "Start your plan"', await page.evaluate(() => { const b = document.querySelector('[data-try]'), m = document.querySelector('[data-try-mia]'); return b.previousElementSibling && /pricing/.test(b.previousElementSibling.getAttribute('href')) && m && b.nextElementSibling === m; }));
     ok('the overlay\'s code waits for the click', !(await page.evaluate(() => !!window.TrySpex || !!window.TryMia)));
     await page.mouse.wheel(0, 900); await page.waitForTimeout(400);
     const y = await page.evaluate(() => window.scrollY);
@@ -463,11 +460,8 @@ const turnDone = { serverContent: { turnComplete: true } };
       { sleep: 300 }, { relay: { status: 'ended', reason: 'time-limit' } },
     ] });
     const { ctx, page } = await open(browser, r);
-    // (the first screen holds the film's row of two buttons: Mia is reached from the Spex studio's switch)
-    await page.waitForSelector('[data-try]');
-    await page.evaluate(() => document.querySelector('[data-try]').click());
-    await page.waitForSelector('[data-ty-sw="mia"]');
-    await page.click('[data-ty-sw="mia"]');
+    await page.waitForSelector('[data-try-mia]');
+    await page.evaluate(() => document.querySelector('[data-try-mia]').click());
     await page.waitForSelector('[data-mia-veil]');
     await page.click('[data-mia-start]');
     await page.waitForSelector('[data-mia-done].ty-show', { timeout: 20000 });

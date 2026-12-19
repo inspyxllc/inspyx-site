@@ -173,6 +173,10 @@ html.film-night .bar .logo path{fill:var(--glass-mark)}
   .bar-in{padding:0 10px}
   .bar .btn-sm{padding:0 14px}
 }
+/* the header is main's: its button's padding on a phone too */
+@media(max-width:859px){
+  .bar .btn-sm{padding:0 13px}
+}
 @media (max-width:389px){
   .bar{padding-left:10px}
   .bar a.logo{min-width:44px; justify-content:center}
@@ -648,6 +652,10 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .try-btn i{width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.2); display:grid; place-items:center}
 .try-btn i::before{content:""; width:9px; height:15px; border-radius:6px; background:#fff; box-shadow:0 0 0 0 #fff}
 .try-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.85; margin-top:-2px}
+/* "Try Mia now" beside it, in main's own green and handset */
+.try-btn-mia{background:linear-gradient(135deg,#0D7A56,#10B981); box-shadow:0 14px 36px -12px rgba(13,122,86,.72), inset 0 1px 0 rgba(255,255,255,.32)}
+.try-btn-mia::after{border-color:rgba(16,185,129,.42); animation-delay:1.3s}
+.try-btn-mia i::before{width:14px; height:14px; border-radius:4px 4px 10px 10px; background:none; border:2.4px solid #fff; border-top-width:0; transform:rotate(-35deg); margin-top:-2px}
 @media (prefers-reduced-motion:reduce){ .try-btn::after{animation:none} }
 /* On a phone and in a narrow window the two buttons share one row, each growing to fill it, as tall as the words'
    scale (46 to 54 px). Under 380 px wide the Try button's small line goes and the letters and padding shrink, so that
@@ -672,6 +680,22 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .cta > .try-btn{gap:6px; padding:0 10px 0 6px}
   .cta > .try-btn i{width:24px; height:24px}
   .cta > .try-btn small{display:none}
+}
+/* In the narrow layout "Try Mia now" joins the film's row: the three buttons share one row, each a third of it, their
+   words alone (the Try buttons' icons go, their small lines are kept for screen readers only, as main keeps them; on
+   the narrowest phones a label takes two lines), so the row ends where the film's row of two ended, the film composes
+   the first screen as before and the man on the roof stays clear of the row at every size */
+@media not all and (min-width:960px) and (min-height:520px){
+  .cta{flex-wrap:nowrap; gap:6px}
+  .cta > .btn, .cta > .try-btn{flex:1 1 0; min-width:0; padding:0 6px; justify-content:center; text-align:center; white-space:normal; line-height:1.12; font-size:min(15px, 3.9vw)}
+  .cta > .try-btn i{display:none}
+  .cta > .try-btn small{position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+}
+/* On a wide screen the buttons stand inline in the words' column, 12 px apart: where the column is too narrow for
+   three, "Try Mia now" goes to the next line, starting at the column's edge like the others */
+@media (min-width:960px) and (min-height:520px){
+  .cta{margin-left:-12px}
+  .cta > .btn{margin-left:12px}
 }
 
 /* The opening: the first screen's words arrive within 0.9 s of the first paint, each already in place give or take
@@ -763,7 +787,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
      control, so the keyboard's order is the same; a wide screen still shows it under the buttons (its rules), and
      there the film's script puts it after them, so that it is read where it is seen. -->
 <p class="promise">Faster reports, or three months free.</p>
-<div class="cta" data-hero-end><a class="btn" href="/pricing">Start your plan</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button></div>
+<div class="cta" data-hero-end><a class="btn" href="/pricing">Start your plan</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button><button type="button" class="try-btn try-btn-mia" data-try-mia><i></i><span>Try Mia now <small>Call our AI receptionist</small></span></button></div>
 </div>
 <div class="hint">
 <span>Scroll to follow one job</span>

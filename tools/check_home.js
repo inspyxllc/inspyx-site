@@ -131,6 +131,28 @@ async function open(browser, opts) {
     const phone = await shown({}), wide = await shown({ w: 1280, h: 800, desktop: true });
     ok('the header: the logo, Sign in and Get started on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Gablewalk, home > /', 'Sign in > /signin', 'Get started > /signup']) && JSON.stringify(wide) === JSON.stringify(['Gablewalk, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Get started > /signup']), JSON.stringify([phone, wide]));
   }
+  // ---- the first screen's three buttons: "Start your plan", "Try Spex now" and "Try Mia now", at every size. In the
+  //      narrow layout the three share the film's one row, inside it, so the row ends where the film's row of two
+  //      ended and the man on the roof stays clear of the buttons and their rings (as the film's `short` part
+  //      measures it); each button is at least 44 px.
+  {
+    const got = [];
+    for (const [w, h] of [[393, 852], [430, 932], [393, 659], [375, 667], [375, 553], [320, 568], [820, 1180], [1440, 900]]) {
+      const desktop = w >= 960;
+      const { ctx, page, errs } = await open(browser, { w, h, desktop, init: () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; } });
+      const r = await page.evaluate(async () => {
+        const f = window.__inspyxFilm; f.settle(); await f.rest();
+        const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect(), cr = f._cv.getBoundingClientRect(), man = f._manNow && f._manNow.roof;
+        const bs = [...cta.children].map((e) => e.getBoundingClientRect());
+        return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: [...cta.children].map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
+          rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1), big: bs.every((b) => b.width >= 44 && b.height >= 44), room: !man ? null : Math.round((man.top + cr.top - row.bottom - 6) * 10) / 10 };
+      });
+      got.push(Object.assign({ at: w + 'x' + h, desktop, errs: errs.length }, r));
+      await ctx.close();
+    }
+    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row, inside it, the man on the roof clear of it; each button at least 44 px',
+      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.big && r.errs === 0 && (r.desktop || (r.rows === 1 && r.inside && r.room != null && r.room >= 0))), JSON.stringify(got));
+  }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
   //      (iPhones since the 12); below that its house mark alone leaves the room.
@@ -299,7 +321,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'Sign in', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'Sign in', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);

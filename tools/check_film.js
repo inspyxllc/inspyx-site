@@ -7352,7 +7352,8 @@ async function glideJump(browser, url, ok) {
 // lines of .shot, .ph and .fl up to its .pages-say, and the reduced-motion lines from .fl{animation:none} to the block's
 // end; (3) its own script: home.js from the comment "The report's product shot under the film" to the file's end.
 const SHOT_PIN = {
-  markup: '9106ae7811b25e198d379deb299b7893f705504a',
+  // (the markup as main has it: main's words beside the stage the film photographs; the stage itself is unchanged)
+  markup: '24cc7b6a9f191216b5f5251acd4c223306da1985',
   style: 'd0d6befc730adf98c2f387676b3fb558d7bce06f',
   styleWide: '6e02ef1e5b4c5476b0a2e8588d61bfcea6be22ff',
   styleStill: '99ca57a2f645b7aadcb1bb9bb5bbfc2bd40c0ce9',
@@ -7372,7 +7373,7 @@ async function shotPin(browser, url, ok) {
     script: k < 0 ? '' : sha(js.slice(k)),
   };
   const moved = Object.keys(SHOT_PIN).filter((n) => got[n] !== SHOT_PIN[n]);
-  ok('the page\'s own 3D report scene is pinned (the owner\'s order): its markup, its styles (narrow, wide and with motion reduced) and its own script are, to the character, what they were from a5e274d on',
+  ok('the page\'s own 3D report scene is pinned (the owner\'s order): its markup, its styles (narrow, wide and with motion reduced) and its own script are, to the character, main\'s of 086c829 (the stage the film photographs as from a5e274d on)',
     moved.length === 0, JSON.stringify({ moved, got: moved.reduce((o, n) => Object.assign(o, { [n]: got[n] }), {}) }));
 }
 
