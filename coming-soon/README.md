@@ -34,7 +34,12 @@ GitHub changed nothing live.
   the same way in the stylesheet and once in the film (`WIDE_Q`); 521 to 959 px wide is the tablet's column.
   The root's ground is the sky's blue; below the film the body's ground follows the sheet, the waitlist and the
   footer (`_bars`), as on a phone. With scripts off the film's box shows its sky across the window under the
-  words; a browser without backdrop blur keeps the cards' white ground.
+  words; a browser without backdrop blur keeps the cards' white ground. In short, the wide rule gives four things,
+  each below under its name: the window is the film; the words' column on the left; the free part beside it
+  (the free rectangles); and a camera told what must be seen in that free part. The wide film ends as the phone's
+  approved ending does, and the page's own 3D report scene under it is never changed by the film (the owner's order
+  of 2026-12-11; see "The report section"): no stage stands over the film, the film hands nothing over to the
+  scene, and a tablet keeps the centred 520 px column (521 to 959 px wide), with no film across its whole screen.
   - **The free rectangles.** `_layout` reads, when the layout changes and never in a frame, two rectangles from
     the page's own boxes (`_frees`, from their offsets, so the words' entrance does not move them): `_frH` beside
     the first screen's words and `_frC` beside a scene's card, each from the words' right edge plus `--g` (read
