@@ -110,7 +110,7 @@ GitHub changed nothing live.
     and back; drawn at the first screen; never made at 393 x 852) and `widegrainat` (the copy at the canvas's scale,
     a side of round(128 x the scale), made once at load and not again in a scroll; 1440 x 900 at 2x, 2560 x 1440).
   - **The wheel's glide** (`GLIDE`, `_filmScroll`; wide windows only). A wheel's notch moves the page about 100 px in
-    one step, and a scrolling key (Space, Page Up and Down, the arrows, Home, End) a line or a screen: the film would
+    one step, and a scrolling key (Space, Page Up and Down, the arrows) a line or a screen: the film would
     jump a step of a scene with it. A passive wheel listener marks a notch (a `deltaMode` other than pixels, or 40 px
     or more) and a keydown listener the keys; each only notes that one came. For 400 ms after a mark the film's time
     reads a copy of the scroll that chases the page's with a 90 ms time constant (each frame's time counted for 50 ms
@@ -119,8 +119,15 @@ GitHub changed nothing live.
     glass cards, `_layout` and the switch-off at the film's end keep the page's own scroll, and the page scrolls as
     the browser scrolls it. A trackpad's small steps and a finger are never marked. It takes the page's own at once
     on a jump of more than 1.5 windows, with motion off and under a held clock (the tools scroll with no input
-    event). Chrome on Windows may smooth a notch by itself as well; that has not been tried on a Windows machine.
-    Check: `glide`.
+    event). Home and End (and the command key with an arrow up or down) are jumps, not notches (`JUMP_KEYS`): WebKit
+    animates their scroll itself over about 40 frames, no step of it over 1.5 windows, so after such a key the film
+    reads the page's own scroll in every frame until the page has stood still for two frames and 150 ms
+    (`GLIDE.still`) since its last step, counted in the page's own steps so a loaded machine's slow frames do not
+    end it early (where the page never moves, two frames and 400 ms). A link that jumps down the page (the top bar's waitlist button) scrolls
+    smoothly with no mark, so the film reads the page's own scroll in every frame of it. Chrome on Windows may smooth
+    a notch by itself as well; that has not been tried on a Windows machine. Checks: `glide`, and `glidejump` (a real
+    End, Home and click on the top bar's link at 1440 x 900 and 2560 x 1440: the copy is the page's in every frame,
+    and a Page Down after them still glides).
   - **The way down on a wide window** follows the page as on a phone: nothing holds the film's copy of the scroll
     back, and a visitor who scrolls on while he climbs down leaves him as the camera goes in. The act plays whole
     only when the scroll rests at its mark (`DOWN_WIDE`). Then the camera's carry (`DOWN_KEEP`, `_downKeep`) keeps

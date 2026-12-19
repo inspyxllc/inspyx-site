@@ -813,6 +813,7 @@ async function film(browser, url, ok) {
   await wideGrain(browser, url, ok);
   await wideGrainAt(browser, url, ok);
   await wheelGlide(browser, url, ok);
+  await glideJump(browser, url, ok);
   await houseRoof(browser, url, ok);
   await pointerDepth(browser, url, ok);
   await budgetStore(browser, url, ok);
@@ -7264,6 +7265,45 @@ async function wheelGlide(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, res: Object.assign({}, res, { home: undefined }) }).slice(0, 1600));
 }
 
+// Jumps on a wide window, as the browser makes them (a part of its own, `glidejump`; one size a unit). A real End and a
+// real Home pressed on the keyboard, and a real click on the top bar's link down to the waitlist (the page scrolls
+// smoothly there): each a jump over one and a half windows, which the browser may animate in steps of its own (WebKit
+// animates End and Home over a few frames, no step a jump). Every frame for 1.5 s after it, the film's copy of the
+// scroll (f._lastFs) is the page's own as that frame of the film read it (f._lastSt, the page's scroll at the film's
+// frame), 0 px apart, and the page has gone the whole way (it moved more than 1.5 windows). (WebKit's scrolling
+// moves the page on its own thread, so by the time the check reads scrollY after the film's frame the page can have
+// gone a step further: that step is the browser's, not the film's, and is printed as `later`, the frames where it
+// happened, not judged.) Then a Page Down still glides (the copy trails the page by 2 px or more in some frame of the next 20):
+// only the jumps snap. The
+// clock stepped at 60 frames a second; the frames are the browser's own, so its animation runs as it would.
+async function glideJump(browser, url, ok) {
+  for (const [w, h] of [[1440, 900], [2560, 1440]]) {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
+    const look = (n) => page.evaluate(async (n) => {
+      const f = window.__inspyxFilm, fr = window.__t.frame, rows = [];
+      for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; await fr(); rows.push([f._lastSt, f._lastFs, window.scrollY]); }
+      return rows;
+    }, n);
+    const place = (y) => page.evaluate(async (y) => { const f = window.__inspyxFilm; window.scrollTo(0, y); f.settle(); for (let i = 0; i < 6; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } return window.scrollY; }, y);
+    const sum = (rows, y0) => ({ apart: rows.filter((q) => q[0] !== q[1]).length, most: Math.round(Math.max(...rows.map((q) => Math.abs(q[0] - q[1])))), moved: Math.round(Math.abs(rows[rows.length - 1][2] - y0)), steps: rows.filter((q, i) => i && q[2] !== rows[i - 1][2]).length, later: rows.filter((q) => q[2] !== q[0]).length });
+    const res = {};
+    const far = await page.evaluate(() => window.__inspyxFilm.deskMoment(1));
+    await place(Math.round(h * 0.5));
+    await page.keyboard.press('End'); res.end = sum(await look(90), Math.round(h * 0.5));
+    await place(far);
+    await page.keyboard.press('Home'); res.home = sum(await look(90), far);
+    const y0 = await place(0);
+    await page.click('header a[href="#waitlist"], .top a[href="#waitlist"], a.btn-sm[href="#waitlist"]');
+    res.click = sum(await look(150), y0);
+    await place(far);
+    await page.keyboard.press('PageDown'); const pd = await look(20); res.pageDown = { trail: Math.round(Math.max(...pd.map((q) => q[0] - q[1]))) };
+    await ctx.close();
+    const fine = (r) => r && r.apart === 0 && r.moved > 1.5 * h;
+    ok('the wheel\'s follower (' + w + ' x ' + h + '): a real End, a real Home and a click on the top bar\'s link to the waitlist jump over one and a half windows, and in every frame while the browser carries the page there the film\'s copy of the scroll is the page\'s own, 0 px apart; a Page Down after them still glides',
+      errs.length === 0 && fine(res.end) && fine(res.home) && fine(res.click) && res.pageDown.trail >= 2, JSON.stringify({ res, errs: errs.slice(0, 2) }));
+  }
+}
+
 // The house is one house: its main roof runs behind the garage's gable (ROOF_MAIN, a cross gable). At 393 x 852 and
 // the six wide sizes, the clock stepped and the film come to rest: at the first screen and at every 40 px of the way
 // in (from 200 px before the attic's scene to 700 px into it), the points of the house between the gable's rakes and
@@ -7668,6 +7708,7 @@ module.exports.wideattic = wideAttic;
 module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
+module.exports.glidejump = glideJump;
 module.exports.houseroof = houseRoof;
 module.exports.pointer = pointerDepth;
 module.exports.budgetstore = budgetStore;

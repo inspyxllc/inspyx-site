@@ -201,7 +201,11 @@ var DOWN_WIDE = 80;
    for 50 ms at most), and takes the page's own once within half a px (a glide begun runs on to there), so one notch is one glide and not a step of a
    scene. A trackpad's small steps and a finger are never marked: there the film is under the fingers as it is. It
    takes the page's own at once on a jump of more than `jump` screens (Home, End, a link down the page), with motion
-   off and under a held clock. `notch`: the smallest wheel step, in px, taken for a notch. The way down holds nothing
+   off and under a held clock. Home and End (and the command key with an arrow up or down) are jumps, not notches: a
+   browser may animate their scroll itself, in steps of less than `jump` screens, so after such a key the film reads the
+   page's own scroll in every frame until the page has stood still for two frames and `still` ms since its last step
+   (or, where the page never moves, two frames and `ms`).
+   `notch`: the smallest wheel step, in px, taken for a notch. The way down holds nothing
    back: a visitor who scrolls on while he climbs down leaves him as the camera goes in, as on a phone. */
 /* While the way down plays on a wide window and the scroll rests (unmoved since the frame before, and within `reach` px
    of where the act began), the camera is carried by as much as it takes to keep him wholly inside the window, `m` px
@@ -220,8 +224,9 @@ var DOWN_KEEP = { m: 36, tau: 0.06, out: 0.35, reach: 60 };
    only (the report's own test: hover and a fine pointer, and a mouse's pointer events); never on touch, with motion
    off or under a held clock. */
 var PTR = { tau: 0.12, throw: [8, 0.008, 20], ry: 3, rx: 2 };
-var GLIDE = { ms: 400, tau: 0.09, jump: 1.5, notch: 40 };
-var GLIDE_KEYS = { ' ': 1, Spacebar: 1, PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1 };
+var GLIDE = { ms: 400, tau: 0.09, jump: 1.5, notch: 40, still: 150 };
+var GLIDE_KEYS = { ' ': 1, Spacebar: 1, PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
+var JUMP_KEYS = { Home: 1, End: 1 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
@@ -2720,7 +2725,7 @@ const stir = () => { this._stir = true; this.wake(); };
 /* a wheel's notch or a key that scrolls in steps: the listeners only note that one came, and the film's frame does the
    rest (see _filmScroll); a trackpad's small steps are not marked */
 window.addEventListener('wheel', (e) => { if (e.deltaMode !== 0 || Math.abs(e.deltaY) >= GLIDE.notch) { this._notch = true; this.wake(); } }, { passive: true });
-window.addEventListener('keydown', (e) => { if (GLIDE_KEYS[e.key]) { this._notch = true; this.wake(); } }, { passive: true });
+window.addEventListener('keydown', (e) => { if (JUMP_KEYS[e.key] || (e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { this._jumpKey = true; this.wake(); } else if (GLIDE_KEYS[e.key]) { this._notch = true; this.wake(); } }, { passive: true });
 /* a mouse's place over the window, and its leaving it: stored as they come, for the film's frame (see _pointerStep) */
 window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this._ptrX = e.clientX; this._ptrY = e.clientY; this._ptrIn = true; } }, { passive: true });
 doc.documentElement.addEventListener('mouseleave', () => { this._ptrIn = false; this.wake(); });
@@ -3647,9 +3652,19 @@ budgetAsk(dir) { if (this._bud) { this._bud.ask = dir < 0 ? -1 : 1; this.wake();
    frame before); the listeners only mark that a notch came (this._notch). */
 _filmScroll(st, now, snap, gapMs, vh) {
 const F = this._fol || (this._fol = { s: st, until: -1e9 });
-const notch = !!this._notch;
-this._notch = false;
-if (!this._isWide || snap || Math.abs(st - F.s) > GLIDE.jump * vh) { F.s = st; F.until = -1e9; F.tail = false; this._gliding = false; return st; }
+const notch = !!this._notch, jk = !!this._jumpKey;
+this._notch = false; this._jumpKey = false;
+/* (a jump key: the page's own scroll while the browser carries the page there, counted in the page's own steps and
+   not in time alone, as a loaded machine can leave a frame or more between them: it ends once the page has stood
+   still for two frames and GLIDE.still ms since its last step, or, where the page never moves, two frames and
+   GLIDE.ms after the key; a notch after it glides again) */
+if (jk) { F.jump = true; F.jumpTo = now + GLIDE.ms; F.moved = false; F.calm = 0; } else if (notch) F.jump = false;
+if (F.jump) {
+if (st !== F.p) { F.moved = true; F.calm = 0; F.lastStep = now; }
+else if (++F.calm >= 2 && (F.moved ? now - F.lastStep >= GLIDE.still : now >= F.jumpTo)) F.jump = false;
+}
+F.p = st;
+if (!this._isWide || snap || F.jump || Math.abs(st - F.s) > GLIDE.jump * vh) { F.s = st; F.until = -1e9; F.tail = false; this._gliding = false; return st; }
 if (notch) F.until = now + GLIDE.ms;
 /* (a glide begun goes on to its end, past GLIDE.ms if it must, so a long step such as a Page Down never ends in a hop) */
 const glide = now < F.until || F.tail, dt = Math.min(Math.max(gapMs, 0), 50) / 1000;
