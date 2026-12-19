@@ -817,6 +817,7 @@ async function film(browser, url, ok) {
   await shotPin(browser, url, ok);
   await scrollThrough(browser, url, ok);
   await stillMouse(browser, url, ok);
+  await cardWords(browser, url, ok);
   await houseRoof(browser, url, ok);
   await pointerDepth(browser, url, ok);
   await budgetStore(browser, url, ok);
@@ -7400,6 +7401,52 @@ async function stillMouse(browser, url, ok) {
   }
 }
 
+// The size the film's cards' words are drawn at on the screen (a part of its own, `cardwords`; one size a unit). A probe
+// of the computed font-size does not see a card's transform; this measures what is drawn: at the call's second rest
+// (Mia's lines), the office's first and second rests (its lines, the calendar's title) and in the attic (the
+// captions), the first line of each card's words as a Range's box on the screen, against the same line with the card's
+// transform taken off for one read: its font-size times that ratio is the size it is drawn at. Held to the account of
+// the wide cards (CARD_WORDS_WIDE, its table of the words' px), within 4% either way, at the six wide sizes.
+const CARD_WORDS_WIDE = {
+  '1440x900': { call: 18.75, office: 18.75, cal: 15.6, attic: 19.5 },
+  '960x600': { call: 15, office: 14.55, cal: 12.1, attic: 15 },
+  '1280x600': { call: 15, office: 14.55, cal: 12.1, attic: 19.5 },
+  '1920x1080': { call: 22.5, office: 22.5, cal: 18.75, attic: 19.5 },
+  '2560x1440': { call: 22.5, office: 22.5, cal: 18.75, attic: 19.5 },
+  '1600x1900': { call: 22.5, office: 22.5, cal: 18.75, attic: 19.5 },
+};
+async function cardWords(browser, url, ok) {
+  for (const [w, h] of [[1440, 900], [960, 600], [1280, 600], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
+    const got = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, out = [];
+      const tick = async (n) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } };
+      for (const [where, y] of [['call', f.callMoment(1)], ['desk', f.deskMoment(0)], ['desk', f.deskMoment(1)], ['attic', f.talkScroll(0.352)]]) {
+        window.scrollTo(0, y); f.settle(); await tick(150);
+        for (const c of document.querySelectorAll('.film-cards .fc.on')) {
+          if (+getComputedStyle(c).opacity < 0.9) continue;
+          const t = c.querySelector('.fc-words, .fc-ptxt, .fc-title, .fc-ctitle'); if (!t) continue;
+          const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); let n = tw.nextNode(); while (n && !n.textContent.trim()) n = tw.nextNode(); if (!n) continue;
+          const rg = document.createRange(); rg.setStart(n, 0); rg.setEnd(n, Math.min(n.textContent.length, 3));
+          const r1 = rg.getBoundingClientRect().height, tf = c.style.transform; c.style.transform = 'none'; const r0 = rg.getBoundingClientRect().height; c.style.transform = tf;
+          const kind = where === 'desk' ? (c.classList.contains('fc-cal') ? 'cal' : 'office') : where;
+          out.push({ kind, cls: t.className, fs: parseFloat(getComputedStyle(t).fontSize), drawn: Math.round(parseFloat(getComputedStyle(t).fontSize) * r1 / r0 * 100) / 100, lineOnScreen: Math.round(r1 * 10) / 10 });
+        }
+      }
+      return out;
+    });
+    await ctx.close();
+    const want = CARD_WORDS_WIDE[w + 'x' + h], bad = [];
+    for (const k of ['call', 'office', 'cal', 'attic']) {
+      const rows = got.filter((q) => q.kind === k);
+      if (!rows.length && k !== 'office') bad.push(k + ': no card seen');
+      for (const q of rows) if (Math.abs(q.drawn / want[k] - 1) > 0.04) bad.push(k + ' ' + q.cls + ' drawn ' + q.drawn + ' want ' + want[k]);
+    }
+    ok('wide (' + w + ' x ' + h + '): the film\'s cards\' words are drawn on the screen at the sizes of the wide cards\' account (Mia\'s lines ' + want.call + ' px, the office\'s ' + want.office + ', the calendar\'s ' + want.cal + ', the attic\'s ' + want.attic + ', within 4%), measured as drawn, the card\'s transform in',
+      errs.length === 0 && bad.length === 0, JSON.stringify({ bad, got: got.map((q) => q.kind + ':' + q.cls + ':' + q.fs + '>' + q.drawn) }).slice(0, 1500));
+  }
+}
+
 // The house is one house: its main roof runs behind the garage's gable (ROOF_MAIN, a cross gable). At 393 x 852 and
 // the six wide sizes, the clock stepped and the film come to rest: at the first screen and at every 40 px of the way
 // in (from 200 px before the attic's scene to 700 px into it), the points of the house between the gable's rakes and
@@ -7808,6 +7855,7 @@ module.exports.glidejump = glideJump;
 module.exports.shotpin = shotPin;
 module.exports.scrollthrough = scrollThrough;
 module.exports.stillmouse = stillMouse;
+module.exports.cardwords = cardWords;
 module.exports.houseroof = houseRoof;
 module.exports.pointer = pointerDepth;
 module.exports.budgetstore = budgetStore;
