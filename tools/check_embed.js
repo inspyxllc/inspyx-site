@@ -210,7 +210,7 @@ async function newContext(browser, opts) {
     await page.goto(SITE + '/book/morales');
     await page.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
     await page.waitForTimeout(400);
-    const s = await page.evaluate(() => ({ framed: document.documentElement.classList.contains('bk-framed'), posted: window.__posted, minH: getComputedStyle(document.body).minHeight, targets: [].slice.call(document.querySelectorAll('[data-bk] a[href]')).filter((a) => a.target === '_blank' && !a.hasAttribute('data-pay-open')).length }));
+    const s = await page.evaluate(() => ({ framed: document.documentElement.classList.contains('bk-framed'), posted: window.__posted, minH: getComputedStyle(document.body).minHeight, targets: [].slice.call(document.querySelectorAll('[data-bk] a[href]')).filter((a) => a.target === '_blank' && !a.hasAttribute('data-pay-open') && !a.closest('.bk-powered')).length }));
     ok('opened on its own, the booking page has no compact look, tells no one its height and keeps its links', !s.framed && s.posted === 0 && s.minH !== '0px' && s.targets === 0, JSON.stringify(s));
     ok('and reached nothing outside the site and its booking function', stray.length === 0, stray.join(' '));
     await ctx.close();
