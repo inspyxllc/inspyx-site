@@ -3,7 +3,7 @@
  "pricing": {
   "words": [
    "h1: Pricing",
-   "p: Gablewalk is the home inspection app with a voice companion. Sign up early to lock in a lower rate for as long as your plan continues.",
+   "p: Run a fully staffed inspection business without hiring anyone. Sign up early to lock in a lower rate for as long as your plan continues.",
    "span: Founding inspector",
    "p: Spot #1 of 10 available now · 10 left",
    "p: $54.95 a month",
@@ -80,7 +80,7 @@
    "p: The details are in our cancellation and refund policy.",
    "h2: Questions",
    "h3: What is Gablewalk?",
-   "p: Gablewalk is an iPhone app for home inspectors, with a voice companion called Spex. You say what you see during the inspection, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report.",
+   "p: Gablewalk lets you run a fully staffed inspection business without hiring anyone. It's an iPhone app for home inspectors: Mia answers your phone, Spex Business runs your office and Spex writes your reports. You walk the house and say what you see, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report.",
    "h3: Who makes it?",
    "p: Gablewalk is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.",
    "h3: Does Spex write the whole report?",
@@ -98,7 +98,7 @@
    "h3: Can I cancel, and what happens to my data?",
    "p: You can cancel any time at gablewalk.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.",
    "p: Write to support@gablewalk.com or call (888) 772-2919.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign inInstagramYouTubeFacebookLinkedIn"
   ],
   "links": [
    "/signup?want=plan&tier=founder | Start Founding plan",
@@ -131,15 +131,19 @@
    "/ai-home-inspection-software | AI inspection software",
    "/home-inspection-report-writing-software | Report writing software",
    "/home-inspection-comment-library | Comment library",
-   "/signin | Sign in"
+   "/signin | Sign in",
+   "https://www.instagram.com/gablewalk/ | Instagram",
+   "https://www.youtube.com/@gablewalk | YouTube",
+   "https://www.facebook.com/profile.php?id=61596652405827 | Facebook",
+   "https://www.linkedin.com/company/gablewalk/ | LinkedIn"
   ],
   "head": {
    "title": "Gablewalk — Pricing",
-   "description": "Pricing: $54.95/mo for the first 10 founding inspectors (30 days free), $64.95/mo for the next 100, $74.95/mo regular. Your own AI plan: $19.99/mo. Mia, AI receptionist: $24.95/mo.",
+   "description": "Run a fully staffed inspection business without hiring anyone. Founding inspectors: $54.95/mo with 30 days free. Mia, AI receptionist: $24.95/mo.",
    "canonical": "https://gablewalk.com/pricing",
    "robots": null,
    "ogTitle": "Gablewalk — Pricing",
-   "ogDescription": "Pricing: $54.95/mo for the first 10 founding inspectors (30 days free), $64.95/mo for the next 100, $74.95/mo regular. Your own AI plan: $19.99/mo. Mia, AI receptionist: $24.95/mo.",
+   "ogDescription": "Run a fully staffed inspection business without hiring anyone. Founding inspectors: $54.95/mo with 30 days free. Mia, AI receptionist: $24.95/mo.",
    "ogUrl": "https://gablewalk.com/pricing",
    "ogImage": "https://gablewalk.com/assets/share.jpg",
    "card": "summary_large_image",
@@ -173,7 +177,7 @@
    "li: If the payment still hasn't gone through after two weeks, your plan is canceled. You can start it again anytime.",
    "h2: Questions about a charge",
    "p: Please talk to us before disputing a charge with your bank. Write to support@gablewalk.com or call (888) 772-2919, and we'll make it right.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign inInstagramYouTubeFacebookLinkedIn"
   ],
   "links": [
    "mailto:support@gablewalk.com | support@gablewalk.com",
@@ -194,7 +198,11 @@
    "/ai-home-inspection-software | AI inspection software",
    "/home-inspection-report-writing-software | Report writing software",
    "/home-inspection-comment-library | Comment library",
-   "/signin | Sign in"
+   "/signin | Sign in",
+   "https://www.instagram.com/gablewalk/ | Instagram",
+   "https://www.youtube.com/@gablewalk | YouTube",
+   "https://www.facebook.com/profile.php?id=61596652405827 | Facebook",
+   "https://www.linkedin.com/company/gablewalk/ | LinkedIn"
   ],
   "head": {
    "title": "Gablewalk — Cancellation and refunds",
@@ -291,7 +299,7 @@
    "li: Stopping. Reply STOP to any text to stop all texts from this number. You'll get one text confirming it, and no more after that. Reply HELP for help, or write to support@gablewalk.com.",
    "li: Your number. We use it only to text you about your inspection, and we never share it for anyone's marketing. See our Privacy Policy.",
    "li: Carriers aren't responsible for texts that are delayed or not delivered.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign inInstagramYouTubeFacebookLinkedIn"
   ],
   "links": [
    "/privacy | Privacy Policy",
@@ -317,7 +325,11 @@
    "/ai-home-inspection-software | AI inspection software",
    "/home-inspection-report-writing-software | Report writing software",
    "/home-inspection-comment-library | Comment library",
-   "/signin | Sign in"
+   "/signin | Sign in",
+   "https://www.instagram.com/gablewalk/ | Instagram",
+   "https://www.youtube.com/@gablewalk | YouTube",
+   "https://www.facebook.com/profile.php?id=61596652405827 | Facebook",
+   "https://www.linkedin.com/company/gablewalk/ | LinkedIn"
   ],
   "head": {
    "title": "Gablewalk — Terms of Service",
@@ -420,7 +432,7 @@
    "p: Gablewalk is for professionals, and it isn't meant for children under 13. We don't knowingly collect their information.",
    "h2: Changes",
    "p: We'll post changes on this page, and tell you in the app when a change matters.",
-   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign in"
+   "footer: INSPYX LLC · Miami Gardens, FL support@gablewalk.com · (888) 772-2919 AboutSupportPricingCancellation and refundsTermsPrivacySwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment librarySign inInstagramYouTubeFacebookLinkedIn"
   ],
   "links": [
    "mailto:support@gablewalk.com | support@gablewalk.com",
@@ -443,7 +455,11 @@
    "/ai-home-inspection-software | AI inspection software",
    "/home-inspection-report-writing-software | Report writing software",
    "/home-inspection-comment-library | Comment library",
-   "/signin | Sign in"
+   "/signin | Sign in",
+   "https://www.instagram.com/gablewalk/ | Instagram",
+   "https://www.youtube.com/@gablewalk | YouTube",
+   "https://www.facebook.com/profile.php?id=61596652405827 | Facebook",
+   "https://www.linkedin.com/company/gablewalk/ | LinkedIn"
   ],
   "head": {
    "title": "Gablewalk — Privacy Policy",
