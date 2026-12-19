@@ -166,7 +166,8 @@ GitHub changed nothing live.
     governor's steps in the plan's order, each seen given up, the page's boxes the same after every step, and at a
     full pace back up in the reverse order),
     `budgetphone` (seven phones and three tablet sizes, slowed: the canvas is the window times the density up to 2,
-    no budget kept), `budgetheld` (a held clock, slowed, scrolled and a step asked: no step).
+    no budget kept), `budgetheld` (a held clock, slowed, scrolled and a step asked: no step). `widestreet` reads
+    single px of the street's colours and so draws at the density (`_scaleForce`) for them.
   - **The lower page on a large monitor.** From 1920 px wide (`index.html`, its own rule after the wide one) the
     calculator's inner sheet (`.calc`) grows to min(1,360 px, the window less 160), centred on the sheet's column
     by equal negative margins, its padding 56 px and its type one step up (heading 42 px, figures 52, rows 20,

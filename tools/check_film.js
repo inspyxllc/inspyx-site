@@ -937,7 +937,8 @@ async function budgetOrder(browser, url, ok) {
         await tick(1000 / 60, 30);
         seen.ptr = (await page.evaluate(() => String(window.__inspyxFilm._ptrOff))) === o0;
       }
-      if (st.s === 2 && a.s === 1) seen.life = await page.evaluate(async () => { const f = window.__inspyxFilm, n0 = f._fc; for (let i = 0; i < 90; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } return f._fc - n0; });
+      // (the life at rest given up: nothing drawn at rest, and its sway stands at nothing for the frames the scroll draws)
+      if (st.s === 2 && a.s === 1) seen.life = await page.evaluate(async () => { const f = window.__inspyxFilm, n0 = f._fc; let sway = 0; for (let i = 0; i < 90; i++) { window.__clk += 1000 / 60; await window.__t.frame(); sway = Math.max(sway, f._lifeA || 0); } return f._fc - n0 + sway; });
     }
   }
   if (seq[seq.length - 1] && seq[seq.length - 1].s === 3) {
@@ -982,13 +983,15 @@ async function budgetPhone(browser, url, ok) {
 }
 
 // Under a held clock the governor takes no step (`budgetheld`, 1440 x 900 at 2x): every frame slowed as in
-// `budgetorder`, the page scrolled down a screen and back five times with rests between, and a step asked as the
-// meter would: no step is taken, and the canvas stays at the start's scale.
+// `budgetorder`, a step asked as the meter would at once, while the page has not moved since it loaded (at rest, as far
+// as the page's own clock can tell), then the page scrolled down a screen and back five times with rests between and
+// a step asked again: no step is taken, and the canvas stays at the start's scale.
 async function budgetHeld(browser, url, ok) {
   const { ctx, page, errs } = await opener(browser, url)(HELD, null, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false });
   const r = await page.evaluate(async () => {
     const spin = () => { const t = performance.now(); while (performance.now() - t < 45); requestAnimationFrame(spin); }; requestAnimationFrame(spin);
     const f = window.__inspyxFilm, cv = f._cv, H = window.innerHeight, w0 = cv.width;
+    f.budgetAsk(-1); for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));
     for (let c = 0; c < 5; c++) { if (c === 2) f.budgetAsk(-1); for (let y = 0; y <= H; y += 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } for (let y = H; y >= 0; y -= 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } await new Promise((r) => setTimeout(r, 500)); }
     const b = f.budget();
     return { w0, w1: cv.width, want: Math.round(1440 * Math.min(2, Math.sqrt(2.6e6 / (1440 * 900)))), k: b && b.k, s: b && b.s, log: b && b.log.length };
@@ -6792,6 +6795,10 @@ async function wideStreet(browser, url, ok) {
     const { ctx, page, errs } = await wideOpen(browser, url, 2560, 1440);
     const r = await page.evaluate(async () => {
       const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, res = {};
+      // (the street's colours are read one canvas px at a time, so at the screen's own density: under the pixel budget
+      // the canvas at 2560 x 1440 starts at 0.84 of it, and a px of a few px wide window then mixes in its frame; the
+      // picture at the density is the same as before the budget, and the budget's softening is shown by its strip)
+      f._scaleForce = Math.min(window.devicePixelRatio || 1, 2);
       const at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
       const px = (x, y) => { const d = f._cv.getContext('2d').getImageData(Math.round(x * f._cv.width / W), Math.round(y * f._cv.height / H), 1, 1).data; return [d[0], d[1], d[2]]; };
       for (const [n, y] of [['first', 0], ['dusk', Math.round(f._scn.find((x) => x.n === 4).top - f._V + 900)]]) {

@@ -3552,7 +3552,8 @@ return this._done(true);
 _scaleFor(W, H, now, held) {
 const cap = Math.min(window.devicePixelRatio || 1, 2);
 if (this._scaleForce > 0) return Math.min(2, this._scaleForce);
-if (!this._isWide) { this._budNow = null; return cap; }
+/* (off a wide window no budget is kept; the key goes with it, so a window turned wide again works its scale out) */
+if (!this._isWide) { this._budNow = null; this._budKey = null; return cap; }
 const B = this._bud || (this._bud = { k: 0, s: 0, ask: 0, log: [] }), P = this._pace;
 if (B.ask && P && P.rest && !held) { this._budgetGo(B.ask, W, H, cap, now); B.ask = 0; P.n = 0; P.late = 0; P.prev = false; }
 const key = W + 'x' + H + '@' + cap + ':' + B.k;
