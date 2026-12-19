@@ -45,7 +45,7 @@ PAGES = [
   title='Writing a home inspection report by voice — Gablewalk',
   desc='Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
-  a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
+  a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   sections=[
    ('how-it-works', 'How does it work during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving. Spex turns what you say into clear report wording, so by the time you leave, the report is mostly written.']),
    ('what-you-say', 'What do you say to Spex?', ['You talk to Spex the way you’d talk to a helper. For example:',
