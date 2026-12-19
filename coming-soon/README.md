@@ -101,8 +101,14 @@ GitHub changed nothing live.
     bands; a fixed fine grain over it hides them (`_skyGrain`, `SKY_GRAIN`): one 128 px tile of light and dark
     specks at up to 3% strength, made once from fixed numbers (so a place keeps one picture) and laid over the sky
     as a repeated pattern right after the sky's gradient, under no blending mode; never on a phone or a tablet's
-    column. Check: `widegrain` (made once at load, not again through a scroll of the whole film and back; drawn at
-    the first screen; never made at 393 x 852).
+    column. The pattern is filled in the canvas's own px, from a copy of the tile made at the canvas's scale (each
+    speck one px of the page, smoothed as the browser smooths it; a whole number of px a side, drawn with its
+    neighbours round it so its edges wrap): filled under the canvas's 2x, the browser resampled every px of the sky
+    in every frame, a fifth of a whole wide frame in WebKit. The copy (`_skyGrainAt` counts them) is made again only
+    for a new scale (a new size or a step of the pixel budget), never in a scroll, so the grain keeps its size on the
+    page at 2, 1.4, 1 and 0.75. Check: `widegrain` (made once at load, not again through a scroll of the whole film
+    and back; drawn at the first screen; never made at 393 x 852) and `widegrainat` (the copy at the canvas's scale,
+    a side of round(128 x the scale), made once at load and not again in a scroll; 1440 x 900 at 2x, 2560 x 1440).
   - **The wheel's glide** (`GLIDE`, `_filmScroll`; wide windows only). A wheel's notch moves the page about 100 px in
     one step, and a scrolling key (Space, Page Up and Down, the arrows, Home, End) a line or a screen: the film would
     jump a step of a scene with it. A passive wheel listener marks a notch (a `deltaMode` other than pixels, or 40 px

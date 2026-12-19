@@ -811,6 +811,7 @@ async function film(browser, url, ok) {
   await wideObjects(browser, url, ok);
   await wideLower(browser, url, ok);
   await wideGrain(browser, url, ok);
+  await wideGrainAt(browser, url, ok);
   await wheelGlide(browser, url, ok);
   await pointerDepth(browser, url, ok);
 }
@@ -6875,6 +6876,28 @@ async function wideGrain(browser, url, ok) {
     rows.every((x) => x.errs.length === 0 && (x.phone ? x.r.made0 === 0 && x.r.made1 === 0 : x.r.made0 === 1 && x.r.made1 === 1 && x.r.drawn > 0)), JSON.stringify(rows));
 }
 
+// The grain's copy at the canvas's scale (_skyGrain, `widegrainat`, a size a unit): at 1440 x 900 at 2x and 2560 x
+// 1440 at 1x the copy the sky's pattern is filled from is made once as the page loads, at the canvas's own scale (a
+// side of round(128 x the scale) px), and not again through a scroll down the whole film and back up (every 240 px):
+// a frame fills the sky with it in the canvas's own px, and never makes it.
+async function wideGrainAt(browser, url, ok) {
+  for (const [w, h, d] of [[1440, 900, 2], [2560, 1440, 1]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, null, { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: false, hasTouch: false });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };
+      await at(0);
+      const G = f._skyGrainT, at0 = f._skyGrainAt || 0, side = G && G.at ? G.at.width : 0, scale = f._dpr, end = document.documentElement.scrollHeight - window.innerHeight;
+      for (let y = 0; y <= end; y += 240) await at(y);
+      for (let y = end; y >= 0; y -= 240) await at(y);
+      await at(0);
+      return { at0, at1: f._skyGrainAt || 0, side, want: Math.round(128 * scale), scale, drawn: Math.round(f._skyGrainNow || 0) };
+    });
+    await ctx.close();
+    ok('wide (' + w + ' x ' + h + ' at ' + d + 'x): the sky\'s grain is filled from one copy of its tile at the canvas\'s own scale, made once as the page loads and not again through a scroll down the whole film and back',
+      r.at0 === 1 && r.at1 === 1 && r.side === r.want && r.drawn > 0 && errs.length === 0, JSON.stringify({ errs, r }));
+  }
+}
+
 async function wideObjects(browser, url, ok) {
   const look = async (reduce) => {
     const o = reduce ? await opener(browser, url)(STEPPED, null, { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }) : await wideOpen(browser, url, 1440, 900, STEPPED);
@@ -7352,6 +7375,7 @@ module.exports.widemisthouse = wideMistHouse;
 module.exports.widemistsoft = wideMistSoft;
 module.exports.widelower = wideLower;
 module.exports.widegrain = wideGrain;
+module.exports.widegrainat = wideGrainAt;
 module.exports.widetrees = wideTrees;
 module.exports.widefree = wideFree;
 module.exports.widecards = wideCards;

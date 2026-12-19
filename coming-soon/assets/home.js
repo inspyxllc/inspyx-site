@@ -5210,8 +5210,12 @@ this._groundCol = 'rgb(' + [0, 1, 2].map((i) => { const b = low[i]; return step(
 
 /* A grain plate over a wide window's sky: a tall gradient across many hundred px shows its colour's steps as bands;
    a fine fixed grain over it hides them. One SKY_GRAIN[0] px tile of noise, light and dark specks at SKY_GRAIN[1] of their
-   strength, made once (from fixed numbers, so a place keeps one picture) and drawn plainly over the sky as a
-   repeated pattern, under no blending mode; never on a phone or a tablet's column. */
+   strength, made once (from fixed numbers, so a place keeps one picture), and drawn plainly over the sky as a
+   repeated pattern, under no blending mode; never on a phone or a tablet's column. The pattern is filled in the
+   canvas's own px, from a copy of the tile made at the canvas's scale (each speck one px of the page, smoothed as the
+   browser would smooth it): a pattern filled under a scale makes the browser resample every px of the sky in every
+   frame, which cost a fifth of a whole wide frame. The copy is made again only when the scale changes (a new size or a
+   step of the pixel budget), never in a scroll, so the grain keeps its size on the page at every scale. */
 _skyGrain(ctx, W, hy) {
 let G = this._skyGrainT;
 if (!G) {
@@ -5225,11 +5229,25 @@ const v = (s >> 8) & 255, lt = v > 127;
 d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = lt ? 255 : 0; d[4 * i + 3] = Math.round(255 * SKY_GRAIN[1] * Math.abs(v - 127.5) / 127.5);
 }
 g.putImageData(im, 0, 0);
-G = this._skyGrainT = { pat: ctx.createPattern(c, 'repeat') };
+G = this._skyGrainT = { tile: c, d: 0, pat: null };
 /* (how many tiles were made, for the page's self-checks) */
 this._skyGrainMade = (this._skyGrainMade || 0) + 1;
 }
-ctx.fillStyle = G.pat; ctx.fillRect(0, 0, W, hy);
+const dp = this._dpr || 1;
+if (G.d !== dp) {
+/* (the tile at the canvas's scale, a whole number of px a side so that it repeats without a seam; drawn with its
+   neighbours around it, so that its smoothed edges wrap as the pattern's do) */
+const n = SKY_GRAIN[0], m = Math.max(1, Math.round(n * dp)), t = G.at || (G.at = doc.createElement('canvas')), x = t.getContext('2d');
+t.width = t.height = m;
+x.imageSmoothingEnabled = true;
+for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) x.drawImage(G.tile, i * m, j * m, m, m);
+G.pat = ctx.createPattern(t, 'repeat'); G.d = dp;
+/* (how many copies were made for a scale, for the page's self-checks) */
+this._skyGrainAt = (this._skyGrainAt || 0) + 1;
+}
+ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+ctx.fillStyle = G.pat; ctx.fillRect(0, 0, Math.ceil(W * dp), Math.ceil(hy * dp));
+ctx.restore();
 /* (that it was drawn in this frame, and how far down, for the page's self-checks) */
 this._skyGrainNow = hy;
 }
