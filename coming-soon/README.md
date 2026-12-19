@@ -287,7 +287,8 @@ took the place of "Pilot coming soon". How it was published, and what was checke
       film's last card leaves about 104 px ahead of the sheet (`.scene-last`), and a phone standing
       higher covers the card's last line on its way in.
     - On a wide screen the stage stands inside the sheet. Standing out, it covered a corner of the
-      film's picture. There too it runs the sheet's full width (into its 40 px side padding): at
+      film's picture. The whole scene (its markup, its styles and its own script) is pinned by
+      the check `shotpin`: the owner's order of 2026-12-11, and it is changed only on his word. There too it runs the sheet's full width (into its 40 px side padding): at
       the narrowest wide window (960 x 600) the stage's own cut otherwise shaved the two side cards.
     Between 600 px and the wide layout (which starts at 960 px wide and 520 tall: a tablet upright, a phone on
     its side, a narrow window) it is the phone's

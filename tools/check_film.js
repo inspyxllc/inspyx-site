@@ -814,6 +814,7 @@ async function film(browser, url, ok) {
   await wideGrainAt(browser, url, ok);
   await wheelGlide(browser, url, ok);
   await glideJump(browser, url, ok);
+  await shotPin(browser, url, ok);
   await houseRoof(browser, url, ok);
   await pointerDepth(browser, url, ok);
   await budgetStore(browser, url, ok);
@@ -7312,6 +7313,37 @@ async function glideJump(browser, url, ok) {
   }
 }
 
+// The page's own 3D report scene, pinned (the owner's order: it is never changed; changed only on his word). A part of
+// its own, `shotpin`, which opens no browser: the text of the scene as it stands, cut between marks that are already
+// there, against its sha1. (1) its markup: index.html's whole lines from the one with data-shot to the one that ends its
+// section; (2) its styles: from the comment "The finished report as a product shot" to .pages-say, the wide layout's
+// lines of .shot, .ph and .fl up to its .pages-say, and the reduced-motion lines from .fl{animation:none} to the block's
+// end; (3) its own script: home.js from the comment "The report's product shot under the film" to the file's end.
+const SHOT_PIN = {
+  markup: '9106ae7811b25e198d379deb299b7893f705504a',
+  style: 'd0d6befc730adf98c2f387676b3fb558d7bce06f',
+  styleWide: '6e02ef1e5b4c5476b0a2e8588d61bfcea6be22ff',
+  styleStill: '99ca57a2f645b7aadcb1bb9bb5bbfc2bd40c0ce9',
+  script: '43deefb8a2f49194991ad88933ee0f449f41adc6',
+};
+async function shotPin(browser, url, ok) {
+  const sha = (t) => require('crypto').createHash('sha1').update(t, 'utf8').digest('hex');
+  const html = await (await fetch(new URL('index.html', url))).text(), js = await (await fetch(new URL('assets/home.js', url))).text();
+  const cut = (s, a, b) => { const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i < 0 || j < 0 ? '' : s.slice(i, j); };
+  const L = html.split('\n'), i = L.findIndex((l) => l.includes('data-shot')), j = i < 0 ? -1 : L.findIndex((l, k) => k >= i && l.includes('</section>'));
+  const k = js.indexOf("/* The report's product shot under the film");
+  const got = {
+    markup: i < 0 || j < 0 ? '' : sha(L.slice(i, j + 1).join('\n') + '\n'),
+    style: sha(cut(html, '/* The finished report as a product shot', '.pages-say{')),
+    styleWide: sha(cut(html, '  .shot{margin:64px', '  .pages-say{')),
+    styleStill: sha(cut(html, '  .fl{animation:none}', '\n}')),
+    script: k < 0 ? '' : sha(js.slice(k)),
+  };
+  const moved = Object.keys(SHOT_PIN).filter((n) => got[n] !== SHOT_PIN[n]);
+  ok('the page\'s own 3D report scene is pinned (the owner\'s order): its markup, its styles (narrow, wide and with motion reduced) and its own script are, to the character, what they were from a5e274d on',
+    moved.length === 0, JSON.stringify({ moved, got: moved.reduce((o, n) => Object.assign(o, { [n]: got[n] }), {}) }));
+}
+
 // The house is one house: its main roof runs behind the garage's gable (ROOF_MAIN, a cross gable). At 393 x 852 and
 // the six wide sizes, the clock stepped and the film come to rest: at the first screen and at every 40 px of the way
 // in (from 200 px before the attic's scene to 700 px into it), the points of the house between the gable's rakes and
@@ -7717,6 +7749,7 @@ module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
 module.exports.glidejump = glideJump;
+module.exports.shotpin = shotPin;
 module.exports.houseroof = houseRoof;
 module.exports.pointer = pointerDepth;
 module.exports.budgetstore = budgetStore;
