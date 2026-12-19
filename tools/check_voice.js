@@ -575,7 +575,8 @@ async function voiceStillButton(browser, url, ok) {
 }
 
 // (12) Opening Try Spex hushes the film: a line sounding with sound switched on by the button, the demo opened, the line
-// silent within 150 ms and sound off; the button tells the truth in every frame (aria-pressed true exactly while the
+// silent within 150 ms of the click (the page's own time at the click against the film's log of the line's end, both
+// on the page's clock) and sound off; the button tells the truth in every frame (aria-pressed true exactly while the
 // sound is on) and says off (393x852, real clock).
 async function voiceTryHush(browser, url, ok) {
   // (the demo asks its live server for a challenge as it opens: nothing leaves this machine, that request is stopped)
@@ -589,7 +590,9 @@ async function voiceTryHush(browser, url, ok) {
     const w = window.__w, f = window.__inspyxFilm;
     await w.wait(1200); await w.go(s[0], 30); await w.wait(3500); await w.go(s[1], 30);
     for (let i = 0; i < 160 && !(f._vo.now && f._vo.pl && f._vo.pl.busy() && f._vo.pl.clock(f._vo.now.id) > 0.5); i++) await w.wait(50);
-    const t0 = (f._now || 0) / 1000, sounding = f._vo.pl.busy();
+    // (the time of the click is the page's own, read at the click: the film's last frame (f._now) can stand a frame
+    // or more before it in a crowded test browser, and that frame's age was counted as the hush's)
+    const sounding = f._vo.pl.busy(), t0 = performance.now() / 1000;
     document.querySelector('[data-try]').click();
     await w.wait(1500);
     const e = f._vo.log[f._vo.log.length - 1], b = document.querySelector('[data-snd]');
