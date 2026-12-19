@@ -345,8 +345,11 @@ var LIFE = [0, 100, 100 / 3];
 /* A wide window's pixel budget (see _scaleFor): the film's canvas is drawn at min(the screen's density, 2,
    sqrt(budget / the window's px)), never under `floor` where the screen has that many; the budget starts at `start`
    px and moves by `step` (a quarter) at a time. A frame costs what it fills, and a whole 1440 x 900 window at 2x
-   fills four times a phone's screen. A phone and a tablet's column keep the screen's density up to 2. */
-var BUDGET = { start: 2.6e6, step: 1.25, floor: 0.75 };
+   fills four times a phone's screen. A phone and a tablet's column keep the screen's density up to 2. The start is that
+   store, 5.2 million px: a laptop at 2x starts as sharp as it drew before there was a budget, a 2560 x 1440 window at
+   1x at its own sharpness, and only larger stores start under it; the pace meter takes the steps down where a frame
+   costs too much. */
+var BUDGET = { start: 5.2e6, step: 1.25, floor: 0.75 };
 /* The pace meter (see _paceStep): over `n` gaps after drawn frames, more than `down` of them late moves the budget one
    step down, under `up` late twice in a row one step up. A gap is late over `late` ms: a frame that missed a 60 Hz
    screen's beat (a 120 Hz screen is not asked for more than 60 a second). A gap over `stall` ms is a tab switch or a

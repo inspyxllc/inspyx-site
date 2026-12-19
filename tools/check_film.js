@@ -828,7 +828,7 @@ async function film(browser, url, ok) {
 // at rest), from the start down step by step to the last thing given up and back up to the top: at every step the
 // canvas's px (width x height) are no more than the budget in force and its rounding (half a px a side), the scale is
 // within [0.75, the screen's density up to 2], the canvas is round(window x scale), and the start's budget is
-// 2.6 million px (or the step below that the window can use, where it fills fewer). The steps come in the plan's
+// 5.2 million px (or the step below that the window can use, where it fills fewer). The steps come in the plan's
 // order (the mouse first, then sharpness to the floor, then the life at rest, then every second frame) and go back in
 // the reverse order.
 async function budgetStore(browser, url, ok) {
@@ -842,8 +842,8 @@ async function budgetStore(browser, url, ok) {
       for (const dir of [-1, 1]) for (let i = 0; i < 24; i++) {
         const a = seen[seen.length - 1]; f.budgetAsk(dir); await steps(14, 1000 / 60); const b = look(); if (!b || (b.k === a.k && b.s === a.s)) break; seen.push(b);
       }
-      const px = W * H, top = Math.ceil(Math.log(cap * cap * px / 2.6e6) / Math.log(1.25) - 1e-9), k0 = Math.min(0, top);
-      return { cap, seen, start: seen[0] && seen[0].k === k0 && seen[0].s === 0 && Math.abs(seen[0].budget - 2.6e6 * Math.pow(1.25, k0)) < 2 };
+      const px = W * H, top = Math.ceil(Math.log(cap * cap * px / 5.2e6) / Math.log(1.25) - 1e-9), k0 = Math.min(0, top);
+      return { cap, seen, start: seen[0] && seen[0].k === k0 && seen[0].s === 0 && Math.abs(seen[0].budget - 5.2e6 * Math.pow(1.25, k0)) < 2 };
     }, d);
     await ctx.close();
     const S = (r && r.seen) || [], bad = S.filter((q) => !q || q.over > q.slack || !(q.scale >= Math.min(0.75, r.cap) - 1e-9 && q.scale <= Math.min(2, r.cap) + 1e-9) || !q.round);
@@ -855,7 +855,7 @@ async function budgetStore(browser, url, ok) {
     for (let i = 1; i < downs.length; i++) { const a = downs[i - 1], b = downs[i]; if (!((b.s === a.s + 1 && b.k === a.k) || (b.s === 1 && a.s === 1 && b.k === a.k - 1) || (a.s === 0 && b.s === 0 && a.k > 0 && b.k === a.k - 1))) order = false; }
     for (let i = 1; i < ups.length; i++) { const a = ups[i - 1], b = ups[i]; if (!((b.s === a.s - 1 && b.k === a.k) || (b.s === 1 && a.s === 1 && b.k === a.k + 1) || (a.s === 0 && b.s === 0 && b.k === a.k + 1))) order = false; }
     const last = downs[downs.length - 1];
-    ok('the pixel budget (' + w + ' x ' + h + ' at ' + d + 'x): from the start (2.6 million px, or what the window can use) down to the last thing given up and back, the canvas never holds more px than the budget in force (and its rounding), its scale stays within 0.75 and the density up to 2, and the steps come in the plan\'s order (the mouse, sharpness to the floor, the life at rest, every second frame) and go back in the reverse order',
+    ok('the pixel budget (' + w + ' x ' + h + ' at ' + d + 'x): from the start (5.2 million px, or what the window can use) down to the last thing given up and back, the canvas never holds more px than the budget in force (and its rounding), its scale stays within 0.75 and the density up to 2, and the steps come in the plan\'s order (the mouse, sharpness to the floor, the life at rest, every second frame) and go back in the reverse order',
       !!r && r.start && bad.length === 0 && order && !!last && last.s === 3 && ups.length >= downs.length && errs.length === 0,
       JSON.stringify({ errs, start: r && r.start, bad: bad.slice(0, 3), order, steps: S.map((q) => q && [q.k, q.s, q.scale.toFixed(3), q.cw + 'x' + q.ch, q.force]) }).slice(0, 2400));
   }
@@ -995,7 +995,7 @@ async function budgetHeld(browser, url, ok) {
     f.budgetAsk(-1); for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));
     for (let c = 0; c < 5; c++) { if (c === 2) f.budgetAsk(-1); for (let y = 0; y <= H; y += 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } for (let y = H; y >= 0; y -= 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } await new Promise((r) => setTimeout(r, 500)); }
     const b = f.budget();
-    return { w0, w1: cv.width, want: Math.round(1440 * Math.min(2, Math.sqrt(2.6e6 / (1440 * 900)))), k: b && b.k, s: b && b.s, log: b && b.log.length };
+    return { w0, w1: cv.width, want: Math.round(1440 * Math.min(2, Math.sqrt(5.2e6 / (1440 * 900)))), k: b && b.k, s: b && b.s, log: b && b.log.length };
   });
   await ctx.close();
   ok('the pixel budget under a held clock: slowed, scrolled and asked, the governor takes no step and the canvas keeps the start\'s scale (1440 x 900 at 2x)',
@@ -6821,7 +6821,7 @@ async function wideStreet(browser, url, ok) {
     const r = await page.evaluate(async () => {
       const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, res = {};
       // (the street's colours are read one canvas px at a time, so at the screen's own density: under the pixel budget
-      // the canvas at 2560 x 1440 starts at 0.84 of it, and a px of a few px wide window then mixes in its frame; the
+      // the canvas at 2560 x 1440 at 2x starts at 1.19, under the density, and a px of a few px wide window then mixes in its frame; the
       // picture at the density is the same as before the budget, and the budget's softening is shown by its strip)
       f._scaleForce = Math.min(window.devicePixelRatio || 1, 2);
       const at = async (y) => { window.scrollTo(0, y); f.settle(); await f.rest(); };

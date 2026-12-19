@@ -144,9 +144,10 @@ GitHub changed nothing live.
   - **The pixel budget** (`BUDGET`, `PACE`, `_scaleFor`, `_paceStep`, `_budgetGo`; wide windows only). A frame costs
     what it fills: a whole 1440 x 900 window at 2x is 5.2 million px, four times a phone's screen. So a wide window's
     canvas is drawn at scale = min(the screen's density, 2, sqrt(budget / the window's px)), never under
-    `BUDGET.floor` (0.75; never above the density either), the budget starting at `BUDGET.start` (2.6 million px)
-    and moving by `BUDGET.step` (a quarter) at a time; at 1440 x 900 on a 2x screen that is 1.42 (2040 x 1275), at
-    2560 x 1440 on a 1x screen 0.84. A step never goes past what the window can use (the step where the scale reaches
+    `BUDGET.floor` (0.75; never above the density either), the budget starting at `BUDGET.start` (5.2 million px,
+    the store of a 1440 x 900 window at 2x, what every laptop drew before the budget) and moving by `BUDGET.step` (a
+    quarter) at a time; at 1440 x 900 on a 2x screen that is 2 (2880 x 1800, as before the budget), 1920 x 1080 at 2x
+    1.58, 2560 x 1440 at 1x 1 (its own sharpness) and at 2x 1.19: the largest stores start capped at a laptop's. A step never goes past what the window can use (the step where the scale reaches
     the density), so each step changes something. The scale is worked out again only for a new size or a step (the
     canvas is re-sized and drawn again in the same frame); the kept pictures that are made per size follow it (their
     keys hold the scale or the canvas's px; the sky's grain has its own copy per scale); the mist's plate is in px of
