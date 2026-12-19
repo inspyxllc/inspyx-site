@@ -28,7 +28,7 @@ const DOCS = [...POLICIES, 'about', 'support', ...ANSWERS];
 // Switch to Inspyx sits before Sign in (2026-12-10, Moises: "Yes, publish" for the /switch page and its footer link),
 // then the two answer pages (2026-12-11, Moises: "Yes, publish both"; the plan he approved links them from the footer).
 const FOOT = [['/about', 'About'], ['/support', 'Support'], ['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/switch', 'Switch to Gablewalk'], ['/voice-inspection-reports', 'Inspect by voice'], ['/ai-receptionist-for-home-inspectors', 'AI receptionist'], ['/ai-home-inspection-software', 'AI inspection software'], ['/home-inspection-report-writing-software', 'Report writing software'], ['/home-inspection-comment-library', 'Comment library'], ['/signin', 'Sign in']];
-const FOOT_IG = [...FOOT, ['https://www.instagram.com/gablewalk/', 'Instagram'], ['https://www.youtube.com/@gablewalk', 'YouTube'], ['https://www.facebook.com/profile.php?id=61596652405827', 'Facebook']];   // the four pages another team owns keep the older footer for now
+const FOOT_IG = [...FOOT, ['https://www.instagram.com/gablewalk/', 'Instagram'], ['https://www.youtube.com/@gablewalk', 'YouTube'], ['https://www.facebook.com/profile.php?id=61596652405827', 'Facebook'], ['https://www.linkedin.com/company/gablewalk/', 'LinkedIn']];   // the four pages another team owns keep the older footer for now
 const OLD_FOOT = ['pricing', 'refunds', 'terms', 'privacy'];
 const NAV = [['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
 // The two windows the pages are looked at in. Widths are compared with these numbers, never with the window's own
