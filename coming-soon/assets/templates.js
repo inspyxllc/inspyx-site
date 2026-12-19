@@ -5,7 +5,7 @@
                2026-11-22: no reading of pictures on the server or in the browser);
      convert   its lines go to the Spex server, which sorts them as on the phone; each template comes back as the
                app's own template file with its preview, in the phone's own words (convert_words.dart);
-     add       (behind SAVE until the app's template sync, inspyx-mobile #694, is on every phone) its file goes to the
+     add       (on since 2026-11-26: the phones pull templates, inspyx-mobile #694, build 19) its file goes to the
                private store business-templates, then its row (kind inspection_templates) through the sync
                function, as the phone sends its own: the file first, so the server finds it.
    The sign-in never reaches this file: auth.js hands it to the converter and to the store itself.
@@ -16,8 +16,9 @@
   var main = document.querySelector('[data-tpl]');
   if (!auth || !main) return;
 
-  // Adding from the website waits for the phones to pull templates (inspyx-mobile #694).
-  var SAVE = false;
+  // Adding from the website (on 2026-11-26: the phones pull templates since inspyx-mobile #694, build 19; the
+  // first real add is checked end to end in prod before anyone relies on it, the lead's proof run).
+  var SAVE = true;
   // The Spex server's chat address, as the app's Spex Chat uses it (spex_chat_brain.dart).
   var RELAY = 'wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app/';
   var DEADLINE = 30000, KIND = 'inspection_templates', SHOWN = 200;
@@ -34,7 +35,7 @@
   })();
 
   var drop = $('[data-drop]'), pick = $('[data-pick]'), results = $('[data-results]');
-  var me = (auth.stored() || {}).id || null;
+  var me = (auth.who() || {}).owner || null;
   var turn = 0;   // each file read is a turn; an answer from an older turn is dropped
 
   // ---- what shows -------------------------------------------------------------------------------------------------
@@ -178,6 +179,14 @@
   }
 
   pick.addEventListener('change', function () { var f = pick.files && pick.files[0]; pick.value = ''; take(f); });
+  // A file brought here by Bring your business's "Convert it now" (switch PR 8): taken once from this browser's own
+  // storage, and converted as if he had picked it. The address is put back, so a reload asks nothing again.
+  if (/[?&]file=drop(&|$)/.test(window.location.search) && window.inspyxHandoff) {
+    window.history.replaceState(null, '', window.location.pathname);
+    window.inspyxHandoff.take().then(function (h) {
+      if (h) take({ name: h.name, arrayBuffer: function () { return Promise.resolve(h.bytes.slice().buffer); } });
+    }, function () { /* nothing kept: he picks the file as usual */ });
+  }
   ['dragenter', 'dragover'].forEach(function (type) {
     drop.addEventListener(type, function (e) { e.preventDefault(); drop.classList.add('is-over'); });
   });
@@ -221,6 +230,12 @@
     button.disabled = true; button.textContent = words('adding'); said.textContent = '';
     var done = function (key) {
       said.textContent = words(key, { name: t.shown });
+      // In his templates now: a way into the editor, straight to it (/template#<id>; I4, with I2's OK).
+      if (key === 'added' || key === 'already') {
+        var go = document.createElement('a');
+        go.href = '/template#' + encodeURIComponent(t.template_id); go.textContent = words('edit-it');
+        said.appendChild(document.createTextNode(' ')); said.appendChild(go);
+      }
       button.textContent = words('add');
       button.disabled = key === 'added' || key === 'already';
     };

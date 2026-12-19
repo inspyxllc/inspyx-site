@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gablewalk — Connect an AI app</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/consent.js" defer></script>
+</head>
+<body class="app">
+<div class="split">
+<main class="signin consent" data-consent>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
+</a>
+
+<div data-state="checking">
+<h1>One moment…</h1>
+</div>
+
+<div data-state="ask" hidden>
+<h1>Connect <span data-v="app"></span> to Gablewalk?</h1>
+<p class="help"><span data-v="app"></span> is asking to work with your inspections, as you.</p>
+<p class="consent-back" data-back>Afterwards it sends you back to <strong data-v="host"></strong>.</p>
+<h2>If you allow it, <span data-v="app"></span> can:</h2>
+<ul class="consent-list">
+<li>read your inspections: their rooms, items, findings, notes, flags and photos, and your templates with their saved comments;</li>
+<li>when you ask it to: add a finding or change its words or rating; mark an item checked, not inspected or not present; add a limitation; take a finding out of the report or put it back; caption a photo or move it to another item or finding; flag an item or finding to come back to, or clear the flag; fill in or correct an inspection’s details, such as year built, square feet, bedrooms and bathrooms; on a reinspection, mark each earlier finding fixed, partly fixed or not fixed, add notes, and write the reinspection summary; and undo a change it made;</li>
+<li>ask Gablewalk to describe one of your photos in words (to do this, Gablewalk sends the photo to Google’s Gemini AI);</li>
+<li data-scope="email" hidden>see your email address;</li>
+<li data-scope="profile" hidden>see your name;</li>
+<li data-scope="phone" hidden>see your phone number.</li>
+</ul>
+<h2>It can’t:</h2>
+<ul class="consent-list not">
+<li>see your clients’ or agents’ names, phone numbers or emails;</li>
+<li>send anything to a client, or delete anything;</li>
+<li>change a report you’ve published;</li>
+<li>see your payments, your plan or your account.</li>
+</ul>
+<p class="help">What <span data-v="app"></span> reads, it keeps under its own terms. You can disconnect it at any time on your Account page.</p>
+<p class="who">Signed in as <strong data-v="email"></strong>. <button class="linkish" type="button" data-signout>Not you?</button></p>
+<div class="say" role="alert">
+<p data-say="network" hidden>Gablewalk couldn’t be reached. Check your connection, then try again.</p>
+<p data-say="server" hidden>That didn’t go through. Try again in a moment.</p>
+</div>
+<div class="ways">
+<button class="btn" type="button" data-allow data-busy="Connecting…">Allow</button>
+<button class="btn quiet" type="button" data-deny>Don’t allow</button>
+</div>
+</div>
+
+<div data-state="allowed" hidden>
+<h1>Connected.</h1>
+<p class="help">Taking you back to <span data-v="app"></span>…</p>
+</div>
+
+<div data-state="denied" hidden>
+<h1>Not connected.</h1>
+<p class="help">Taking you back to <span data-v="app"></span>…</p>
+</div>
+
+<div data-state="missing" hidden>
+<h1>This link isn’t complete.</h1>
+<p class="help">Start connecting Gablewalk again from your AI app.</p>
+</div>
+
+<div data-state="gone" hidden>
+<h1>This request has run out.</h1>
+<p class="help">It was answered already, or it waited too long. Start connecting Gablewalk again from your AI app.</p>
+</div>
+
+<div data-state="network" hidden>
+<h1>Almost there.</h1>
+<div class="say" role="alert"><p>Gablewalk couldn’t be reached. Check your connection, then try again.</p></div>
+<div class="ways"><button class="btn" type="button" data-again>Try again</button></div>
+</div>
+
+<div data-state="server" hidden>
+<h1>Almost there.</h1>
+<div class="say" role="alert"><p>That didn’t go through. Try again in a moment.</p></div>
+<div class="ways"><button class="btn" type="button" data-again>Try again</button></div>
+</div>
+<noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
+</main>
+</div>
+</body>
+</html>

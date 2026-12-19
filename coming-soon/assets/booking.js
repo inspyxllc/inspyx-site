@@ -15,12 +15,12 @@
   var auth = window.InspyxAuth;
   if (!main || !auth) return;
   var DEADLINE = 20000, POLL = 30000;
-  var KINDS = ['booking_settings', 'inspector_profile', 'price_services'];
+  var KINDS = ['booking_settings', 'inspector_profile', 'price_services', 'booking_pay'];
   var ID = 'booking';
   var ZONES = ['America/New_York', 'America/Detroit', 'America/Indiana/Indianapolis', 'America/Kentucky/Louisville',
     'America/Chicago', 'America/Denver', 'America/Boise', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage',
     'Pacific/Honolulu', 'America/Puerto_Rico'];
-  var RESERVED = ['admin', 'api', 'app', 'book', 'booking', 'bookings', 'help', 'inspyx', 'login', 'new', 'pay', 'sign',
+  var RESERVED = ['admin', 'api', 'app', 'book', 'booking', 'bookings', 'help', 'inspyx', 'gablewalk', 'login', 'new', 'pay', 'sign',
     'signin', 'sms-consent', 'support', 'test', 'www'];
   var SLUG = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,39}$/;
   var LIMITS = { maxPerDay: [1, 20], minNoticeHours: [0, 168], daysAhead: [1, 120], gapMinutes: [0, 240] };
@@ -99,6 +99,31 @@
   var form = $('[data-form]', main), daysBox = $('[data-days]', main);
   var field = function (name) { return $('[data-f="' + name + '"]', form); };
   var editing = false;   // the inspector has changed something not yet saved: a pull never overwrites it
+  function readOnly() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function canSeeMoney() {
+    return document.documentElement.getAttribute('data-money') !== '0';
+  }
+  function applyReadOnly() {
+    var ro = readOnly();
+    if (ro) clearTimeout(slugTimer);
+    $('[data-role-ro]', main).hidden = !ro;
+    var how = $('.bkg-how', main);
+    if (how) how.hidden = ro;
+    all('input,select,textarea', form).forEach(function (el) { el.disabled = ro; });
+    all('[data-remove]', form).forEach(function (b) { b.hidden = ro; });
+    all('.bkg-day', form).forEach(function (li) {
+      $('[data-add-span]', li).hidden = ro || !$('[data-open]', li).checked;
+    });
+    $('[data-save]', form).hidden = ro;
+    if (payForm) {
+      all('input,select,textarea', payForm).forEach(function (el) { el.disabled = ro; });
+      if (!ro) pf('kind').forEach(function (r) { r.disabled = ready !== true && r.value !== 'off'; });
+      $('[data-pay-save]', payForm).hidden = ro;
+    }
+  }
 
   function suggestSlug() {
     var p = standing('inspector_profile')[0] || {};
@@ -116,8 +141,8 @@
     var box = $('[data-spans]', dayLi), el = tpl('span');
     fillTimes($('[data-from]', el), span.from, 0, 24 * 60 - STEP);
     fillTimes($('[data-to]', el), span.to, STEP, 24 * 60 - 5);
-    $('[data-remove]', el).addEventListener('click', function () { el.remove(); dayChanged(dayLi); changed(); });
-    all('select', el).forEach(function (s) { s.addEventListener('change', changed); });
+    $('[data-remove]', el).addEventListener('click', function () { if (readOnly()) return; el.remove(); dayChanged(dayLi); changed(); });
+    all('select', el).forEach(function (s) { s.addEventListener('change', function () { if (readOnly()) return; changed(); }); });
     box.appendChild(el);
   }
   function dayChanged(li) {
@@ -126,7 +151,7 @@
     if (spans === 0) open.checked = false;
     $('[data-closed]', li).hidden = open.checked;
     $('[data-spans]', li).hidden = !open.checked;
-    $('[data-add-span]', li).hidden = !open.checked;
+    $('[data-add-span]', li).hidden = readOnly() || !open.checked;
   }
   function drawDays(week) {
     daysBox.textContent = '';
@@ -141,10 +166,12 @@
         var open = $('[data-open]', li);
         open.checked = spans.length > 0;
         open.addEventListener('change', function () {
+          if (readOnly()) return;
           if (open.checked && all('.bkg-span', li).length === 0) addSpan(li, { from: '08:00', to: '17:00' });
           dayChanged(li); changed();
         });
         $('[data-add-span]', li).addEventListener('click', function () {
+          if (readOnly()) return;
           var last = all('.bkg-span', li).pop();
           var after = last ? minutesOf($('[data-to]', last).value) + 60 : 8 * 60;
           var from = Math.min(after, 24 * 60 - 2 * 60), to = Math.min(from + 4 * 60, 24 * 60 - 5);
@@ -164,7 +191,7 @@
     field('timeZone').value = ZONES.indexOf(s.timeZone) >= 0 ? s.timeZone : DEFAULTS.timeZone;
     Object.keys(LIMITS).forEach(function (k) { field(k).value = String(s[k]); });
     drawDays(Array.isArray(s.week) ? s.week : []);
-    onText(); linkShown(s);
+    onText(); linkShown(s); applyReadOnly();
   }
   function read() {
     var week = [];
@@ -201,7 +228,42 @@
   function linkShown(s) {
     var box = $('[data-link]', main), ok = s && SLUG.test(s.slug || '') && held() !== null && held().slug === s.slug;
     box.hidden = !ok;
-    if (ok) { var url = 'https://inspyx.com/book/' + s.slug; $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = 'inspyx.com/book/' + s.slug; }
+    if (ok) { var url = bookUrl(s.slug); $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = url.replace(/^https:\/\//, ''); }
+    embedShown(s, ok);
+  }
+  // The two codes for an inspector's own website. Every value that goes into the markup is escaped, so a company name
+  // with a quote or a bracket cannot break out of its attribute. The button's look is one inline style string, used
+  // for the pasted code and (through the style object, which this page's rule allows) for the preview, so the two match.
+  var BUTTON_STYLE = 'display:inline-block;background:#000000;color:#ffffff;padding:14px 26px;border-radius:10px;' +
+    'font:600 16px/1.2 Arial,Helvetica,sans-serif;text-decoration:none';
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  // The one place a booking address is made: only a well-formed name, encoded, never the raw text of a field.
+  function bookUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/book/' + encodeURIComponent(slug) : ''; }
+  function embedCodes(slug, company) {
+    var url = bookUrl(slug);
+    var who = company ? ' with ' + esc(company) : '';
+    return {
+      button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
+      frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
+        '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>' +
+        '<p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>'
+    };
+  }
+  var embedCode = { button: '', frame: '' };
+  function embedShown(s, ok) {
+    var box = $('[data-embed]', main);
+    box.hidden = !ok;
+    if (!ok) return;
+    var company = String((standing('inspector_profile')[0] || {}).companyName || '').trim();
+    embedCode = embedCodes(s.slug, company);
+    var a = $('[data-embed-button]', box);
+    a.href = bookUrl(s.slug);
+    a.style.cssText = BUTTON_STYLE;
+    $('[data-embed-off]', box).hidden = s.on === true;
+  }
+  function copyOut(text, note) {
+    var done = function () { note.hidden = false; setTimeout(function () { note.hidden = true; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
   }
   function say(which) { showOne(form, 'data-say', which || ''); }
   var edits = 0;   // counts every change, so a save that lands knows whether more came after it (Codex on #77)
@@ -210,6 +272,7 @@
   // The address: its form at once, whether it is free a moment after typing stops.
   var slugTimer = null, slugAsked = 0;
   function slugCheck() {
+    if (readOnly()) return;
     var slug = field('slug').value.trim().toLowerCase(), box = $('.bkg-slug-say', main);
     clearTimeout(slugTimer);
     if (slug === '') { showOne(box, 'data-slug', ''); return; }
@@ -231,12 +294,14 @@
   }
 
   form.addEventListener('input', function (e) {
+    if (readOnly()) return;
     if (e.target === field('slug')) slugCheck();
     if (e.target === field('on')) onText();
     changed();
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (readOnly()) return;
     var s = read(), p = problem(s), box = $('[data-problems]', main);
     if (p) { box.textContent = words(p); box.hidden = false; return; }
     var before = held() || {};
@@ -257,21 +322,117 @@
         return;
       }
       say(/slug|taken/.test(String(skip.reason || '')) ? 'taken' : 'refused');
-    }, function () { say('failed'); }).then(function () { save.disabled = false; });
+    }, function () { say('failed'); }).then(function () { save.disabled = readOnly(); });
+  });
+  all('[data-embed-copy]', main).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var which = btn.getAttribute('data-embed-copy');
+      copyOut(embedCode[which], $('[data-embed-copied="' + which + '"]', main));
+    });
   });
   $('[data-copy]', main).addEventListener('click', function () {
     var url = $('[data-link-a]', main).href, done = function () { var c = $('[data-copied]', main); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () {});
   });
 
+
+  // ---- paying when booking (booking_pay, id "pay": its own synced row, sync/pay_rules.ts in the app's repository) ----
+  // Off, the full price, or a deposit (a fixed amount or a percent of the fee) and what a cancel gives back. Clients pay
+  // through the company's card payments: until those are on (the payments function's status), only "later" is offered.
+  var payForm = $('[data-pay-form]', main);
+  var pf = function (name) { return all('[data-pf="' + name + '"]', payForm); };
+  var checked = function (name) { var c = pf(name).filter(function (x) { return x.checked; })[0]; return c ? c.value : null; };
+  var payEditing = false, payEdits = 0, ready = null, payCheckFailed = false;
+  var payHeld = function () { var r = rows['booking_pay/pay']; return r && r.deleted_at === null ? r.data : null; };
+  function paySay(which) { showOne(payForm, 'data-pay-say', which || ''); }
+  function payShown() {
+    var kind = checked('kind');
+    $('[data-pay-deposit]', payForm).hidden = kind !== 'deposit';
+    var hours = pf('hours')[0].value;
+    $('[data-pay-client]', payForm).textContent = checked('cancel') === 'keep' ? words('pay-keep')
+      : words('pay-refund').split('{hours}').join(hours === '' ? '24' : hours);
+    // Only card payments known to be on let a page charge: until the status says so (still asking, or the ask
+    // failed), only "later" can be chosen, so no paid rule is saved on a guess.
+    var ro = readOnly();
+    $('[data-pay-ready="no"]', payForm).hidden = ro || ready !== false;
+    $('[data-pay-ready="unknown"]', payForm).hidden = ro || !(ready === null && payCheckFailed);
+    pf('kind').forEach(function (r) { r.disabled = ro || (ready !== true && r.value !== 'off'); });
+    applyReadOnly();
+  }
+  function payFill(d) {
+    var kind = d && (d.kind === 'full' || d.kind === 'deposit') ? d.kind : 'off';
+    pf('kind').forEach(function (r) { r.checked = r.value === kind; });
+    var percent = d && d.kind === 'deposit' && d.percentBp != null;
+    pf('depositKind').forEach(function (r) { r.checked = r.value === (percent ? 'percent' : 'fixed'); });
+    pf('fixed')[0].value = d && d.fixedCents != null ? (d.fixedCents / 100).toFixed(2).replace(/\.00$/, '') : '100';
+    pf('percent')[0].value = d && d.percentBp != null ? String(Math.round(d.percentBp / 100)) : '25';
+    var keep = d && d.kind === 'deposit' && d.refundHoursBefore == null;
+    pf('cancel').forEach(function (r) { r.checked = r.value === (keep ? 'keep' : 'refund'); });
+    pf('hours')[0].value = d && d.refundHoursBefore != null ? String(d.refundHoursBefore) : '24';
+    payShown();
+  }
+  /** The rule as the form says it, or the name of what is wrong with it. */
+  function payRead() {
+    var kind = checked('kind') || 'off';
+    var d = { kind: kind, fixedCents: null, percentBp: null, refundHoursBefore: null };
+    if (kind !== 'deposit') return d;
+    if (checked('depositKind') === 'percent') {
+      var p = Number(pf('percent')[0].value);
+      if (!Number.isInteger(p) || p < 1 || p > 100) return 'pp-amount';
+      d.percentBp = p * 100;
+    } else {
+      var c = Math.round(Number(pf('fixed')[0].value) * 100);
+      if (!Number.isFinite(c) || c < 1 || c > 10000000) return 'pp-amount';
+      d.fixedCents = c;
+    }
+    if (checked('cancel') !== 'keep') {
+      var h = Number(pf('hours')[0].value);
+      if (!Number.isInteger(h) || h < 0 || h > 720) return 'pp-hours';
+      d.refundHoursBefore = h;
+    }
+    return d;
+  }
+  payForm.addEventListener('input', function () { if (readOnly()) return; payEditing = true; payEdits++; paySay(''); $('[data-pay-problems]', main).hidden = true; payShown(); });
+  payForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (readOnly() || !canSeeMoney()) return;
+    var rule = payRead(), box = $('[data-pay-problems]', main);
+    if (typeof rule === 'string') { box.textContent = words(rule); box.hidden = false; return; }
+    // A paid rule is saved only while card payments are known to be on; one already saved stays as it is.
+    if (rule.kind !== 'off' && ready !== true) { box.textContent = words('pay-not-ready'); box.hidden = false; return; }
+    var before = payHeld() || {};
+    var at = Date.now(); if (before.updatedAt >= at) at = before.updatedAt + 1;
+    var data = { id: 'pay', ownerAccountId: me, kind: rule.kind, fixedCents: rule.fixedCents, percentBp: rule.percentBp,
+      refundHoursBefore: rule.refundHoursBefore, updatedAt: at, deletedAt: null };
+    var save = $('[data-pay-save]', payForm), sentAt = payEdits;
+    save.disabled = true;
+    exchange([{ kind: 'booking_pay', id: 'pay', updated_at: at, deleted_at: null, data: data }]).then(function (answer) {
+      if (answer === null) return;
+      var skip = (answer.skipped || []).filter(function (x) { return x.kind === 'booking_pay'; })[0];
+      if (skip) { paySay('refused'); return; }
+      take({ kind: 'booking_pay', id: 'pay', updated_at: at, deleted_at: null, data: data });
+      if (payEdits === sentAt) { payEditing = false; paySay('saved'); }
+    }, function () { paySay('failed'); }).then(function () { save.disabled = readOnly(); });
+  });
+  function payReady() {
+    return auth.ask('payments', { action: 'status' }, DEADLINE).then(function (r) {
+      var known = !!(r && r.status === 200 && r.json);
+      ready = known ? r.json.state === 'ready' : null;
+      payCheckFailed = !known;
+    }, function () { ready = null; payCheckFailed = true; }).then(payShown);
+  }
+
   function shown() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyReadOnly();
     $('[data-state="loading"]', main).hidden = loaded || failing;
     $('[data-state="failed"]', main).hidden = loaded || !failing;
     if (!loaded) return;
-    $('[data-warn="no-services"]', main).hidden = standing('price_services').some(function (s) { return s.parentId == null; });
+    $('[data-warn="no-services"]', main).hidden = readOnly() || standing('price_services').some(function (s) { return s.parentId == null; });
     form.hidden = false;
-    if (editing) return;
+    payForm.hidden = !canSeeMoney();
+    if (canSeeMoney() && !payEditing) payFill(payHeld());
+    if (editing) { applyReadOnly(); return; }
     var s = held();
     fill(s || { on: DEFAULTS.on, slug: suggestSlug(), timeZone: guessZone(), week: DEFAULTS.week, maxPerDay: DEFAULTS.maxPerDay,
       minNoticeHours: DEFAULTS.minNoticeHours, daysAhead: DEFAULTS.daysAhead, gapMinutes: DEFAULTS.gapMinutes });
@@ -279,9 +440,16 @@
 
   var who = auth.who();
   if (!who) { window.location.replace('/signin'); return; }
-  me = who.id;
+  me = who.owner;
   main.hidden = false;
+  applyReadOnly();
+  document.addEventListener('inspyx:role', function () {
+    if (!readOnly() && canSeeMoney() && ready === null && !payCheckFailed) payReady();
+    shown();
+    payShown();
+  });
   pull();
+  if (!readOnly() && canSeeMoney()) payReady();
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
 })();

@@ -304,3 +304,121 @@
 @keyframes fl-fill{0%,20%{background:transparent} 23%,100%{background:var(--navy)}}
 @keyframes fl-finger{0%{left:75%; top:90%; opacity:1} 14%,24%{left:222px; top:16px; opacity:1} 30%{opacity:0} 38%,52%{left:40px; top:14px; opacity:1} 58%,100%{left:40px; top:14px; opacity:0}}
 .insp-item[hidden], .insp-finding[hidden], .insp-stop[hidden], .insp-flag[hidden], .insp-flagtrouble[hidden]{display:none}
+
+/* Save to template (2026-11-26, his list item 12, piece D). */
+.tpl[hidden], .tpl [hidden]{display:none}
+.tpl{display:grid; gap:8px}
+.tpl-open{justify-self:start; display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 16px 0 12px; border:0; border-radius:999px;
+  background:#FFFFFF; color:var(--navy); font:600 14.5px var(--font); cursor:pointer; box-shadow:inset 0 0 0 1.5px rgba(31,78,121,.28)}
+.tpl-open svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.tpl-open:hover{background:#F4F8FC} .tpl-open:disabled{opacity:.55; cursor:default}
+.tpl-open:focus-visible, .tpl-go:focus-visible, .tpl-cancel:focus-visible{outline:3px solid #9CC3EA; outline-offset:2px}
+.tpl-panel{display:grid; gap:10px; padding:14px; border-radius:14px; background:#FFFFFF; box-shadow:inset 0 0 0 1px rgba(31,78,121,.14)}
+.tpl-where{margin:0; font-weight:600; color:var(--ink)}
+.tpl-what{display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; margin:0; font-size:14px}
+.tpl-what dt{color:var(--ink-faint)} .tpl-what dd{margin:0; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap}
+.tpl-note{margin:0; font-size:13.5px; color:var(--ink-soft)}
+.tpl-choose{display:flex; gap:8px; flex-wrap:wrap}
+/* Use the new copy for new inspections: asked, ticked for yes (rehearsal round 2, 2026-11-26). */
+.tpl-use{display:flex; align-items:center; gap:10px; min-height:44px; margin:2px 0 10px; font:500 14.5px var(--font); color:var(--ink); cursor:pointer}
+.tpl-use[hidden]{display:none}
+.tpl-use input{width:20px; height:20px; margin:0; accent-color:var(--navy); flex:none}
+.tpl-go, .tpl-cancel{min-height:40px; padding:0 18px; border:0; border-radius:999px; font:600 14.5px var(--font); cursor:pointer}
+.tpl-go{background:var(--navy); color:#FFFFFF} .tpl-cancel{background:#F1F3F6; color:var(--ink)}
+.tpl-done{margin:0; font-size:14px; color:var(--ink-soft)}
+.tpl-done[data-tpl-said="saved"], .tpl-done[data-tpl-said="saved-copy"], .tpl-done[data-tpl-said="saved-copy-default"]{color:#1E6B3A; font-weight:600}
+.tpl-done[data-tpl-said="full"], .tpl-done[data-tpl-said="failed"], .tpl-done[data-tpl-said="changed"], .tpl-done[data-tpl-said="no_item"], .tpl-done[data-tpl-said="gone"]{color:#9B2C2C; font-weight:600}
+.tpl-how{margin-top:6px}
+.tpl-how-btn{justify-self:start; padding:5px 11px; border-radius:999px; background:#FFFFFF; color:var(--navy); font-style:normal; font-weight:600; box-shadow:inset 0 0 0 1.5px rgba(31,78,121,.3); animation:look-press 9s infinite}
+.tpl-how-card{display:grid; gap:5px; padding:10px; border-radius:10px; background:#FFFFFF; box-shadow:0 6px 16px rgba(15,34,56,.15)}
+.tpl-how-card i{font-style:normal; color:var(--ink-soft)}
+.tpl-how-new{color:var(--navy) !important; font-weight:600}
+.tpl-how-tick{color:#1E6B3A !important; font-weight:600}
+.tpl-how-finger{animation-name:tpl-finger}
+@keyframes tpl-finger{0%{left:70%; top:90%; opacity:1} 14%,24%{left:60px; top:44px; opacity:1} 30%,100%{left:60px; top:44px; opacity:0}}
+
+/* Edit with AI on "What it means" and "What to do" (2026-11-26, item 12, piece E): the same control, each under its own
+   field, with only the actions that field offers. */
+.insp-aifield{display:grid; gap:8px}
+.ai-field .ai-open{min-height:36px; font-size:14px; padding:0 14px 0 8px}
+.ai-field .ai-open img{width:20px; height:20px}
+
+/* The job (the rehearsal, round 2, A05, 2026-11-26): the fee, what's paid, the agreement and the house, read only. */
+.insp-job{margin:18px 0 0; padding:16px 18px; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 1px rgba(0,0,0,.07)}
+.insp-job h2{font-size:17px; margin:0 0 10px}
+.insp-job-list{margin:0; display:grid; gap:10px}
+.insp-job-list > div{display:grid; grid-template-columns:110px minmax(0, 1fr); gap:12px; align-items:baseline}
+.insp-job-list dt{font-size:13.5px; color:var(--ink-faint)}
+.insp-job-list dd{margin:0; font-size:15px; line-height:1.45; overflow-wrap:anywhere}
+.insp-job-sub{color:var(--ink-faint)}
+.insp-job-sub:not(:empty)::before{content:" · "}
+.insp-job-note{display:block; font-size:13.5px; color:var(--ink-faint)}
+.insp-pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:600; background:#FDF1E3; color:#8A4B08}
+.insp-pill[data-kind="paid"]{background:#E8F4EC; color:#14532D}
+.insp-pill[data-kind="part"]{background:#EEF3FA; color:#1F3A60}
+.insp-job-hint{margin:12px 0 0; font-size:13px; color:var(--ink-faint)}
+.insp-facts{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+.insp-facts b{font-weight:600}
+.insp-reach{display:block; font-size:13px; color:var(--ink-faint); overflow-wrap:anywhere}
+.insp-reach:empty{display:none}
+@media (max-width: 560px){ .insp-job-list > div{grid-template-columns:1fr; gap:2px} }
+/* Cancel this booking and Archive (the rehearsal, round 2): the phone's words and steps. */
+.insp-acts{margin-top:18px; display:grid; gap:8px}
+.insp-acts[hidden], .insp-acts [hidden], .insp-act-dialog [hidden]{display:none}
+.insp-acts-line{margin:0; font-size:14.5px; color:var(--ink-soft)}
+.insp-acts-buttons{display:flex; flex-wrap:wrap; gap:8px}
+.insp-act{min-height:40px; padding:0 14px; border:0; border-radius:10px; background:#fff; color:#8C1D18; font:600 14.5px var(--font); cursor:pointer; box-shadow:inset 0 0 0 1px rgba(140,29,24,.35)}
+.insp-act:hover, .insp-act:focus-visible{background:#FBEDEC}
+.insp-act-said{margin:0; padding:10px 12px; border-radius:12px; font-size:15px; background:#FBEDEC; color:#8C1D18}
+.insp-act-said.ok{background:#E3F4EA; color:var(--ink)}
+.insp-act-dialog{width:min(520px, calc(100vw - 32px)); margin:auto; padding:0; border:0; border-radius:20px; background:var(--card, #fff); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.insp-act-dialog::backdrop{background:rgba(29,29,31,.35)}
+.insp-act-dialog form{display:grid; gap:12px; padding:22px}
+.insp-act-dialog h2{font-size:20px; margin:0}
+.insp-act-dialog p{margin:0; font-size:15px; line-height:1.45; color:var(--ink-soft)}
+.insp-act-problems p{font-weight:600; color:#8C1D18}
+.insp-act-buttons{display:flex; flex-wrap:wrap; gap:10px}
+.insp-act-dialog .btn{min-height:44px; padding:0 18px; border:0; font:600 15px var(--font); cursor:pointer}
+.insp-act-dialog .btn:disabled{opacity:.6; cursor:default}
+.insp-act-go{background:#B3261E; color:#fff}
+
+/* Set the fee and record a payment on the web (the lead, 2026-11-27: the web can do what the phone does). */
+.insp-job-edit{margin-left:6px; padding:0; border:0; background:none; color:var(--navy, #1F3A60); font:600 14px var(--font); text-decoration:underline; cursor:pointer}
+.insp-job-edit[hidden], .insp-job-form[hidden], .insp-job [hidden]{display:none}
+.insp-job-form{display:grid; gap:8px; margin-top:8px; padding:12px; border-radius:12px; background:#F5F5F7}
+.insp-job-form label{display:grid; gap:4px; font-size:13.5px; color:var(--ink-soft)}
+.insp-job-form input, .insp-job-form select{min-height:40px; padding:6px 10px; border:1px solid #C9C9D0; border-radius:10px; font:15px var(--font); color:var(--ink); background:#fff; box-sizing:border-box; width:100%}
+.insp-job-two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+@media (max-width: 480px){ .insp-job-two{grid-template-columns:1fr} }
+.insp-job-form-b{display:flex; flex-wrap:wrap; gap:8px}
+.insp-job-help{margin:0; font-size:13px; color:var(--ink-faint)}
+.insp-job-problem{margin:0; font-size:14px; font-weight:600; color:#8C1D18}
+.insp-job-opt{font-weight:400; color:var(--ink-faint)}
+.insp-pays{list-style:none; margin:6px 0 0; padding:0; display:grid; gap:2px; font-size:14px}
+.insp-pays li{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px}
+.insp-pays button{padding:0 8px; min-height:30px; border:0; border-radius:8px; background:none; color:#8C1D18; font:600 13px var(--font); cursor:pointer}
+.insp-pays button:hover{background:#FBEDEC}
+.insp-job-said{margin:10px 0 0; padding:9px 12px; border-radius:12px; font-size:14.5px; background:#E3F4EA}
+.insp-job-said.bad{background:#FBEDEC; color:#8C1D18}
+/* Send the report (the rehearsal, round 2; the lead, 2026-11-27): one link a person, only when the report is current. */
+.insp-send{margin:18px 0 0; padding:16px 18px; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 1px rgba(0,0,0,.07); display:grid; gap:10px}
+.insp-send[hidden], .insp-send [hidden]{display:none}
+.insp-send h2{font-size:17px; margin:0}
+.insp-send-made, .insp-send-none{margin:0; font-size:14px; color:var(--ink-soft)}
+.insp-send-out{margin:0; padding:10px 12px; border-radius:12px; background:#FBF0D9; color:#6B4700; font-size:15px}
+.insp-send-who{margin:0; padding:0; border:0}
+.insp-send-who legend{font-size:13.5px; color:var(--ink-faint); margin-bottom:4px}
+.insp-send-who ul{list-style:none; margin:0; padding:0; display:grid; gap:2px}
+.insp-send-who label{display:flex; gap:10px; align-items:flex-start; min-height:40px; padding:6px 0; font-size:15px; cursor:pointer; overflow-wrap:anywhere}
+.insp-send-who input{width:18px; height:18px; margin-top:2px; flex:none}
+.insp-send-who small{display:block; color:var(--ink-faint); font-size:13px}
+.insp-send-l{display:grid; gap:4px; font-size:13.5px; color:var(--ink-soft)}
+.insp-send-l input, .insp-send-l textarea{width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #C9C9D0; border-radius:10px; font:15px/1.45 var(--font); color:var(--ink); background:#fff}
+.insp-send-said{margin:0; padding:10px 12px; border-radius:12px; font-size:15px; background:#FBEDEC; color:#8C1D18}
+.insp-send-said.ok{background:#E3F4EA; color:var(--ink)}
+/* Unconverted web bookings in the inspections list and detail card (W-05). */
+.insp-booked-tag{justify-self:start; margin-top:4px; padding:2px 8px; border-radius:999px; background:#EEF3FA; color:#1F3A60; font-style:normal; font-size:12px; font-weight:600}
+.insp-booking{display:grid; gap:14px; padding:20px; border-radius:18px; background:#FFFFFF; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.insp-booking[hidden], .insp-booking [hidden]{display:none}
+.insp-booking h2{font-size:22px; margin:0}
+.insp-booking-badge{justify-self:start; margin:0; padding:3px 10px; border-radius:999px; background:#EEF3FA; color:#1F3A60; font-size:13px; font-weight:600}

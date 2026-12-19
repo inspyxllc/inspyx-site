@@ -25,6 +25,7 @@
   var DEADLINE = 20000, POLL = 30000, KIND = 'inspector_profile', ID = 'profile', MEDIA = 'inspector_media';
   var PICTURES = ['headshot', 'logo', 'signature'], MAX_BYTES = 2 * 1024 * 1024;
   var FIELDS = ['inspectorName', 'licenseNumber', 'companyName', 'companyPhone', 'companyEmail'];
+  var COMPANY_FIELDS = ['companyName', 'companyPhone', 'companyEmail'];
 
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var all = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
@@ -108,6 +109,25 @@
   var dirty = false, filled = false;
 
   function say(which) { showOne(main, 'data-say', which || ''); }
+  function isOffice() {
+    return document.documentElement.getAttribute('data-role') === 'office';
+  }
+  function readOnlyCompany() {
+    var role = window.InspyxRole;
+    return role && typeof role.setsCompanySettings === 'function' ? !role.setsCompanySettings() : document.documentElement.getAttribute('data-role') === 'inspector';
+  }
+  function applyRole() {
+    var ro = readOnlyCompany(), office = isOffice();
+    $('[data-role-ro]', main).hidden = !ro;
+    all('[data-inspector-only]', main).forEach(function (el) { el.hidden = office; });
+    COMPANY_FIELDS.forEach(function (f) { form.elements[f].disabled = ro; });
+    var logoDo = $('[data-pic="logo"] .prf-pic-do', main);
+    if (logoDo) {
+      logoDo.hidden = ro;
+      all('button', logoDo).forEach(function (b) { b.disabled = Boolean(ro || picBusy); });
+    }
+    need();
+  }
 
   function fill() {
     var d = row ? row.data : {};
@@ -119,6 +139,7 @@
   }
 
   function need() {
+    if (isOffice()) { $('[data-need-line]', form).hidden = true; return; }
     var name = dartTrim(form.elements.inspectorName.value) !== '', license = dartTrim(form.elements.licenseNumber.value) !== '';
     $('[data-need-line]', form).hidden = name && license;
     showOne(form, 'data-need', !name && !license ? 'both' : !name ? 'name' : !license ? 'license' : '');
@@ -126,12 +147,14 @@
 
   function render() {
     showOne(main, 'data-live', failing ? 'offline' : loaded ? 'live' : 'connecting');
+    applyRole();
     if (!loaded) { showOne(main, 'data-state', failing ? 'failed' : 'loading'); return; }
     showOne(main, 'data-state', '');
     form.hidden = false;
     // A change from elsewhere shows at once, unless it would land under typing.
     if (!filled || (!dirty && (row ? row.updated_at : null) !== shownAt)) fill();
     showPictures();
+    applyRole();
   }
 
   form.addEventListener('input', function () { dirty = true; need(); });
@@ -147,7 +170,8 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (busy) return;
-    var bad = !looksLikeEmail(form.elements.companyEmail.value);
+    var ro = readOnlyCompany();
+    var bad = !ro && !looksLikeEmail(form.elements.companyEmail.value);
     showOne(form, 'data-problem', bad ? 'email' : '');
     if (bad) return;
     if ((row ? row.updated_at : null) !== shownAt) {
@@ -159,6 +183,10 @@
     var held = row ? row.data : null, at = nextAt(held);
     var data = { id: ID, ownerAccountId: me };
     FIELDS.forEach(function (f) {
+      if ((ro && COMPANY_FIELDS.indexOf(f) >= 0) || (isOffice() && COMPANY_FIELDS.indexOf(f) < 0)) {
+        data[f] = held && held[f] != null ? held[f] : null;
+        return;
+      }
       var v = dartTrim(f === 'companyPhone' ? formatUsPhone(form.elements[f].value) : form.elements[f].value);
       data[f] = v === '' ? null : v;
     });
@@ -200,7 +228,9 @@
   /* Each picture as its row says: the copy on the page fetched again only when the picture itself changed. */
   function showPictures() {
     section.hidden = false;
+    var office = isOffice();
     PICTURES.forEach(function (kind) {
+      if (office && kind !== 'logo') { drop(kind); return; }
       var r = current(kind), c = card(kind);
       showOne(c, 'data-has', r ? '1' : '0');
       $('[data-remove]', c).hidden = !r;
@@ -293,6 +323,7 @@
       .then(function (outcome) {
         picBusy = false;
         all('button', section).forEach(function (b) { b.disabled = false; });
+        applyRole();
         psay(outcome === 'saved' ? done : outcome);
         showPictures();
       });
@@ -301,20 +332,21 @@
   PICTURES.forEach(function (kind) {
     var c = card(kind);
     $('[data-change]', c).addEventListener('click', function () {
-      if (picBusy) return;
+      if (picBusy || (kind === 'logo' && readOnlyCompany())) return;
       if (kind === 'signature') { openPad(); return; }
       choosing = kind;
       fileBox.value = '';
       fileBox.click();
     });
     $('[data-remove]', c).addEventListener('click', function () {
+      if (kind === 'logo' && readOnlyCompany()) return;
       busyWith(function () { return removePicture(kind); }, 'removed');
     });
   });
   fileBox.addEventListener('change', function () {
     var kind = choosing, file = fileBox.files && fileBox.files[0];
     choosing = null;
-    if (!kind || !file) return;
+    if (!kind || !file || (kind === 'logo' && readOnlyCompany())) return;
     busyWith(function () { return copyOf(kind, file).then(function (blob) { return savePicture(kind, blob); }); }, 'saved');
   });
 
@@ -373,9 +405,10 @@
 
   var who = auth.who();
   if (!who) { window.location.replace('/signin'); return; }
-  me = who.id;
+  me = who.owner;
   main.hidden = false;
   render();
+  document.addEventListener('inspyx:role', applyRole);
   pull();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);

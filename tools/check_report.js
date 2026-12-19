@@ -79,6 +79,96 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
 
 (async () => {
   const browser = await engine.launch();
+
+  // ---- an answer that stalls mid-body: its headers come, its body never ends. It is given up at its deadline and
+  // the page says it couldn't open, with Try again, never waiting for good. On the sample only.
+  if (!PROD) {
+    const stalled = await open(browser, {
+      init: () => {
+        const real = window.fetch;
+        let stalled = false;
+        window.fetch = function (input, init) {
+          const u = typeof input === 'string' ? input : input.url;
+          if (!stalled && /report\.json/.test(u)) {
+            stalled = true;
+            const body = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"state":')); } });
+            return Promise.resolve(new Response(body, { status: 200, headers: { 'content-type': 'application/json' } }));
+          }
+          return real.apply(this, arguments);
+        };
+      },
+    });
+    let failedShown = false;
+    for (let i = 0; i < 300 && !failedShown; i++) {
+      failedShown = await stalled.page.evaluate(() => document.querySelector('[data-state="failed"]') !== null);
+      if (!failedShown) await new Promise((r) => setTimeout(r, 100));
+    }
+    ok('an answer that stalls mid-body is given up at its deadline: the report says it couldn\'t open', failedShown);
+    await stalled.ctx.close();
+  }
+
+  // ---- a reinspection (content /15, 2026-11-26): its cover, the recheck's tiles in the PDF's colours, the summary
+  // for the agent (as text), and each rechecked finding's result first on its card; an ordinary report shows none.
+  // On the sample only: the live site has no sample to open (Codex on #118).
+  if (!PROD) {
+    const plain = await open(browser);
+    const none = await plain.page.evaluate(() => ({
+      kicker: document.querySelector('.kicker').textContent, recheck: !!document.getElementById('recheck'),
+      cards: document.querySelectorAll('.recheck').length, rechecks: !!document.querySelector('.cover-rechecks'),
+    }));
+    ok('an ordinary report: no recheck, its own title', !none.recheck && none.cards === 0 && !none.rechecks && none.kicker.indexOf(report.title) === 0, JSON.stringify(none));
+    await plain.ctx.close();
+
+    const re = clone(sample);
+    const all = [];
+    re.report.sections.forEach((s) => s.items.forEach((it) => it.findings.forEach((f) => all.push(f))));
+    const results = [
+      ['fixed', 'Fixed', ''], ['partly', 'Partly fixed', 'Two of the three clips replaced.'], ['not_fixed', 'Not fixed', ''],
+      [null, 'Not checked', ''], ['fixed', 'Fixed', '<b>clear</b> now'],
+    ];
+    results.forEach((r, i) => { all[i].reinspect = { result: r[0], label: r[1], note: r[2] }; });
+    for (let i = results.length; i < all.length; i++) all[i].reinspect = null;
+    re.report.reinspection = {
+      original_inspected: 'November 6, 2026, 4:09 PM',
+      summary: 'One left to fix: the <script>alert(1)</script> rail.',
+      counts: { fixed: 2, not_fixed: 1, partly: 1, not_checked: 1 },
+    };
+    const o = await open(browser, { answer: () => ({ body: re }) });
+    const got = await o.page.evaluate(() => {
+      const tiles = [].map.call(document.querySelectorAll('#recheck .tile'), (t) => [t.className.replace('tile', '').trim(), t.textContent.trim()]);
+      const cards = [].map.call(document.querySelectorAll('[data-finding-card]'), (c) => {
+        const r = c.querySelector('.recheck');
+        return r ? [c.getAttribute('data-finding-card'), r.className, r.textContent.trim()] : null;
+      }).filter(Boolean);
+      const first = document.querySelector('[data-finding-card] .card-b').firstElementChild;
+      return {
+        kicker: document.querySelector('.kicker').textContent.trim(),
+        rechecks: (document.querySelector('.cover-rechecks') || {}).textContent,
+        heading: (document.querySelector('#recheck .part-t') || {}).textContent,
+        before: !!document.querySelector('#recheck + #glance'),
+        tiles, cards, firstIsRecheck: !!first && first.classList.contains('recheck'),
+        agent: (document.querySelector('#recheck .for-agent') || {}).textContent,
+        scripts: document.querySelectorAll('#recheck script, .recheck b').length,
+        scrollW: document.documentElement.scrollWidth,
+      };
+    });
+    ok('a reinspection: the cover says so and when the inspection it rechecks was', got.kicker.indexOf('Reinspection Report') === 0 &&
+      got.rechecks === 'Rechecks the inspection of November 6, 2026, 4:09 PM', JSON.stringify([got.kicker, got.rechecks]));
+    ok('a reinspection: What was rechecked, before the glance, its tiles in the PDF\'s order, counts and colours', got.heading === 'What was rechecked' && got.before &&
+      same(got.tiles, [['cat-MN', '2Fixed'], ['cat-MD', '1Partly fixed'], ['cat-SH', '1Not fixed'], ['cat-NT', '1Not checked']]), JSON.stringify(got.tiles));
+    ok('a reinspection: the summary for the agent, as text, never as HTML', got.agent === 'For the agentOne left to fix: the <script>alert(1)</script> rail.' && got.scripts === 0, JSON.stringify([got.agent, got.scripts]));
+    ok('a reinspection: each rechecked finding says its result first, and only those', got.firstIsRecheck && same(got.cards, [
+      [all[0].id, 'recheck recheck-fixed', 'RecheckedFixed.'],
+      [all[1].id, 'recheck recheck-partly', 'RecheckedPartly fixed. Two of the three clips replaced.'],
+      [all[2].id, 'recheck recheck-not_fixed', 'RecheckedNot fixed.'],
+      [all[3].id, 'recheck recheck-not_checked', 'RecheckedNot checked.'],
+      [all[4].id, 'recheck recheck-fixed', 'RecheckedFixed. <b>clear</b> now'],
+    ]), JSON.stringify(got.cards));
+    // Against the view's own width: in phone mode a page too wide widens innerWidth with it.
+    ok('a reinspection: nothing scrolls sideways at a phone\'s width; no page errors', got.scrollW <= o.page.viewportSize().width && o.errs.length === 0, JSON.stringify([got.scrollW, o.errs]));
+    await o.ctx.close();
+  }
+
   console.log('engine: ' + engine.name() + (PROD ? ' (PROD=1: the states only, against ' + base + ')' : ''));
 
   // PROD=1 (2026-11-23, the lead): against the live site there is no /r/sample, so only "the other states" run, the
@@ -168,7 +258,7 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
       [seen.items, wantItems, seen.kvs, wantKvs, seen.photos, wantPhotos].join(','));
     ok('who to call: each trade once, its findings most urgent first', same(seen.calls, report.who_to_call2.flatMap((g) => g.findings.map((x) => x.id))), String(seen.calls.length));
     ok('the four categories a finding carries are explained, in the PDF\'s words', same(seen.legend, report.legend2.rows.map((r) => r.label)) && seen.standards === report.standards);
-    ok('the signature block and the footer (the report\'s short number)', seen.sig.includes('Inspector signature: ' + report.signature.name) && seen.sig.includes('Date: ' + report.signature.date) && seen.foot.includes(report.report_number) && seen.foot.includes('Delivered by Inspyx'));
+    ok('the signature block and the footer (the report\'s short number)', seen.sig.includes('Inspector signature: ' + report.signature.name) && seen.sig.includes('Date: ' + report.signature.date) && seen.foot.includes(report.report_number) && seen.foot.includes('Delivered by Gablewalk'));
     ok('each chapter\'s closing blocks are on the page, in the PDF\'s words', report.sections.every((s) => [...s.status.partial, ...s.status.clean, ...s.status.not_present].every((line) => seen.statusText.includes(line.slice(line.indexOf(': ') + 2, line.indexOf(': ') + 22)))));
 
     // a not-inspected item, in its chapter's closing block, as the PDF prints it
@@ -228,6 +318,11 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
   // taken out of the address at once, kept for this tab so a reload still opens it, never in any URL or log
   {
     const KEY = 'AbCdEfGhIjKlMnOpQrStUv';
+    // A second link to the same person, sent later: its report says another address, so which one shows can be told.
+    const LATER = 'ZyXwVuTsRqPoNmLkJiHgFe', LATER_AT = '12 Later Lane, Tampa, FL 33611';
+    const later = JSON.parse(JSON.stringify(sample));
+    later.report.cover.address = LATER_AT;
+    const answers = { [KEY]: sample, [LATER]: later };
     const API = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/report';
     async function keyed(path, ctxIn) {
       const ctx = ctxIn || await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -243,8 +338,8 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
         asked.push({ method: req.method(), url: req.url(), body: req.postData() });
         let body = null;
         try { body = JSON.parse(req.postData() || 'null'); } catch (e) { body = null; }
-        const open = req.method() === 'POST' && body && body.key === KEY && Object.keys(body).length === 1;
-        return route.fulfill({ status: open ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(open ? sample : { state: 'gone' }) });
+        const open = req.method() === 'POST' && body && Object.hasOwn(answers, body.key) && Object.keys(body).length === 1;
+        return route.fulfill({ status: open ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(open ? answers[body.key] : { state: 'gone' }) });
       });
       await page.goto(base + path, { waitUntil: 'load' });
       await page.waitForFunction(() => !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 8000 }).catch(() => {});
@@ -257,27 +352,57 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
       }));
       return { ctx, page, asked, urls, said, seen };
     }
+    /* The report's own open, apart from the repair request builder's own question on a person's own link
+       ({key, repair: "get"}, repair.js since inspyx-site#91), which the page asks right after it opens. */
+    const isRepair = (a) => { try { return 'repair' in (JSON.parse(a.body || 'null') || {}); } catch (e) { return false; } };
+    const opens = (asked) => asked.filter((a) => !isRepair(a));
     const noKeyAnywhere = (r) => r.urls.every((u) => !u.includes(KEY)) && r.said.every((t) => !t.includes(KEY)) && !r.seen.href.includes(KEY);
 
     const fresh = await keyed('/r#' + KEY);
     ok('a new link (/r#<key>) opens the report, asked once by POST with only the key in the body',
-      fresh.seen.h1 === sample.report.cover.address && fresh.asked.length === 1 && fresh.asked[0].method === 'POST' &&
-      fresh.asked[0].url === API && same(JSON.parse(fresh.asked[0].body), { key: KEY }), JSON.stringify(fresh.asked).slice(0, 200));
+      fresh.seen.h1 === sample.report.cover.address && opens(fresh.asked).length === 1 && opens(fresh.asked)[0].method === 'POST' &&
+      opens(fresh.asked)[0].url === API && same(JSON.parse(opens(fresh.asked)[0].body), { key: KEY }), JSON.stringify(fresh.asked).slice(0, 200));
+    ok('the repair builder asks once, by POST, with the key and nothing else of the report',
+      fresh.asked.filter(isRepair).length === 1 && fresh.asked.filter(isRepair).every((a) => a.method === 'POST' && a.url === API &&
+        same(JSON.parse(a.body), { key: KEY, repair: 'get' })), JSON.stringify(fresh.asked.filter(isRepair)).slice(0, 200));
     ok('the key leaves the address at once: it reads /r, with nothing after it', fresh.seen.path === '/r' && fresh.seen.hash === '', fresh.seen.href);
     ok('the key is in no address the page asked for, and in nothing it logged', noKeyAnywhere(fresh), fresh.urls.filter((u) => u.includes(KEY)).concat(fresh.said.filter((t) => t.includes(KEY))).join(' | ').slice(0, 200));
     ok('the key is kept for this tab only', fresh.seen.kept === KEY, String(fresh.seen.kept));
     // A reload, in the same tab: the address no longer holds the key, and the report still opens.
-    const askedBefore = fresh.asked.length;
+    const askedBefore = opens(fresh.asked).length;
     await fresh.page.reload({ waitUntil: 'load' });
     await fresh.page.waitForFunction(() => !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 8000 }).catch(() => {});
     const again = await fresh.page.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', href: location.href }));
-    ok('a reload in the same tab opens it again, asked the same way', again.h1 === sample.report.cover.address && fresh.asked.length === askedBefore + 1 &&
-      fresh.asked[fresh.asked.length - 1].method === 'POST' && !again.href.includes(KEY), JSON.stringify(again));
+    ok('a reload in the same tab opens it again, asked the same way', again.h1 === sample.report.cover.address && opens(fresh.asked).length === askedBefore + 1 &&
+      opens(fresh.asked)[opens(fresh.asked).length - 1].method === 'POST' && !again.href.includes(KEY), JSON.stringify(again));
     await fresh.ctx.close();
+
+    // Another link opened in the tab that holds the first one: the email of a report added later, or of a report sent
+    // again. Safari on an iPhone goes back to that tab and moves within the page, so the page has to start again itself.
+    const tab = await keyed('/r#' + KEY);
+    const moveTo = async (mark) => {
+      const was = opens(tab.asked).length;
+      await tab.page.evaluate((m) => { window.__before = true; location.hash = m; }, mark);
+      await tab.page.waitForFunction(() => !window.__before && !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 3000 }).catch(() => {});
+      await tab.page.waitForTimeout(200);
+      const now = await tab.page.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', path: location.pathname, hash: location.hash,
+        kept: sessionStorage.getItem('inspyx.report.key'), stayed: window.__before === true }));
+      return Object.assign(now, { asks: opens(tab.asked).slice(was).map((a) => JSON.parse(a.body).key) });
+    };
+    const second = await moveTo(LATER);
+    ok('another link opened in the same tab opens its own report, and leaves the address the same way',
+      second.h1 === LATER_AT && same(second.asks, [LATER]) && second.kept === LATER && second.path === '/r' && second.hash === '', JSON.stringify(second));
+    const sameAgain = await moveTo(LATER);
+    ok('the link it has, opened again, asks again: what was added since then shows', sameAgain.h1 === LATER_AT && same(sameAgain.asks, [LATER]) && sameAgain.hash === '', JSON.stringify(sameAgain));
+    const within = await moveTo('report');
+    ok('a move within the page starts nothing again', within.stayed && within.asks.length === 0 && within.h1 === LATER_AT, JSON.stringify(within));
+    ok('neither key is in an address the page asked for, or in anything it logged',
+      tab.urls.concat(tab.said).every((t) => !t.includes(KEY) && !t.includes(LATER)), tab.urls.concat(tab.said).filter((t) => t.includes(KEY) || t.includes(LATER)).join(' | ').slice(0, 200));
+    await tab.ctx.close();
 
     const old = await keyed('/r/' + KEY);
     ok('an old link (/r/<key>) still opens, asked by POST the same way, and its address becomes /r',
-      old.seen.h1 === sample.report.cover.address && old.asked.length === 1 && old.asked[0].method === 'POST' && same(JSON.parse(old.asked[0].body), { key: KEY }) &&
+      old.seen.h1 === sample.report.cover.address && opens(old.asked).length === 1 && opens(old.asked)[0].method === 'POST' && same(JSON.parse(opens(old.asked)[0].body), { key: KEY }) &&
       old.seen.path === '/r' && noKeyAnywhere(old), JSON.stringify([old.seen.path, old.asked.length]));
     await old.ctx.close();
 
@@ -342,26 +467,36 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     ok('a clip opens as a player: its still as the poster, its controls, its sound on, and it does not play on its own',
       v1.shown && !v1.img && v1.controls && v1.src === MOVIES + 'clip_audio.mp4?token=t' && v1.poster.length > 0 && v1.preload === 'none' && v1.playsinline &&
       v1.muted === false && v1.paused && v1.t === 0 && !v1.autoplay, JSON.stringify(v1));
-    const played = await page.evaluate(async () => {
-      const v = document.querySelector('.viewer-video');
-      await v.play();
-      await new Promise((done) => setTimeout(done, 1500));
-      return { t: v.currentTime, paused: v.paused, d: Math.round(v.duration), err: v.error && v.error.code };
-    });
-    ok('tapped, it plays (H.264 with AAC, as the phone makes it)', played.t > 0.5 && !played.paused && played.d === 6 && !played.err, JSON.stringify(played));
+    // Playing needs the sample's own movies (media/ in the sample folder); a sample without them skips, and says so.
+    const MOVIES_HERE = fs.existsSync(path.join(sampleDir, 'media'));
+    if (MOVIES_HERE) {
+      const played = await page.evaluate(async () => {
+        const v = document.querySelector('.viewer-video');
+        await v.play();
+        await new Promise((done) => setTimeout(done, 1500));
+        return { t: v.currentTime, paused: v.paused, d: Math.round(v.duration), err: v.error && v.error.code };
+      });
+      ok('tapped, it plays (H.264 with AAC, as the phone makes it)', played.t > 0.5 && !played.paused && played.d === 6 && !played.err, JSON.stringify(played));
+    } else {
+      console.log('SKIP  tapped, it plays (the sample has no media/ folder)');
+    }
     // Stepping on stops it and lets go of it.
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(300);
     const v2 = await page.evaluate(() => { const v = document.querySelector('.viewer-video'); return { shown: !v.hidden, src: v.getAttribute('src'), paused: v.paused, muted: v.muted, img: !document.querySelector('.viewer-img').hidden }; });
     ok('stepping on stops the clip and lets go of it; the next one, slowed and silent, waits muted',
       v2.shown && v2.src === MOVIES + 'slowmo.mp4?token=t' && v2.paused && v2.muted === true && !v2.img, JSON.stringify(v2));
-    const slow = await page.evaluate(async () => {
-      const v = document.querySelector('.viewer-video');
-      await v.play();
-      await new Promise((done) => setTimeout(done, 1200));
-      return { t: v.currentTime, d: Math.round(v.duration), err: v.error && v.error.code, gone: !document.querySelector('.viewer-video-gone').hidden };
-    });
-    ok('a movie with no sound plays cleanly, muted, at its slowed length', slow.t > 0.3 && slow.d === 80 && !slow.err && !slow.gone, JSON.stringify(slow));
+    if (MOVIES_HERE) {
+      const slow = await page.evaluate(async () => {
+        const v = document.querySelector('.viewer-video');
+        await v.play();
+        await new Promise((done) => setTimeout(done, 1200));
+        return { t: v.currentTime, d: Math.round(v.duration), err: v.error && v.error.code, gone: !document.querySelector('.viewer-video-gone').hidden };
+      });
+      ok('a movie with no sound plays cleanly, muted, at its slowed length', slow.t > 0.3 && slow.d === 80 && !slow.err && !slow.gone, JSON.stringify(slow));
+    } else {
+      console.log('SKIP  a movie with no sound plays cleanly (the sample has no media/ folder)');
+    }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     const closed = await page.evaluate(() => { const v = document.querySelector('.viewer-video'); return { src: v.getAttribute('src'), paused: v.paused, open: document.querySelectorAll('dialog[open]').length }; });
@@ -376,7 +511,11 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     await page.click('.viewer-live');
     await page.waitForTimeout(600);
     const l2 = await page.evaluate(() => { const v = document.querySelector('.viewer-video'); return { video: !v.hidden, playing: !v.paused, muted: v.muted, controls: v.controls, img: !document.querySelector('.viewer-img').hidden }; });
-    ok('pressed, its movie plays over the still, with its sound', l2.video && l2.playing && l2.muted === false && !l2.controls && !l2.img, JSON.stringify(l2));
+    if (MOVIES_HERE) {
+      ok('pressed, its movie plays over the still, with its sound', l2.video && l2.playing && l2.muted === false && !l2.controls && !l2.img, JSON.stringify(l2));
+    } else {
+      console.log('SKIP  pressed, its movie plays over the still (the sample has no media/ folder)');
+    }
     await page.waitForFunction(() => document.querySelector('.viewer-video').hidden, null, { timeout: 8000 }).catch(() => {});
     const l3 = await page.evaluate(() => ({ img: !document.querySelector('.viewer-img').hidden, video: !document.querySelector('.viewer-video').hidden, btn: !document.querySelector('.viewer-live').hidden }));
     ok('when it ends, the still comes back, ready to play again', l3.img && !l3.video && l3.btn, JSON.stringify(l3));
@@ -709,6 +848,28 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     ok('a locked report shows where and when, says why it is closed, and offers the pay page; none of the report itself is there',
       l.state === 'locked' && l.text.includes(report.cover.address) && l.text.includes('This report opens once the inspection is paid.') && l.pay === base + '/pay/AAAAAAAAAAAAAAAAAAAAAA' && l.findings === 0 && l.pdf === 0, l.text.replace(/\n+/g, ' / ').slice(0, 120));
     await locked.ctx.close();
+    // Held by the agreement too: the words say what is missing, Sign comes before Pay, and only Inspyx's own
+    // signing page is offered.
+    const SIGN = 'https://inspyx.com/sign#3f2504e0-4f89-41d3-9a0c-0305e82c3301.AAAAAAAAAAAAAAAAAAAAAA';
+    const both = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500, sign_url: SIGN, waiting_for: ['sign', 'pay'] } }) });
+    const hb = await both.page.evaluate(() => ({ text: document.querySelector('main').innerText, buttons: [...document.querySelectorAll('main a.btn')].map((a) => [a.hasAttribute('data-sign') ? 'sign' : a.hasAttribute('data-pay') ? 'pay' : '?', a.href]) }));
+    ok('held for both: the words say signed and paid, and Sign comes before Pay',
+      hb.text.includes('This report opens once the agreement is signed and the inspection is paid.') && hb.text.includes('Signed or paid another way?')
+        && same(hb.buttons, [['sign', SIGN], ['pay', base + '/pay/AAAAAAAAAAAAAAAAAAAAAA']]), JSON.stringify(hb.buttons));
+    await both.ctx.close();
+    const signOnly = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: null, due_cents: null, sign_url: SIGN, waiting_for: ['sign'] } }) });
+    const so = await signOnly.page.evaluate(() => ({ text: document.querySelector('main').innerText, buttons: [...document.querySelectorAll('main a.btn')].map((a) => a.hasAttribute('data-sign') ? 'sign' : 'pay') }));
+    ok('held for the agreement only: its own words, and the Sign button alone',
+      so.text.includes('This report opens once the agreement is signed.') && !so.text.includes('paid.') && same(so.buttons, ['sign']), JSON.stringify(so));
+    await signOnly.ctx.close();
+    const paidSigned = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500, sign_url: SIGN, waiting_for: ['pay'] } }) });
+    const ps = await paidSigned.page.evaluate(() => [...document.querySelectorAll('main a.btn')].map((a) => a.hasAttribute('data-sign') ? 'sign' : 'pay'));
+    ok('signed already: only Pay is offered, with today\'s words', same(ps, ['pay']));
+    await paidSigned.ctx.close();
+    const badSign = await open(browser, { answer: () => ({ body: { state: 'locked', about, sign_url: 'https://evil.example/sign#x', waiting_for: ['sign'] } }) });
+    const bs = await badSign.page.evaluate(() => document.querySelectorAll('main a.btn').length);
+    ok('a signing page anywhere but Inspyx is never offered', bs === 0, String(bs));
+    await badSign.ctx.close();
 
     for (const [cents, words] of [[42500, 'Pay $425.00'], [123456, 'Pay $1,234.56'], [null, 'Pay now'], [-5, 'Pay now'], [1.5, 'Pay now'], ['425', 'Pay now']]) {
       const due = await open(browser, { answer: () => ({ body: { state: 'locked', about, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: cents } }) });
@@ -722,6 +883,22 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     const bl = await branded.page.evaluate(() => ({ brand: getComputedStyle(document.querySelector('.lk-head')).backgroundColor, chips: Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent), sh: document.querySelectorAll('.lk-chip-sh').length }));
     ok('a locked page: the inspector\'s color, and what is inside as counts', bl.brand === 'rgb(15, 118, 110)' && JSON.stringify(bl.chips) === JSON.stringify(['14 sections', '28 findings', '64 photos', '4 safety concerns']) && bl.sh === 1, JSON.stringify(bl));
     await branded.ctx.close();
+    // Whatever color was picked, what is written on it and in it can be read (2026-12-16): each text's contrast with
+    // what is behind it, as drawn. The offered colors, a pale one, white and black.
+    for (const color of ['#1F3A5F', '#2E7D32', '#00796B', '#C62828', '#EF6C00', '#6A1B9A', '#37474F', '#8D6E63', '#FFEB3B', '#FFFFFF', '#000000']) {
+      const c = await open(browser, { answer: () => ({ body: { state: 'locked', about: { ...about, color }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', due_cents: 42500 } }) });
+      const low = await c.page.evaluate(() => {
+        const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const light = (v) => { const [r, g, b] = v.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+        const css = (q) => getComputedStyle(document.querySelector(q));
+        const behind = { '.lk-brand': '.lk-head', '.lk-pay': '.lk-pay', '.lk-eyebrow': '.lk-card', '.lk-lockmark': '.lk-lockmark' };
+        return Math.min(...Object.entries(behind).map(([q, b]) => ratio(rgb(css(q).color), rgb(css(b).backgroundColor))));
+      });
+      const fill = await c.page.evaluate(() => getComputedStyle(document.querySelector('.lk-pay')).backgroundColor);
+      ok('a locked page in ' + color + ' can be read, and its button is that color', low >= 4.5 && fill === 'rgb(' + [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(', ') + ')', low.toFixed(2) + ' ' + fill);
+      await c.ctx.close();
+    }
     const plainLock = await open(browser, { answer: () => ({ body: { state: 'locked', about: { ...about, color: 'red; background:url(x)' }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', preview: { sections: 1, findings: 1, photos: 0, safety: 0 } } }) });
     const pl = await plainLock.page.evaluate(() => ({ brand: getComputedStyle(document.querySelector('.lk-head')).backgroundColor, chips: Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent) }));
     ok('a color that isn\'t #RRGGBB is never used, and no safety chip when there are none', pl.brand === 'rgb(29, 98, 216)' && JSON.stringify(pl.chips) === JSON.stringify(['1 section', '1 finding', '0 photos']), JSON.stringify(pl));
@@ -852,6 +1029,154 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('.bar a[data-pdf]')]);
     ok('the PDF tapped with an old address is fetched at a new one', !!download && download.url().includes('v=3') && visits === 3, (download ? download.url().slice(-24) : 'no download') + ' visits=' + visits);
     await ctx.close();
+  }
+
+  // ---- other companies' reports with this one (2026-12-15): solar, radon, termites
+  {
+    const STORED = MOVIES.replace(/media\/$/, 'others/');
+    const other = (id, name, bytes, more) => Object.assign({ id, name, bytes, url: STORED + id + '.pdf?token=open-1', download: STORED + id + '.pdf?token=save-1&download=' + id + '.pdf' }, more || {});
+    const withThem = (extras, from) => () => ({ body: Object.assign(clone(from || sample), { extras }) });
+    const drawn = (page) => page.evaluate(() => {
+      const part = document.getElementById('others');
+      const toc = (root) => { const a = document.querySelector(root + ' .toc a'); return a ? a.textContent : null; };
+      return {
+        order: Array.from(document.querySelectorAll('#report > section[id], #report > header[id]')).map((e) => e.id).slice(0, 3),
+        title: part && part.querySelector('h2').textContent,
+        rows: Array.from(document.querySelectorAll('.oth li')).map((li) => {
+          const a = li.querySelector('a.oth-a'), d = li.querySelector('a.oth-d');
+          return { name: li.querySelector('.oth-n').textContent, says: li.querySelector('.oth-s').textContent, waits: (li.querySelector('.pill') || {}).textContent || null,
+            open: a && a.getAttribute('href'), tab: a && a.target, rel: a && a.rel, save: d && d.getAttribute('href'), label: d && d.getAttribute('aria-label') };
+        }),
+        side: toc('.side'), sheet: toc('.sheet-toc'),
+        wide: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+
+    // Two of them, on the smallest phone, a phone and a computer.
+    for (const [w, hh] of [[320, 568], [390, 844], [1280, 900]]) {
+      const { ctx, page, errs } = await open(browser, { w, h: hh, desktop: w > 600, answer: withThem([other('radon', 'Radon', 2400000), other('wind', 'Wind mitigation verification and a four point inspection, second visit', 640000)]) });
+      const d = await drawn(page);
+      const small = await page.evaluate(() => Array.from(document.querySelectorAll('.oth a')).map((a) => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }).filter((r) => r[0] < 44 || r[1] < 44));
+      ok(`${w}: other reports come right under the cover, each by its name and size, to open beside this one or to save`,
+        d.title === 'Other reports' && same(d.order.slice(-2), ['others', 'glance'])
+          && same(d.rows.map((r) => [r.name, r.says, r.waits]), [['Radon', 'PDF · 2.4 MB', null], ['Wind mitigation verification and a four point inspection, second visit', 'PDF · 640 KB', null]])
+          && d.rows.every((r, i) => r.tab === '_blank' && /noopener/.test(r.rel) && r.open === STORED + ['radon', 'wind'][i] + '.pdf?token=open-1' && r.save.includes('&download=') && r.label === 'Download ' + r.name),
+        JSON.stringify(d).slice(0, 500));
+      ok(`${w}: their buttons are big enough to tap, and nothing runs off the side`, small.length === 0 && d.wide <= 0 && errs.length === 0, JSON.stringify({ small, over: d.wide, errs }));
+      if (w < 600) { await page.click('.bar-toc'); await page.waitForTimeout(250); await page.click('.sheet-toc .toc a'); } else await page.click('.side .toc a');
+      await settle(page);
+      const at = await page.evaluate(() => Math.round(document.getElementById('others').getBoundingClientRect().top));
+      ok(`${w}: they are first in the contents, which goes to them`, (w < 600 || d.side === 'Other reports') && at >= 0 && at < hh / 2, JSON.stringify({ side: d.side, sheet: d.sheet, at }));
+      await ctx.close();
+    }
+
+    // A name is words, never code. An address anywhere but the file store is no link; nor is one the store has lost.
+    {
+      const bad = '<img src=x onerror="window.__ran=1">';
+      const { ctx, page, errs } = await open(browser, { answer: withThem([
+        other('a', bad, 900), other('b', 'Elsewhere', 2048, { url: 'https://evil.example/x.pdf', download: 'javascript:window.__ran=2' }), other('c', 'Lost', 2048, { url: null, download: null }), null, 'x']) });
+      const d = await drawn(page);
+      const ran = await page.evaluate(() => [window.__ran, document.querySelectorAll('#others img').length]);
+      ok('an other report\'s name is shown as it is written, and only Inspyx\'s own file store is ever linked; one that can\'t be opened says so',
+        d.rows.length === 3 && d.rows[0].name === bad && d.rows[0].says === 'PDF · 1 KB' && same(ran, [null, 0])
+          && d.rows.slice(1).every((r) => r.open === null && r.save === null && r.says === 'This one can’t be opened right now. Please ask your inspector for it.') && errs.length === 0, JSON.stringify({ rows: d.rows, ran, errs }));
+      await ctx.close();
+    }
+
+    // One that waits for the company's approval is marked: only the company's own look is ever given one.
+    {
+      const { ctx, page } = await open(browser, { answer: withThem([other('a', 'Radon', 2048), other('b', 'Solar', 2048, { waiting: true })]) });
+      const d = await drawn(page);
+      ok('one waiting for approval says so, beside one that doesn\'t', same(d.rows.map((r) => r.waits), [null, 'Waiting for approval']), JSON.stringify(d.rows));
+      await ctx.close();
+    }
+
+    // None, or an answer from before them: nothing of it anywhere.
+    for (const none of [[], undefined, null, 'x']) {
+      const { ctx, page } = await open(browser, { desktop: true, w: 1280, answer: withThem(none) });
+      const d = await drawn(page);
+      ok('no other reports (' + JSON.stringify(none) + '): no heading, and the contents start at the report', d.title === null && d.rows.length === 0 && d.side === report.headings.glance, JSON.stringify([d.title, d.side]));
+      await ctx.close();
+    }
+
+    // The locked page says how many, and never which.
+    for (const [n, says] of [[1, '1 more report'], [2, '2 more reports'], [0, null], [undefined, null], ['<b>3</b>', null]]) {
+      const { ctx, page } = await open(browser, { answer: () => ({ body: { state: 'locked', about: { address: report.cover.address }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', preview: { sections: 14, findings: 28, photos: 64, safety: 4 }, extra_count: n } }) });
+      const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.lk-chip')).map((e) => e.textContent));
+      ok('a locked page with ' + JSON.stringify(n === undefined ? 'none said' : n) + ' other reports', same(chips, ['14 sections', '28 findings', '64 photos', '4 safety concerns'].concat(says ? [says] : [])), JSON.stringify(chips));
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await open(browser, { answer: () => ({ body: { state: 'locked', about: { address: report.cover.address }, pay_url: '/pay/AAAAAAAAAAAAAAAAAAAAAA', extra_count: 2 } }) });
+      const inside = await page.evaluate(() => (document.querySelector('.lk-inside') || {}).textContent || null);
+      ok('a locked page that knows nothing else of the report still says they are there', inside === 'What’s inside2 more reports', String(inside));
+      await ctx.close();
+    }
+
+    // A report shown as its PDF alone lists them too.
+    {
+      const newer = clone(sample);
+      newer.report.view = 'inspyx-report-view/2';
+      const { ctx, page, errs } = await open(browser, { answer: withThem([other('radon', 'Radon', 2048)], newer) });
+      const d = await drawn(page);
+      const state = await page.evaluate(() => ({ state: document.querySelector('[data-state]').dataset.state, t: (document.querySelector('.others h2') || {}).textContent, pdf: document.querySelectorAll('a[data-pdf]').length }));
+      ok('a report this page can only give as its PDF lists the other reports under it', state.state === 'plain' && state.t === 'Other reports' && state.pdf === 1 && d.rows.length === 1 && d.rows[0].name === 'Radon' && d.wide <= 0 && errs.length === 0, JSON.stringify({ state, rows: d.rows }));
+      await ctx.close();
+    }
+
+    // A page left open: new addresses, one added since shows, one taken off goes, and a tap never uses an old address.
+    for (const plain of [false, true]) {
+      const what = plain ? ' (the PDF alone)' : '';
+      let visits = 0, now = ['radon', 'solar'];
+      const answer = () => {
+        visits += 1;
+        const a = clone(sample);
+        if (plain) { a.state = 'plain'; delete a.report; delete a.files; }
+        a.extras = now.map((id) => other(id, id[0].toUpperCase() + id.slice(1), 2048, { url: STORED + id + '.pdf?token=open-' + visits, download: STORED + id + '.pdf?token=save-' + visits + '&download=' + id + '.pdf' }));
+        return { body: a };
+      };
+      const { ctx, page, errs } = await open(browser, { answer, desktop: true, w: 1280 });
+      const asked = [];
+      await ctx.route(STORED + '**', (route) => { asked.push(new URL(route.request().url()).search); return route.fulfill({ status: 200, contentType: 'text/plain', body: 'a pdf' }); });
+      const age = () => page.evaluate(() => { const t = Date.now; Date.now = () => t() + 2 * 60 * 60 * 1000; });
+      await age();
+      now = ['solar', 'termites'];
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForFunction(() => /open-2/.test((document.querySelector('.oth-a') || {}).href || ''), null, { timeout: 5000 }).catch(() => {});
+      let d = await drawn(page);
+      ok('a page left open shows the other reports there are now, at new addresses' + what, same(d.rows.map((r) => [r.name, /open-2$/.test(r.open)]), [['Solar', true], ['Termites', true]]) && (plain || d.side === 'Other reports'), JSON.stringify(d.rows));
+      // Old again, and tapped: a new address is fetched first. No new tab that late: browsers block it.
+      await age();
+      await page.click('.oth li:nth-child(2) a.oth-a');
+      await page.waitForFunction(() => location.pathname.endsWith('/termites.pdf'), null, { timeout: 5000 }).catch(() => {});
+      ok('tapped once its address is old, the right one opens at a new address' + what, same(asked, ['?token=open-3']) && page.url().includes('/termites.pdf') && visits === 3, JSON.stringify({ asked, url: page.url().slice(-40), visits }));
+      await page.goBack({ waitUntil: 'load' }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector('.oth-a'), null, { timeout: 5000 }).catch(() => {});
+      await age();
+      const before = visits;
+      await page.click('.oth li:nth-child(1) a.oth-d');
+      for (let i = 0; i < 25 && asked.length < 2; i++) await page.waitForTimeout(200);
+      ok('and the same for saving it' + what, asked.length === 2 && asked[1].startsWith('?token=save-') && Number(/save-(\d+)/.exec(asked[1])[1]) > before - 1 && asked[1].includes('download=solar.pdf'), JSON.stringify({ asked, before, visits }));
+      await ctx.close();
+      void errs;
+    }
+
+    // The last one taken off while the page is open: its heading and its line in the contents go too, and come back.
+    {
+      let now = [other('radon', 'Radon', 2048)];
+      const { ctx, page, errs } = await open(browser, { desktop: true, w: 1280, answer: () => withThem(now)() });
+      const again = async () => {
+        await page.evaluate(() => { const t = Date.now; Date.now = () => t() + 2 * 60 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+        await page.waitForTimeout(500);
+        return drawn(page);
+      };
+      now = [];
+      const gone = await again();
+      now = [other('solar', 'Solar', 2048)];
+      const back = await again();
+      ok('the last one taken off takes its heading with it, and a new one brings it back', gone.title === null && gone.side === report.headings.glance && back.title === 'Other reports' && back.side === 'Other reports' && same(back.order.slice(-2), ['others', 'glance']) && errs.length === 0, JSON.stringify({ gone: [gone.title, gone.side], back: [back.title, back.side, back.order] }));
+      await ctx.close();
+    }
   }
 
   // ---- a browser (or a frame) whose step back never arrives

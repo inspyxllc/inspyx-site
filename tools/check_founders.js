@@ -6,13 +6,16 @@ const url = process.env.URL || 'http://localhost:4173/';
 const HOME = new URL(url).origin;
 const WORDS = [
   'h1: Founding inspectors',
-  'p: The first 10 inspectors who help us measure Inspyx become founders.',
+  'p: The first 10 inspectors who help us measure Gablewalk become founders.',
+  'p: Spot #1 of 10 available now · 10 left',
   'h2: What you get',
-  'li: 30 days free, starting the day the app is ready to download.',
-  'li: The founding price: $54.95 a month, or $593 a year, instead of $79.95 a month. It stays yours for as long as your plan continues.',
+  'li: 30 days free, starting when you start your plan.',
+  'li: The founding price: $54.95 a month, or $593 a year, instead of $64.95 a month for the next 100 early inspectors or $74.95 a month after that. It stays yours for as long as your plan continues.',
   'h2: What we ask',
   'li: Share your app numbers: how many inspections you do, how long you’re on site, and how long each report takes. Never your clients’ names, addresses or reports.',
   'li: If a founder stops sharing, the founding price ends at the next renewal. We’ll email you before that happens, and the place goes to the next inspector who ticks the box.',
+  'p: Start Founding plan',
+  'p: See all three price steps and Mia ($24.95 a month)',
 ];
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
@@ -33,7 +36,7 @@ const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PA
     });
     ok(w + ' wide: opens (200), no errors, asks no other site for anything', res.status() === 200 && errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
     ok(w + ' wide: its words are his approved ones, word for word', JSON.stringify(r.words) === JSON.stringify(WORDS), JSON.stringify(r.words.filter((x, i) => x !== WORDS[i]).slice(0, 2)));
-    ok(w + ' wide: kept out of search until sign-up opens, one heading, the seven footer links, nothing scrolls sideways', r.robots === 'noindex' && r.h1 === 1 && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/signin' && r.sw <= w, JSON.stringify([r.robots, r.foot, r.sw]));
+    ok(w + ' wide: kept out of search until sign-up opens, one heading, the footer links (with Instagram), nothing scrolls sideways', r.robots === 'noindex' && r.h1 === 1 && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch,/voice-inspection-reports,/ai-receptionist-for-home-inspectors,/ai-home-inspection-software,/home-inspection-report-writing-software,/home-inspection-comment-library,/signin,https://www.instagram.com/gablewalk/,https://www.youtube.com/@gablewalk,https://www.facebook.com/profile.php?id=61596652405827,https://www.linkedin.com/company/gablewalk/' && r.sw <= w, JSON.stringify([r.robots, r.foot, r.sw]));
     await ctx.close();
   }
   await browser.close();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inspyx — Your calendar</title>
+<title>Gablewalk — Your calendar</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -14,15 +14,17 @@
 <link rel="stylesheet" href="/assets/dash.css">
 <link rel="stylesheet" href="/assets/calendar.css">
 <script src="/assets/auth.js"></script>
+<script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
+<script src="/assets/insp-cache.js" defer></script>
 <script src="/assets/insp-read.js" defer></script>
 <script src="/assets/calendar.js" defer></script>
 </head>
 <body class="has-dash">
 <header class="bar">
-<a class="logo" href="/" aria-label="Inspyx, home">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </a>
 </header>
 <nav class="dash" aria-label="Your dashboard">
@@ -44,7 +46,7 @@
 <p class="cal-live" role="status">
 <span data-live="connecting">Connecting…</span>
 <span data-live="live" hidden>Live: a change on your phone shows here within seconds.</span>
-<span data-live="offline" hidden>Can't reach Inspyx right now. Trying again.</span>
+<span data-live="offline" hidden>Can't reach Gablewalk right now. Trying again.</span>
 </p>
 <div class="cal-state" role="status">
 <p data-state="loading">Loading your inspections…</p>
@@ -56,6 +58,20 @@
 </div>
 <ol class="cal-days" data-days aria-label="Days"></ol>
 <div class="cal-grid" data-grid hidden></div>
+<details class="cal-sync" data-owner-only data-sync>
+<summary>Add to your phone's calendar</summary>
+<div class="cal-sync-body">
+<p>Your booked inspections show in Google, Apple or Outlook Calendar. Add this link once and it keeps up to date.</p>
+<p data-sync-state="loading">Getting your link…</p>
+<p data-sync-state="failed" hidden>Couldn't get your link. <button class="btn quiet small" type="button" data-sync-retry>Try again</button></p>
+<div data-sync-ready hidden>
+<label class="cal-sync-label" for="cal-feed-url">Your calendar link</label>
+<div class="cal-sync-row"><input id="cal-feed-url" type="text" readonly data-sync-url><button class="btn small" type="button" data-sync-copy>Copy</button><span class="cal-sync-ok" role="status" data-sync-copied hidden>Copied</span></div>
+<p class="cal-sync-add"><a class="btn small" data-sync-google target="_blank" rel="noopener noreferrer" href="#">Add to Google Calendar</a> <a class="btn small" data-sync-apple href="#">Add to Apple Calendar</a> <button class="btn quiet small" type="button" data-sync-new data-confirm="Make a new link? The old link stops working, so you add the new one to your calendar again.">New link</button></p>
+<p class="cal-note">Keep this link private: anyone who has it can see your jobs. If it gets out, make a new link. For Outlook, add a calendar from the internet and paste the link.</p>
+</div>
+</div>
+</details>
 <p class="cal-note">Each inspection sits on the day it started, or else the day it's booked for, as on your phone. In a day or a week it shows at its start time. Open one to work on it.</p>
 </main>
 <noscript><p class="help">This page needs JavaScript turned on in this browser.</p></noscript>
@@ -64,7 +80,7 @@
 <template data-t="pad"><li class="cal-pad" aria-hidden="true"></li></template>
 <template data-t="day"><li class="cal-day"><h2 class="cal-date"><span class="cal-dname" data-v="dname"></span> <span class="cal-num" data-v="num"></span></h2><ul class="cal-jobs"></ul></li></template>
 <template data-t="job"><li><a href="#"><time data-v="time"></time><strong data-v="title"></strong><span data-v="address"></span></a></li></template>
-<template data-t="booked"><li class="cal-booked"><div><time data-v="time"></time><strong data-v="title"></strong><span data-v="address"></span><em>Booked: on your phone at its next sync</em></div></li></template>
+<template data-t="booked"><li class="cal-booked"><div><time data-v="time"></time><strong data-v="title"></strong><span data-v="address"></span><em data-booked-note="sync">Booked: on your phone at its next sync</em><em data-booked-note="scheduled" hidden>Booked</em></div></li></template>
 <template data-t="grid-head"><ol class="cal-ghead" aria-hidden="false"></ol></template>
 <template data-t="grid-day"><li class="cal-gday"><a href="#"><span data-v="dname"></span> <span class="cal-num" data-v="num"></span></a></li></template>
 <template data-t="grid-untimed"><ol class="cal-guntimed" aria-label="No set time"></ol></template>

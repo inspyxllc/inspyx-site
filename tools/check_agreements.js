@@ -29,7 +29,8 @@ function legalProblem(r) {
   const d = r.data;
   if (r.kind === 'legal_default') return d.id === 'signs' && d.deletedAt == null && (d.agreementId === null || /^[A-Za-z0-9_.:-]{1,64}$/.test(d.agreementId)) ? null : 'default';
   if (d.deletedAt != null) return null;
-  if (d.kind !== 'agreement') return 'kind';
+  // legal_rules.ts's DOCUMENT_KINDS (with inspyx-mobile #842): an inspection's agreement, and a reinspection's.
+  if (d.kind !== 'agreement' && d.kind !== 'reinspection') return 'kind';
   if (typeof d.title !== 'string' || !trimmed(d.title) || Array.from(d.title).length > 120) return 'title';
   if (typeof d.body !== 'string' || !trimmed(d.body) || new TextEncoder().encode(d.body).length > 100000) return 'body';
   return null;
@@ -140,7 +141,62 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
 
   await group('nothing yet', async () => {
     const { page, ctx } = await open(browser, { server: server() });
-    ok('with no agreements, it says what to do, and offers the starter and to add one', (await vis(page, '[data-empty] p')).join() === 'No agreements yet. Start from Inspyx’s draft starter agreement and have your attorney review it, or write your own.' && (await vis(page, '[data-starter-open]')).join() === 'Start from the draft starter agreement' && (await vis(page, '[data-add="agreement"]')).join() === 'Add an agreement');
+    ok('with no agreements, it says what to do, and offers the starter and to add one', (await vis(page, '[data-empty] p')).join() === 'No agreements yet. Start from Gablewalk’s draft starter agreement and have your attorney review it, or write your own.' && (await vis(page, '[data-starter-open]')).join() === 'Start from the draft starter agreement' && (await vis(page, '[data-add="agreement"]')).join() === 'Add an agreement');
+    await ctx.close();
+  });
+
+  // The reinspection agreement's starter: Moises's words (2026-11-27, the seven terms; term 6 his "A, reuse
+  // sections": the starter's own "If something seems missed" and "The whole agreement"). Word for word.
+  const REINSPECTION_STARTER = "Reinspection agreement\n\nThis agreement is between [Your company] (\"we\", \"us\") and [Client name] (\"you\") for a reinspection at [Property address] on [Inspection date].\n\n1. What a reinspection is. We return to look again at the items below, which were reported in our inspection of [Original inspection date]. A reinspection is not a new home inspection. We look only at the listed items, as they can be seen and reached on the day.\n\n2. Items to look at. We look at these items:\n\n[Items to recheck]\n\nWe report on each one: whether it looks repaired, looks not repaired, or could not be checked, and why. An item added later is looked at only if we both agree to it before the visit.\n\n3. What we don't do. We don't take things apart, test hidden parts, or judge how well a repair was done beyond what can be seen. We can't confirm that work was done by a licensed contractor or with permits. Ask the seller for receipts, permits and warranties.\n\n4. The report is a snapshot. It says what we saw on the day of the reinspection. It is not a warranty or a guarantee that the item won't fail later.\n\n5. Fee. The reinspection fee is [Fee], due before we send the report.\n\n6. If something seems missed, and the whole agreement. You agree to tell us in writing and to let us look again before any repair is made, except in an emergency. This is the whole agreement between you and us. If a part of it can't be enforced, the rest still applies.\n\n7. Who may rely on it. The report is for you. Others, such as your agent or lender, may read it, but we owe them nothing under it.\n\nBy signing, you confirm you have read this agreement and agree to it.\n\n[Client name]\n[Your name], [Your company], license [License number]";
+  await group('a reinspection agreement', async () => {
+    const s = server();
+    const { page, ctx, calls } = await open(browser, { server: s });
+    ok('its own place: what it is, the draft to start from, and its own Add', (await vis(page, '[data-group="reinspections"] h2')).join() === 'Reinspection agreements' &&
+      (await vis(page, '[data-starter-open-re]')).join() === 'Start from the draft reinspection agreement' && (await vis(page, '[data-add="reinspection"]')).join() === 'Add a reinspection agreement');
+    await page.click('[data-starter-open-re]');
+    const typed = await page.inputValue(F + ' textarea[name="words"]');
+    ok('the starter is Moises\'s words, word for word', typed === REINSPECTION_STARTER, typed.slice(0, 80));
+    ok('and no placeholder is left in it', !/placeholder|\bTBD\b|TODO|XXX|term 6:/i.test(typed));
+    const paper = () => page.evaluate(() => document.querySelector('[data-paper]').innerText);
+    ok('the preview fills its own blanks: the original inspection\'s date and the items, one per line',
+      await until(async () => { const t = await paper(); return t.includes('Monday, November 23, 2026') && /- Water heater\s*\n\s*- Roof covering/.test(t); }),
+      (await paper()).slice(0, 160));
+    ok('named and titled as a reinspection agreement', (await page.inputValue(F + ' input[name="name"]')) === 'Reinspection agreement' && (await vis(page, F + ' h2')).join() === 'New reinspection agreement');
+    await page.click(F + ' [data-tab="write"]');
+    ok('its own blanks are offered too: the original inspection\'s date and the items to recheck',
+      (await vis(page, F + ' [data-blank]')).slice(-2).join('|') === 'Original inspection date|Items to recheck');
+    await page.click(F + ' button[type="submit"]');
+    await until(async () => (await vis(page, '[data-say]')).join() === 'Saved.');
+    const sent = pushed(calls);
+    const doc = sent.find((r) => r.kind === 'legal_documents');
+    ok('saved as a reinspection agreement, and never the one clients sign for an inspection',
+      !!doc && doc.data.kind === 'reinspection' && doc.data.body === REINSPECTION_STARTER && !sent.some((r) => r.kind === 'legal_default'));
+    ok('listed under Reinspection agreements; the inspection agreements still have none',
+      (await vis(page, '[data-list-re] [data-v="name"]')).join() === 'Reinspection agreement' && (await vis(page, '[data-list] [data-v="name"]')).length === 0);
+    await page.click('[data-list-re] [data-edit]');
+    ok('opened again, it is a reinspection agreement, with no choosing for clients to sign',
+      (await vis(page, F + ' h2')).join() === 'Reinspection agreement' && !(await page.locator(F + ' [data-only="choose"]').isVisible()) && !(await page.locator(F + ' [data-only="signs"]').isVisible()));
+    await ctx.close();
+  });
+
+  await group('reinspection agreements: their order, and the row an edit sends', async () => {
+    const s = server(); seed(s);
+    // A row from elsewhere with when it was used (the phone keeps that to itself; a row like this is only a test's).
+    s.agreement('re-z', 'Zeta recheck', 'Z.', T - 2000, { kind: 'reinspection', lastUsedAt: T });
+    s.agreement('re-a', 'Alpha recheck', 'A.', T - 1000, { kind: 'reinspection' });
+    const { page, ctx, calls } = await open(browser, { server: s });
+    await until(async () => (await vis(page, '[data-list-re] [data-v="name"]')).length === 2);
+    ok('listed by name: when each was used is not the web\'s to know',
+      (await vis(page, '[data-list-re] [data-v="name"]')).join() === 'Alpha recheck,Zeta recheck');
+    await page.click('[data-list-re] [data-edit] >> nth=1');
+    await page.fill(F + ' input[name="name"]', 'Zeta recheck, edited');
+    const before = calls.length;
+    await page.click(F + ' button[type="submit"]');
+    await until(async () => pushed(calls.slice(before)).length > 0);
+    const row = pushed(calls.slice(before)).find((r) => r.kind === 'legal_documents');
+    ok('an edit sends exactly the fields the server keeps for an agreement, still a reinspection one',
+      !!row && Object.keys(row.data).sort().join() === 'body,createdAt,deletedAt,id,kind,ownerAccountId,title,updatedAt' &&
+      row.data.kind === 'reinspection' && row.data.title === 'Zeta recheck, edited', row ? Object.keys(row.data).join() : 'none sent');
     await ctx.close();
   });
 
@@ -149,7 +205,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     const { page, ctx, calls } = await open(browser, { server: s });
     await page.click('[data-add="agreement"]');
     ok('the form opens empty, as New agreement, with no delete and no choosing', (await vis(page, F + ' h2')).join() === 'New agreement' && !(await page.locator(F + ' [data-delete]').isVisible()) && !(await page.locator(F + ' [data-only="choose"]').isVisible()));
-    ok('it says what clients read, offers the blanks the phone fills as buttons, and to have an attorney read it', (await vis(page, F + ' .agr-help')).length === 3 && (await vis(page, F + ' [data-blank]')).join('|') === 'Client name|Property address|Inspection date|Fee|Your name|Your company|License number|Today\'s date' && (await vis(page, F + ' .agr-help'))[2].includes('attorney'));
+    ok('it says what clients read, offers the blanks the phone fills as buttons, and to have an attorney read it', (await vis(page, F + ' .agr-help')).length === 3 && (await vis(page, F + ' [data-blank]')).join('|') === 'Client name|Property address|Inspection date|Fee|Your name|Your company|License number|Today\'s date|Buyer\'s agent|Listing agent' && (await vis(page, F + ' .agr-help'))[2].includes('attorney'));
     const before = calls.length;
     const problem = async () => (await vis(page, F + ' [data-problem]')).join();
     await page.click(F + ' button[type="submit"]');
@@ -246,7 +302,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     await card(page, 'Condo agreement').locator('[data-edit]').click();
     await page.fill(F + ' input[name="name"]', 'Condo agreement 2');
     await page.click(F + ' button[type="submit"]');
-    ok('a change the server keeps out: the dialog stays, and says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
+    ok('a change the server keeps out: the dialog stays, and says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
     ok('and the list still shows what the server holds', (await names(page)).includes('Condo agreement') && !(await names(page)).includes('Condo agreement 2'));
     await ctx.close();
   });
@@ -291,7 +347,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     s.agreement('agr-condo', 'Condo agreement (phone)', 'Words from the phone.', T + 1, { updatedAt: Date.now() + 3600000 });
     await page.fill(F + ' input[name="name"]', 'Condo agreement 3');
     await page.click(F + ' button[type="submit"]');
-    ok('a change the server didn\'t apply is not "Saved.": it says Inspyx couldn\'t keep it, and the dialog stays', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
+    ok('a change the server didn\'t apply is not "Saved.": it says Inspyx couldn\'t keep it, and the dialog stays', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && await page.locator('[data-dialog]').isVisible());
     ok('and the list shows the server\'s copy', await until(async () => (await names(page)).includes('Condo agreement (phone)')) && !(await names(page)).includes('Condo agreement 3'), JSON.stringify(await names(page)));
     const phoneAt = s.value('legal_documents', 'agr-condo').updatedAt;
     await page.click(F + ' button[type="submit"]');
@@ -301,7 +357,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     await card(page, 'annual check-up').locator('[data-edit]').click();
     await page.click(F + ' [data-delete]');
     await page.click(F + ' [data-delete]');
-    ok('a delete the server didn\'t apply: it says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Inspyx couldn’t keep that change. Check it and try again.') && s.value('legal_documents', 'agr-annual').deletedAt === null);
+    ok('a delete the server didn\'t apply: it says Inspyx couldn\'t keep it', await until(async () => (await vis(page, '[data-say]')).join() === 'Gablewalk couldn’t keep that change. Check it and try again.') && s.value('legal_documents', 'agr-annual').deletedAt === null);
     await page.click(F + ' [data-delete]');
     ok('delete again: deleted, after the newer copy', await until(async () => (await vis(page, '[data-say]')).join() === 'Deleted.') && s.value('legal_documents', 'agr-annual').deletedAt !== null);
     await ctx.close();
@@ -321,7 +377,7 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('and the earlier try\'s problem is gone: only what is true now shows', (await vis(page, F + ' [data-problem]')).length === 0, JSON.stringify(await vis(page, F + ' [data-problem]')));
     await ctx.close();
     const first = await open(browser, { server: s, down: () => true });
-    ok('nothing loaded: it says the agreements couldn\'t be read, and keeps trying', (await vis(first.page, '[data-state]')).join().startsWith('Your agreements couldn’t be read.') && (await vis(first.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.');
+    ok('nothing loaded: it says the agreements couldn\'t be read, and keeps trying', (await vis(first.page, '[data-state]')).join().startsWith('Your agreements couldn’t be read.') && (await vis(first.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.');
     await first.ctx.close();
   });
 
@@ -364,6 +420,17 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('a blank tapped goes where he is typing', (await page.inputValue(F + ' textarea[name="words"]')) === 'Fee: [Fee]. Thanks.');
     await page.click(F + ' [data-tab="preview"]');
     ok('the preview follows what he wrote', (await page.textContent(F + ' [data-paper] p')) === 'Fee: $425.00. Thanks.');
+    // The tabs are a tab list a screen reader can follow (the rehearsal, round 2): each names its panel, the chosen one
+    // is the one Tab reaches, and the arrow keys move between them.
+    const wiring = await page.$$eval(F + ' [role="tab"]', (ts) => ts.map((t) => { const p = document.getElementById(t.getAttribute('aria-controls'));
+      return [t.getAttribute('aria-selected'), t.tabIndex, !!p && p.getAttribute('role') === 'tabpanel' && p.getAttribute('aria-labelledby') === t.id, !!p && !p.hidden]; }));
+    ok('the tabs: each names its panel; the chosen one shows and is the one Tab reaches', JSON.stringify(wiring) === JSON.stringify([['false', -1, true, false], ['true', 0, true, true]]), JSON.stringify(wiring));
+    await page.focus(F + ' [data-tab="preview"]');
+    await page.keyboard.press('ArrowLeft');
+    const moved = await page.evaluate(() => [document.activeElement.getAttribute('data-tab'), document.activeElement.getAttribute('aria-selected')]);
+    ok('ArrowLeft moves to Write, and chooses it', JSON.stringify(moved) === '["write","true"]' && await page.isVisible(F + ' textarea[name="words"]'), JSON.stringify(moved));
+    await page.keyboard.press('ArrowRight');
+    ok('ArrowRight back to the preview', await page.evaluate(() => document.activeElement.getAttribute('data-tab')) === 'preview' && await page.isVisible(F + ' [data-paper]'));
     page.once('dialog', (d) => d.accept());
     await page.click(F + ' [data-starter]');
     ok('the starter over words he typed: asked first, then put in', (await page.inputValue(F + ' textarea[name="words"]')).startsWith('Home Inspection Agreement'));
@@ -372,8 +439,70 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('saved as his own agreement, the first: clients sign it', await until(async () => (await names(page)).includes('Home inspection agreement')));
     const sent = pushed(calls.slice(before));
     const doc = sent.find((r) => r.kind === 'legal_documents');
-    ok('the row is the starter\'s words, blanks and all, and it is the one clients sign', !!doc && doc.data.body.includes('[Client name]') && doc.data.body.includes('Signed by the Client on [Today\'s date].') && sent.some((r) => r.kind === 'legal_default' && r.data.agreementId === doc.id));
+    ok('the row is the starter\'s words, blanks and all, and it is the one clients sign', !!doc && doc.data.body.includes('[Client name]') && doc.data.body.endsWith('If a part of it can\'t be enforced, the rest still applies.') && !doc.data.body.includes('[Today\'s date]') && sent.some((r) => r.kind === 'legal_default' && r.data.agreementId === doc.id));
     ok('the profile was only read: nothing of it sent', !sent.some((r) => r.kind === 'inspector_profile'));
+    await ctx.close();
+  });
+
+  await group('another app\'s blanks, pasted in (switch, 2026-11-27)', async () => {
+    const s = server(); seed(s);
+    const { page, ctx, calls, errs } = await open(browser, { server: s });
+    const W = F + ' textarea[name="words"]';
+    // A paste as the browser makes one: the copied words ride on the event, and only the page can put them in.
+    const paste = (text) => page.$eval(W, (t, v) => {
+      const dt = new DataTransfer(); dt.setData('text/plain', v);
+      t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, text);
+    await page.click('[data-add="agreement"]');
+    await page.fill(F + ' input[name="name"]', 'From ISN');
+    await page.fill(W, 'Intro. ');
+    await page.$eval(W, (t) => t.setSelectionRange(7, 7));
+    ok('nothing about blanks before anything is brought in', (await vis(page, F + ' [data-brought]')).length === 0 && (await vis(page, F + ' [data-unknown]')).length === 0);
+    await paste('%clientdisplayname% hires us for %inspectionaddress%. Initial %clientinitial1% and %clientinitial2%. Agent %agentname%. Signed: %clientsignature%');
+    const words = await page.inputValue(W);
+    ok('the paste goes in with its blanks written Inspyx\'s way, where he was typing; initial spots are boxes, the signature spot is out, its "Signed:" too',
+      words === 'Intro. [Client name] hires us for [Property address]. Initial [Initials] and [Initials]. Agent {{agentname}}. ', JSON.stringify(words));
+    ok('the dialog says what was done, the signature spot apart',
+      (await vis(page, F + ' [data-brought]')).join() === "4 blanks filled in automatically · 1 we didn't recognize: {{agentname}}. The client's signature spot was taken out: they sign at the end, as always.",
+      (await vis(page, F + ' [data-brought]')).join());
+    ok('one line about it: the line under the words steps aside while the one above names it', (await vis(page, F + ' [data-unknown]')).length === 0);
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/56-agreements-brought-write.png' });
+    await page.click(F + ' [data-tab="preview"]');
+    const marks = await page.$$eval(F + ' [data-paper] mark', (ms) => ms.map((m) => m.getAttribute('data-fill') + ':' + m.textContent));
+    ok('in the preview it is marked as one Inspyx can\'t fill; the others are filled', marks.includes('unknown:{{agentname}}') && marks.includes('sample:Jordan Smith'), JSON.stringify(marks));
+    ok('each spot to initial is a box in the preview', (await page.$$eval(F + ' [data-paper] mark.agr-initials', (ms) => ms.map((m) => m.textContent))).join() === 'Initials,Initials');
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/57-agreements-brought-preview.png' });
+    await page.click(F + ' [data-tab="write"]');
+    await page.fill(W, (await page.inputValue(W)).replace('{{agentname}}', 'Sam'));
+    const was0 = await page.inputValue(W);
+    ok('once he puts his own words in its place, the line names it no more',
+      (await vis(page, F + ' [data-brought]')).join() === "4 blanks filled in automatically. The client's signature spot was taken out: they sign at the end, as always." && (await vis(page, F + ' [data-unknown]')).length === 0,
+      (await vis(page, F + ' [data-brought]')).join());
+    await page.fill(W, 'Agents: [Buyer\'s agent] and [Listing agent]. {{ ESCROW_OFFICER }}');
+    await page.click(F + ' [data-tab="preview"]');
+    const agents = await page.$$eval(F + ' [data-paper] mark', (ms) => ms.map((m) => m.getAttribute('data-fill') + ':' + m.textContent));
+    ok('the agents fill in the preview (a sample one each)', agents.includes('sample:Alicia Gomez') && agents.includes('sample:Robert Chen'), JSON.stringify(agents));
+    // The preview shows what the client signs: every blank the phone and the signing page fill, however it is written.
+    await page.click(F + ' [data-tab="write"]');
+    await page.fill(W, '🏠 {{CLIENT_FIRST_NAME}}, {{ client_phone }}; {{LISTING_AGENT_EMAIL}} / {{BUYERS_AGENT_LAST_NAME}}; {{FEES}} {{ NOPE }} [my note]');
+    await page.click(F + ' [data-tab="preview"]');
+    const named = await page.$$eval(F + ' [data-paper] mark', (ms) => ms.map((m) => m.getAttribute('data-fill') + ':' + m.textContent));
+    ok('known {{names}} fill as the phone fills them; one Inspyx can\'t fill is marked; his own [words] stay',
+      JSON.stringify(named) === JSON.stringify(['sample:Jordan', 'sample:(813) 555-0142', 'sample:robert.chen@example.com', 'sample:Gomez', 'sample:Home inspection: $425.00', 'unknown:{{ NOPE }}'])
+      && (await page.textContent(F + ' [data-paper] p')).includes('[my note]'), JSON.stringify(named));
+    await page.click(F + ' [data-tab="write"]');
+    await page.fill(W, was0);
+    // Words already written Inspyx's way: the browser's own paste, untouched (nothing put in by the page).
+    await page.$eval(W, (t) => t.setSelectionRange(t.value.length, t.value.length));
+    const was = await page.inputValue(W);
+    await paste(' [Fee] {{INSPECTION_COMPANY}}');
+    ok('words already written Inspyx\'s way are left to the browser\'s own paste', (await page.inputValue(W)) === was);
+    const before = calls.length;
+    await page.click(F + ' button[type="submit"]');
+    ok('saved with the blanks as written in', await until(async () => pushed(calls.slice(before)).some((r) => r.kind === 'legal_documents' && r.data.body.includes('[Initials] and [Initials]') && !r.data.body.includes('%'))));
+    await page.click('[data-add="agreement"]');
+    ok('a new agreement starts with nothing said about blanks', (await vis(page, F + ' [data-brought]')).length === 0);
+    ok('no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   });
 
@@ -386,6 +515,48 @@ const card = (page, name) => page.locator('.agr-card', { has: page.locator('[dat
     ok('with motion turned down, it stands still on the result', await page.evaluate(() => getComputedStyle(document.querySelector('.agr-how-c')).opacity === '1' && getComputedStyle(document.querySelector('.agr-how-finger')).display === 'none'));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/55-agreements-howto.png' });
     await ctx.close();
+  });
+
+  await group('inspector read-only, owner positive control (#160)', async () => {
+    const asMember = (role) => JSON.stringify({
+      access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + HOUR,
+      id: role === 'inspector' ? '22222222-2222-4222-8222-222222222222' : ME,
+      org: ME, email: role + '@example.com',
+      member: { role, money: true, members: 2, at: Date.now() },
+    });
+    const s = server(); seed(s);
+    const insp = await open(browser, { server: s, store: asMember('inspector') });
+    const listState = await insp.page.evaluate(() => ({
+      notice: !document.querySelector('[data-role-ro]').hidden ? document.querySelector('[data-role-ro]').textContent.trim() : '',
+      adds: [...document.querySelectorAll('[data-add], [data-starter-open], [data-starter-open-re]')].filter((b) => !b.hidden && b.getClientRects().length > 0).length,
+      labels: [...document.querySelectorAll('[data-list] [data-edit]')].map((b) => b.innerText.trim()),
+    }));
+    await card(insp.page, 'Standard agreement').locator('[data-edit]').click();
+    const dlg = await insp.page.evaluate(() => ({
+      open: document.querySelector('[data-dialog]').open,
+      previewShown: !document.querySelector('[data-pane="preview"]').hidden,
+      nameDisabled: document.querySelector('[data-form] input[name="name"]').disabled,
+      wordsDisabled: document.querySelector('[data-form] textarea[name="words"]').disabled,
+      saveHidden: document.querySelector('[data-form] button[type="submit"]').hidden,
+      delHidden: document.querySelector('[data-form] [data-delete]').hidden,
+      blanksHidden: document.querySelector('[data-form] [data-blanks]').hidden,
+    }));
+    await insp.page.evaluate(() => document.querySelector('[data-form]').dispatchEvent(new Event('submit', { cancelable: true })));
+    await insp.page.waitForTimeout(200);
+    ok('inspector: sees notice, no Add/Save/Delete, View opens read-only preview with disabled fields and zero pushes',
+      listState.notice === 'Only the owner or office can change company settings.' && listState.adds === 0 && listState.labels.every((l) => l === 'View') &&
+      dlg.open && dlg.previewShown && dlg.nameDisabled && dlg.wordsDisabled && dlg.saveHidden && dlg.delHidden && dlg.blanksHidden &&
+      pushed(insp.calls).length === 0 && insp.errs.length === 0,
+      JSON.stringify([listState, dlg, insp.errs]));
+    await insp.ctx.close();
+
+    const own = await open(browser, { server: s, store: asMember('owner') });
+    ok('owner positive control: no notice and Add button visible', !(await own.page.isVisible('[data-role-ro]')) && await own.page.isVisible('[data-add="agreement"]'));
+    await card(own.page, 'Condo agreement').locator('[data-edit]').click();
+    await own.page.fill(F + ' input[name="name"]', 'Condo agreement v2');
+    await own.page.click(F + ' button[type="submit"]');
+    ok('owner positive control: edit saves and pushes', await until(async () => pushed(own.calls).some((r) => r.kind === 'legal_documents' && r.id === 'agr-condo' && r.data.title === 'Condo agreement v2')) && own.errs.length === 0, own.errs.join(' | '));
+    await own.ctx.close();
   });
 
   await group('the page says no words', async () => {

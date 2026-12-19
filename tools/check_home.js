@@ -50,15 +50,36 @@ async function open(browser, opts) {
       let ld = null; try { ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); } catch (e) { ld = 'broken'; }
       return { title: document.title, desc: m('meta[name=description]'), canon: m('link[rel=canonical]', 'href'), ogt: m('meta[property="og:title"]'), ogi: m('meta[property="og:image"]'), card: m('meta[name="twitter:card"]'), ld: ld && ld['@graph'] ? ld['@graph'].map((x) => x['@type']).join(',') : String(ld), h1: document.querySelectorAll('.site h1').length, lang: document.documentElement.lang };
     });
-    ok('title, description, canonical link and link-preview tags are present', !!(head.title && head.desc && head.canon === 'https://inspyx.com/' && head.ogt && head.ogi && head.card), JSON.stringify(head));
-    ok('structured data parses (Organization, WebSite)', head.ld === 'Organization,WebSite', head.ld);
+    ok('title, description, canonical link and link-preview tags are present', !!(head.title && head.desc && head.canon === 'https://gablewalk.com/' && head.ogt && head.ogi && head.card), JSON.stringify(head));
+    ok('structured data parses (Organization, WebSite, MobileApplication)', head.ld === 'Organization,WebSite,MobileApplication', head.ld);
+    // Search engines and AI answers learn from this block that Inspyx is an iPhone app, and where to get it:
+    // its install link must be the App Store link the page's own button uses. Bing keeps inspyx.com
+    // verified only while its msvalidate.01 tag stays on the home page.
+    const app = await page.evaluate(() => {
+      const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((x) => x['@type'] === 'MobileApplication') || {};
+      const store = [...document.querySelectorAll('a[href*="apps.apple.com/"]')].map((a) => a.getAttribute('href'));
+      return { install: ld.installUrl, os: ld.operatingSystem, cat: ld.applicationCategory, offers: ld.offers && ld.offers['@type'], store, bing: (document.querySelector('meta[name="msvalidate.01"]') || {}).content || null };
+    });
+    ok('the app block names the App Store link the page links to, iOS and a business app', !!app.install && app.store.includes(app.install) && /^iOS /.test(app.os || '') && app.cat === 'BusinessApplication' && app.offers === 'AggregateOffer', JSON.stringify(app));
+    const founder = await page.evaluate(() => { const o = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((x) => x['@type'] === 'Organization') || {}; return o.founder || null; });
+    ok('the Organization block names Moises Avila as founder', !!founder && founder['@type'] === 'Person' && founder.name === 'Moises Avila', JSON.stringify(founder));
+    ok('the Bing site-verification tag is on the home page', /^[0-9A-F]{32}$/.test(app.bing || ''), String(app.bing));
     ok('one main heading, and the page says it is in English', head.h1 === 1 && head.lang === 'en');
     const film = await page.evaluate(() => { const c = document.querySelector('canvas[data-film]'); const d = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height * 0.7), 1, 1).data; return { w: c.width, h: c.height, a: d[3] }; });
     ok('the film is drawing', film.w > 0 && film.a === 255, JSON.stringify(film));
-    for (const f of ['assets/share.jpg', 'assets/favicon.svg', 'assets/favicon-32.png', 'assets/apple-touch-icon.png', 'robots.txt', 'sitemap.xml', 'assets/report-web.webp', 'assets/report-web.jpg', 'assets/report-leak.webp', 'assets/report-leak.jpg', 'assets/report-signature.png']) {
+    for (const f of ['favicon.ico', 'assets/favicon-192.png', 'assets/share.jpg', 'assets/favicon.svg', 'assets/favicon-32.png', 'assets/apple-touch-icon.png', 'robots.txt', 'llms.txt', 'ecd1d6f9572fff5a8988265dde30ba8d.txt', 'sitemap.xml', 'assets/report-web.webp', 'assets/report-web.jpg', 'assets/report-leak.webp', 'assets/report-leak.jpg', 'assets/report-signature.png']) {
       const r = await page.request.get(url + f);
       ok('file is served: ' + f, r.status() === 200, String(r.status()));
     }
+    // The icon beside our name in Google (2026-12-16: search showed a blank globe). Google reads it from the home page
+    // only, its list of kinds has no SVG, and it asks for a square picture larger than 48 pixels.
+    const icons = await page.evaluate(() => Promise.all([...document.querySelectorAll('link[rel="icon"]')].map(async (l) => {
+      // "?check": while a check catches requests, Playwright drops any address that ends in /favicon.ico
+      const i = new Image(); i.src = l.href + '?check'; await i.decode().catch(() => {});
+      return { href: l.getAttribute('href'), kind: l.href.split('.').pop(), w: i.naturalWidth, h: i.naturalHeight };
+    })));
+    ok('the home page names an icon Google can show: not an SVG, square, larger than 48 pixels', icons.some((i) => ['png', 'ico'].includes(i.kind) && i.w === i.h && i.w > 48), JSON.stringify(icons));
+    ok('the icon Google reads first is one it can show', !!icons[0] && icons[0].kind !== 'svg' && icons[0].w > 0 && icons[0].w === icons[0].h, JSON.stringify(icons[0]));
     const nf = await page.request.get(url + 'no-such-page');
     ok('a wrong address gets the page-not-found page', nf.status() === 404 && (await nf.text()).includes("That page isn't here."));
     await ctx.close();
@@ -72,20 +93,19 @@ async function open(browser, opts) {
     const pricing = flat(await (await page.request.get(url + 'pricing')).text());
     const terms = flat(await (await page.request.get(url + 'terms')).text());
     const said = (home.match(/Faster reports, or three months free\./g) || []).length;
-    const w9 = ['<h2>Faster reports, or three months free</h2>', 'Our promise is less time to a finished report.', "It's measured against your own starting numbers: how long your reports take you today, written down with you when you start.", 'The clock starts when an inspection ends and stops when the finished report is ready to send. Your reports during your 30 free days are timed the same way.', "If your reports don't take less time, you choose: three months free, or walk away.", 'The promise covers inspection businesses Inspyx sets up. We can only stand behind a setup we did and checked ourselves.', "It isn't a promise of a certain number of minutes or a certain percentage.", 'To use it, write to <a href="mailto:support@inspyx.com">support@inspyx.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'];
+    const w9 = ['<h2>Faster reports, or three months free</h2>', 'Our promise is less time to a finished report.', "It's measured against your own starting numbers: how long your reports take you today, written down with you when you start.", 'The clock starts when an inspection ends and stops when the finished report is ready to send. Your reports during your 30 free days are timed the same way.', "If your reports don't take less time, you choose: three months free, or walk away.", 'The promise covers inspection businesses Gablewalk sets up. We can only stand behind a setup we did and checked ourselves.', "It isn't a promise of a certain number of minutes or a certain percentage.", 'To use it, write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'];
     const missing = w9.filter((line) => !pricing.includes(line));
     const w10 = 'The one promise we make on top of this is the faster-reports promise on our <a href="/pricing">pricing page</a>, on the conditions written there.';
     ok('the promise on the home page has its terms on the pricing page, word for word, and the Terms name it', said === 2 && missing.length === 0 && terms.includes(w10), 'said on the home page ' + said + ' times; missing from the pricing page: ' + (missing.join(' | ') || 'nothing') + '; in the Terms: ' + terms.includes(w10));
     await ctx.close();
   }
 
-  // ---- header button takes you to the waitlist
+  // ---- header button takes you to sign-up
   {
     const { ctx, page } = await open(browser);
-    await page.click('.bar .btn');
-    await page.waitForTimeout(400);
-    const at = await page.evaluate(() => Math.round(document.getElementById('waitlist').getBoundingClientRect().top));
-    ok('"Join the waitlist" in the header jumps to the form', Math.abs(at) < 4, 'top ' + at);
+    await Promise.all([page.waitForURL('**/signup'), page.click('.bar .btn')]);
+    const at = await page.evaluate(() => location.pathname);
+    ok('"Get started" in the header opens /signup', at === '/signup', at);
     await ctx.close();
   }
 
@@ -109,7 +129,7 @@ async function open(browser, opts) {
   {
     const shown = async (o) => { const { ctx, page } = await open(browser, o); const r = await page.evaluate(() => [...document.querySelectorAll('.bar a')].filter((a) => a.getClientRects().length > 0).map((a) => (a.getAttribute('aria-label') || a.textContent.trim()) + ' > ' + a.getAttribute('href'))); await ctx.close(); return r; };
     const phone = await shown({}), wide = await shown({ w: 1280, h: 800, desktop: true });
-    ok('the header: the logo, Sign in and the waitlist button on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Inspyx, home > /', 'Sign in > /signin', 'Join the waitlist > #waitlist']) && JSON.stringify(wide) === JSON.stringify(['Inspyx, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Join the waitlist > #waitlist']), JSON.stringify([phone, wide]));
+    ok('the header: the logo, Sign in and Get started on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Gablewalk, home > /', 'Sign in > /signin', 'Get started > /signup']) && JSON.stringify(wide) === JSON.stringify(['Gablewalk, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Get started > /signup']), JSON.stringify([phone, wide]));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
@@ -124,7 +144,7 @@ async function open(browser, opts) {
     });
     const p = r.parts, inside = p.every((x) => x.l >= r.bar.l && x.r <= r.bar.r), apart = p.every((x, i) => i === 0 || x.l >= p[i - 1].r + 2);
     const whole = p.every((x) => x.h >= 44 && x.w >= 44 && x.lines === 1 && x.sw <= x.cw + 1);
-    ok(w + ' px: the header holds the logo, Sign in and the waitlist button, whole, side by side, inside the bar, each at least 44 px', p.map((x) => x.t).join(' | ') === 'Inspyx, home | Sign in | Join the waitlist' && inside && apart && whole && r.sw <= w && r.name === (w >= 390) && errs.length === 0, JSON.stringify(r));
+    ok(w + ' px: the header holds the logo, Sign in and Get started, whole, side by side, inside the bar, each at least 44 px', p.map((x) => x.t).join(' | ') === 'Gablewalk, home | Sign in | Get started' && inside && apart && whole && r.sw <= w && r.name === (w >= 390) && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -211,63 +231,29 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the waitlist form
+  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons and the App Store link stay
   {
     const { ctx, page, calls } = await open(browser);
-    await page.click('[data-submit]');
-    let s = await page.evaluate(() => ({ err: !document.getElementById('ix-err').hidden, inv: document.getElementById('ix-email').getAttribute('aria-invalid'), focus: document.activeElement.id }));
-    ok('empty email: the error shows, the field is marked and gets the cursor, nothing is sent', s.err && s.inv === 'true' && s.focus === 'ix-email' && calls.length === 0);
-    await page.fill('#ix-email', 'not-an-email');
-    s = await page.evaluate(() => ({ err: !document.getElementById('ix-err').hidden }));
-    ok('typing clears the error', !s.err);
-    await page.click('[data-submit]');
-    ok('a wrong email is stopped on the page, nothing is sent', calls.length === 0);
-    await page.click('[data-pick="who"][data-val="team"]');
-    await page.click('[data-pick="who"][data-val="solo"]');
-    await page.click('[data-pick="uses"][data-val="spectora"]');
-    await page.click('[data-pick="uses"][data-val="spectora"]');
-    await page.click('[data-pick="uses"][data-val="other"]');
-    const pills = await page.evaluate(() => Array.from(document.querySelectorAll('[data-pick]')).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-val')).join(','));
-    ok('taps: one choice per row, a second tap takes it back', pills === 'solo,other', pills);
-    await page.fill('#ix-email', '  Pat@Example.com ');
-    await page.click('[data-submit]');
-    await page.waitForTimeout(300);
-    const c = calls[0] || { body: {}, headers: {} };
-    ok('a good email is sent once, with the two taps and the page', calls.length === 1 && c.body.p_email === 'Pat@Example.com' && c.body.p_who === 'solo' && c.body.p_uses === 'other' && c.body.p_page === new URL(url).host + '/' && c.body.p_source === '', JSON.stringify(c.body));
-    ok('the call carries the public key', /^sb_publishable_/.test(c.headers.apikey || ''));
-    s = await page.evaluate(() => ({ form: document.querySelector('[data-join]').hidden, done: !document.querySelector('[data-joined]').hidden, text: document.querySelector('[data-joined]').textContent.replace(/\s+/g, ' ').trim(), focus: document.activeElement.hasAttribute('data-joined') }));
-    ok('then: "You\'re on the list." replaces the form and takes the focus', s.form && s.done && s.text === "You're on the list. We'll email you when the pilot opens." && s.focus, s.text);
-    await ctx.close();
-  }
-  for (const [mode, want] of [['busy', 'A lot of people are joining right now.'], ['http500', "That didn't go through."], ['offline', "That didn't go through."], ['invalid', null]]) {
-    const { ctx, page, calls } = await open(browser, { answer: () => mode, query: '?utm_source=facebook&utm_campaign=pilot' });
-    await page.fill('#ix-email', 'pat@example.com');
-    await page.click('[data-submit]');
-    await page.waitForTimeout(400);
-    const s = await page.evaluate(() => ({ fail: document.querySelector('[data-fail]').hidden ? '' : document.querySelector('[data-fail]').textContent, err: !document.getElementById('ix-err').hidden, form: document.querySelector('[data-join]').hidden, btn: document.querySelector('[data-submit]').disabled, label: document.querySelector('[data-submit]').textContent }));
-    if (want) ok('answer "' + mode + '": the form stays, with the right message, and the button works again', !s.form && s.fail.startsWith(want) && !s.btn && s.label === 'Join the waitlist', s.fail);
-    else ok('answer "invalid": the email error shows', !s.form && s.err);
-    if (mode === 'busy') ok('the ad that brought them is sent along', calls[0] && calls[0].body.p_source === 'source=facebook campaign=pilot', calls[0] && calls[0].body.p_source);
-    await ctx.close();
-  }
-  {
-    const { ctx, page, calls } = await open(browser);
-    await page.fill('#ix-email', 'bot@example.com');
-    await page.evaluate(() => { document.querySelector('input[name="website"]').value = 'http://spam.example'; });
-    await page.click('[data-submit]');
-    await page.waitForTimeout(200);
-    const done = await page.evaluate(() => !document.querySelector('[data-joined]').hidden);
-    ok('a robot that fills the hidden field is told "ok" and nothing is sent', done && calls.length === 0);
+    const s = await page.evaluate(() => {
+      const sec = document.getElementById('waitlist');
+      const links = sec ? Array.from(sec.querySelectorAll('a')).map((a) => a.getAttribute('href')) : [];
+      return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
+        text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
+    });
+    ok('the last section keeps its #waitlist anchor and its four plan buttons (including Your own AI), and adds the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links === '/signup?want=plan /signup?want=both /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
+    ok('the promise and its terms sit under the buttons', /Faster reports, or three months free\./.test(s.text) && /you choose: three months free, or walk away\./.test(s.text));
     await ctx.close();
   }
 
   // ---- Stripe's return messages
-  for (const [q, h, p] of [['done', "You're all set.", 'Your Inspyx plan has started. Tap ✓ at the top to go back to the app.'], ['back', 'All done.', 'Tap ✓ at the top to go back to Inspyx.'], ['canceled', 'No charge was made.', 'Tap ✓ at the top to go back to Inspyx.']]) {
+  for (const [q, h, p] of [['done', "You're all set.", 'Your Gablewalk plan has started. Tap ✓ at the top to go back to the app.'], ['back', 'All done.', 'Tap ✓ at the top to go back to Gablewalk.'], ['canceled', 'No charge was made.', 'Tap ✓ at the top to go back to Gablewalk.']]) {
     const { ctx, page, errs } = await open(browser, { query: '?billing=' + q });
     const s = await page.evaluate(() => {
       const vis = (e) => !!e && e.getClientRects().length > 0;
       const msgs = Array.from(document.querySelectorAll('.rv-msg')).filter(vis);
-      return { site: vis(document.querySelector('.site')), n: msgs.length, h: msgs[0] ? msgs[0].querySelector('h1').textContent : '', p: msgs[0] ? msgs[0].querySelector('p').textContent : '', film: !!window.__inspyxFilm, links: Array.from(document.querySelectorAll('.rv-foot nav a')).map((a) => a.getAttribute('href')).join(',') };
+      return { site: vis(document.querySelector('.site')), n: msgs.length, h: msgs[0] ? msgs[0].querySelector('h2').textContent : '', p: msgs[0] ? msgs[0].querySelector('p').textContent : '', film: !!window.__inspyxFilm, links: Array.from(document.querySelectorAll('.rv-foot nav a')).map((a) => a.getAttribute('href')).join(',') };
     });
     ok('?billing=' + q + ' shows only its message, word for word', !s.site && s.n === 1 && s.h === h && s.p === p && !s.film && s.links === '/about,/support,/pricing,/refunds,/terms,/privacy,/signin' && errs.length === 0, JSON.stringify(s));
     await ctx.close();
@@ -305,7 +291,7 @@ async function open(browser, opts) {
     // Safari's Tab key stops at the boxes only, and Option+Tab stops at everything (its own long-standing way), as in
     // check_signin.js: the full round is walked with the key that makes it.
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 48; i++) {
       await page.keyboard.press(tab);
       const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
       if (!a) break;
@@ -313,7 +299,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Inspyx, home', 'Pricing', 'Sign in', 'Join the waitlist', 'Join the waitlist', 'Try Spex now Talk to the app, ', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Join the waitlist', 'email', 'Solo inspector', 'Team owner', 'Agent', 'Investor', 'Spectora', 'Another app', 'Nothing yet', 'Join the waitlist', 'Pricing', 'About', 'Support', 'Sign in', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@inspyx.com', '(888) 772-2919'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'Sign in', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919'];
     const norm = seen.map((t) => (t === '' ? 'email' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -570,7 +556,7 @@ async function open(browser, opts) {
     ok('the phone stands at an angle with the three cards floating in front of it, all drawn in 3D, and the phone is the largest', /^matrix3d/.test(r.turn) && r.cards.every((c) => /^matrix3d/.test(c)) && [r.clip, r.sign, r.pdf].every((b) => area(b) < area(r.ph)) && r.drift === 'shot-drift', 'phone ' + r.turn.slice(0, 9) + ', cards ' + r.cards.map((c) => c.slice(0, 9)).join(' ') + ', drift ' + r.drift);
     ok('on a phone, at rest: the phone and the three cards are whole on the screen, and the page does not scroll sideways', whole(r, wide), places(r));
     ok('the cards\' words can be read: a video of 12 seconds, the finding, the inspector of record, the PDF', JSON.stringify(r.words) === JSON.stringify(['Video', '0:12', 'RecommendationActive leakAttic', 'Inspector of record', 'Moises AvilaLicense HI18352', 'Download the PDF']), r.words.join(' | '));
-    ok('the section\'s words, each where it can be seen: what the web report does, that it arrives with the pilot, and where the sample comes from', r.say === 'Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.' && r.tag === 'Arrives with the pilot' && r.note === 'From a real Inspyx report, with the details anonymized.', [r.say, r.tag, r.note].join(' | '));
+    ok('the section\'s words, each where it can be seen: what the web report does, that it is available now, and where the sample comes from', r.say === 'Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.' && r.tag === 'Available now' && r.note === 'From a real Gablewalk report, with the details anonymized.', [r.say, r.tag, r.note].join(' | '));
     ok('the phone turns toward the reader as the stage scrolls in, and the page stays as wide as the screen on the way', parseFloat(way.p) > 0 && parseFloat(way.p) < 0.5 && r.p === '1.000' && way.turn !== r.turn && way.sw <= wide && way.iw === wide, 'on the way in --p ' + way.p + ', at rest ' + r.p + '; page ' + way.sw + ' wide on the way');
     ok('on its way in, the phone never covers the film\'s last card', covers.length === 0, covers.slice(0, 3).join('; '));
     await page.mouse.move(300, 400); await page.waitForTimeout(120);

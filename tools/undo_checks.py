@@ -1382,7 +1382,7 @@ MUTATIONS = [
     ('the header offers Sign up instead of Sign in', HTML,
      '<a class="bar-link bar-in" href="/signin">Sign in</a>', '<a class="bar-link bar-in" href="/signup">Sign up</a>'),
     ('the footer has no Sign in', HTML,
-     '<a href="/support">Support</a><a href="/signin">Sign in</a></nav>', '<a href="/support">Support</a></nav>'),
+     '<a href="/home-inspection-comment-library">Comment library</a><a href="/signin">Sign in</a><a href', '<a href="/home-inspection-comment-library">Comment library</a><a href'),
     ("the footer of Stripe's return messages has no Sign in", HTML,
      '<a href="/privacy">Privacy</a><a href="/signin">Sign in</a></nav>', '<a href="/privacy">Privacy</a></nav>'),
     # ---- opened at its waitlist, from the pricing page's button (2026-11-12)
@@ -1439,7 +1439,7 @@ MUTATIONS = [
     ("the signature's picture has a wrong address", HTML,
      'src="/assets/report-signature.png"',
      'src="/assets/report-signatur.png"'),
-    ('the report section no longer says the web report arrives with the pilot', HTML,
+    ('the report section no longer says the web report is available now', HTML,
      '<div class="tag pages-tag">',
      '<div class="tag pages-tag" hidden>'),
     ('the phone lies flat again', HTML,

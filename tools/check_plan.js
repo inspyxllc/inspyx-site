@@ -54,12 +54,19 @@ const REFUND_FAILED = 'Couldn\'t finish your refund. Try again in a minute.';   
 const OFFER = '$54.95 a month or $593 a year, first charged when you start.';
 // The next 100 after the founders and everyone after them (Moises, 2026-11-14: "Yes, use them").
 const OFFER_EARLY = '$64.95 a month or $701 a year, first charged when you start.';
-const OFFER_REGULAR = '$79.95 a month or $863 a year, first charged when you start.';
+const OFFER_REGULAR = '$74.95 a month or $809 a year, first charged when you start.';
+// The payment lock (Moises, 2026-12-02: no grace period; the lead's order: plain lock words are Claude's to write).
+const LOCKED = 'Your plan payment didn\'t go through, so your Gablewalk account is on hold. Update your card and everything comes back right away. Nothing has been deleted.';
+const CLOSED_MEMBER = 'Your company needs a plan to use Gablewalk. Ask your company\'s owner to start it.';
+const LOCKED_ENDED = 'Your plan has ended, so your Gablewalk account is on hold. Start your plan again and everything comes back right away. Nothing has been deleted.';
+const LOCKED_MEMBER = 'Your company\'s plan payment didn\'t go through, so Gablewalk is on hold for everyone in it. Ask your company\'s owner to update the card. Nothing has been deleted.';
 const PROBLEM = 'Your last payment didn\'t go through. Update your card to keep your plan.';
 const ATTENTION = 'Your plan needs attention. Open billing to fix it.';
 // A plan whose time ran out gave its place back: starting again is the regular price, for everyone (his cancel rule,
 // 2026-11-14: "Yes, keep it").
-const ENDED = 'Your plan has ended. Start it again anytime: $79.95 a month.';
+const ENDED = 'Your plan has ended. Start it again anytime: $74.95 a month.';
+const OFFER_OWN_AI = '$19.99 a month or $215 a year, first charged when you start.';
+const ENDED_OWN_AI = 'Your plan has ended. Start it again anytime: $19.99 a month.';
 const NOT_SET_UP = 'Billing isn\'t set up yet.';
 // No level (sign-up never finished, or a level this page doesn't know): no price, and the way to finish (2026-11-23;
 // draft words, the lead's OK).
@@ -67,21 +74,21 @@ const FINISH = 'Finish signing up to see your plan and its price.';
 const FAILED = 'Couldn\'t check your plan. Check your connection and try again.';
 const PAGE_FAILED = 'Couldn\'t open the page. Try again.';
 const CHECKING = 'Checking your plan…';
-const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Inspyx plan'];
+const NAMES = ['span: Founding inspector', 'span: Early inspector', 'span: Gablewalk plan', 'span: Your own AI plan'];
 const PLAN_WORDS = ['h1: Your plan', ...NAMES, 'p: You\'re all set.', 'p: No charge was made.', 'p: ' + refundedWords('{amount}'),
-  'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR,
+  'p: ' + CHECKING, 'p: ' + WAITS, 'p: ' + freeDays('{days}'), 'p: ' + OFFER, 'p: ' + OFFER_EARLY, 'p: ' + OFFER_REGULAR, 'p: ' + OFFER_OWN_AI,
   'p: Free until {date}, then {amount} a {every}.', 'p: Free until {date}.', 'p: In your free days. Then {amount} a {every}.', 'p: In your free days.',
   'p: Active. Next payment on {date}.', 'p: Active.', 'p: Ends {date}. Nothing more will be charged.', 'p: Ending. Nothing more will be charged.',
-  'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
+  'p: ' + LOCKED, 'p: ' + LOCKED_ENDED, 'p: ' + LOCKED_MEMBER, 'p: ' + CLOSED_MEMBER, 'p: ' + PROBLEM, 'p: ' + ATTENTION, 'p: ' + ENDED, 'p: ' + ENDED_OWN_AI, 'p: ' + FINISH, 'p: ' + NOT_SET_UP, 'p: ' + FAILED,
   'p: Free until {date}.', 'p: ' + MONEY_OVER, 'p: ' + MONEY_USED,
   'p: ' + PAGE_FAILED, 'p: ' + NOT_SET_UP, 'p: ' + REFUND_FAILED,
-  'button: Start your plan', 'button: Finish sign-up', 'button: Manage billing', 'button: Update card', 'button: Try again', 'button: ' + MONEY_BACK,
+  'button: Start your plan', 'button: Finish sign-up', 'button: Manage billing', 'button: Update card', 'button: Try again', 'button: ' + MONEY_BACK, 'button: Sign out',
   'p: ' + asked('{amount}', '{last4}'), 'p: ' + asked('{amount}', null), 'button: Refund me', 'button: Keep my plan',
   'p: Signed in as', 'p: Account', ...NAMES];
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
-  main.querySelectorAll('noscript, [data-email]').forEach((e) => e.remove());
+  main.querySelectorAll('noscript, [data-email], [data-mia-section], [data-app-install], [data-both-steps]').forEach((e) => e.remove());
   main.querySelectorAll('[data-fill]').forEach((e) => { e.textContent = '{' + e.getAttribute('data-fill') + '}'; });
   const SEL = 'h1, h2, label, p, button, .badge, .face-plan .name';
   return [...main.querySelectorAll(SEL)].filter((e) => !e.parentElement.closest(SEL)).map((e) => e.tagName.toLowerCase() + ': ' + flat(e.textContent));
@@ -175,7 +182,7 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
         };
       });
       ok('plan page, ' + label + ': nothing scrolls sideways, and nothing is written into the page as a script or a style', r.sw <= w && r.inline === 0, r.sw + ' wide in ' + w + '; written in: ' + r.inline);
-      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s six pages', r.robots === 'noindex' && r.title === 'Inspyx — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
+      ok('plan page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s seven pages', r.robots === 'noindex' && r.title === 'Gablewalk — Your plan' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch', JSON.stringify({ robots: r.robots, title: r.title, h1: r.h1, foot: r.foot }));
       ok('plan page, ' + label + ': the button, the logo and the link to the account page are big enough to tap; the heading stands clear of the card under it', r.btn >= 44 && r.logo >= 44 && r.more >= 44 && r.moreTo === '/account' && r.plan.t - r.h1box.b >= 12, JSON.stringify({ btn: r.btn, logo: r.logo, more: r.more, gap: r.plan.t - r.h1box.b }));
       ok('plan page, ' + label + ': names who is signed in, on the page and on the card', r.who === 'Signed in as ' + WHO && r.holder === WHO, r.who + ' / ' + r.holder);
       const a = r.art, inside = a.card.l >= a.hero.l - 2 && a.card.r <= a.hero.r + 2 && a.card.t >= a.hero.t - 2 && a.card.b <= a.hero.b + 2;
@@ -206,6 +213,15 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       ['a date that is not a date is left out', plan({ status: 'trialing', has_plan: true, trial_end: 'soon', free_month: false, plan_amount: 5495, plan_interval: 'month' }), 'In your free days. Then $54.95 a month.', 'Manage billing'],
       ['paid up', ACTIVE, 'Active. Next payment on December 9, 2026.', 'Manage billing'],
       ['paid up, the date not said', plan({ status: 'active', has_plan: true, free_month: false }), 'Active.', 'Manage billing'],
+      ['locked, the payment failed: the owner updates the card', plan({ status: 'past_due', has_plan: true, locked: true, can_fix: true }), LOCKED, 'Update card'],
+      ['locked, the plan ended: the owner starts it again', plan({ status: 'canceled', has_plan: true, locked: true, can_fix: true }), LOCKED_ENDED, 'Start your plan'],
+      ['locked, a member: asks the owner, with no button but signing out', plan({ status: 'past_due', has_plan: true, locked: true, can_fix: false }), LOCKED_MEMBER, ''],
+      // Using Gablewalk needs a plan (Moises, 2026-12-17): closed until one starts, and never said to be a failed payment.
+      ['never started, closed until it is: its own offer, and the button that starts it', plan({ locked: true, needs_plan: true, can_fix: true }), OFFER_FREE, 'Start your plan'],
+      ['never started, closed, the next 100: their own price', plan({ tier: 'early', free_month: false, locked: true, needs_plan: true, can_fix: true }), OFFER_EARLY, 'Start your plan'],
+      ['never started, closed, sign-up not finished: the way to finish it', plan({ tier: null, locked: true, needs_plan: true, can_fix: true }), FINISH, 'Finish sign-up'],
+      ['never started, closed, a member: asks the owner, with no button but signing out', plan({ locked: true, needs_plan: true, can_fix: false }), CLOSED_MEMBER, ''],
+      ['never started, Mia bought alone (not closed): the offer', plan({ tier: 'early', free_month: false, needs_plan: true, can_fix: true }), OFFER_EARLY, 'Start your plan'],
       ['canceled, running to the end of what is paid for', Object.assign({}, ACTIVE, { cancel_at_period_end: true }), 'Ends December 9, 2026. Nothing more will be charged.', 'Manage billing'],
       ['canceled in the free month', plan({ status: 'trialing', has_plan: true, trial_end: DEC9, cancel_at_period_end: true, free_month: false, plan_amount: 5495, plan_interval: 'month' }), 'Ends December 9, 2026. Nothing more will be charged.', 'Manage billing'],
       ['canceled, the date not said', plan({ status: 'active', has_plan: true, cancel_at_period_end: true, free_month: false }), 'Ending. Nothing more will be charged.', 'Manage billing'],
@@ -219,6 +235,9 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       ['the next 100, never started', plan({ tier: 'early', free_month: false }), OFFER_EARLY, 'Start your plan'],
       ['the next 100, never started, an older server still saying a free month', plan({ tier: 'early' }), OFFER_EARLY, 'Start your plan'],
       ['everyone after, never started', plan({ tier: 'regular', free_month: false }), OFFER_REGULAR, 'Start your plan'],
+      ['Your own AI plan, never started: its own price, no free days even for a founder', plan({ tier: 'founder', plan_kind: 'own_ai' }), OFFER_OWN_AI, 'Start your plan'],
+      ['Your own AI plan, no level at all: its own price, not "finish signing up"', plan({ tier: null, plan_kind: 'own_ai' }), OFFER_OWN_AI, 'Start your plan'],
+      ['Your own AI plan, ended: its own price', plan({ tier: 'regular', status: 'canceled', has_plan: true, plan_kind: 'own_ai', free_month: false }), ENDED_OWN_AI, 'Start your plan'],
       ['the next 100, ended: the regular price', plan({ tier: 'early', status: 'canceled', free_month: false }), ENDED, 'Start your plan'],
       ['the next 100, a first payment never finished', plan({ tier: 'early', status: 'incomplete_expired', free_month: false }), OFFER_EARLY, 'Start your plan'],
       // An unknown level never names a price (2026-11-23: no sign-up record showed one account two prices).
@@ -234,13 +253,32 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
       await ctx.close();
     }
     // The plan's name, on the page and on the card, follows the level.
-    for (const [tier, name] of [[null, null], ['gold', null], ['founder', 'Founding inspector'], ['early', 'Early inspector'], ['regular', 'Inspyx plan']]) {
+    for (const [tier, name] of [[null, null], ['gold', null], ['founder', 'Founding inspector'], ['early', 'Early inspector'], ['regular', 'Gablewalk plan']]) {
       const { ctx, page, errs } = await open(browser, 'plan', { answers: () => bill(plan({ tier })), settle: 300 });
       const names = await page.evaluate(() => [...document.querySelectorAll('.badge[data-level], .name[data-level]')].filter((e) => !e.hidden).map((e) => e.textContent.trim()));
       const text = await page.evaluate(() => document.querySelector('main').innerText);
       ok('the plan\'s name for ' + (tier || 'no level') + (name ? ' is "' + name + '"' : ': none, and no price anywhere') + ', on the page and on the card',
         (name ? same(names, [name, name]) : names.length === 0 && !/\$\d/.test(text)) && errs.length === 0, JSON.stringify(names));
       await ctx.close();
+    }
+    // The Your own AI plan: its name, whatever the level; and its start asks for plan "own_ai" (from the server's plan_kind, or from ?want=ownai before any plan).
+    {
+      const { ctx, page, errs } = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'founder', plan_kind: 'own_ai' })), settle: 300 });
+      const names = await page.evaluate(() => [...document.querySelectorAll('.badge[data-level], .name[data-level]')].filter((e) => !e.hidden).map((e) => e.textContent.trim()));
+      ok('the plan\'s name for plan_kind own_ai is "Your own AI plan", on the page and on the card, not a level', same(names, ['Your own AI plan', 'Your own AI plan']) && errs.length === 0, JSON.stringify(names));
+      await ctx.close();
+      for (const [label, where, json] of [['plan_kind own_ai', 'plan', plan({ tier: 'regular', plan_kind: 'own_ai', free_month: false })], ['?want=ownai before any plan', 'plan?want=ownai', plan({ tier: 'regular', plan_kind: 'spex', free_month: false })]]) {
+        const o = await open(browser, where, { answers: () => bill(json), settle: 300, stripe: true });
+        await o.page.click('[data-do="start"]'); await o.page.waitForTimeout(400);
+        const starts = o.calls.filter((c) => c.path === BILLING && /"action":"start"/.test(c.body || '')).map((c) => c.body);
+        ok('starting from ' + label + ' asks billing for {"action":"start","plan":"own_ai"}', starts.length === 1 && JSON.parse(starts[0]).plan === 'own_ai', JSON.stringify(starts));
+        await o.ctx.close();
+      }
+      const sp = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'regular', free_month: false })), settle: 300, stripe: true });
+      await sp.page.click('[data-do="start"]'); await sp.page.waitForTimeout(400);
+      const sb = sp.calls.filter((c) => c.path === BILLING && /"action":"start"/.test(c.body || '')).map((c) => c.body);
+      ok('starting an ordinary plan sends no plan name (unchanged)', sb.length === 1 && JSON.parse(sb[0]).plan === undefined, JSON.stringify(sb));
+      await sp.ctx.close();
     }
     // The date is the day on the inspector's own calendar, as in the app. 03:00 in London on the 9th is still the 8th in New York.
     const early = plan({ status: 'trialing', has_plan: true, trial_end: '2026-12-09T03:00:00+00:00', free_month: false });
@@ -703,7 +741,8 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
 
     const t = await open(browser, 'plan', { store: kept(18, HOUR), stripe: true, answers: (c) => (action(c) === 'status' ? bill(plan({})) : { status: 200, json: { url: CHECKOUT } }) });
     const handed = await t.page.evaluate(() => { const w = window.InspyxAuth.who(); return w ? Object.keys(w).sort().join(',') + ' ' + JSON.stringify(w) : 'nobody'; });
-    ok('what a page is told about who is signed in is their address and their id, and nothing that could sign anyone in', handed === 'email,id {"id":"11111111-1111-4111-8111-111111111111","email":"' + WHO + '"}' && !/test-access|test-renew/.test(handed), handed);
+    // owner: whose data the page works on, the person's company (here a sign-in kept before companies: their own).
+    ok('what a page is told about who is signed in is their address, their id and whose data it is, and nothing that could sign anyone in', handed === 'email,id,owner {"id":"11111111-1111-4111-8111-111111111111","email":"' + WHO + '","owner":"11111111-1111-4111-8111-111111111111"}' && !/test-access|test-renew/.test(handed), handed);
     const where = await t.page.evaluate(() => document.documentElement.outerHTML + ' ' + location.href + ' ' + document.cookie + ' ' + JSON.stringify(sessionStorage));
     await t.page.click('[data-do="start"]'); await t.page.waitForURL(CHECKOUT, { timeout: 5000 });
     ok('the sign-in is sent to Inspyx\'s server only, and in a header: it is never in the page, an address or a cookie, and never goes along to Stripe', !/test-access|test-renew/.test(where) && t.calls.every((c) => !/test-access|test-renew/.test(c.path) && !/test-access|test-renew/.test(c.body || '')) && !/test-access|test-renew/.test(t.arrived.join(' ')) && t.away.length === 0, t.arrived.join(' '));
@@ -728,8 +767,8 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';   // Safari's plain Tab key stops at text boxes only
     const here = () => k.page.evaluate(() => { const e = document.activeElement; return e ? (e.getAttribute('aria-label') || e.textContent.replace(/\s+/g, ' ').trim()) : ''; });
     const order = [];
-    for (let i = 0; i < 4; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
-    ok('the Tab key goes: logo, the plan\'s button, the account link, then the footer; never into the picture', same(order, ['Inspyx, home', 'Start your plan', 'Account', 'support@inspyx.com']), order.join(' > '));
+    for (let i = 0; i < 6; i++) { await k.page.keyboard.press(tab); order.push(await here()); }
+    ok('the Tab key goes: logo, the plan\'s button, the account link, Mia\'s area code, Mia\'s button, then the footer; never into the picture', same(order, ['Gablewalk, home', 'Start your plan', 'Account', 'Preferred local area code', 'Start Mia', 'support@gablewalk.com']), order.join(' > '));
     await k.page.focus('[data-do="start"]'); await k.page.keyboard.press('Enter'); await k.page.waitForURL(CHECKOUT, { timeout: 5000 });
     ok('the button works from the keyboard', same(k.arrived, [CHECKOUT]));
     await k.ctx.close();
@@ -761,17 +800,254 @@ const shows = (v, sentence, button) => same(v.stands, [sentence]) && same(v.butt
     ok('the plan page\'s script never holds the sign-in: it reads no storage, is never handed the sign-in, sends no request of its own and names no key', !/localStorage|sessionStorage|\.access|\.renew|\.stored\b|\.current\b|Bearer|Authorization|apikey|fetch\s*\(|XMLHttpRequest|sendBeacon|sb_publishable|supabase/.test(js) && (js.match(/auth\.who\(\)/g) || []).length === 2);
     ok('it says no words: every sentence is in the page', !/[A-Z][a-z]+ [a-z]+ [a-z]+[.!?]['"`]/.test(js) && !/['"`][A-Z][a-z]+ [a-z]+ /.test(js));
     ok('it sends nobody anywhere but Stripe\'s two pages, the sign-in page, the sign-up page, and where the server\'s checked address says', (js.match(/location\.(assign|replace)\(/g) || []).length === 3 && /location\.replace\('\/signin'\)/.test(js) && /location\.assign\('\/signup'\)/.test(js) && /location\.assign\(to\.href\)/.test(js) && !/location\.href\s*=|window\.open|\.innerHTML|document\.write|eval\(/.test(js));
+    ok('a company on hold for a failed plan payment (423 account_locked from any function) is sent to this page from every other one', /r\.status === 423 && r\.json && r\.json\.error === 'account_locked'/.test(code('assets/auth.js')) && /location\.assign\(storedHold \? '\/plan' : '\/plan\?hold=1'\)/.test(code('assets/auth.js')));
+    ok('making an account and joining a company come before any plan: a 423 never sends those two pages here, and sends every other', (() => {
+      const m = /var BEFORE_PLAN = \/(.+)\/;/.exec(code('assets/auth.js'));
+      const re = m && new RegExp(m[1]);
+      return !!re && ['/plan', '/plan.html', '/signup', '/join', '/join.html'].every((p) => re.test(p)) && ['/today', '/account', '/team', '/signup-old', '/planner', '/', '/oauth/consent'].every((p) => !re.test(p)) && /if \(!BEFORE_PLAN\.test\(root\.location\.pathname\)\)/.test(code('assets/auth.js'));
+    })());
+    ok('a company on hold: every member reaches the plan page, those without money\'s pages too (no loop to /today and back)', /p === '\/plan' && root\.InspyxAuth && root\.InspyxAuth\.onHold && root\.InspyxAuth\.onHold\(\)\) return true;/.test(code('assets/role.js')) && code('assets/role.js').indexOf('root.InspyxAuth.onHold()') < code('assets/role.js').indexOf('NOT_WITHOUT_MONEY.indexOf(p)'));
     ok('the sign-in script asks only Inspyx\'s own server, and a function\'s name can be nothing but plain letters', /var SERVER = 'https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co';/.test(text('assets/auth.js')) && (text('assets/auth.js').match(/https?:\/\//g) || []).length === 1 && /\^\[a-z\]\[a-z-\]\*\$/.test(text('assets/auth.js')));
-    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account', '/plan', '/reset', '/signup'].every((p) => new RegExp('^' + r.source + '$').test(p)));
+    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/((?!book/).*)' && ['/signin', '/account', '/plan', '/reset'].every((p) => new RegExp('^' + r.source + '$').test(p)));
+    const signupRule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source === '/signup');
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);
-    // The dashboard's pages (/today, /numbers, /reports, 2026-11-14) share the same rule. The every-page rule (/(.*),
-    // 2026-11-17: nosniff and no frames for the public pages) is not this one and is left out.
-    ok('one server rule covers the signed-in pages, the reset page and the sign-up page, and it is the one the plan page was served with', rule.length === 1 && /^\/\((?:[a-z]+\|)*[a-z]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store', 'rules that cover all five: ' + rule.length);
+    const signupSays = (k) => (signupRule.length === 1 ? (signupRule[0].headers.find((x) => x.key === k) || {}).value : undefined);
+    // The dashboard's pages (/today, /numbers, /reports, 2026-11-14) share the same rule; /signup carries its own
+    // strict rule adding 'self' for the same-origin /api/places counter (2026-12-14). The every-page rule (/((?!book/).*)) is left out.
+    ok('one server rule covers the signed-in pages and reset, and /signup keeps its own strict no-store rule', rule.length === 1 && /^\/\((?:[a-z-]+\|)*[a-z-]+\)$/.test(rule[0].source) && !!planRule && says('Content-Security-Policy') === planRule && says('Cache-Control') === 'no-store' && signupRule.length === 1 && signupSays('Cache-Control') === 'no-store' && (signupSays('Content-Security-Policy') || '').includes("connect-src https://btxlrfvqifnrnxffohsz.supabase.co 'self'"), 'rules: ' + rule.length + ', signup: ' + signupRule.length);
     const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'plan.html');
     const linked = pages.filter((f) => /href="\/plan["?#]/.test(text(f)));
-    ok('only the account page links to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
-    ok('the page holds no script or style of its own, and loads the site\'s files only', !/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son[a-z]+=/.test(text('plan.html')) && (text('plan.html').match(/(?:src|href)="(?!\/|mailto:|tel:)[^"]*"/g) || []).length === 0);
+    ok('only the account, pricing and terms pages link to the plan page, and the list of pages for search engines leaves it out', same(linked, ['account.html', 'pricing.html', 'terms.html']) && !/plan/.test(text('sitemap.xml')), linked.join(','));
+    ok('the page holds no script or style of its own, and loads the site\'s files only (plus Apple install links)', !/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son[a-z]+=/.test(text('plan.html')) && (text('plan.html').match(/src="(?!\/)[^"]*"/g) || []).length === 0 && (text('plan.html').match(/href="(?!\/|mailto:|tel:|https:\/\/testflight\.apple\.com\/join\/hvjKtPqx"|https:\/\/apps\.apple\.com\/app\/id6834978525")[^"]*"/g) || []).length === 0);
   }
+
+  // ---- Mia receptionist checkout ($24.95/mo): standalone or alongside an Inspyx plan (2026-12-05)
+  await group('Mia receptionist checkout on /plan', async () => {
+    const o = await open(browser, 'plan?want=mia', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return { status: 200, json: Object.assign(plan({ status: 'none', has_plan: false, tier: 'early' }), { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }) };
+        if (a === 'mia_start') return { status: 200, json: { url: CHECKOUT, page: 'checkout' } };
+        return { status: 500, json: {} };
+      }
+    });
+    const miaText = await o.page.evaluate(() => document.querySelector('[data-mia-section]').innerText);
+    const miaOrder = await o.page.evaluate(() => ({
+      miaTop: Math.round(document.querySelector('[data-mia-section]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      miaFirst: document.querySelector('[data-mia-section]').classList.contains('mia-first'),
+      onlyNote: !document.querySelector('[data-mia-only-note]').hidden
+    }));
+    ok('Mia-only (/plan?want=mia) promotes the Mia card above the Inspyx plan hero with Mia-only note', miaOrder.miaFirst && miaOrder.onlyNote && miaOrder.miaTop < miaOrder.heroTop && miaOrder.miaTop < 200, JSON.stringify(miaOrder));
+    ok('Mia card shows $24.95 a month, 100 minutes, $0.15 a minute, and Start Mia', miaText.includes('$24.95 a month') && miaText.includes('100 minutes') && miaText.includes('$0.15 a minute') && await o.page.isVisible('[data-mia-do="start"]'), miaText.slice(0, 120));
+    await Promise.all([o.page.waitForURL(CHECKOUT), o.page.click('[data-mia-do="start"]')]);
+    ok('Start Mia asks billing mia_start and goes to Stripe Checkout', o.calls.some((c) => isBilling(c) && action(c) === 'mia_start') && o.arrived.includes(CHECKOUT), JSON.stringify(o.arrived));
+    await o.ctx.close();
+
+    // Combined checkout (want=both): shows a top 2-step banner above the fold before Step 1, sends want=both to billing
+    // start, promotes the Mia card to the very top after Step 1 (and keeps want=both across plain /plan reloads until
+    // Mia is active or explicitly skipped).
+    let planActive = false, miaActive = false;
+    const bothStarts = [];
+    const b = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive ? 'trialing' : 'none', has_plan: planActive, tier: 'founder', trial_end: planActive ? DEC9 : null, current_period_end: planActive ? DEC9 : null, free_month: !planActive, plan_amount: planActive ? 5495 : null, plan_interval: planActive ? 'month' : null }),
+              { mia: { status: miaActive ? 'active' : 'none', has_plan: miaActive, current_period_end: miaActive ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        if (a === 'start' || a === 'mia_start') { bothStarts.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
+        return { status: 500, json: {} };
+      }
+    });
+    const step1Pos = await b.page.evaluate(() => ({
+      bothVis: !document.querySelector('[data-both-steps]').hidden,
+      bothTop: Math.round(document.querySelector('[data-both-steps]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      text: document.querySelector('[data-both-steps]').innerText
+    }));
+    ok('want=both before Step 1 shows the 2-step Plan + Mia banner above the Inspyx hero', step1Pos.bothVis && step1Pos.bothTop < step1Pos.heroTop && step1Pos.bothTop < 200 && step1Pos.text.includes('Step 1 of 2') && step1Pos.text.includes('Step 2 of 2') && step1Pos.text.includes('$24.95/mo'), JSON.stringify(step1Pos));
+    ok('want=both is remembered in this tab before leaving for Stripe', await b.page.evaluate(() => window.InspyxAuth.planWant()) === 'both');
+    await Promise.all([b.page.waitForURL(CHECKOUT), b.page.click('[data-do="start"]')]);
+    ok('Start your plan under want=both sends want: "both" to billing so Stripe returns with want=both', bothStarts.length === 1 && bothStarts[0].action === 'start' && bothStarts[0].want === 'both', JSON.stringify(bothStarts));
+    planActive = true;
+    await b.page.goto(HOME + '/plan?billing=done&want=both', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    const step2Pos = await b.page.evaluate(() => ({
+      miaFirst: document.querySelector('[data-mia-section]').classList.contains('mia-first'),
+      miaTop: Math.round(document.querySelector('[data-mia-section]').getBoundingClientRect().top),
+      heroTop: Math.round(document.querySelector('.hero').getBoundingClientRect().top),
+      allSetVis: !document.querySelector('[data-back="done"]').hidden,
+      skipVis: !document.querySelector('[data-mia-skip]').hidden
+    }));
+    ok('returning after Step 1 promotes Mia to the top of /plan, shows Step 2 + Skip, and suppresses premature "You\'re all set."', step2Pos.miaFirst && step2Pos.miaTop < step2Pos.heroTop && step2Pos.miaTop < 200 && !step2Pos.allSetVis && step2Pos.skipVis && await b.page.isVisible('[data-mia-next]') && await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('highlight')), JSON.stringify(step2Pos));
+    // Re-opening plain /plan (e.g. after visiting Stripe billing portal or /account) keeps Step 2 Mia promoted until done or skipped.
+    await b.page.goto(HOME + '/plan', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    ok('revisiting plain /plan still remembers pending Mia Step 2 at top of page', await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first') && window.InspyxAuth.planWant() === 'both'));
+    miaActive = true;
+    await b.page.goto(HOME + '/plan?mia=done&want=both', { waitUntil: 'domcontentloaded' });
+    await b.page.waitForSelector('[data-mia-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('returning to /plan?mia=done once Mia is active clears the step-2 prompt, top promotion, and stored intent', !(await b.page.isVisible('[data-mia-next]')) && !(await b.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && (await b.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b.ctx.close();
+
+    // Skipping Step 2 Mia clears want=both and restores standard plan-first layout.
+    const bSkip = await open(browser, 'plan?want=both', {
+      answers: (c) => {
+        if (action(c) === 'status') return bill(Object.assign(FREE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        return { status: 500, json: {} };
+      }
+    });
+    await bSkip.page.waitForSelector('[data-mia-skip]:not([hidden])', { timeout: 5000 });
+    await bSkip.page.click('[data-mia-skip]');
+    ok('clicking "Skip Mia for now" clears stored intent and returns the Inspyx plan to the top', (await bSkip.page.evaluate(() => window.InspyxAuth.planWant())) === null && !(await bSkip.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && !(await bSkip.page.isVisible('[data-mia-next]')));
+    await bSkip.ctx.close();
+
+    // Cross-tab account isolation (Codex P2): switching accounts in another tab never lets account B inherit account A's tab-scoped planWant.
+    const iso = await open(browser, 'plan?want=both', {
+      answers: (c) => action(c) === 'status' ? bill(Object.assign(FREE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } })) : { status: 500, json: {} }
+    });
+    await iso.page.waitForSelector('[data-mia-next]:not([hidden])', { timeout: 5000 });
+    const otherUser = JSON.stringify({ access: 'test-access-2', renew: 'test-renew-2', ends: Date.now() + HOUR, id: '22222222-2222-4222-8222-222222222222', email: 'other@example.com' });
+    await iso.page.evaluate((nextUser) => {
+      localStorage.setItem('inspyx.signin', nextUser);
+      localStorage.removeItem('inspyx.plan.want');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'inspyx.signin', newValue: nextUser }));
+    }, otherUser);
+    await iso.page.waitForTimeout(300);
+    ok('switching accounts in another tab invalidates the previous user\'s sessionStorage planWant', (await iso.page.evaluate(() => window.InspyxAuth.planWant())) === null && !(await iso.page.evaluate(() => document.querySelector('[data-mia-section]').classList.contains('mia-first'))) && !(await iso.page.isVisible('[data-mia-next]')));
+    await iso.ctx.close();
+
+    // Reverse order (want=both, Mia purchased first): preserves want=both until the Inspyx plan is also active.
+    let planActive2 = false, miaActive2 = false;
+    const b2 = await open(browser, 'plan?want=both', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') {
+          return {
+            status: 200,
+            json: Object.assign(
+              plan({ status: planActive2 ? 'active' : 'none', has_plan: planActive2, tier: 'early', current_period_end: planActive2 ? '2027-01-05T00:00:00Z' : null }),
+              { mia: { status: miaActive2 ? 'active' : 'none', has_plan: miaActive2, current_period_end: miaActive2 ? '2027-01-05T00:00:00Z' : null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }
+            )
+          };
+        }
+        return { status: 500, json: {} };
+      }
+    });
+    miaActive2 = true;
+    await b2.page.goto(HOME + '/plan?mia=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-plan-next]:not([hidden])', { timeout: 5000 });
+    ok('starting Mia first under want=both keeps the combined intent and prompts to finish the Inspyx plan', await b2.page.isVisible('[data-plan-next]') && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === 'both');
+    planActive2 = true;
+    await b2.page.goto(HOME + '/plan?billing=done', { waitUntil: 'domcontentloaded' });
+    await b2.page.waitForSelector('[data-stands="active"]:not([hidden])', { timeout: 5000 });
+    ok('finishing the Inspyx plan clears the combined intent once both are active', !(await b2.page.isVisible('[data-plan-next]')) && (await b2.page.evaluate(() => window.InspyxAuth.planWant())) === null);
+    await b2.ctx.close();
+
+    // Active plan shows the iPhone app install card, and active Mia displays either the provisioned phone number or pending setup.
+    const d1 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+13055550194' }
+      }))
+    });
+    const installHref = await d1.page.locator('[data-app-install] a:visible').getAttribute('href');
+    const miaLineText = await d1.page.locator('[data-mia-line="ready"]').innerText();
+    ok('active plan shows the iPhone install card with the App Store link (and no TestFlight link)', await d1.page.isVisible('[data-app-install]') && /^https:\/\/apps\.apple\.com\/app\/id6834978525$/.test(installHref || '') && !(await d1.page.locator('[data-app-install] a:visible[href*="testflight"]').count()), installHref || '');
+    ok('active Mia with a provisioned number formats and shows the US phone number', await d1.page.isVisible('[data-mia-line="ready"]') && miaLineText.includes('(305) 555-0194'), miaLineText);
+    await d1.ctx.close();
+
+    const d2 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(plan({ status: 'past_due', has_plan: false, locked: true }), {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: null }
+      }))
+    });
+    ok('locked account hides the iPhone install card', !(await d2.page.isVisible('[data-app-install]')));
+    await d2.ctx.close();
+
+    // Closed until a plan starts: Mia may be bought alone (it opens the account for her), and signing out is there.
+    const c1 = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'early', free_month: false, locked: true, needs_plan: true, can_fix: true })), settle: 300 });
+    ok('an account closed until its plan starts may still buy Mia alone, sign out, and is not offered the app yet',
+      await c1.page.isVisible('[data-mia-do="start"]') && await c1.page.isVisible('[data-signout]') && !(await c1.page.isVisible('[data-app-install]')) && c1.errs.length === 0);
+    await c1.ctx.close();
+    const c2 = await open(browser, 'plan', { answers: () => bill(plan({ tier: 'early', free_month: false, needs_plan: true, can_fix: true })), settle: 300 });
+    ok('with nothing closed, no Sign out on this page (as before)', !(await c2.page.isVisible('[data-signout]')));
+    await c2.ctx.close();
+
+    const d3 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: null }
+      }))
+    });
+    ok('active Mia without a number yet shows the pending setup message and hides area-code picker', await d3.page.isVisible('[data-mia-line="pending"]') && !(await d3.page.isVisible('[data-mia-line="ready"]')) && !(await d3.page.isVisible('[data-mia-area]')));
+    await d3.ctx.close();
+
+    // 2026-12-11: when the asked area code wasn't free, the server's sentence shows beside the number (as text, never markup).
+    const NOTE = '305 numbers weren\'t available, so Mia\'s number uses 786, which covers the same area.';
+    const n1 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+17865550101', area_note: NOTE }
+      }))
+    });
+    const noteText = await n1.page.locator('[data-mia-area-note]').innerText();
+    ok('an area-code note from the server is shown beside the Mia number', await n1.page.isVisible('[data-mia-area-note]') && noteText === NOTE && (await n1.page.isVisible('[data-mia-line="ready"]')), noteText);
+    await n1.ctx.close();
+    const n2 = await open(browser, 'plan', {
+      answers: () => bill(Object.assign(ACTIVE, {
+        mia: { status: 'active', has_plan: true, current_period_end: '2027-01-05T00:00:00Z', cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15, number: '+13055550194' }
+      }))
+    });
+    ok('no area-code note when the server sends none', !(await n2.page.isVisible('[data-mia-area-note]')));
+    await n2.ctx.close();
+
+    // Preferred 3-digit US local area-code picker on Mia checkout: validates client-side and passes area_code to billing.
+    const miaStarts = [];
+    const ac1 = await open(browser, 'plan', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return bill(Object.assign(ACTIVE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        if (a === 'mia_start') { miaStarts.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
+        return { status: 500, json: {} };
+      }
+    });
+    ok('before starting Mia, the optional local area-code input is visible', await ac1.page.isVisible('[data-mia-area]'));
+    await ac1.page.fill('#mia-area-code', '123');
+    await ac1.page.click('[data-mia-do="start"]');
+    ok('invalid area code shows validation error without calling billing', await ac1.page.isVisible('[data-mia-say="area"]') && miaStarts.length === 0);
+    await ac1.page.fill('#mia-area-code', '305');
+    await Promise.all([
+      ac1.page.waitForURL(CHECKOUT, { timeout: 5000 }),
+      ac1.page.click('[data-mia-do="start"]')
+    ]);
+    ok('valid 3-digit area code sends numeric area_code to mia_start', miaStarts.length === 1 && miaStarts[0].area_code === 305, JSON.stringify(miaStarts));
+    await ac1.ctx.close();
+
+    const miaStartsBlank = [];
+    const ac2 = await open(browser, 'plan', {
+      stripe: true,
+      answers: (c) => {
+        const a = action(c);
+        if (a === 'status') return bill(Object.assign(ACTIVE, { mia: { status: 'none', has_plan: false, current_period_end: null, cancel_at_period_end: false, amount_cents: 2495, interval: 'month', included_minutes: 100, overage_cents_per_minute: 15 } }));
+        if (a === 'mia_start') { miaStartsBlank.push(JSON.parse(c.body)); return { status: 200, json: { url: CHECKOUT, page: 'checkout' } }; }
+        return { status: 500, json: {} };
+      }
+    });
+    await Promise.all([
+      ac2.page.waitForURL(CHECKOUT, { timeout: 5000 }),
+      ac2.page.click('[data-mia-do="start"]')
+    ]);
+    ok('leaving area code blank omits area_code from mia_start', miaStartsBlank.length === 1 && !('area_code' in miaStartsBlank[0]), JSON.stringify(miaStartsBlank));
+    await ac2.ctx.close();
+  });
 
   await browser.close();
   console.log(failed ? '\n' + failed + ' CHECK(S) FAILED' : '\nall checks passed');

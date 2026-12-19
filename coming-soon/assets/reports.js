@@ -73,7 +73,12 @@
     one('[data-noaddress]', li).hidden = address !== '';
     fill(li, 'locality', text(r.locality));
     fill(li, 'published', shortDate(r.published_at));
-    one('[data-locked]', li).hidden = r.locked !== true;
+    var wait = Array.isArray(r.waiting_for) ? r.waiting_for : (r.locked === true ? ['pay'] : []);
+    var lockKind = r.locked !== true ? ''
+      : (wait.indexOf('sign') >= 0 && wait.indexOf('pay') >= 0) ? 'both'
+      : wait.indexOf('sign') >= 0 ? 'sign'
+      : 'pay';
+    all('[data-locked]', li).forEach(function (el) { el.hidden = el.getAttribute('data-locked') !== lockKind; });
     all('.report-sub .bit', li).forEach(function (b) { if (b.hasAttribute('data-locked')) return; b.hidden = b.textContent.trim() === '' || all('[data-v]', b).some(function (v) { return v.textContent === ''; }); });
     var links = (Array.isArray(r.links) ? r.links : []).map(linkRow).filter(Boolean);
     var emails = (Array.isArray(r.emails) ? r.emails : []).map(emailRow).filter(Boolean);

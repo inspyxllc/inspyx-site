@@ -26,6 +26,13 @@
 .bkg-link[hidden]{display:none}
 .bkg-link a{font-weight:600; color:var(--navy); overflow-wrap:anywhere}
 .bkg-copied{font-size:14px; color:#17924F}
+.bkg-embed[hidden]{display:none}
+.bkg-embed h3{margin:6px 0 0; font-size:16px}
+.bkg-embed-say, .bkg-embed-off{margin:0; font-size:14.5px; color:var(--ink-soft)}
+.bkg-embed-off{color:#8C1D18}
+.bkg-embed-off[hidden]{display:none}
+.bkg-embed-preview{margin:0; padding:16px; border-radius:14px; background:#EEF4FF}
+.bkg-embed-row{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center}
 .bkg .btn.small{min-height:40px; padding:0 16px; border:0; font:600 14.5px var(--font); cursor:pointer}
 
 /* The switch: a real checkbox, drawn. */
@@ -100,3 +107,44 @@
   .bkg-day{grid-template-columns:1fr; gap:4px}
   .bkg-limits{grid-template-columns:1fr}
 }
+/* Paying when booking: each choice a finger-sized row, the amounts in the page's own boxes. */
+.bkg-pay-note{margin:0; padding:12px 14px; border-radius:12px; background:#FFF6E5; color:var(--ink); font-size:14px}
+.bkg-pay-note a{font-weight:600; color:var(--navy)}
+.bkg-pay-kinds, .bkg-pay-deposit fieldset{display:grid; gap:4px; margin:0; padding:0; border:0; min-width:0}
+.bkg-pay-deposit{display:grid; gap:14px; padding-top:4px; border-top:1px solid var(--line)}
+.bkg-pay-deposit[hidden]{display:none}
+.bkg-pay-kinds legend, .bkg-pay-deposit legend{margin-bottom:4px; padding:0; font-size:13.5px; font-weight:600; color:var(--ink-soft)}
+.bkg-pay-kinds label, .bkg-pay-deposit label{display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:44px; color:var(--ink); font-size:15px; cursor:pointer}
+.bkg-pay-kinds input[type="radio"], .bkg-pay-deposit input[type="radio"]{width:20px; height:20px; margin:0; accent-color:var(--navy); flex:none}
+.bkg-pay-kinds input[type="radio"]:disabled + *, .bkg-pay-kinds label:has(input:disabled){color:var(--ink-faint); cursor:default}
+.bkg-pay-deposit input[type="number"]{width:96px; min-height:40px; padding:6px 10px; border:1px solid #C9C9D0; border-radius:10px; background:#FFFFFF; color:var(--ink); font:16px var(--font)}
+.bkg-pay-deposit input[type="number"]:focus-visible{outline:2px solid var(--navy); outline-offset:1px}
+.bkg-pay-client{margin:0; font-size:14px; color:var(--ink-soft)}
+.bkg-pay-client span{color:var(--ink); font-weight:600}
+/* Spex Business: the switch "Spex answers new clients" and the list "What Spex sent" (hidden until launch). */
+.bkg .sb{margin-top:16px}
+.sb-lede{margin:0; font-size:15.5px; line-height:1.45; color:var(--ink-soft)}
+.sb-rules{margin:0; padding-left:20px; display:grid; gap:4px; font-size:15px; line-height:1.4; color:var(--ink-soft)}
+.sb-address{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:12px 14px; border-radius:14px; background:#EEF4FF; font-size:15px}
+.sb-address strong{overflow-wrap:anywhere}
+.sb-guide{margin:0; font-size:15px}
+.sb-code{padding:12px 14px; border-radius:14px; background:#FFF6E5; color:#7A4B00; font-size:15.5px}
+.sb-code p{margin:0 0 4px}
+.sb-code strong{font-size:20px; letter-spacing:.08em}
+.sb-ask{padding:16px; border-radius:16px; background:rgba(2,132,199,.06); box-shadow:inset 0 0 0 1px rgba(2,132,199,.18)}
+.sb-ask h3{margin:0 0 6px; font-size:18px}
+.sb-ask p{margin:6px 0 0; font-size:15.5px; line-height:1.45}
+.sb-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+.sb-quiet{background:#fff; color:var(--navy); box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.sb-need{margin:6px 0 0; font-size:15px; color:#9A3412}
+.sb-h{margin:8px 0 0; font-size:18px}
+.sb-count, .sb-empty{margin:0; font-size:14.5px; color:var(--ink-soft)}
+.sb-list{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+.sb-row{padding:12px 14px; border-radius:14px; background:#fff; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sb-row p{margin:0 0 4px; font-size:14.5px; line-height:1.4}
+.sb-row-head{font-size:15.5px}
+.sb-status{margin-left:6px; padding:1px 8px; border-radius:10px; background:#EEF4FF; font-size:12.5px}
+.sb-row-meta{color:var(--ink-faint)}
+.sb-row-say{white-space:pre-wrap}
+.sb-row-why{color:#7A4B00}
+.sb [hidden]{display:none !important}

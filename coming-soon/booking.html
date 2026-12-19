@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inspyx — Booking page</title>
+<title>Gablewalk — Booking page</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -14,14 +14,17 @@
 <link rel="stylesheet" href="/assets/dash.css">
 <link rel="stylesheet" href="/assets/booking.css">
 <script src="/assets/auth.js"></script>
+<script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/booking.js" defer></script>
+<script src="/assets/spex-biz.js" defer></script>
+<script src="/assets/spex-sent.js" defer></script>
 </head>
 <body class="has-dash">
 <header class="bar">
-<a class="logo" href="/" aria-label="Inspyx, home">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </a>
 </header>
 <nav class="dash" aria-label="Your dashboard">
@@ -32,11 +35,12 @@
 <main class="bkg" data-bkg hidden>
 <h1>Booking page</h1>
 <p class="bkg-lede">Clients book you online: they see your services and prices, pick an open time, and sign your agreement. The same page as on your phone.</p>
+<p class="role-ro" data-role-ro hidden>Only the owner or office can change company settings.</p>
 
 <figure class="bkg-how" aria-label="How it works, in three steps">
 <div class="bkg-how-stage" aria-hidden="true">
 <div class="bkg-how-card">
-<p class="bkg-how-url">inspyx.com/book/<b>rivera</b></p>
+<p class="bkg-how-url">gablewalk.com/book/<b>rivera</b></p>
 <div class="bkg-how-switch"><span></span></div>
 <ul class="bkg-how-days"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li></ul>
 <p class="bkg-how-copy">Copy link</p>
@@ -53,7 +57,7 @@
 <p class="bkg-live" role="status">
 <span data-live="connecting">Connecting…</span>
 <span data-live="live" hidden>In step with your phone: a change on either shows on the other within a few minutes.</span>
-<span data-live="offline" hidden>Can't reach Inspyx right now. Trying again.</span>
+<span data-live="offline" hidden>Can't reach Gablewalk right now. Trying again.</span>
 </p>
 <div class="bkg-state" role="status">
 <p data-state="loading">Loading your booking page…</p>
@@ -68,7 +72,7 @@
 <label class="bkg-switch"><input type="checkbox" data-f="on"><span class="bkg-switch-ui" aria-hidden="true"></span><span class="bkg-switch-text"><span data-on-text="on" hidden>On: clients can book you</span><span data-on-text="off">Off: nobody can book you online</span></span></label>
 </div>
 <label class="bkg-field">Its address
-<span class="bkg-addr"><span class="bkg-addr-host">inspyx.com/book/</span><input type="text" data-f="slug" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="bkg-slug-help"></span>
+<span class="bkg-addr"><span class="bkg-addr-host">gablewalk.com/book/</span><input type="text" data-f="slug" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="bkg-slug-help"></span>
 <small id="bkg-slug-help">3 to 40 letters, numbers and dashes. Yours alone.</small>
 </label>
 <p class="bkg-slug-say" role="status">
@@ -76,13 +80,32 @@
 <span data-slug="free" hidden>That address is yours to take.</span>
 <span data-slug="taken" hidden>Another inspector has that address. Try another.</span>
 <span data-slug="form" hidden>Use 3 to 40 lower-case letters, numbers and single dashes, starting and ending with a letter or number.</span>
-<span data-slug="reserved" hidden>That address is kept for Inspyx. Try another.</span>
+<span data-slug="reserved" hidden>That address is kept for Gablewalk. Try another.</span>
 </p>
 <div class="bkg-link" data-link hidden>
 <a data-link-a href="#" target="_blank" rel="noopener"></a>
 <button class="btn small" type="button" data-copy>Copy link</button>
 <span class="bkg-copied" data-copied hidden role="status">Copied.</span>
 </div>
+</section>
+
+<section class="bkg-card bkg-embed" data-embed hidden>
+<h2>Put it on your website</h2>
+<p class="bkg-embed-off" data-embed-off hidden>Your page is off right now. These codes work once you turn it on.</p>
+<h3>A button</h3>
+<p class="bkg-embed-say">A button that opens your booking page. It works pasted anywhere.</p>
+<p class="bkg-embed-preview"><a data-embed-button href="#" target="_blank" rel="noopener">Book an inspection</a></p>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="button">Copy button code</button>
+<span class="bkg-copied" data-embed-copied="button" hidden role="status">Copied.</span>
+</div>
+<h3>Your booking page inside your website</h3>
+<p class="bkg-embed-say">Clients book without leaving your page. It grows to fit.</p>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="frame">Copy embed code</button>
+<span class="bkg-copied" data-embed-copied="frame" hidden role="status">Copied.</span>
+</div>
+<p class="bkg-embed-say">Where to paste: the &ldquo;Embed&rdquo; or &ldquo;Custom HTML&rdquo; block in Wix, Squarespace, WordPress or GoDaddy. The button&rsquo;s link also goes in your Google Business Profile booking link and your email signature.</p>
 </section>
 
 <section class="bkg-card">
@@ -120,13 +143,91 @@
 <div class="bkg-actions">
 <button class="btn" type="submit" data-save>Save</button>
 <div class="say" role="status">
-<p data-say="saved" hidden>Saved.</p>
+<p class="ok" data-say="saved" hidden>Saved.</p>
 <p data-say="failed" hidden>That couldn’t be saved. Check your connection and try again.</p>
-<p data-say="refused" hidden>Inspyx couldn’t keep that change. Check it and try again.</p>
+<p data-say="refused" hidden>Gablewalk couldn’t keep that change. Check it and try again.</p>
 <p data-say="taken" hidden>Another inspector has that address. Try another.</p>
 </div>
 </div>
 </form>
+
+<form class="bkg-form" data-pay-form hidden novalidate>
+<section class="bkg-card">
+<h2>Paying when booking</h2>
+<p class="bkg-pay-note" data-pay-ready="no" hidden>Clients pay through your card payments: <a href="/payments">turn them on in Payments</a> first.</p>
+<p class="bkg-pay-note" data-pay-ready="unknown" hidden>We couldn't check your card payments, so clients can only pay later for now. Reload the page to try again.</p>
+<fieldset class="bkg-pay-kinds"><legend>When a client books</legend>
+<label><input type="radio" name="pay" value="off" data-pf="kind"> They pay later, from their pay link</label>
+<label><input type="radio" name="pay" value="full" data-pf="kind"> They pay the full price to book</label>
+<label><input type="radio" name="pay" value="deposit" data-pf="kind"> They pay a deposit to book</label>
+</fieldset>
+<div class="bkg-pay-deposit" data-pay-deposit hidden>
+<fieldset><legend>Deposit</legend>
+<label><input type="radio" name="depositKind" value="fixed" data-pf="depositKind"> A fixed amount ($<input type="number" data-pf="fixed" min="1" max="100000" step="0.01" aria-label="Deposit in dollars">)</label>
+<label><input type="radio" name="depositKind" value="percent" data-pf="depositKind"> A percent of the fee (<input type="number" data-pf="percent" min="1" max="100" step="1" aria-label="Deposit percent">%)</label>
+</fieldset>
+<fieldset><legend>If the client cancels</legend>
+<label><input type="radio" name="cancel" value="refund" data-pf="cancel"> Refund the deposit if they cancel at least <input type="number" data-pf="hours" min="0" max="720" step="1" aria-label="Hours before the inspection"> hours before</label>
+<label><input type="radio" name="cancel" value="keep" data-pf="cancel"> Keep the deposit</label>
+</fieldset>
+<p class="bkg-pay-client">Your clients see: <span data-pay-client></span></p>
+</div>
+</section>
+<div class="bkg-problems" role="alert" data-pay-problems hidden></div>
+<div class="bkg-actions">
+<button class="btn" type="submit" data-pay-save>Save</button>
+<div class="say" role="status">
+<p class="ok" data-pay-say="saved" hidden>Saved.</p>
+<p data-pay-say="failed" hidden>That couldn’t be saved. Check your connection and try again.</p>
+<p data-pay-say="refused" hidden>Gablewalk couldn’t keep that change. Check it and try again.</p>
+</div>
+</div>
+</form>
+
+<!-- Spex Business (pieces 4 and 5): the switch "Spex answers new clients" and the list "What Spex sent"
+     (assets/spex-biz.js: data-spex-biz-only). Words approved by Moises (switch dialog 2026-12-12, full copy 2026-12-15). -->
+<section class="bkg-card sb" data-spex-biz-only data-sb hidden>
+<div class="bkg-row">
+<h2>Spex answers new clients</h2>
+<label class="bkg-switch"><input type="checkbox" data-sb-on><span class="bkg-switch-ui" aria-hidden="true"></span><span class="bkg-switch-text"><span data-sb-on-text="on" hidden>On: Spex answers new clients</span><span data-sb-on-text="off">Off: Spex only drafts</span></span></label>
+</div>
+<p class="sb-lede">When someone new writes to your address or asks a question on your booking page, Spex can reply with your open times, your price and your booking link.</p>
+<ul class="sb-rules">
+<li>Spex replies only to a new client who is asking about an inspection.</li>
+<li>Prices come only from your price list, never below your minimum.</li>
+<li>Times come only from your working hours, minus what is already booked.</li>
+<li>You get a copy of every reply, and everything else waits for you.</li>
+</ul>
+<p class="bkg-pay-note" data-sb-ro hidden>Only the owner or office can turn this on or off.</p>
+<div class="sb-address" data-sb-address hidden>
+<span>Your address for new clients:</span> <strong data-sb-address-text></strong>
+<button class="btn small" type="button" data-sb-copy>Copy address</button>
+<span class="bkg-copied" data-sb-copied hidden role="status">Copied.</span>
+</div>
+<p class="sb-guide"><a href="/forwarding">How to send your own email to Spex: the setup guide</a></p>
+<div class="sb-code" data-sb-code hidden role="status">
+<p>Your Gmail forwarding code: <strong data-sb-code-text></strong></p>
+<p><a data-sb-code-link href="#" target="_blank" rel="noopener" hidden>Open the confirmation link</a></p>
+</div>
+
+<div class="sb-ask" data-sb-confirm role="dialog" aria-labelledby="sb-confirm-title" hidden>
+<h3 id="sb-confirm-title">Let Spex answer new clients?</h3>
+<p>When someone new emails your <span data-sb-app></span> address or asks a question on your booking page, Spex replies on its own with your open times, your price and your booking link. You get a copy of every reply. Everything else waits for you. You can turn this off at any time.</p>
+<p class="sb-need" role="alert" data-sb-need hidden></p>
+<div class="sb-actions">
+<button class="btn" type="button" data-sb-turn-on>Turn on</button>
+<button class="btn small sb-quiet" type="button" data-sb-not-now>Not now</button>
+</div>
+</div>
+<p class="sb-need" role="alert" data-sb-say="failed" hidden>That couldn't be saved. Check your connection and try again.</p>
+
+<h3 class="sb-h">What Spex sent</h3>
+<p class="sb-count" data-sb-count hidden></p>
+<p class="sb-empty" data-sb-empty hidden>Nothing yet. When Spex answers someone, it shows here.</p>
+<p class="sb-empty" data-sb-list-failed hidden>The list couldn't be read. This page keeps trying.</p>
+<ul class="sb-list" data-sb-list></ul>
+<button class="btn small" type="button" data-sb-more hidden>Show older</button>
+</section>
 
 </main>
 
@@ -146,6 +247,47 @@
 <button class="link bkg-remove" type="button" data-remove aria-label="Remove these hours">Remove</button>
 </div>
 </template>
+<template data-t="sb-row">
+<li class="sb-row">
+<p class="sb-row-head"><strong data-sb-subject></strong> <span class="sb-status" data-sb-status></span></p>
+<p class="sb-row-meta"><span data-sb-when></span> · <span data-sb-kind></span> <span data-sb-to></span></p>
+<p class="sb-row-say" data-sb-said></p>
+<p class="sb-row-price" data-sb-price hidden><span data-sb-price-label></span> <span data-sb-price-text></span></p>
+<p class="sb-row-why" data-sb-why hidden></p>
+</li>
+</template>
+<template data-t="sb-words">
+<div>
+<span data-w="app">Gablewalk</span>
+<span data-w="need-needs_page">Add your booking page first.</span>
+<span data-w="need-needs_price">Add your price list first.</span>
+<span data-w="need-needs_hours">Add your working hours first.</span>
+<span data-w="need-needs_reply_address">Add your reply address first.</span>
+<span data-w="need-locked">Your account is locked until the plan payment goes through.</span>
+<span data-w="need-other">That couldn't be turned on right now. Please try again in a minute.</span>
+<span data-w="kind-reply">Reply to</span>
+<span data-w="kind-copy">Copy to you, about</span>
+<span data-w="kind-filed">Filed for you, from</span>
+<span data-w="st-queued">Sending</span>
+<span data-w="st-sent">Sent</span>
+<span data-w="st-delivered">Delivered</span>
+<span data-w="st-failed">Didn't send</span>
+<span data-w="st-bounced">Bounced</span>
+<span data-w="st-complaint">Marked as spam</span>
+<span data-w="price">Price quoted:</span>
+<span data-w="count-today">today</span>
+<span data-w="count-week">in the last 7 days</span>
+<span data-w="count-sent">Spex answered</span>
+<span data-w="why-prefix">Filed for you:</span>
+<span data-w="why-stale">it arrived too long ago to answer.</span>
+<span data-w="why-unverified">Spex couldn't tell who sent it.</span>
+<span data-w="why-question">it is a question only you can answer.</span>
+<span data-w="why-not_inquiry">it isn't from a new client asking about an inspection.</span>
+<span data-w="why-limit">too many messages came from this sender.</span>
+<span data-w="why-other">Spex did not answer it.</span>
+<span data-w="no-subject">(no subject)</span>
+</div>
+</template>
 <template data-t="words">
 <div>
 <span data-w="day-1">Monday</span><span data-w="day-2">Tuesday</span><span data-w="day-3">Wednesday</span><span data-w="day-4">Thursday</span><span data-w="day-5">Friday</span><span data-w="day-6">Saturday</span><span data-w="day-7">Sunday</span>
@@ -155,6 +297,11 @@
 <span data-w="p-order">Each span of hours must end after it starts.</span>
 <span data-w="p-limits">Check the limits: each has its lowest and highest.</span>
 <span data-w="p-spans">That's too many spans of hours for one week (28 at most).</span>
+<span data-w="pay-refund">Your deposit is refundable if you cancel at least {hours} hours before your inspection.</span>
+<span data-w="pay-keep">Your deposit isn't refunded if you cancel.</span>
+<span data-w="pay-not-ready">Card payments aren't confirmed right now, so a payment rule can't be saved. Your saved rule hasn't changed. Reload the page to try again.</span>
+<span data-w="pp-amount">Type the deposit: a dollar amount, or a percent from 1 to 100.</span>
+<span data-w="pp-hours">Type the hours before the inspection: 0 to 720.</span>
 </div>
 </template>
 </body>

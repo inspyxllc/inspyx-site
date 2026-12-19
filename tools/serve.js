@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..', 'coming-soon');
 const port = parseInt(process.argv[2] || '4173', 10);
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/vnd.microsoft.icon', '.jpg': 'image/jpeg', '.webp': 'image/webp',
   '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
 };
 
@@ -35,8 +35,47 @@ const rewritten = (p) => {
   return hit ? hit.destination : p;
 };
 
+// vercel.json's redirects (plain sources): the old import pages to Bring your business (2026-11-27). Vercel answers
+// 307 for "permanent": false, with the query kept.
+const redirected = (p) => {
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).redirects || []; } catch (e) { list = []; }
+  const hit = list.find((r) => !(r.has && r.has.length) && (r.source === p || r.source + '.html' === p));
+  return hit ? { to: hit.destination, code: hit.permanent ? 308 : 307 } : null;
+};
+
 http.createServer((req, res) => {
-  const asked = decodeURIComponent(req.url.split('?')[0]);
+  let asked;
+  try {
+    asked = decodeURIComponent(req.url.split('?')[0]);
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad request');
+    return;
+  }
+  // Vercel's visit counter (Web Analytics, switched on 2026-12-12): on Vercel, /_vercel/insights/script.js is its
+  // script, which reports each page view to /_vercel/insights/view on this same site. Here a stand-in makes the same
+  // report, so every page is checked under its real rule (connect-src 'self') with nothing missing.
+  if (asked === '/_vercel/insights/script.js') {
+    res.writeHead(200, Object.assign({ 'Content-Type': types['.js'], 'Cache-Control': 'no-store' }, extra(asked)));
+    res.end("fetch('/_vercel/insights/view', { method: 'POST', body: '{}', keepalive: true }).catch(() => {});\n");
+    return;
+  }
+  if (asked.startsWith('/_vercel/insights/')) { res.writeHead(204, Object.assign({ 'Cache-Control': 'no-store' }, extra(asked))); res.end(); return; }
+  // Public spot counts (/api/places): on Vercel this rewrites to Supabase's signup function. Here a local stand-in
+  // answers deterministic open counts so every offline Playwright check exercises the real /api/places flow.
+  if (asked === '/api/places') {
+    if (req.method !== 'POST') {
+      res.writeHead(405, Object.assign({ 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }, extra(asked)));
+      res.end('{"error":"method"}');
+      return;
+    }
+    res.writeHead(200, Object.assign({ 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }, extra(asked)));
+    res.end(JSON.stringify({ founder_left: 10, founder_spots: 10, founder_next: 1, early_left: 100, early_spots: 100, early_next: 1 }));
+    return;
+  }
+  const away = redirected(asked);
+  if (away) { const q = req.url.indexOf('?'); res.writeHead(away.code, { Location: away.to + (q >= 0 ? req.url.slice(q) : '') }); res.end(); return; }
   let p = rewritten(asked);
   if (p.endsWith('/')) p += 'index.html';
   // Only a file inside the folder, after every ".." is resolved: anything else is refused (code scanning's

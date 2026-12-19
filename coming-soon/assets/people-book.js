@@ -7,13 +7,16 @@
   'use strict';
   var auth = window.InspyxAuth;
   if (!auth) return;
-  var DEADLINE = 20000, KIND = 'inspector_contacts';
+  // One book per sync kind (2026-11-26): People's (inspector_contacts) and, for bringing in past inspections, the kept
+  // past inspections (past_inspections, I2's schema v43). Each holds its kind's rows, deleted ones too.
+  function makeBook(KIND) {
+  var DEADLINE = 20000;
   var ROLES = ['client', 'buyer_agent', 'listing_agent'];
   // The page's own limits, in characters (the sync's rules take any length the phone holds; these keep a typed
   // person tidy).
   var CAPS = { name: 200, phone: 100, email: 254, company: 200, note: 10000 };
 
-  var me = null, rows = Object.create(null), point = null, loaded = false, failing = false, listeners = [];
+  var me = null, rows = Object.create(null), bookingRows = Object.create(null), point = null, loaded = false, failing = false, listeners = [];
 
   /* Dart's String.trim, which the phone uses (agreements.js has the same). */
   var SPACE = [0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005,
@@ -27,7 +30,13 @@
   var characters = function (s) { return Array.from(s).length; };
 
   function take(r) {
-    if (!r || r.kind !== KIND || typeof r.id !== 'string' || !r.data || r.data.ownerAccountId !== me) return;
+    if (!r || typeof r.id !== 'string' || !r.data) return;
+    if (KIND === 'inspector_contacts' && r.kind === 'bookings') {
+      var hb = bookingRows[r.id];
+      if (!hb || r.updated_at >= hb.updated_at) bookingRows[r.id] = r;
+      return;
+    }
+    if (r.kind !== KIND || r.data.ownerAccountId !== me) return;
     var held = rows[r.id];
     if (!held || r.updated_at >= held.updated_at) rows[r.id] = r;
   }
@@ -55,7 +64,7 @@
       return r.deleted_at === null && r.data.deletedAt == null && ROLES.indexOf(r.data.role) >= 0 && typeof r.data.name === 'string';
     }).map(function (r) {
       var d = r.data, s = function (v) { return typeof v === 'string' ? v : ''; };
-      return { role: d.role, name: d.name, email: s(d.email), phone: s(d.phone), company: s(d.company), note: s(d.note), at: d.lastUsedAt || 0 };
+      return { id: r.id, role: d.role, name: d.name, email: s(d.email), phone: s(d.phone), company: s(d.company), note: s(d.note), at: d.lastUsedAt || 0 };
     });
   }
 
@@ -100,20 +109,70 @@
     }, function () { return 'failed'; });
   }
 
-  window.InspyxPeopleBook = {
+  /* A batch sent as one exchange: which rows were kept ('kept' ids), or null when it didn't go through. */
+  function send(push) {
+    return exchange(push).then(function (answer) {
+      if (!answer) return null;
+      var refused = {};
+      (answer.skipped || []).forEach(function (x) { if (x.kind === KIND) refused[x.id] = true; });
+      (answer.applied || []).forEach(function (a) { if (a.kind === KIND && a.applied === false) refused[a.id] = true; });
+      var kept = push.filter(function (r) { return !refused[r.id]; });
+      kept.forEach(take);
+      return (answer.more ? pull() : Promise.resolve()).then(function () { tell(); return { kept: kept.map(function (r) { return r.id; }) }; });
+    }, function () { return null; });
+  }
+
+  /* Deletes the rows [ids] ([deleted] true), or brings them back (false), as the phone's deleteContact and
+     restoreContact do: the same row, marked or unmarked, newer than the copy held. Answers { outcome, kept }: outcome
+     'saved' (every one kept), 'refused' (one the server holds newer: the phone changed it) or 'failed'; kept, the
+     ids the server did keep (some, when refused: Codex on #123). */
+  function mark(ids, deleted) {
+    var now = Date.now(), push = [];
+    ids.forEach(function (id) {
+      var held = rows[id];
+      if (!held) return;
+      var at = Math.max(now, held.updated_at + 1), data = {};
+      Object.keys(held.data).forEach(function (k) { data[k] = held.data[k]; });
+      data.updatedAt = at; data.deletedAt = deleted ? at : null;
+      push.push({ kind: KIND, id: id, updated_at: at, deleted_at: deleted ? at : null, data: data });
+    });
+    if (push.length === 0) return Promise.resolve({ outcome: 'refused', kept: [] });
+    return send(push).then(function (r) {
+      if (r === null) return { outcome: 'failed', kept: [] };
+      return { outcome: r.kept.length === push.length ? 'saved' : 'refused', kept: r.kept };
+    });
+  }
+
+  return {
     start: function (onChange) {
       var who = auth.who();
       if (!who) return;
-      me = who.id;
+      me = who.owner;
       listeners.push(onChange);
       pull();
       setInterval(function () { if (document.visibilityState === 'visible') pull(); }, 30000);
     },
     people: people,
+    bookings: function () {
+      return Object.keys(bookingRows).map(function (k) { return bookingRows[k]; }).filter(function (r) {
+        return r.deleted_at === null && r.data && (r.data.status === 'booked' || r.data.status === 'confirmed');
+      }).map(function (r) { return r.data; });
+    },
     loaded: function () { return loaded; },
     failing: function () { return failing; },
     personOf: personOf,
     add: add,
+    // For bringing people in (Bring your business, bring.js): every row held, deleted ones too; and a batch sent as one exchange,
+    // answering which rows were kept ('kept' ids), or null when it didn't go through.
+    rows: function () { return Object.keys(rows).map(function (k) { return rows[k]; }); },
+    send: send,
+    mark: mark,
+    pull: pull,
     newDraft: function () { return { id: window.crypto.randomUUID(), at: 0, last: 0 }; },
   };
+  }
+  window.InspyxPeopleBook = makeBook('inspector_contacts');
+  window.InspyxPastBook = makeBook('past_inspections');
+  // The price list's services, for bringing prices in (bring.js, 2026-11-27): the rows Prices writes.
+  window.InspyxPriceBook = makeBook('price_services');
 })();

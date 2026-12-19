@@ -1,32 +1,43 @@
-/* TRY SPEX's door on the home page (2026-11-23): the "Try Spex now" button in the hero, beside "Join the waitlist".
-   Public since 2026-11-23 (his word: "go public"). ON is the one switch: false takes it off everywhere, and the page
-   then shows nothing new at all. The overlay's look and
-   code (try.css, try-app.js) load only on the first click, so the home page's story never waits for them. */
+/* TRY SPEX & TRY MIA on the home page (2026-11-23; expanded 2026-12-05):
+   "Try Spex now" and "Try Mia now" sit beside "Start your plan" in the hero.
+   ON is the one switch: false takes both off everywhere, and the page shows nothing new.
+   The studio scripts (try-app.js, mia-app.js) load lazily on first click so the home page never waits for them. */
 (function () {
   'use strict';
   // On everywhere, inspyx.com included, since he said go public (2026-11-23). To take it off: false.
   var ON = true;
-  // The button is in the page's own markup, so the first screen is whole at its first paint. Switched off, it goes,
-  // and the page shows nothing new at all.
-  var b = document.querySelector('[data-try]');
-  if (!b) return;
-  if (!ON) { b.parentNode.removeChild(b); return; }
-  var loading = null;
-  function load() {
-    if (loading) return loading;
-    // The overlay's look and its code come together on the first click; the button's own look is in the page.
-    var css = new Promise(function (resolve, reject) {
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/try/try.css';
-      l.onload = function () { resolve(); }; l.onerror = function () { reject(); };
-      document.head.appendChild(l);
-    });
-    var code = new Promise(function (resolve, reject) {
-      var s = document.createElement('script'); s.src = '/assets/try/try-app.js'; s.async = true;
-      s.onload = function () { resolve(); }; s.onerror = function () { reject(); };
+  // The buttons are in the page's own markup, so the first screen is whole at its first paint and the film can
+  // measure where its words end. Switched off, they go, and the page shows nothing new at all.
+  var spexBtn = document.querySelector('[data-try]'), miaBtn = document.querySelector('[data-try-mia]');
+  if (!ON) { [spexBtn, miaBtn].forEach(function (b) { if (b) b.parentNode.removeChild(b); }); return; }
+  if (!spexBtn && !miaBtn) return;
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/assets/try/try.css';
+  document.head.appendChild(css);
+
+  var loaded = {};
+  function loadScript(src) {
+    if (loaded[src]) return loaded[src];
+    loaded[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { delete loaded[src]; reject(); };
       document.head.appendChild(s);
     });
-    loading = Promise.all([css, code]).catch(function () { loading = null; throw new Error('try'); });
-    return loading;
+    return loaded[src];
   }
-  b.addEventListener('click', function () { load().then(function () { window.TrySpex.open(b); }, function () {}); });
+
+  function openSpex(opener) {
+    loadScript('/assets/try/try-app.js').then(function () {
+      if (window.TrySpex) window.TrySpex.open(opener || spexBtn);
+    }, function () {});
+  }
+  function openMia(opener) {
+    loadScript('/assets/try/mia-app.js').then(function () {
+      if (window.TryMia) window.TryMia.open(opener || miaBtn);
+    }, function () {});
+  }
+
+  window.InspyxDemos = { openSpex: openSpex, openMia: openMia };
+  if (spexBtn) spexBtn.addEventListener('click', function () { openSpex(spexBtn); });
+  if (miaBtn) miaBtn.addEventListener('click', function () { openMia(miaBtn); });
 })();

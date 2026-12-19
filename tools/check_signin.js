@@ -29,23 +29,23 @@ const kept = (n, endsInMs) => JSON.stringify({ access: 'test-access-' + n, renew
 const SIGNIN_WORDS = ['h1: Welcome back.', 'button: Continue with Google', 'button: Email me a sign-in link',
   // The sign-in link (2026-11-23, the lead's order for his test account): drafted words, as above.
   'label: Email',
-  'p: If an Inspyx account uses that address, a sign-in link is on its way. Open it on this computer or on your phone. It works once and expires in 1 hour.',
-  'p: Inspyx could not reach the sign-in server. Check your connection and try again.',
+  'p: If a Gablewalk account uses that address, a sign-in link is on its way. Open it on this computer or on your phone. It works once and expires in 1 hour.',
+  'p: Gablewalk could not reach the sign-in server. Check your connection and try again.',
   'p: The sign-in server refused the request. Try again later.',
   'p: You can send another link in 60 seconds.', 'button: Send the link', 'p: Rather type your password? Use your password',
   'p: or with your email and password', 'label: Email', 'label: Password',
   'p: That email or password was not accepted. Check both and try again.',
-  'p: Inspyx could not reach the sign-in server. Check your connection and try again.',
+  'p: Gablewalk could not reach the sign-in server. Check your connection and try again.',
   'p: The sign-in server answered in an unexpected way. No session was created.',
   'p: The sign-in server refused the request. Try again later.',
   'p: Sign-in did not complete. Try again.',
-  'p: No Inspyx account uses that Google address. Sign in with your email and password, or join the waitlist.',
+  'p: No Gablewalk account uses that Google address. Sign in with your email and password, or start your plan.',
   'p: Google sign-in did not complete. Try again.',
   'button: Sign in',
   'p: Forgot your password? Reset it',
-  'p: New to Inspyx? Join the waitlist'];
+  'p: New to Gablewalk? Start your plan'];
 // The account page (job 7, W20, 2026-11-23): the sign-in, the password, the business in one place, the plan. Drafted.
-const ACCOUNT_WORDS = ["h1: Account", "p: Your sign-in, your business in one place, and your plan.", "p: Inspyx could not reach the sign-in server. Check your connection and try again.", "p: The sign-in server refused the request. Try again later.", "h2: Sign-in", "p: Signed in as", "label: New password", "label: The same again", "p: Saved. Use it the next time you sign in, here or on your phone.", "p: Use at least 8 characters.", "p: The two don’t match. Type the same password twice.", "p: Inspyx won’t take that password. Try a longer one, or one you haven’t used before.", "p: Inspyx couldn’t be reached. Check your connection and try again.", "p: That didn’t go through. Try again in a minute.", "p: Your sign-in has ended. Sign in again, then change it.", "button: Save the new password", "button: Sign out", "h2: Your business", "p: Everything your phone uses, set up here too.", "h2: Your plan and your account", "p: On your phone: More → Account → Delete your account. Your sign-in stops working, your records on Inspyx are removed, and your plan ends: the unused days you’ve paid for are refunded to your card. It can’t be undone."];
+const ACCOUNT_WORDS = ["h1: Account", "p: Your sign-in, your business in one place, and your plan.", "p: Gablewalk could not reach the sign-in server. Check your connection and try again.", "p: The sign-in server refused the request. Try again later.", "h2: Sign-in", "p: Signed in as", "label: New password", "label: The same again", "p: Saved. Use it the next time you sign in, here or on your phone.", "p: Use at least 8 characters.", "p: The two don’t match. Type the same password twice.", "p: Gablewalk won’t take that password. Try a longer one, or one you haven’t used before.", "p: Gablewalk couldn’t be reached. Check your connection and try again.", "p: That didn’t go through. Try again in a minute.", "p: Your sign-in has ended. Sign in again, then change it.", "button: Save the new password", "button: Sign out", "h2: Your business", "p: Everything your phone uses, set up here too.", "h2: AI apps", "p: Apps you’ve let work with your inspections, like Claude, ChatGPT or Gemini. Disconnecting one ends its access at once.", "p: No AI apps are connected. To connect one, add Gablewalk as a connector in your AI app, with this address: https://gablewalk.com/mcp", "p: That didn’t go through. Try again.", "p: Changes your AI apps made to your inspections. Undo puts a change back as you, and takes an added finding or limitation out of the report.", "p: No AI changes yet.", "p: Recent AI changes couldn’t be loaded right now. Try refreshing.", "p: That undo didn’t go through. Try again.", "p: That was changed again since then, so it wasn’t undone. You can change it in the Gablewalk app.", "p: That report was published, so this change can’t be undone here. Change it in the Gablewalk app and publish again.", "p: Undone in the inspection, but its report was published at the same moment. Publish the report again in the Gablewalk app to update it.", "h2: Your plan and your account", "p: On your phone: More → Account → Delete your account. Your sign-in stops working, your records on Gablewalk are removed, and your plan ends: the unused days you’ve paid for are refunded to your card. It can’t be undone."];
 const read = () => {
   const flat = (t) => t.replace(/\s+/g, ' ').trim();
   const main = document.querySelector('main').cloneNode(true);
@@ -66,7 +66,7 @@ async function open(browser, where, opts) {
   if (o.clock) await page.clock.install();
   if (o.init) await page.addInitScript(o.init);
   if (o.without) await page.route('**/' + o.without, (route) => route.abort());
-  const errs = [], away = [], calls = [];
+  const errs = [], away = [], calls = [], orgAsks = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_FAILED|net::ERR_ABORTED/.test(m.text())) errs.push(m.text()); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   await page.route((u) => !u.href.startsWith(HOME) && !u.href.startsWith('data:'), async (route) => {
@@ -77,8 +77,18 @@ async function open(browser, where, opts) {
     // (none). Neither is a sign-in call, so neither is counted.
     if (req.url() === SERVER + '/functions/v1/sync') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rows: [], next: null, more: false }) });
     if (req.url() === SERVER + '/auth/v1/user' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: 'x', email: 'x@example.com', user_metadata: {} }) });
+    // The account page lists the AI apps let in (assets/ai-apps.js; tools/check_ai-apps.js checks it): answered as
+    // before AI apps are turned on, so the section stays hidden. Not a sign-in call, so not counted.
+    if (req.url() === SERVER + '/auth/v1/user/oauth/grants' && req.method() === 'GET') return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     // /today asks the payments function where card payments stand (job 2, #77): answered here, never counted as
     // another site. Every other request outside sign-in still is.
+    // A fresh sign-in asks which company the person belongs to (the app's org function), once, before it is kept:
+    // answered with o.org (an id), refused with o.org === 'down', else the person's own one-person company.
+    if (req.url() === SERVER + '/functions/v1/org') {
+      orgAsks.push({ method: req.method(), auth: req.headers().authorization || '' });
+      if (o.org === 'down') return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"database"}' });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ org: o.org || '11111111-1111-4111-8111-111111111111', role: 'owner' }) });
+    }
     if (req.url() === SERVER + '/functions/v1/payments') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ state: 'none', payouts: false }) });
     if (!req.url().startsWith(SERVER + '/auth/v1/')) { away.push(req.url()); return route.abort(); }
     const call = { method: req.method(), path: req.url().slice(SERVER.length), headers: req.headers(), body: req.postData() };
@@ -96,7 +106,7 @@ async function open(browser, where, opts) {
   });
   const res = await page.goto(url + where, { waitUntil: 'load' });
   await page.waitForTimeout(350);
-  return { ctx, page, errs, away, calls, res };
+  return { ctx, page, errs, away, calls, res, orgAsks };
 }
 const at = (page) => page.evaluate(() => location.pathname);
 // Who the dashboard says is signed in.
@@ -137,7 +147,7 @@ async function fill(page, pass) { await page.fill('#signin-email', WHO); await p
       ok('sign-in page, ' + label + ': nothing scrolls sideways, and nothing is written into the page as a script or a style', r.sw <= w && r.inline === 0, r.sw + ' wide in ' + w + '; written in: ' + r.inline);
       ok('sign-in page, ' + label + ': the two boxes are named, typed and filled in the way browsers and password managers expect; were the script ever to fail, the form could not put a password in an address', r.em.type === 'email' && r.em.auto === 'username' && r.em.label === 'Email' && r.em.req && r.pw.type === 'password' && r.pw.auto === 'current-password' && r.pw.label === 'Password' && r.pw.req && r.method === 'post' && r.action === '/signin', JSON.stringify([r.em, r.pw, r.method, r.action]));
       ok('sign-in page, ' + label + ': the boxes, the button, the logo and the waitlist link are big enough to tap; no message shows yet', r.em.h >= 44 && r.pw.h >= 44 && r.btn >= 44 && r.logo >= 44 && r.wait >= 44 && r.said === 0, JSON.stringify({ email: r.em.h, password: r.pw.h, button: r.btn, logo: r.logo, waitlist: r.wait, said: r.said }));
-      ok('sign-in page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s six pages', r.robots === 'noindex' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy' && r.title === 'Inspyx — Sign in', JSON.stringify([r.robots, r.h1, r.title, r.foot]));
+      ok('sign-in page, ' + label + ': kept out of search results, one main heading, the home page\'s own type, the footer\'s seven pages', r.robots === 'noindex' && r.h1 === 1 && /^-apple-system/.test(r.font) && r.foot === '/about,/support,/pricing,/refunds,/terms,/privacy,/switch' && r.title === 'Gablewalk — Sign in', JSON.stringify([r.robots, r.h1, r.title, r.foot]));
       const s = r.stage, inside = (b) => b.l >= s.box.l - 2 && b.r <= s.box.r + 2 && b.t >= s.box.t - 2 && b.b <= s.box.b + 2;
       ok('sign-in page, ' + label + ': the picture beside the form is hidden from screen readers, holds nothing to tab to, and is whole (' + (desktop ? 'the phone and its three cards' : 'the phone alone') + ')', s.hidden === 'true' && s.focusable === 0 && inside(s.phone) && s.sides.length === (desktop ? 3 : 0) && s.sides.every(inside), JSON.stringify({ stage: s.box, phone: s.phone, cards: s.sides.length }));
       const words = await page.evaluate(read);
@@ -292,8 +302,40 @@ async function fill(page, pass) { await page.fill('#signin-email', WHO); await p
     const words = await page.evaluate(read);
     ok('the account page: its words are the drafted ones', JSON.stringify(words) === JSON.stringify(ACCOUNT_WORDS), JSON.stringify(words));
     const a = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, robots: (document.querySelector('meta[name=robots]') || {}).content, btn: Math.round(document.querySelector('[data-signout]').getBoundingClientRect().height), inline: document.querySelectorAll('[style], style, script:not([src])').length, title: document.title }));
-    ok('the account page: kept out of search results, nothing scrolls sideways, its button is big enough to tap', a.robots === 'noindex' && a.sw <= PHONE && a.btn >= 44 && a.inline === 0 && a.title === 'Inspyx — Account', JSON.stringify(a));
+    ok('the account page: kept out of search results, nothing scrolls sideways, its button is big enough to tap', a.robots === 'noindex' && a.sw <= PHONE && a.btn >= 44 && a.inline === 0 && a.title === 'Gablewalk — Account', JSON.stringify(a));
     await ctx.close();
+  });
+
+  // ---- the company (the app's docs/org-tenant.md, phase 3): asked once as a person signs in, kept with the sign-in
+  await group('the company', async () => {
+    const COMPANY = '0a0b0c0d-1111-4222-8333-444455556666';
+    for (const [label, org, want] of [['answered', COMPANY, COMPANY], ['not answered', 'down', undefined]]) {
+      const { ctx, page, errs, away, calls, orgAsks } = await open(browser, 'signin', { org, answers: () => ({ status: 200, json: granted(1) }) });
+      await fill(page);
+      await page.click('[data-signin] button');
+      await page.waitForURL('**/today');
+      await page.waitForTimeout(300);
+      const s = JSON.parse((await stored(page)) || '{}');
+      const owner = await page.evaluate(() => window.InspyxAuth.who().owner);
+      ok('the company, ' + label + ': asked once, with the new sign-in, after the account server and before anything is kept',
+        orgAsks.length === 1 && orgAsks[0].method === 'POST' && orgAsks[0].auth === 'Bearer test-access-1' && calls.filter((x) => x.path.startsWith('/auth/v1/token')).length === 1, JSON.stringify(orgAsks));
+      ok('the company, ' + label + ': the sign-in goes through and lands on the dashboard; the company kept is ' + (want ? 'it' : 'none, so the owner is the account'),
+        (await at(page)) === '/today' && s.org === want && owner === (want || s.id) && errs.length === 0 && away.length === 0, JSON.stringify({ org: s.org, owner }) + ' ' + errs.join(' | '));
+      await ctx.close();
+    }
+    // A renewal keeps the company it had and asks nothing; a sign-in kept from before companies has none and stays its own.
+    const withCompany = JSON.stringify(Object.assign(JSON.parse(kept(1, 30 * 1000)), { org: COMPANY }));
+    const r = await open(browser, 'today', { init: (v) => { localStorage.setItem('inspyx.signin', v); }, answers: () => ({ status: 200, json: granted(2) }) });
+    await r.page.evaluate((v) => localStorage.setItem('inspyx.signin', v), withCompany);
+    await r.page.evaluate(() => window.InspyxAuth.current(true));
+    const after = JSON.parse((await stored(r.page)) || '{}');
+    ok('the company: a renewal keeps the company and asks the org function nothing', after.access === 'test-access-2' && after.org === COMPANY && r.orgAsks.length === 0, JSON.stringify({ access: after.access, org: after.org, asks: r.orgAsks.length }));
+    await r.page.evaluate((v) => localStorage.setItem('inspyx.signin', v), kept(3, 3600 * 1000));
+    const old = await r.page.evaluate(() => window.InspyxAuth.who());
+    ok('the company: a sign-in kept before companies is still a sign-in, and its owner is its own account', !!old && old.owner === old.id, JSON.stringify(old));
+    await r.page.evaluate((v) => localStorage.setItem('inspyx.signin', v), JSON.stringify(Object.assign(JSON.parse(kept(4, 3600 * 1000)), { org: 'not-an-id' })));
+    ok('the company: a kept company that is not an id is damage, never a sign-in', (await r.page.evaluate(() => window.InspyxAuth.who())) === null);
+    await r.ctx.close();
   });
 
   // ---- sign-ins that do not go through: each says its own sentence, and only that one
@@ -468,7 +510,7 @@ async function fill(page, pass) { await page.fill('#signin-email', WHO); await p
     const here = () => page.evaluate(() => { const e = document.activeElement; return e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 18); });
     const order = [];
     for (let i = 0; i < 7; i++) { await page.keyboard.press(safari ? 'Alt+Tab' : 'Tab'); order.push(await here()); }
-    ok('the Tab key goes: logo, Google, the sign-in link, email, password, Sign in, then the help lines; never into the picture', order[0] === 'Inspyx, home' && order[1] === 'Continue with Goog' && order[2] === 'Email me a sign-in' && order[3] === 'signin-email' && order[4] === 'signin-password' && order[5] === 'Sign in' && order[6] === 'Reset it', order.join(' > '));
+    ok('the Tab key goes: logo, Google, the sign-in link, email, password, Sign in, then the help lines; never into the picture', order[0] === 'Gablewalk, home' && order[1] === 'Continue with Goog' && order[2] === 'Email me a sign-in' && order[3] === 'signin-email' && order[4] === 'signin-password' && order[5] === 'Sign in' && order[6] === 'Reset it', order.join(' > '));
     if (safari) {
       await page.focus('#signin-email'); await page.keyboard.press('Tab');
       ok('in Safari the plain Tab key goes from the email box to the password box', (await here()) === 'signin-password', await here());
@@ -500,16 +542,17 @@ async function fill(page, pass) { await page.fill('#signin-email', WHO); await p
     ok('the sign-in uses the same public key and the same server as the waitlist form, and no other key is in its files', !!key(text('assets/auth.js')) && key(text('assets/auth.js')) === key(text('assets/home.js')) && host(text('assets/auth.js')) === host(text('assets/home.js')) && host(text('assets/auth.js')) === SERVER && !/service_role|sb_secret_|eyJ[A-Za-z0-9_-]{20,}/.test(text('assets/auth.js') + text('assets/signin.js') + text('assets/account.js') + text('signin.html') + text('account.html')));
     // The rule for every address ("/(.*)": nosniff and DENY, the same values every rule sends; check_rules.js pins it) is
     // passed over: the private pages' own rule is the one asked about.
-    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/(.*)' && ['/signin', '/account'].every((p) => new RegExp('^' + r.source + '$').test(p)));
+    const rule = (JSON.parse(text('vercel.json')).headers || []).filter((r) => r.source !== '/((?!book/).*)' && ['/signin', '/account'].every((p) => new RegExp('^' + r.source + '$').test(p)));
     const says = (k) => (rule.length === 1 ? (rule[0].headers.find((x) => x.key === k) || {}).value : undefined);
     ok('one server rule covers both pages; it also tells browsers to keep neither page and to guess no file types', rule.length === 1 && says('Cache-Control') === 'no-store' && says('X-Content-Type-Options') === 'nosniff' && says('Content-Security-Policy') === signinRule && !!signinRule, 'rules that cover both: ' + rule.length);
-    // Since 2026-11-15 (Moises: "Unhide the web dash") every public page links to the sign-in page. Signing up is
-    // still not linked from any of them (his rule: the waitlist stays until the app can be downloaded), nor is any
-    // page for the signed-in, and none of these pages is in the list for search engines.
+    // Since 2026-11-15 (Moises: "Unhide the web dash") every public page links to the sign-in page. Since 2026-12-05
+    // (the purchase flow, inspyx-site #163, approved by Moises) the home, pricing and terms pages also lead into
+    // buying: /signup, then /plan. No other page for the signed-in is linked from them, and none of these pages is
+    // in the list for search engines.
     const pages = ['index.html', 'pricing.html', 'refunds.html', 'terms.html', 'privacy.html', 'about.html', 'support.html', 'founders.html', '404.html'];
     const unlinked = pages.filter((f) => !/<a href="\/signin">Sign in<\/a>/.test(text(f)));
-    const wrong = pages.filter((f) => /href="\/(signup|account|today|plan|numbers|reports|inspections|calendar|people|prices|agreements|profile)"/.test(text(f)));
-    ok('every public page links to the sign-in page ("Sign in"), none to signing up or to a page for the signed-in, and the list of pages for search engines leaves them all out', unlinked.length === 0 && wrong.length === 0 && !/signin|signup|account|today/.test(text('sitemap.xml')), JSON.stringify({ unlinked, wrong }));
+    const wrong = pages.filter((f) => /href="\/(account|today|numbers|reports|inspections|calendar|people|prices|agreements|profile)"/.test(text(f)));
+    ok('every public page links to the sign-in page ("Sign in"), none to a page for the signed-in other than buying (/signup, /plan), and the list of pages for search engines leaves them all out', unlinked.length === 0 && wrong.length === 0 && !/signin|signup|account|today/.test(text('sitemap.xml')), JSON.stringify({ unlinked, wrong }));
     ok('the three scripts say no words: every sentence is in the pages', !/[A-Z][a-z]+ [a-z]+ [a-z]+[.!?]['"`]/.test(['auth', 'signin', 'account'].map((f) => text('assets/' + f + '.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n')));
   }
 

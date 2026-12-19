@@ -10,6 +10,7 @@
    phone hasn't made an inspection of yet shows too, marked so. Blocks sit side by side only where their times meet.
    The bookings come from the sync function, read only (an empty push), as /booking reads them. On a phone the
    week is the list of its days, as the month is.
+   The calendar link (2026-12-12): the owner's private feed address, to add once to Google, Apple or Outlook Calendar.
    This file says no words. The page holds every sentence. */
 (function () {
   'use strict';
@@ -75,12 +76,23 @@
 
   // ---- bookings (read only): a booked inspection's length, and bookings not yet on the phone ----------------
   var rows = Object.create(null), point = null, pulling = null;
+  var bookingsLoaded = false, bookingsFailed = false;
+  // The archive (archived_inspections), from the same feed: an archived inspection frees its time and leaves the
+  // calendar, as on the phone (the rehearsal, round 2).
+  var shelf = Object.create(null);
+  function isOffice() { return document.documentElement.getAttribute('data-role') === 'office'; }
   function pullBookings() {
     if (pulling) return pulling;
     var loop = function () {
       return auth.ask('sync', { push: [], after: point, limit: 500 }, 20000).then(function (r) {
-        if (!r || r.status !== 200 || !r.json || !Array.isArray(r.json.rows)) return null;
+        if (r === null) { window.location.replace('/signin'); return null; }
+        if (r.status !== 200 || !r.json || !Array.isArray(r.json.rows)) throw new Error('sync');
         r.json.rows.forEach(function (row) {
+          if (row && row.kind === 'archived_inspections' && typeof row.id === 'string') {
+            var was = shelf[row.id];
+            if (!was || row.updated_at >= was.updated_at) shelf[row.id] = row;
+            return;
+          }
           if (!row || row.kind !== 'bookings' || typeof row.id !== 'string') return;
           var held = rows[row.id];
           if (!held || row.updated_at >= held.updated_at) rows[row.id] = row;
@@ -89,10 +101,19 @@
         return r.json.more ? loop() : null;
       });
     };
-    pulling = loop().then(function () { pulling = null; draw(); }, function () { pulling = null; });
+    pulling = loop().then(function () {
+      pulling = null; bookingsLoaded = true; bookingsFailed = false;
+      if (isOffice()) last = { live: 'live', loaded: true };
+      draw();
+    }, function () {
+      pulling = null; bookingsFailed = true;
+      if (isOffice()) last = { live: 'failed', loaded: bookingsLoaded };
+      draw();
+    });
     return pulling;
   }
   var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
+  function archived(id) { var r = shelf[id]; return !!(r && r.deleted_at == null && r.data && r.data.archivedAt != null); }
   function bookings() {
     return Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) {
       return r.deleted_at == null && r.data && (r.data.status === 'booked' || r.data.status === 'confirmed') &&
@@ -112,6 +133,7 @@
     data.parts('inspection').forEach(function (id) {
       if (!ID.test(id)) return;
       here[id] = true;
+      if (archived(id)) return;
       var w = data.when(id);
       if (w && w.at >= from && w.at < to) out.push({ id: id, at: w.at, timed: w.timed, len: w.timed ? bookedLength(id) : null });
     });
@@ -120,10 +142,12 @@
       // Its inspection was made and then deleted on the phone: gone, never "on your phone at its next sync" (follow-up
       // 3, Codex on #86).
       if (typeof b.inspectionId === 'string' && data.val('inspection', b.inspectionId, '_del') === true) return;
+      if (typeof b.inspectionId === 'string' && archived(b.inspectionId)) return;
       if (b.startsAt < from || b.startsAt >= to) return;
       var p = b.property && typeof b.property === 'object' ? b.property : {};
       var street = [text(p.street).trim(), text(p.unit).trim()].filter(Boolean).join(', ');
-      out.push({ id: 'b:' + text(b.id), booking: true, at: b.startsAt, timed: true, len: Math.round((b.endsAt - b.startsAt) / 60000),
+      out.push({ id: 'b:' + text(b.id), booking: true, linked: typeof b.inspectionId === 'string' && b.inspectionId !== '',
+        at: b.startsAt, timed: true, len: Math.round((b.endsAt - b.startsAt) / 60000),
         title: street, address: [text(p.city).trim(), text(p.state).trim()].filter(Boolean).join(', ') });
     });
     return out.sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); });
@@ -131,7 +155,7 @@
   /* Whether there is anything to show at all: an inspection, or a booking the phone hasn't made one of yet (a first
      booking made on /new shows at once, before the phone syncs: Codex on #86). */
   function anything() {
-    return data.parts('inspection').some(function (id) { return ID.test(id); }) || bookings().length > 0;
+    return data.parts('inspection').some(function (id) { return ID.test(id) && !archived(id); }) || bookings().length > 0;
   }
   function jobLink(j) {
     var job = tpl(j.booking ? 'booked' : 'job'), a = job.querySelector('a'), time = job.querySelector('[data-v="time"]');
@@ -144,6 +168,14 @@
     }
     job.querySelector('[data-v="title"]').textContent = j.booking ? j.title : text(data.val('inspection', j.id, 'title'));
     job.querySelector('[data-v="address"]').textContent = j.booking ? j.address : text(data.val('inspection', j.id, 'address'));
+    if (j.booking) {
+      var syncNote = job.querySelector('[data-booked-note="sync"]'), schedNote = job.querySelector('[data-booked-note="scheduled"]');
+      if (syncNote && schedNote) {
+        var plain = isOffice() || j.linked;
+        if (plain) { syncNote.remove(); schedNote.hidden = false; }
+        else { schedNote.remove(); syncNote.hidden = false; }
+      }
+    }
     return job;
   }
 
@@ -296,6 +328,45 @@
     }
   }
 
+  // ---- the calendar link: the owner's private feed address (calendar-feed function), asked for when the box is opened ----
+  var sync = $('[data-sync]');
+  if (sync) {
+    var syncState = function (which) {
+      all('[data-sync-state]').forEach(function (el) { el.hidden = el.getAttribute('data-sync-state') !== which; });
+      $('[data-sync-ready]').hidden = which !== 'ready';
+    };
+    var syncAsk = function (action) {
+      syncState('loading');
+      return auth.ask('calendar-feed', { action: action }, 20000).then(function (r) {
+        if (r === null) { window.location.replace('/signin'); return; }
+        if (r.status === 403) { sync.hidden = true; return; }
+        var j = r.json, url = j && typeof j.url === 'string' && /^https:\/\//.test(j.url) ? j.url : '';
+        if (r.status !== 200 || !url) throw new Error('feed');
+        var webcal = typeof j.webcal === 'string' && /^webcal:\/\//.test(j.webcal) ? j.webcal : url.replace(/^https:/, 'webcal:');
+        $('[data-sync-url]').value = url;
+        $('[data-sync-google]').href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
+        $('[data-sync-apple]').href = webcal;
+        syncState('ready');
+      }).catch(function () { syncState('failed'); });
+    };
+    var syncLoaded = false;
+    sync.addEventListener('toggle', function () {
+      if (!sync.open || syncLoaded) return;
+      syncLoaded = true;
+      syncAsk('link');
+    });
+    $('[data-sync-retry]').addEventListener('click', function () { syncAsk('link'); });
+    $('[data-sync-copy]').addEventListener('click', function () {
+      var input = $('[data-sync-url]'), done = function () { var c = $('[data-sync-copied]'); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, function () { input.select(); });
+      else input.select();
+    });
+    $('[data-sync-url]').addEventListener('focus', function () { this.select(); });
+    $('[data-sync-new]').addEventListener('click', function () {
+      if (window.confirm(this.getAttribute('data-confirm'))) syncAsk('new_link');
+    });
+  }
+
   all('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(+b.getAttribute('data-go')); }); });
   window.addEventListener('hashchange', function () { draw(); });
   narrow.addEventListener('change', function () { draw(); });
@@ -303,7 +374,18 @@
   if (!auth.who()) { window.location.replace('/signin'); return; }
   main.hidden = false;
   draw();
-  data.start(draw);
+  // Office staff don't read inspection-sync (403); their calendar is driven by company bookings from sync (W-01).
+  var startedInsp = false;
+  if (!isOffice()) { startedInsp = true; data.start(draw); }
+  document.addEventListener('inspyx:role', function () {
+    if (isOffice()) {
+      last = bookingsLoaded ? { live: 'live', loaded: true } : { live: bookingsFailed ? 'failed' : 'connecting', loaded: false };
+      draw();
+    } else if (!startedInsp) {
+      startedInsp = true;
+      data.start(draw);
+    }
+  });
   pullBookings();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pullBookings(); });
   setInterval(function () { if (document.visibilityState === 'visible') pullBookings(); }, 60000);

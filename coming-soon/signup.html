@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inspyx — Create your account</title>
+<title>Gablewalk — Create your account</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -13,33 +13,56 @@
 <link rel="stylesheet" href="/assets/app.css">
 <script src="/assets/auth.js"></script>
 <script src="/assets/signup.js" defer></script>
+<script src="/assets/places.js" defer></script>
 </head>
 <body class="app">
 <div class="split">
 <main class="signin">
-<a class="logo" href="/" aria-label="Inspyx, home">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </a>
-<h1>Create your Inspyx account.</h1>
+<h1>Create your Gablewalk account.</h1>
+<p class="help" data-invite hidden>You’re creating an account to join <strong data-invite-company></strong> as <strong data-invite-role></strong>. No plan or payment is needed.</p>
+<span data-invite-word-inspector hidden>an inspector</span>
+<span data-invite-word-office hidden>office staff</span>
 <section data-start>
 <div class="ways">
 <button class="btn quiet" type="button" data-google data-busy="Opening Google…"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg><span data-word>Continue with Google</span></button>
 <p class="or">or with your email</p>
 </div>
 <form class="fields" data-create method="post" action="/signup">
+<fieldset class="want-group" data-paid-only>
+<legend>What are you signing up for?</legend>
+<div class="spots-row" data-places-group aria-live="polite" hidden>
+<p class="spot-pill" data-places="founder" data-tpl-open="Founding 10: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Founding 10: All {total} spots taken" hidden></p>
+<p class="spot-pill" data-places="early" data-tpl-open="Next 100: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Next 100: All {total} spots taken" hidden></p>
+</div>
+<label class="want-opt"><input type="radio" name="want" value="plan" checked><span><strong>Gablewalk plan</strong><em>First 10: $54.95/mo (30 days free) &middot; Next 100: $64.95/mo &middot; Regular: $74.95/mo</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="both"><span><strong>Gablewalk plan + Mia receptionist</strong><em>Your Gablewalk plan plus Mia ($24.95/mo, 100 min included, $0.15/min after)</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="mia"><span><strong>Mia receptionist only</strong><em>$24.95/mo &middot; 100 min included, $0.15/min after &middot; No Gablewalk plan needed</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="ownai"><span><strong>Your own AI plan ($19.99 a month)</strong><em>The Gablewalk app without Spex &middot; connect your own ChatGPT, Claude or Gemini &middot; paid up front, 30-day money-back guarantee</em></span></label>
+</fieldset>
 <label for="signup-email">Email</label>
 <input id="signup-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@yourcompany.com" required>
 <label for="signup-password">Password</label>
 <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
 <label class="tick"><input type="checkbox" name="terms" required> <span>I agree to the <a href="/terms">Terms</a> and the <a href="/privacy">Privacy Policy</a>.</span></label>
-<label class="tick"><input type="checkbox" name="metrics"> <span><strong>Be a founding inspector.</strong> Share my app numbers with Inspyx for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.</span></label>
-<p class="help more"><a href="/founders">Learn more about founders&rsquo; benefits</a></p>
+<label class="tick" data-paid-only data-founder-only><input type="checkbox" name="metrics"> <span><strong>Be a founding inspector.</strong> Share my app numbers with Gablewalk for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.</span></label>
+<p class="help more" data-paid-only data-founder-only><a href="/founders">Learn more about founders&rsquo; benefits</a></p>
+<div class="signup-summary" data-signup-summary data-paid-only aria-live="polite">
+<p data-sum="plan-founder" hidden>Selected: <strong>Founding inspector</strong> (30 days free, then $54.95/mo while the first 10 spots remain; otherwise Early $64.95/mo or Regular $74.95/mo). Your exact rate is confirmed on the next page before you pay.</p>
+<p data-sum="plan-early">Selected: <strong>Early inspector</strong> ($64.95/mo for the next 100 spots, or $74.95/mo Regular &mdash; charged at start, no free month). Tick &ldquo;Be a founding inspector&rdquo; above for a Founding spot (30 days free, then $54.95/mo while spots remain).</p>
+<p data-sum="both-founder" hidden>Selected: <strong>Founding inspector</strong> (30 days free, then $54.95/mo while the first 10 spots remain; otherwise Early $64.95/mo or Regular $74.95/mo) + <strong>Mia</strong> ($24.95/mo, billed from day one). Next page confirms your exact rate and walks you through both in 2 quick Stripe steps.</p>
+<p data-sum="both-early" hidden>Selected: <strong>Early inspector</strong> ($64.95/mo for the next 100 spots, or $74.95/mo Regular &mdash; charged at start) + <strong>Mia</strong> ($24.95/mo, billed from day one). Tick &ldquo;Be a founding inspector&rdquo; above for a Founding spot (30 days free, then $54.95/mo while spots remain). Next page walks you through both in 2 quick Stripe steps.</p>
+<p data-sum="ownai" hidden>Selected: <strong>Your own AI plan</strong> &mdash; $19.99 a month or $215 a year, paid up front, backed by our 30-day money-back guarantee. No free days. Spex is not part of this plan.</p>
+<p data-sum="mia" hidden>Selected: <strong>Mia receptionist only</strong> &mdash; $24.95/mo (100 min included, $0.15/min after), billed from day one. No Gablewalk plan needed.</p>
+</div>
 <div class="say" role="alert">
-<p data-say="closed" hidden>Sign-up isn&rsquo;t open yet. Join the waitlist and we&rsquo;ll tell you when it is.</p>
+<p data-say="closed" hidden>Sign-up isn&rsquo;t working right now. Try again in a few minutes, or write to support@gablewalk.com.</p>
 <p data-say="weak" hidden>The sign-in server would not take that password. Use at least 8 characters.</p>
 <p data-say="busy" hidden>Too many accounts were asked for just now. Wait a few minutes and try again.</p>
-<p data-say="network" hidden>Inspyx could not reach the sign-in server. Check your connection and try again.</p>
+<p data-say="network" hidden>Gablewalk could not reach the sign-in server. Check your connection and try again.</p>
 <p data-say="server" hidden>The sign-in server refused the request. Try again later.</p>
 <p data-say="google" hidden>Google sign-up did not complete. Try again.</p>
 </div>
@@ -51,12 +74,31 @@
 </section>
 <form class="fields" data-finish method="post" action="/signup" hidden>
 <p class="who">Signed in as <strong data-email></strong></p>
+<fieldset class="want-group" data-paid-only>
+<legend>What are you signing up for?</legend>
+<div class="spots-row" data-places-group aria-live="polite" hidden>
+<p class="spot-pill" data-places="founder" data-tpl-open="Founding 10: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Founding 10: All {total} spots taken" hidden></p>
+<p class="spot-pill" data-places="early" data-tpl-open="Next 100: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Next 100: All {total} spots taken" hidden></p>
+</div>
+<label class="want-opt"><input type="radio" name="want" value="plan" checked><span><strong>Gablewalk plan</strong><em>First 10: $54.95/mo (30 days free) &middot; Next 100: $64.95/mo &middot; Regular: $74.95/mo</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="both"><span><strong>Gablewalk plan + Mia receptionist</strong><em>Your Gablewalk plan plus Mia ($24.95/mo, 100 min included, $0.15/min after)</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="mia"><span><strong>Mia receptionist only</strong><em>$24.95/mo &middot; 100 min included, $0.15/min after &middot; No Gablewalk plan needed</em></span></label>
+<label class="want-opt"><input type="radio" name="want" value="ownai"><span><strong>Your own AI plan ($19.99 a month)</strong><em>The Gablewalk app without Spex &middot; connect your own ChatGPT, Claude or Gemini &middot; paid up front, 30-day money-back guarantee</em></span></label>
+</fieldset>
 <label class="tick"><input type="checkbox" name="terms" required> <span>I agree to the <a href="/terms">Terms</a> and the <a href="/privacy">Privacy Policy</a>.</span></label>
-<label class="tick"><input type="checkbox" name="metrics"> <span><strong>Be a founding inspector.</strong> Share my app numbers with Inspyx for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.</span></label>
-<p class="help more"><a href="/founders">Learn more about founders&rsquo; benefits</a></p>
+<label class="tick" data-paid-only data-founder-only><input type="checkbox" name="metrics"> <span><strong>Be a founding inspector.</strong> Share my app numbers with Gablewalk for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.</span></label>
+<p class="help more" data-paid-only data-founder-only><a href="/founders">Learn more about founders&rsquo; benefits</a></p>
+<div class="signup-summary" data-signup-summary data-paid-only aria-live="polite">
+<p data-sum="plan-founder" hidden>Selected: <strong>Founding inspector</strong> (30 days free, then $54.95/mo while the first 10 spots remain; otherwise Early $64.95/mo or Regular $74.95/mo). Your exact rate is confirmed on the next page before you pay.</p>
+<p data-sum="plan-early">Selected: <strong>Early inspector</strong> ($64.95/mo for the next 100 spots, or $74.95/mo Regular &mdash; charged at start, no free month). Tick &ldquo;Be a founding inspector&rdquo; above for a Founding spot (30 days free, then $54.95/mo while spots remain).</p>
+<p data-sum="both-founder" hidden>Selected: <strong>Founding inspector</strong> (30 days free, then $54.95/mo while the first 10 spots remain; otherwise Early $64.95/mo or Regular $74.95/mo) + <strong>Mia</strong> ($24.95/mo, billed from day one). Next page confirms your exact rate and walks you through both in 2 quick Stripe steps.</p>
+<p data-sum="both-early" hidden>Selected: <strong>Early inspector</strong> ($64.95/mo for the next 100 spots, or $74.95/mo Regular &mdash; charged at start) + <strong>Mia</strong> ($24.95/mo, billed from day one). Tick &ldquo;Be a founding inspector&rdquo; above for a Founding spot (30 days free, then $54.95/mo while spots remain). Next page walks you through both in 2 quick Stripe steps.</p>
+<p data-sum="ownai" hidden>Selected: <strong>Your own AI plan</strong> &mdash; $19.99 a month or $215 a year, paid up front, backed by our 30-day money-back guarantee. No free days. Spex is not part of this plan.</p>
+<p data-sum="mia" hidden>Selected: <strong>Mia receptionist only</strong> &mdash; $24.95/mo (100 min included, $0.15/min after), billed from day one. No Gablewalk plan needed.</p>
+</div>
 <div class="say" role="alert">
-<p data-say="network" hidden>Inspyx could not reach the sign-in server. Check your connection and try again.</p>
-<p data-say="server" hidden>Inspyx could not save this. Try again later.</p>
+<p data-say="network" hidden>Gablewalk could not reach the sign-in server. Check your connection and try again.</p>
+<p data-say="server" hidden>Gablewalk could not save this. Try again later.</p>
 </div>
 <button class="btn" type="submit" data-busy="Saving…">Finish</button>
 </form>
@@ -66,14 +108,14 @@
 <input id="signup-new" name="password" type="password" autocomplete="new-password" minlength="8" required>
 <div class="say" role="alert">
 <p data-say="weak" hidden>The sign-in server would not take that password. Use at least 8 characters.</p>
-<p data-say="network" hidden>Inspyx could not reach the sign-in server. Check your connection and try again.</p>
+<p data-say="network" hidden>Gablewalk could not reach the sign-in server. Check your connection and try again.</p>
 <p data-say="server" hidden>The sign-in server refused the request. Try again later.</p>
 </div>
 <button class="btn" type="submit" data-busy="Saving…">Save the password</button>
 </form>
 <div class="say" role="alert" data-trouble hidden>
 <p data-say="expired" hidden>This link was used already or is too old. Sign in, or create your account again.</p>
-<p data-say="closed" hidden>Sign-up isn&rsquo;t open yet. Join the waitlist and we&rsquo;ll tell you when it is.</p>
+<p data-say="closed" hidden>Sign-up isn&rsquo;t working right now. Try again in a few minutes, or write to support@gablewalk.com.</p>
 </div>
 <p class="help"><span class="line">Already have an account?&nbsp;<a href="/signin">Sign in</a></span></p>
 <noscript><p class="help">Creating an account needs JavaScript turned on in this browser.</p></noscript>
@@ -81,8 +123,8 @@
 </div>
 <footer class="app-foot">
 INSPYX LLC · Miami Gardens, FL<br>
-<a href="mailto:support@inspyx.com">support@inspyx.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
-<nav><a href="/about">About</a><a href="/support">Support</a><a href="/pricing">Pricing</a><a href="/refunds">Cancellation and refunds</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+<a href="mailto:support@gablewalk.com">support@gablewalk.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
+<nav><a href="/about">About</a><a href="/support">Support</a><a href="/pricing">Pricing</a><a href="/refunds">Cancellation and refunds</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/switch">Switch to Gablewalk</a></nav>
 </footer>
 </body>
 </html>

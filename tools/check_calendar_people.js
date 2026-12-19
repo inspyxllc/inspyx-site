@@ -1,4 +1,4 @@
-// Self-checks for the calendar (/calendar) and People (/people) pages (2026-11-16, Inspyx 4).
+// Self-checks for the calendar (/calendar) and People (/people) pages.
 // NOTHING REAL IS ASKED OR CHANGED HERE. The inspection-sync function is a stand-in this test runs itself, with the
 // live server's rules (one register per field; the newest change wins; deletion is final; pull by seq), as in
 // check_inspections.js. The Realtime socket is a stand-in too. The sign-in in the browser is a made-up one that exists
@@ -91,6 +91,7 @@ async function open(browser, o) {
   await page.clock.setFixedTime(NOW);
   page.setDefaultTimeout(8000);
   const s = o.server, errs = [], away = [], calls = [], sockets = [], bookingCalls = [];
+  o.feedCalls = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
   await page.routeWebSocket(/realtime\/v1\/websocket/, (ws) => {
@@ -110,17 +111,17 @@ async function open(browser, o) {
     if (u === SERVER + '/functions/v1/sync') {
       const b = JSON.parse(req.postData() || '{}');
       bookingCalls.push(b);
-      // The People book (job 7): a pushed person is kept newest-wins; o.lose() drops the answer of one that landed.
+      // The People book: a pushed person is kept newest-wins; o.lose() drops the answer of one that landed.
       const book = o.book || (o.book = new Map());
       // o.bookDown(): the sync function fails; o.notApplied(): a pushed person is answered "not applied" (the server
-      // holds a newer copy) and not kept; o.slowPush: ms before a push is answered (Codex on #87).
+      // holds a newer copy) and not kept; o.slowPush: ms before a push is answered.
       if (o.bookDown && o.bookDown()) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"database"}' });
       if ((b.push || []).length && o.slowPush) await new Promise((r) => setTimeout(r, o.slowPush));
       const refused = (b.push || []).length && o.notApplied && o.notApplied();
       // Newest wins, as the server: an older push than the held copy is answered "not applied".
       const applied = (b.push || []).map((r) => {
         if (refused || r.kind !== 'inspector_contacts') return { kind: r.kind, id: r.id, applied: !refused };
-        const h = book.get(r.id), newer = !h || r.updated_at > h.updated_at;
+        const h = book.get(r.id), newer = (!h || r.updated_at > h.updated_at) && !(o.refuseIds && o.refuseIds.has(r.id));
         if (newer) book.set(r.id, Object.assign({}, r, { changed_at: 'b' }));
         return { kind: r.kind, id: r.id, applied: newer };
       });
@@ -130,13 +131,28 @@ async function open(browser, o) {
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({ applied, skipped: [], rows: list, next: list.length ? { at: 'z', kind: 'bookings', id: 'z' } : b.after || null, more: false }) });
     }
+    // The owner's calendar link (calendar-feed): o.feed is { status, url, role }; each ask is kept in o.feedCalls.
+    if (u === SERVER + '/functions/v1/calendar-feed') {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const b = JSON.parse(req.postData() || '{}');
+      o.feedCalls.push({ action: b.action, auth: req.headers().authorization });
+      const f = o.feed || { status: 200 };
+      if (f.status !== 200) return route.fulfill({ status: f.status, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'x' }) });
+      const n = f.n = (f.n || 0) + (b.action === 'new_link' ? 1 : 0);
+      const url = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/calendar-feed/TOKEN' + n + '.ics';
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ url, webcal: url.replace(/^https:/, 'webcal:') }) });
+    }
     if (!u.startsWith(SERVER + SYNC)) { away.push(u); return route.abort(); }
     const body = JSON.parse(req.postData() || '{}');
     calls.push({ headers: req.headers(), body });
     if (o.down && o.down()) return route.abort('failed');
     const results = (body.push || []).map((w, i) => ({ i, outcome: s.push(body.device, w) }));
     const limit = body.limit || 500;
-    const rows = [...s.held.values()].filter((h) => h.seq > (body.after || 0)).sort((a, b) => a.seq - b.seq).slice(0, limit);
+    // As the live function: after a point, one inspection only (inspection), some kinds only (entities).
+    const rows = [...s.held.values()].filter((h) => h.seq > (body.after || 0) &&
+      (!body.inspection || h.inspection === body.inspection) &&
+      (!body.entities || body.entities.indexOf(h.entity) >= 0)).sort((a, b) => a.seq - b.seq).slice(0, limit);
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({
       results, skipped: [], fields: rows.map((h) => ({ inspection: h.inspection, entity: h.entity, id: h.id, field: h.field, value: h.value, at: h.at, device: h.device, seq: h.seq })),
       next: rows.length ? rows[rows.length - 1].seq : body.after, more: rows.length >= limit, now: NOW.getTime() }) });
@@ -144,7 +160,7 @@ async function open(browser, o) {
   const res = await page.goto(url + o.path + (o.hash || ''), { waitUntil: 'load' });
   await page.waitForTimeout(500);
   const ping = () => sockets[sockets.length - 1].ws.send(JSON.stringify({ topic: 'realtime:insp:' + ME, event: 'broadcast', ref: null, payload: { type: 'broadcast', event: 'changed', payload: { seq: s.seq } } }));
-  return { ctx, page, errs, away, calls, sockets, res, ping, bookingCalls };
+  return { ctx, page, errs, away, calls, sockets, res, ping, bookingCalls, feedCalls: o.feedCalls };
 }
 
 const vis = (page, sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => !e.hidden && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()), sel);
@@ -167,7 +183,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     });
   }
 
-  // ---- a week and a day (2026-11-23, job 4) --------------------------------------------------------------------
+  // ---- a week and a day --------------------------------------------------------------------
   const SHOTS = process.env.SHOTS || '';
   const blocks = (page, d) => page.evaluate((x) => [...document.querySelectorAll('.cal-gcol[data-date="' + x + '"] .cal-block')].map((b) => ({
     t: b.querySelector('time').textContent.replace(/\s+/g, ' '), title: b.querySelector('strong').textContent, top: Math.round(b.getBoundingClientRect().top - b.parentElement.getBoundingClientRect().top),
@@ -239,6 +255,9 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     const s = server(); seed(s);
     const { page, ctx, errs, away, calls, sockets, res, ping } = await open(browser, { server: s, path: 'calendar' });
     ok('calendar: opens with no errors, asks only the sync function, as the signed-in inspector, and sends nothing', errs.length === 0 && away.length === 0 && sendsNothing(calls) && calls[0].body.after === null, errs.concat(away).join(' | '));
+    ok('calendar: it pulls only what it reads, each inspection\'s own row and its people', calls.length > 0 &&
+      calls.every((c) => JSON.stringify(c.body.entities) === '["inspection","person"]'));
+    ok('calendar: asks for pages of 5000 (the server\'s most since 2026-11-27: 11 pages for 51,542 fields, not 53)', calls.every((c) => c.body.limit === 5000), JSON.stringify(calls.map((c) => c.body.limit)));
     ok('calendar: served with the live pages\' rule (the signed-in rule plus the live socket)', liveRule(res));
     ok('calendar: opens on this month, November 2026', (await vis(page, '[data-month]')).join() === 'November 2026' && new URL(page.url()).hash === '');
     ok('calendar: the week starts on Sunday, and the 1st (a Sunday) needs no blank before it',
@@ -299,12 +318,29 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await ctx.close();
   });
 
+  await group('the calendar: an archived inspection and its booking leave it (the rehearsal, round 2)', async () => {
+    const s = server(); seed(s);
+    const shelf = (idv, at) => ({ kind: 'archived_inspections', id: idv, updated_at: 3, deleted_at: null, data: { id: idv, ownerAccountId: ME, archivedAt: at, updatedAt: 3, deletedAt: null } });
+    const bookings = [shelf(A, 3), shelf(G, null),   // G was archived and brought back: it stays
+      { kind: 'bookings', id: 'bk-a', updated_at: 1, deleted_at: null, data: { id: 'bk-a', status: 'confirmed', inspectionId: A,
+        startsAt: ny('2026-11-18T09:00:00'), endsAt: ny('2026-11-18T11:00:00'), property: { street: '12 Oak St', city: 'Miami', state: 'FL' } } },
+      // A booking whose inspection never reached the web, archived on the phone: off too.
+      shelf('6f1c2a3b-0000-4000-8000-0000000000ff', 4),
+      { kind: 'bookings', id: 'bk-z', updated_at: 1, deleted_at: null, data: { id: 'bk-z', status: 'booked', inspectionId: '6f1c2a3b-0000-4000-8000-0000000000ff',
+        startsAt: ny('2026-11-18T16:00:00'), endsAt: ny('2026-11-18T17:00:00'), property: { street: '8 Shelf St', city: 'Miami', state: 'FL' } } }];
+    const { page, ctx } = await open(browser, { server: s, path: 'calendar', hash: '#2026-11', bookings });
+    await page.waitForTimeout(500);
+    const d18 = (await day(page, '2026-11-18')).join(' | ');
+    ok('archived: off the month, its booking too; one brought back stays', !d18.includes('12 Oak St') && !d18.includes('8 Shelf St') && d18.includes('2 Palm Dr'), d18);
+    await ctx.close();
+  });
+
   await group('the calendar: other states', async () => {
     const empty = server();
     let r = await open(browser, { server: empty, path: 'calendar' });
     ok('calendar: with no inspections synced yet, it says so and shows no grid', (await vis(r.page, '[data-state]')).join() === 'No inspections here yet. They show up here once your phone has synced.' && (await vis(r.page, '[data-days]')).length === 0);
     await r.ctx.close();
-    // A first booking made on /new, before the phone has synced anything: it shows at once (Codex on #86).
+    // A first booking made on /new, before the phone has synced anything: it shows at once.
     const only = [{ kind: 'bookings', id: 'bk-9', updated_at: 1, deleted_at: null, data: { id: 'bk-9', status: 'booked', inspectionId: null,
       startsAt: ny('2026-11-19T13:00:00'), endsAt: ny('2026-11-19T15:30:00'), property: { street: '88 New Booking Blvd', city: 'Miami', state: 'FL' } } }];
     r = await open(browser, { server: server(), path: 'calendar', hash: '#week-2026-11-18', bookings: only });
@@ -320,7 +356,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await r.ctx.close();
     let down = true;
     r = await open(browser, { server: s, path: 'calendar', down: () => down });
-    ok('calendar: when Inspyx can\'t be reached, it says so and keeps trying', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.');
+    ok('calendar: when Inspyx can\'t be reached, it says so and keeps trying', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.');
     down = false;
     ok('calendar: and fills in once Inspyx answers again', await until(async () => same(await day(r.page, '2026-11-18'), ['9:00 AM 12 Oak St', '3:00 PM 2 Palm Dr']), 9000));
     await r.ctx.close();
@@ -422,7 +458,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await page.fill('[data-form] [name="name"]', 'Kai Lane');
     await page.click('[data-form] button[type="submit"]');
     ok('a person the server didn\'t apply: not saved, it says so, the dialog stays, and the person isn\'t shown',
-      await until(async () => (await vis(page, '[data-problem]')).join() === 'Inspyx couldn’t keep that. Check it and try again.') &&
+      await until(async () => (await vis(page, '[data-problem]')).join() === 'Gablewalk couldn’t keep that. Check it and try again.') &&
       await page.isVisible('[data-dialog]') && !(await vis(page, '.ppl-one h3')).includes('Kai Lane') && (await vis(page, '[data-say]')).length === 0);
     // A slow Add: the dialog can't be closed or reopened for another person until it is answered.
     refuse = false; o.slowPush = 1200;
@@ -433,7 +469,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     ok('while an Add waits: Escape and Cancel don\'t close it', await page.isVisible('[data-dialog]') && await page.isDisabled('[data-form] [data-close]'));
     ok('and it lands on its own draft: saved, closed, shown', await until(async () => !(await page.isVisible('[data-dialog]')) && (await vis(page, '.ppl-one h3')).includes('Kai Lane'), 4000));
     // An Add that landed with its answer lost, then the phone (its clock a day ahead) changed that person: the retry
-    // is refused and brings the newer copy; the next try is newer still and saves (Codex on #87, r2).
+    // is refused and brings the newer copy; the next try is newer still and saves.
     let lost = true;
     o.slowPush = 0; o.lose = () => { const was = lost; lost = false; return was; };
     await page.click('[data-add-person]');
@@ -443,7 +479,7 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     const landed = [...o.book.values()].find((r) => r.data.name === 'Ana Ruiz');
     o.book.set(landed.id, Object.assign({}, landed, { changed_at: 'zz', updated_at: landed.updated_at + 86400000, data: Object.assign({}, landed.data, { updatedAt: landed.updated_at + 86400000, note: 'From the phone' }) }));
     await page.click('[data-form] button[type="submit"]');
-    ok('the retry after a newer copy from the phone: refused, and says so', await until(async () => (await vis(page, '[data-problem]')).join() === 'Inspyx couldn’t keep that. Check it and try again.'));
+    ok('the retry after a newer copy from the phone: refused, and says so', await until(async () => (await vis(page, '[data-problem]')).join() === 'Gablewalk couldn’t keep that. Check it and try again.'));
     await page.click('[data-form] button[type="submit"]');
     ok('and the next try is newer than that copy, and saves', await until(async () => !(await page.isVisible('[data-dialog]'))) && o.book.get(landed.id).updated_at > landed.updated_at + 86400000, String(o.book.get(landed.id).updated_at - landed.updated_at));
     await ctx.close();
@@ -451,8 +487,157 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     down = true;
     const r = await open(browser, { server: server(), path: 'people', bookDown: () => down });
     await r.page.waitForTimeout(600);
-    ok('the People book can\'t be read: it says it couldn\'t load, never "no one here yet"', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Inspyx right now. Trying again.', JSON.stringify([await vis(r.page, '[data-state]'), await vis(r.page, '[data-live]')]));
+    ok('the People book can\'t be read: it says it couldn\'t load, never "no one here yet"', (await vis(r.page, '[data-state]')).join() === 'Couldn\'t load your inspections. Check your connection; this page keeps trying.' && (await vis(r.page, '[data-live]')).join() === 'Can\'t reach Gablewalk right now. Trying again.', JSON.stringify([await vis(r.page, '[data-state]'), await vis(r.page, '[data-live]')]));
     await r.ctx.close();
+  });
+
+  // Delete: a person kept in People can go, as on the phone (deleteContact: the row marked,
+  // never removed), and Undo brings them back (restoreContact) unless someone is kept under that name by then.
+  for (const [label, w] of [['wide', WIDE], ['phone', PHONE]]) {
+    await group('people: Delete and Undo, ' + label, async () => {
+      const s = server(); seed(s);
+      const T = 1795000000000;
+      const row = (idv, role, name, more) => ({ kind: 'inspector_contacts', id: idv, updated_at: T, deleted_at: null, changed_at: 'a',
+        data: Object.assign({ id: idv, ownerAccountId: ME, role, name, phone: null, email: null, company: null, note: 'Met at the open house', lastUsedAt: T, createdAt: T, updatedAt: T, deletedAt: null }, more) });
+      const book = new Map([
+        ['k1', row('k1', 'buyer_agent', 'Rita Gomez', { email: 'rita@example.com', company: 'Coastal Realty' })],
+        ['k2', row('k2', 'client', 'Dana Reyes', { email: 'dana@example.com', company: 'Reyes Family Trust' })],   // on inspections too
+        ['k4', row('k4', 'listing_agent', 'Jo Banks', { email: 'jo@example.com' })],
+        ['k5', row('k5', 'listing_agent', 'Jo Banks', { email: 'JO@example.com', company: 'Banks Realty' })],     // kept twice: one person
+      ]);
+      let down = false, refuse = false;
+      const o = { server: s, path: 'people', w, book, bookDown: () => down, notApplied: () => refuse };
+      const { page, ctx, errs, bookingCalls } = await open(browser, o);
+      await until(async () => (await vis(page, '.ppl-one h3')).includes('Rita Gomez'));
+      const card = (name) => page.locator('.ppl-one', { has: page.locator('h3', { hasText: new RegExp('^' + name + '$') }) });
+      const delOf = async (name) => (await card(name).locator('[data-del]:visible').count());
+      ok(label + ': Delete only on people kept in People; never on someone only on inspections',
+        await delOf('Rita Gomez') === 1 && await delOf('Dana Reyes-Lopez') === 1 && await delOf('Jo Banks') === 1 && await delOf('Sam Ortiz') === 0 && await delOf('Lee Park') === 0 &&
+        await card('Rita Gomez').locator('[data-del]').getAttribute('aria-label') === 'Delete Rita Gomez');
+      const pushes = () => bookingCalls.filter((c) => (c.push || []).length).length;
+      await card('Rita Gomez').locator('[data-del]').click();
+      ok(label + ': it asks first, by name; no inspections to mention', await page.isVisible('[data-del-dialog]') && (await vis(page, '#ppl-del-title')).join() === 'Delete Rita Gomez?' &&
+        same(await vis(page, '.ppl-del-what'), ['They leave People, here and on your phone. You can undo it.']));
+      if (SHOTS) await page.screenshot({ path: SHOTS + '/58-people-delete-ask-' + label + '.png' });
+      await page.click('[data-del-keep]');
+      ok(label + ': Keep them: closed, nothing sent', !(await page.isVisible('[data-del-dialog]')) && pushes() === 0);
+      // It can't be read: says so, the dialog stays, nothing kept.
+      down = true;
+      await card('Rita Gomez').locator('[data-del]').click();
+      await page.click('[data-del-form] button[type="submit"]');
+      ok(label + ': no connection: it says so and stays open', await until(async () => (await vis(page, '[data-del-problem]')).join() === 'That didn’t go through. Check your connection and try again.') && await page.isVisible('[data-del-dialog]') && book.get('k1').data.deletedAt === null);
+      down = false; refuse = true;
+      await page.click('[data-del-form] button[type="submit"]');
+      ok(label + ': the server holds a newer copy: never "deleted"', await until(async () => (await vis(page, '[data-del-problem]')).join() === 'Your phone changed them just now. Close this and try again.') && book.get('k1').data.deletedAt === null && (await vis(page, '[data-say]')).length === 0);
+      refuse = false;
+      await page.click('[data-del-form] button[type="submit"]');
+      ok(label + ': deleted: closed, gone from the list, it says so with Undo', await until(async () => !(await page.isVisible('[data-del-dialog]')) && !(await vis(page, '.ppl-one h3')).includes('Rita Gomez')) &&
+        same(await vis(page, '[data-say]'), ['Deleted Rita Gomez from People, here and on your phone. Undo']), JSON.stringify(await vis(page, '[data-say]')));
+      const k1 = book.get('k1');
+      ok(label + ': the same row, marked as the phone marks it: deletedAt = updatedAt = the row\'s time, newer, the rest as it was',
+        k1.deleted_at !== null && k1.deleted_at === k1.updated_at && k1.data.deletedAt === k1.updated_at && k1.data.updatedAt === k1.updated_at && k1.updated_at > T &&
+        k1.data.name === 'Rita Gomez' && k1.data.company === 'Coastal Realty' && k1.data.note === 'Met at the open house' && k1.data.lastUsedAt === T && k1.data.createdAt === T && k1.data.ownerAccountId === ME, JSON.stringify(k1));
+      if (SHOTS) await page.screenshot({ path: SHOTS + '/59-people-deleted-' + label + '.png' });
+      await page.click('[data-say="deleted"] [data-undo]');
+      ok(label + ': Undo: back in the list, the row unmarked and newer still', await until(async () => (await vis(page, '.ppl-one h3')).includes('Rita Gomez')) &&
+        same(await vis(page, '[data-say]'), ['Brought back Rita Gomez.']) && book.get('k1').data.deletedAt === null && book.get('k1').deleted_at === null && book.get('k1').updated_at > k1.updated_at && book.get('k1').data.updatedAt === book.get('k1').updated_at);
+      // Someone on inspections too: they stay, with their inspections, no longer kept (no company, no Delete).
+      await card('Dana Reyes-Lopez').locator('[data-del]').click();
+      ok(label + ': someone on inspections: it says they stay with those', same(await vis(page, '.ppl-del-what'), ['They leave People, here and on your phone. You can undo it.', 'They stay on their inspections, so they still show here with those.']));
+      await page.click('[data-del-form] button[type="submit"]');
+      ok(label + ': and after: still shown from the inspections, without the book\'s company or a Delete', await until(async () => book.get('k2').data.deletedAt !== null && await delOf('Dana Reyes-Lopez') === 0) &&
+        !(await vis(page, '.ppl-company')).includes('Reyes Family Trust') && (await vis(page, '.ppl-one h3')).includes('Dana Reyes-Lopez'));
+      // Kept twice (one person on the page): both rows go, in one exchange.
+      const before = pushes();
+      await card('Jo Banks').locator('[data-del]').click();
+      await page.click('[data-del-form] button[type="submit"]');
+      ok(label + ': kept twice: both rows marked, in one exchange, and they\'re gone', await until(async () => !(await vis(page, '.ppl-one h3')).includes('Jo Banks')) &&
+        book.get('k4').data.deletedAt !== null && book.get('k5').data.deletedAt !== null && pushes() === before + 1);
+      // Undo with no connection: says so, keeps Undo; then it goes through.
+      down = true;
+      await page.click('[data-say="deleted"] [data-undo]');
+      ok(label + ': Undo with no connection: says so, Undo still there', await until(async () => same(await vis(page, '[data-say]'), ['That didn’t go through. Check your connection and try again. Undo'])) && book.get('k4').data.deletedAt !== null);
+      down = false;
+      await page.click('[data-say="undo-failed"] [data-undo]');
+      ok(label + ': and again: both back', await until(async () => same(await vis(page, '[data-say]'), ['Brought back Jo Banks.'])) && book.get('k4').data.deletedAt === null && book.get('k5').data.deletedAt === null);
+      // Someone kept under that name meanwhile (the phone): Undo doesn't make a second one.
+      await card('Rita Gomez').locator('[data-del]').click();
+      await page.click('[data-del-form] button[type="submit"]');
+      await until(async () => (await vis(page, '[data-say]')).length === 1 && !(await vis(page, '.ppl-one h3')).includes('Rita Gomez'));
+      book.set('k9', Object.assign(row('k9', 'client', 'rita gomez', { phone: '(305) 555-0199' }), { changed_at: 'zz', updated_at: T + 5 }));
+      await page.evaluate(() => window.InspyxPeopleBook.pull());
+      const gone = book.get('k1').updated_at;
+      await page.click('[data-say="deleted"] [data-undo]');
+      ok(label + ': kept under that name meanwhile: Undo says so and sends nothing', await until(async () => same(await vis(page, '[data-say]'), ['Someone else is kept as Rita Gomez now, so this one stays deleted.'])) &&
+        book.get('k1').updated_at === gone && book.get('k1').data.deletedAt !== null);
+      ok(label + ': nothing runs off the side of the screen', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      ok(label + ': no errors', errs.length === 0, errs.join(' | '));
+      await ctx.close();
+    });
+  }
+
+  await group('people: Delete and Undo, the edges (Codex on #123)', async () => {
+    const s = server(); seed(s);
+    const T = 1795000000000;
+    const row = (idv, role, name, more) => ({ kind: 'inspector_contacts', id: idv, updated_at: T, deleted_at: null, changed_at: 'a',
+      data: Object.assign({ id: idv, ownerAccountId: ME, role, name, phone: null, email: null, company: null, note: null, lastUsedAt: T, createdAt: T, updatedAt: T, deletedAt: null }, more) });
+    const book = new Map([
+      ['k2', row('k2', 'client', 'Dana Reyes', { email: 'dana@example.com', company: 'Reyes Family Trust' })],   // shown as the inspection's "Dana Reyes-Lopez"
+      ['k4', row('k4', 'listing_agent', 'Jo Banks', { email: 'jo@example.com' })],
+      ['k5', row('k5', 'listing_agent', 'Jo Banks', { email: 'JO@example.com', company: 'Banks Realty' })],
+      ['k6', row('k6', 'buyer_agent', 'Rita Gomez', { email: 'rita@example.com' })],
+    ]);
+    const o = { server: s, path: 'people', book, refuseIds: new Set() };
+    const { page, ctx, errs } = await open(browser, o);
+    await until(async () => (await vis(page, '.ppl-one h3')).includes('Rita Gomez'));
+    const card = (name) => page.locator('.ppl-one', { has: page.locator('h3', { hasText: new RegExp('^' + name + '$') }) });
+    // 1. Kept twice, one row refused: the other is deleted, and its Undo offered.
+    o.refuseIds = new Set(['k5']);
+    await card('Jo Banks').locator('[data-del]').click();
+    await page.click('[data-del-form] button[type="submit"]');
+    ok('one of two rows refused: the one kept is deleted, it says so, and Undo is offered', await until(async () => same(await vis(page, '[data-say]'), ['Deleted part of Jo Banks: your phone changed the rest just now, so it stays. Undo'])) &&
+      book.get('k4').data.deletedAt !== null && book.get('k5').data.deletedAt === null && !(await page.isVisible('[data-del-dialog]')), JSON.stringify(await vis(page, '[data-say]')));
+    o.refuseIds = new Set();
+    await page.click('[data-say="deleted-partly"] [data-undo]');
+    // The other row still stands under that name: the phone's one-per-name rule (restoreContact) keeps it deleted.
+    ok('Undo then: the row still standing holds the name, so this one stays deleted, as on the phone', await until(async () => same(await vis(page, '[data-say]'), ['Someone else is kept as Jo Banks now, so this one stays deleted.'])) &&
+      book.get('k4').data.deletedAt !== null);
+    // 1b. Two names on one card (the same email), one refused: Undo brings back the deleted one; the refused one's name
+    //     (still kept) never blocks it.
+    book.set('k8', Object.assign(row('k8', 'listing_agent', 'Lee Parks', { email: 'lee@example.com' }), { changed_at: 'zz', updated_at: T + 7 }));
+    book.set('k9', Object.assign(row('k9', 'listing_agent', 'Leon Parks', { email: 'LEE@example.com' }), { changed_at: 'zz', updated_at: T + 7 }));
+    await page.evaluate(() => window.InspyxPeopleBook.pull());
+    await until(async () => (await vis(page, '.ppl-one h3')).some((n) => /^Le/.test(n)));
+    const both = (await vis(page, '.ppl-one h3')).find((n) => /^Le(e|on) Parks$/.test(n));
+    o.refuseIds = new Set(['k9']);
+    await card(both).locator('[data-del]').click();
+    await page.click('[data-del-form] button[type="submit"]');
+    await until(async () => book.get('k8').data.deletedAt !== null);
+    o.refuseIds = new Set();
+    await page.click('[data-say="deleted-partly"] [data-undo]');
+    ok('two names on one card, one refused: Undo brings the deleted one back', await until(async () => book.get('k8').data.deletedAt === null), JSON.stringify(await vis(page, '[data-say]')));
+    // 2. Undo checks the kept row's own name, not the card's.
+    await card('Dana Reyes-Lopez').locator('[data-del]').click();
+    await page.click('[data-del-form] button[type="submit"]');
+    await until(async () => book.get('k2').data.deletedAt !== null);
+    book.set('k7', Object.assign(row('k7', 'client', 'dana reyes'), { changed_at: 'zz', updated_at: T + 5 }));
+    await page.evaluate(() => window.InspyxPeopleBook.pull());
+    await page.click('[data-say="deleted"] [data-undo]');
+    ok('someone kept since under the row\'s own name ("Dana Reyes"): Undo refused', await until(async () => same(await vis(page, '[data-say]'), ['Someone else is kept as Dana Reyes-Lopez now, so this one stays deleted.'])) &&
+      book.get('k2').data.deletedAt !== null);
+    // 3. A Delete can't start while an Undo is on its way, and an Undo's answer clears only its own.
+    await card('Rita Gomez').locator('[data-del]').click();
+    await page.click('[data-del-form] button[type="submit"]');
+    await until(async () => book.get('k6').data.deletedAt !== null);
+    o.slowPush = 1200;
+    await page.click('[data-say="deleted"] [data-undo]');
+    await page.waitForTimeout(150);
+    await card('Jo Banks').locator('[data-del]').click();
+    ok('while an Undo is on its way: no other Delete starts', !(await page.isVisible('[data-del-dialog]')));
+    o.slowPush = 0;
+    ok('the Undo lands', await until(async () => book.get('k6').data.deletedAt === null && same(await vis(page, '[data-say]'), ['Brought back Rita Gomez.']), 5000));
+    ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
   });
 
   await group('people: no one yet', async () => {
@@ -462,6 +647,41 @@ const sendsNothing = (calls) => calls.length > 0 && calls.every((c) => Array.isA
     await ctx.close();
   });
 
+  await group('the calendar: the calendar link (add to your phone\'s calendar)', async () => {
+    const s = server(); seed(s);
+    const feed = { status: 200 };
+    const r = await open(browser, { server: s, path: 'calendar', feed });
+    const sel = (q) => r.page.evaluate((x) => { const e = document.querySelector(x); return e && !e.hidden && e.getClientRects().length > 0; }, q);
+    ok('calendar link: closed at first, and nothing is asked of the server until it is opened', (await sel('[data-sync]')) && !(await r.page.evaluate(() => document.querySelector('[data-sync]').open)) && r.feedCalls.length === 0);
+    await r.page.click('[data-sync] summary');
+    ok('calendar link: opened, it asks once for the link, signed in', await until(async () => r.feedCalls.length === 1) && r.feedCalls[0].action === 'link' && r.feedCalls[0].auth === 'Bearer test-access-1', JSON.stringify(r.feedCalls));
+    ok('calendar link: shows the link', await until(async () => (await r.page.inputValue('[data-sync-url]')).endsWith('/calendar-feed/TOKEN0.ics')));
+    const hrefs = await r.page.evaluate(() => ({ g: document.querySelector('[data-sync-google]').href, a: document.querySelector('[data-sync-apple]').href }));
+    const webcal = 'webcal://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/calendar-feed/TOKEN0.ics';
+    ok('calendar link: Google gets the encoded webcal address, Apple the webcal address', hrefs.g === 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal) && hrefs.a === webcal, JSON.stringify(hrefs));
+    r.page.once('dialog', (d) => d.dismiss());
+    await r.page.click('[data-sync-new]');
+    await r.page.waitForTimeout(300);
+    ok('calendar link: "New link" asks first, and a no changes nothing', r.feedCalls.length === 1 && (await r.page.inputValue('[data-sync-url]')).endsWith('TOKEN0.ics'));
+    r.page.once('dialog', (d) => d.accept());
+    await r.page.click('[data-sync-new]');
+    ok('calendar link: a yes asks for a new link and shows it', await until(async () => (await r.page.inputValue('[data-sync-url]')).endsWith('TOKEN1.ics')) && r.feedCalls[1].action === 'new_link', JSON.stringify(r.feedCalls));
+    ok('calendar link: nothing left the site but the stand-ins', r.away.length === 0, r.away.join());
+    await r.ctx.close();
+    // Not an owner (403): the box goes away. A failure says so and Try again asks again.
+    let q = await open(browser, { server: s, path: 'calendar', feed: { status: 403 } });
+    await q.page.click('[data-sync] summary');
+    ok('calendar link: a member who isn\'t the owner has no box', await until(() => q.page.evaluate(() => document.querySelector('[data-sync]').hidden)));
+    await q.ctx.close();
+    const bad = { status: 503 };
+    q = await open(browser, { server: s, path: 'calendar', feed: bad });
+    await q.page.click('[data-sync] summary');
+    ok('calendar link: when it can\'t be had, it says so', await until(async () => (await vis(q.page, '[data-sync-state]')).join() === 'Couldn\'t get your link. Try again'), JSON.stringify(await vis(q.page, '[data-sync-state]')));
+    bad.status = 200;
+    await q.page.click('[data-sync-retry]');
+    ok('calendar link: and Try again gets it', await until(async () => (await q.page.inputValue('[data-sync-url]')).endsWith('TOKEN0.ics')));
+    await q.ctx.close();
+  });
   await group('the pages say no words', async () => {
     const fs = require('fs'), pathm = require('path');
     const code = ['insp-read', 'calendar', 'people'].map((f) => fs.readFileSync(pathm.join(__dirname, '..', 'coming-soon', 'assets', f + '.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n');

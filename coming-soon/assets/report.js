@@ -56,12 +56,23 @@
     }
     return null;
   })();
+  /* Another link opened in the tab that has this page: the email about a report added later, or about the report sent
+     again (or this same link once more, its key being out of the address by now). Only the part after the "#" differs,
+     so the browser moves within the page and runs nothing: the page starts again on that link itself, which also takes
+     its key out of the address. A mark that is no key is a place in the report, and moves there as ever. */
+  if (!CFG.sample && !CFG.ask && !CFG.answer) {
+    window.addEventListener('hashchange', function () {
+      if (KEY_PATTERN.test((location.hash || '').replace(/^#/, ''))) location.reload();
+    });
+  }
   /* Where this page itself was loaded from. (Read from its address: a page shown inside a frame, as a
      preview is, may be given no origin of its own.) */
   var HERE = (function () { try { return new URL(location.href).origin; } catch (err) { return location.origin; } })();
   /* The only places a photo, the PDF or the pay page may come from. */
   var FILE_ORIGINS = [HERE, 'https://btxlrfvqifnrnxffohsz.supabase.co'];
-  var PAY_ORIGINS = [HERE, 'https://inspyx.com', 'https://btxlrfvqifnrnxffohsz.supabase.co'];
+  var PAY_ORIGINS = [HERE, 'https://gablewalk.com', 'https://inspyx.com', 'https://btxlrfvqifnrnxffohsz.supabase.co'];
+  /* The signing page is Inspyx's own, and nowhere else. */
+  var SIGN_ORIGINS = [HERE, 'https://gablewalk.com', 'https://inspyx.com'];
   /* A sample's photos and PDF are kept beside the sample, wherever the page showing it keeps that. */
   if (CFG.sample) {
     try {
@@ -85,6 +96,12 @@
     plainMore: 'The PDF has all of it.',
     locked: 'This report opens once the inspection is paid.',
     lockedMore: 'Paid another way? Ask your inspector to open it for you.',
+    /* What still holds the report (the server's waiting_for): the agreement, the payment, or both. */
+    lockedSign: 'This report opens once the agreement is signed.',
+    lockedBoth: 'This report opens once the agreement is signed and the inspection is paid.',
+    lockedSignMore: 'Signed another way? Ask your inspector to open it for you.',
+    lockedBothMore: 'Signed or paid another way? Ask your inspector to open it for you.',
+    sign: 'Sign the agreement',
     pay: 'Pay now',
     /* With what is due (the server's due_cents, 2026-11-23): "Pay $425.00". */
     payAmount: function (dollars) { return 'Pay ' + dollars; },
@@ -95,6 +112,12 @@
     insideFindings: function (n) { return n + (n === 1 ? ' finding' : ' findings'); },
     insidePhotos: function (n) { return n + (n === 1 ? ' photo' : ' photos'); },
     insideSafety: function (n) { return n + (n === 1 ? ' safety concern' : ' safety concerns'); },
+    insideOthers: function (n) { return n + (n === 1 ? ' more report' : ' more reports'); },
+    /* Other companies' reports the inspector put with this one (2026-12-15): solar, radon, termites. */
+    others: 'Other reports',
+    otherSave: function (name) { return 'Download ' + name; },
+    otherGone: 'This one can\u2019t be opened right now. Please ask your inspector for it.',
+    otherWaiting: 'Waiting for approval',
     inspectedBy: 'Inspected by',
     sample: 'Sample report',
     pdf: 'PDF',
@@ -119,7 +142,7 @@
     videoGone: 'This video couldn’t be loaded.',
     call: 'Call',
     email: 'Email',
-    delivered: 'Delivered by Inspyx',
+    delivered: 'Delivered by Gablewalk',
     privacy: 'Privacy',
     reportId: 'Report',
     top: 'Top of the report',
@@ -158,7 +181,17 @@
     whoToCall: 'Who to call — each repair and its trade, most urgent first',
     standards: 'Standards of practice and limitations',
     signature: 'Inspector signature',
-    date: 'Date'
+    date: 'Date',
+    // A reinspection (content /15, 2026-11-26): report_pages.dart's reinspectionReportTitle, the cover's
+    // "Rechecks the inspection of …", coverRecheckedLabel, coverForAgentLabel and cardRecheckedLabel; the results'
+    // words are test/fixtures/reinspection_words.json's in the app (the report function's view carries each
+    // finding's own).
+    reinspection: 'Reinspection Report',
+    rechecks: 'Rechecks the inspection of',
+    rechecked: 'What was rechecked',
+    forAgent: 'For the agent',
+    recheckedCard: 'Rechecked',
+    results: { fixed: 'Fixed', partly: 'Partly fixed', not_fixed: 'Not fixed', not_checked: 'Not checked' }
   };
 
   var CHIP_LABELS = { SH: 'Safety hazards', MD: 'Recommendations', MN: 'Maintenance' };
@@ -199,6 +232,7 @@
     right: 'M9.5 5.5L16 12l-6.5 6.5',
     lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z',
     up: 'M12 19V6m0 0l-5 5m5-5l5 5',
+    doc: 'M7 3.5h6.5l4 4v13H7zM13.5 3.5v4h4M9.8 12.2h4.9M9.8 15.7h4.9',
     play: 'M8 5.5v13l10.5-6.5z'
   };
 
@@ -384,6 +418,7 @@
      fails to load, the report is asked for again and only the addresses are taken from the answer. */
   var FRESH_MS = 90 * 60 * 1000;
   var fetchedAt = 0;
+  var pdfAlone = false;   // the page shows the report's PDF, not the report itself
   var freshening = false;
   var lastTry = 0;
   var onceFresh = [];
@@ -399,11 +434,11 @@
     freshening = true;
     lastTry = Date.now();
     onceFresh = then ? [then] : [];
-    fetch(src.url, howToAsk(src))
-      .then(function (res) { return res.ok ? res.json() : null; })
+    ask(src.url, howToAsk(src))
+      .then(function (r) { return r.ok ? r.json : null; })
       .then(function (answer) {
-        if (!answer || answer.state !== 'open' || !answer.files) return;
-        files = answer.files;
+        if (!answer || !(answer.state === 'open' && answer.files) && !(pdfAlone && answer.state === 'plain')) return;
+        files = answer.files || {};
         media = answer.media || {};
         fetchedAt = Date.now();
         // A picture already on the screen stays as it is. One not loaded yet, or that failed, is asked for
@@ -420,6 +455,7 @@
         });
         var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null;
         if (pdf) Array.prototype.forEach.call(doc.querySelectorAll('a[data-pdf]'), function (a) { a.href = pdf; });
+        if (drawOthers) drawOthers(othersOf(answer));
         var waiting = onceFresh;
         onceFresh = [];
         freshening = false;
@@ -442,6 +478,18 @@
     var a = e.target && e.target.closest ? e.target.closest('a[data-pdf]') : null;
     if (!a || !stale()) return;
     if (freshen(function () { a.click(); })) e.preventDefault();
+  }, true);
+  // Another company's report the same way. Its row was drawn again with the new address; a tab of its own would be
+  // blocked this long after the tap, so it opens in this one.
+  doc.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[data-other]') : null;
+    if (!a || !stale()) return;
+    var kind = a.getAttribute('data-other'), id = a.closest('li').getAttribute('data-id');
+    if (freshen(function () {
+      Array.prototype.forEach.call(doc.querySelectorAll('li[data-id] a[data-other="' + kind + '"]'), function (now) {
+        if (now.closest('li').getAttribute('data-id') === id) location.assign(now.href);
+      });
+    })) e.preventDefault();
   }, true);
 
   var viewer = null;
@@ -641,7 +689,11 @@
      DO, WHO TO CALL). */
   function findingBody(report, f, big) {
     var L = report.card_labels;
+    var r = f.reinspect;
     return h('div', { class: 'card-b' },
+      // A reinspection: what was found on this finding this time, first, as the PDF's card has it.
+      r ? h('div', { class: 'recheck recheck-' + (r.result || 'not_checked') },
+        field(PDF.recheckedCard, r.label + '.' + (r.note ? ' ' + r.note : ''))) : null,
       field(L.observed, f.observed),
       field(L.why, f.implication),
       field(L.what, f.recommendation),
@@ -764,6 +816,7 @@
 
   function coverBlock(report, sample) {
     var c = report.cover;
+    var R = report.reinspection || null;
     var photo = c.photo ? fileOf(c.photo) : null;
     var insp = c.inspector;
     var face = insp.photo ? fileOf(insp.photo) : null;
@@ -779,10 +832,11 @@
       hero,
       h('div', { class: 'cover-in' },
         logo ? shows(h('img', { class: 'cover-logo', alt: insp.company || '', src: logo.full }), c.logo, 'full') : null,
-        h('p', { class: 'kicker' }, report.title, sample ? h('span', { class: 'tag' }, WORDS.sample) : null),
+        h('p', { class: 'kicker' }, R ? PDF.reinspection : report.title, sample ? h('span', { class: 'tag' }, WORDS.sample) : null),
         h('h1', { class: 'addr' }, c.address || report.title),
         sub ? h('p', { class: 'cover-sub' }, sub) : null,
         c.inspected ? h('p', { class: 'cover-sub' }, PDF.inspectionDate + ' ' + c.inspected) : null,
+        R && R.original_inspected ? h('p', { class: 'cover-sub cover-rechecks' }, PDF.rechecks + ' ' + R.original_inspected) : null,
         c.updated ? h('p', { class: 'cover-sub cover-updated' }, PDF.updated + ' ' + c.updated) : null,
         h('div', { class: 'people' },
           h('div', { class: 'pcard pcard-main' },
@@ -808,6 +862,40 @@
         )
       )
     );
+  }
+
+  // ---------------------------------------------------------------------------------------- other reports
+
+  /* Draws them again from a newer answer; set by the page that shows them. */
+  var drawOthers = null;
+
+  function othersOf(answer) {
+    return Array.isArray(answer.extras) ? answer.extras.filter(function (x) { return x && typeof x === 'object'; }) : [];
+  }
+
+  /* A file's size as the app and the phone's Files say it, in thousands: "640 KB", "2.4 MB". */
+  function sizeWords(bytes) {
+    if (typeof bytes !== 'number' || !(bytes > 0)) return '';
+    var mb = bytes / 1000000;
+    return mb < 1 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+  }
+
+  /* Each opens in a tab of its own, so the report stays where its reader was, and has a button that saves it. */
+  function othersList(list) {
+    return h('ul', { class: 'oth' }, list.map(function (x) {
+      var url = ownUrl(x.url), save = ownUrl(x.download), name = String(x.name || WORDS.pdf);
+      var inside = [
+        h('span', { class: 'oth-i', 'aria-hidden': 'true' }, icon('doc')),
+        h('span', { class: 'oth-b' },
+          h('span', { class: 'oth-n' }, name),
+          h('span', { class: 'oth-s' }, url ? [WORDS.pdf, sizeWords(x.bytes)].filter(Boolean).join(' · ') : WORDS.otherGone),
+          /* Only the company's own look at the page is given one that waits. */
+          x.waiting === true ? h('span', { class: 'pill pill-s cat-MD' }, WORDS.otherWaiting) : null)
+      ];
+      return h('li', { 'data-id': x.id },
+        url ? h('a', { class: 'oth-a', href: url, target: '_blank', rel: 'noopener', 'data-other': 'open' }, inside) : h('div', { class: 'oth-a' }, inside),
+        save ? h('a', { class: 'ibtn oth-d', href: save, 'data-other': 'save', 'aria-label': WORDS.otherSave(name) }, icon('download')) : null);
+    }));
   }
 
   // ---------------------------------------------------------------------------------------- the report
@@ -847,6 +935,18 @@
       el.focus({ preventScroll: true });
     }
 
+    // ---- other companies' reports: under the cover, and first in every list of contents, while there are any
+    var others = null, tocs = [];
+    drawOthers = function (list) {
+      var was = others, cover = doc.getElementById('top');
+      others = list.length ? h('section', { class: 'part others', id: 'others', tabindex: '-1' }, h('h2', { class: 'part-t' }, WORDS.others), othersList(list)) : null;
+      if (was) was.parentNode.removeChild(was);
+      if (others) cover.parentNode.insertBefore(others, cover.nextSibling);
+      tocs.forEach(function (t) {
+        if (others) t.list.insertBefore(t.line, t.list.firstChild); else if (t.line.parentNode) t.list.removeChild(t.line);
+      });
+    };
+
     // ---- the contents: a sheet on a phone, a column on a wide screen
     function contentsList(onPick) {
       function entry(target, label, extra, cls) {
@@ -856,6 +956,9 @@
       }
       var H = report.headings;
       var list = h('ol', { class: 'toc' });
+      var line = entry('others', WORDS.others);
+      tocs.push({ list: list, line: line });
+      if (others) add(list, line);
       add(list, entry('glance', H.glance));
       add(list, entry('legend', H.legend));
       if (hasDetails) add(list, entry('details', H.details));
@@ -1012,6 +1115,18 @@
 
     var c = report.counts;
     var G = report.glance2;
+    /* A reinspection (content /15): what the recheck found, in the PDF's tiles and colours (Fixed in the
+       maintenance green, Partly fixed in the recommendation amber, Not fixed in the safety red, Not checked in
+       grey), and the inspector's summary for the agent, as text. */
+    var R = report.reinspection || null;
+    var recheck = !R ? null : h('section', { class: 'part', id: 'recheck', tabindex: '-1' },
+      h('h2', { class: 'part-t' }, PDF.rechecked),
+      h('div', { class: 'tiles' },
+        tile(R.counts.fixed, PDF.results.fixed, 'cat-MN'), tile(R.counts.partly, PDF.results.partly, 'cat-MD'),
+        tile(R.counts.not_fixed, PDF.results.not_fixed, 'cat-SH'), tile(R.counts.not_checked, PDF.results.not_checked, 'cat-NT')
+      ),
+      R.summary ? h('div', { class: 'for-agent' }, field(PDF.forAgent, R.summary)) : null
+    );
     var glance = h('section', { class: 'part', id: 'glance', tabindex: '-1' },
       h('h2', { class: 'part-t' }, report.headings.glance),
       h('p', { class: 'lead' }, G.lead),
@@ -1136,7 +1251,7 @@
 
     var foot = h('footer', { class: 'foot' },
       h('p', null, [report.cover.address, WORDS.reportId + ' ' + (report.report_number || report.report_id)].filter(Boolean).join(' · ')),
-      h('p', null, WORDS.delivered, ' · ', h('a', { href: 'https://inspyx.com/privacy', rel: 'noopener' }, WORDS.privacy))
+      h('p', null, WORDS.delivered, ' · ', h('a', { href: 'https://gablewalk.com/privacy', rel: 'noopener' }, WORDS.privacy))
     );
 
     app.textContent = '';
@@ -1144,10 +1259,11 @@
       bar,
       h('div', { class: 'shell' },
         side,
-        h('main', { class: 'doc', id: 'report', tabindex: '-1' }, coverBlock(report, answer.sample === true), glance, contents, legend, details, sections, call, standards, end)
+        h('main', { class: 'doc', id: 'report', tabindex: '-1' }, coverBlock(report, answer.sample === true), recheck, glance, contents, legend, details, sections, call, standards, end)
       ),
       foot
     ]);
+    drawOthers(othersOf(answer));
     app.removeAttribute('aria-busy');
     doc.title = [report.cover.address, report.title].filter(Boolean).join(' · ');
 
@@ -1224,11 +1340,18 @@
   /* A whole number from the server, or null. */
   function count(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && Math.floor(n) === n ? n : null; }
 
-  /* A report that opens once paid (2026-11-23, the lead's design pass: what the email has): the inspector's brand
-     on top, the house and where, who inspected it, what is inside as counts only, then the Pay button. */
+  /* A report held until its agreement is signed and its inspection paid, as the email says: the inspector's brand
+     on top, the house and where, who inspected it, what is inside as counts only, then the Sign and Pay buttons for
+     whatever still holds it. */
   function lockedPage(answer) {
     var a = answer.about || {};
     var pay = ownUrl(answer.pay_url, PAY_ORIGINS);
+    var sign = ownUrl(answer.sign_url, SIGN_ORIGINS);
+    // What holds it, as the server says; a server that doesn't say holds by payment alone.
+    var waiting = Array.isArray(answer.waiting_for) ? answer.waiting_for : ['pay'];
+    var needsSign = waiting.indexOf('sign') >= 0, needsPay = waiting.indexOf('pay') >= 0;
+    var why = needsSign && needsPay ? WORDS.lockedBoth : needsSign ? WORDS.lockedSign : WORDS.locked;
+    var whyMore = needsSign && needsPay ? WORDS.lockedBothMore : needsSign ? WORDS.lockedSignMore : WORDS.lockedMore;
     var photo = ownUrl(a.photo), logo = ownUrl(a.logo), face = ownUrl(a.inspector_photo);
     var brandName = a.company || a.inspector || '';
     doc.title = a.address || doc.title;
@@ -1237,7 +1360,8 @@
       [count(p.sections), WORDS.insideSections, ''],
       [count(p.findings), WORDS.insideFindings, ''],
       [count(p.photos), WORDS.insidePhotos, ''],
-      [count(p.safety), WORDS.insideSafety, 'lk-chip-sh']
+      [count(p.safety), WORDS.insideSafety, 'lk-chip-sh'],
+      [count(answer.extra_count), WORDS.insideOthers, 'lk-chip-more']
     ].filter(function (c) { return c[0] !== null && (c[2] === '' || c[0] > 0); });
     var main = h('main', { class: 'lk', id: 'report', tabindex: '-1', 'data-state': 'locked' },
       h('section', { class: 'lk-card' },
@@ -1263,19 +1387,44 @@
           ) : null,
           h('div', { class: 'lk-lock' },
             h('span', { class: 'lk-lockmark', 'aria-hidden': 'true' }, icon('lock')),
-            h('h1', { class: 'lk-t' }, WORDS.locked)
+            h('h1', { class: 'lk-t' }, why)
           ),
-          // A look shows the button as the client sees it, and it goes nowhere: nothing is paid from a look.
-          pay && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-pay': true }, payWords(answer.due_cents))
-            : pay ? h('a', { class: 'btn btn-wide lk-pay', href: pay, rel: 'noopener', 'data-pay': true }, payWords(answer.due_cents)) : null,
-          h('p', { class: 'lk-m' }, WORDS.lockedMore)
+          // Sign first, then pay: the order the client is asked in everywhere else. A look shows the buttons as the
+          // client sees them, and they go nowhere: nothing is signed or paid from a look.
+          needsSign && sign && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-sign': true }, WORDS.sign)
+            : needsSign && sign ? h('a', { class: 'btn btn-wide lk-pay', href: sign, rel: 'noopener', 'data-sign': true }, WORDS.sign) : null,
+          needsPay && pay && CFG.look ? h('span', { class: 'btn btn-wide lk-pay', 'aria-disabled': 'true', 'data-pay': true }, payWords(answer.due_cents))
+            : needsPay && pay ? h('a', { class: 'btn btn-wide lk-pay', href: pay, rel: 'noopener', 'data-pay': true }, payWords(answer.due_cents)) : null,
+          h('p', { class: 'lk-m' }, whyMore)
         )
       )
     );
     // The inspector's brand color, as their emails wear it; only a plain #RRGGBB, set through the style object
     // (the page's Content-Security-Policy allows no style written in the markup).
-    if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) main.style.setProperty('--brand', a.color);
+    if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) {
+      var brand = brandOn(a.color);
+      main.style.setProperty('--brand', a.color);
+      main.style.setProperty('--brand-on', brand.on);
+      main.style.setProperty('--brand-words', brand.words);
+    }
     return main;
+  }
+
+  /* What can be read with a brand [color] (#RRGGBB): `on`, white or our ink, whichever stands out more on it (the rule
+     of their emails); and `words`, the color itself made just dark enough to read on the page's pale grey (--wash) and so on white too. */
+  function brandOn(color) {
+    var light = function (rgb) {
+      var c = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    var contrast = function (x, y) { return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(color.slice(i, i + 2), 16); });
+    var INK = [17, 24, 39], WASH = [244, 246, 248], words = rgb;
+    while (contrast(light(words), light(WASH)) < 4.5) words = words.map(function (v) { return Math.floor(v * 0.94); });
+    return {
+      on: contrast(light(rgb), 1) >= contrast(light(rgb), light(INK)) ? '#FFFFFF' : '#111827',
+      words: 'rgb(' + words.join(', ') + ')'
+    };
   }
 
   /* The Pay button's words: the amount when the server says a whole number of cents above zero, else "Pay now". */
@@ -1296,10 +1445,18 @@
       }
     }
     if (answer.state === 'open' || answer.state === 'plain') {
-      var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null;
+      var pdf = answer.pdf ? ownUrl(answer.pdf.url) : null, others = h('div', { class: 'others' });
+      drawOthers = function (list) {
+        while (others.firstChild) others.removeChild(others.firstChild);
+        if (list.length) add(others, [h('h2', { class: 'sub-t' }, WORDS.others), othersList(list)]);
+      };
+      drawOthers(othersOf(answer));
+      pdfAlone = true;
+      fetchedAt = Date.now();
       return show(message('plain',
-        pdf ? h('p', { class: 'state-act' }, h('a', { class: 'btn btn-wide', href: pdf, download: (answer.pdf && answer.pdf.name) || 'Inspection Report.pdf', 'data-pdf': true },
+        [pdf ? h('p', { class: 'state-act' }, h('a', { class: 'btn btn-wide', href: pdf, download: (answer.pdf && answer.pdf.name) || 'Inspection Report.pdf', 'data-pdf': true },
           icon('download'), h('span', null, WORDS.pdfLong))) : null,
+        others],
         about(answer.about || (answer.report && answer.report.cover && {
           address: answer.report.cover.address, locality: answer.report.cover.locality, inspected: answer.report.cover.inspected
         }))
@@ -1328,6 +1485,23 @@
   /* The report function is asked by POST, the key in the body: with no cookies and no word of where the
      request came from. A sample is a plain file kept beside the page, fetched the way the page's own files
      are. */
+  /* Every request of this page. One deadline covers the whole answer, its headers AND its body: one that stalls
+     partway is ended with the rest. Settles to {status, ok, json} (json null when the body isn't JSON), or fails as
+     no answer; it settles itself, so a body read that ignores the abort can't hold it. */
+  var DEADLINE = 20000;
+  function ask(url, init) {
+    var stop = typeof AbortController === 'function' ? new AbortController() : null;
+    return new Promise(function (resolve, reject) {
+      var done = false, timer = null;
+      var end = function (r) { if (done) return; done = true; if (timer) clearTimeout(timer); if (r) resolve(r); else reject(new Error('no answer')); };
+      timer = setTimeout(function () { if (stop) stop.abort(); end(null); }, DEADLINE);
+      fetch(url, Object.assign({}, init, stop ? { signal: stop.signal } : {})).then(function (res) {
+        res.json().then(function (j) { end({ status: res.status, ok: res.ok, json: j }); },
+          function () { end({ status: res.status, ok: res.ok, json: null }); });
+      }, function () { end(null); });
+    });
+  }
+
   function howToAsk(src) {
     var body = src.body || (src.key ? { key: src.key } : null);
     return body
@@ -1342,11 +1516,11 @@
   function load() {
     var src = source();
     if (!src) return show(message('gone'));
-    fetch(src.url, howToAsk(src))
-      .then(function (res) {
-        if (res.status === 404 || res.status === 410) return { state: 'gone' };
-        if (!res.ok) throw new Error('status ' + res.status);
-        return res.json();
+    ask(src.url, howToAsk(src))
+      .then(function (r) {
+        if (r.status === 404 || r.status === 410) return { state: 'gone' };
+        if (!r.ok || r.json === null) throw new Error('status ' + r.status);
+        return r.json;
       })
       .then(render, function () { show(message('failed', retry())); });
   }

@@ -14,6 +14,8 @@
   // by itself: every table sits behind row-level security, and new accounts are made by invitation only.
   var KEY = 'sb_publishable_iFfCyDj7e5cnTsWC7aDO8Q_BD5bG_io';
   var STORE = 'inspyx.signin';
+  // The inspections this browser keeps between visits (assets/insp-cache.js): deleted whenever no one is signed in.
+  var KEPT = 'inspyx-inspections';
   var GOING = 'inspyx.signin.google';   // kept for this tab only, while the browser is away at Google
   var DEADLINE = 30000;   // the longest one call may take, as in the app
   var EARLY = 60000;      // a sign-in with less than a minute left is renewed before it is used
@@ -62,23 +64,83 @@
   function stored() {
     try {
       var s = JSON.parse(root.localStorage.getItem(STORE));
-      return s && typeof s.access === 'string' && typeof s.renew === 'string' && typeof s.ends === 'number' && typeof s.id === 'string' && typeof s.email === 'string' ? s : null;
+      return s && typeof s.access === 'string' && typeof s.renew === 'string' && typeof s.ends === 'number' && typeof s.id === 'string' && typeof s.email === 'string' &&
+        (s.org === undefined || ORG.test(String(s.org))) ? s : null;
     } catch (e) { return null; }
   }
-  function keep(s) { try { root.localStorage.setItem(STORE, JSON.stringify(s)); return stored() !== null; } catch (e) { return false; } }
-  function forget() { try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ } }
+  /* The company a fresh sign-in belongs to, asked once of the server's org function as the person signs in,
+     before anything is kept (docs/org-tenant.md in the app's repository, phase 3): everything a page writes is the
+     company's. No answer leaves none, and the company is then the account's own, whose id is the account's. A
+     sign-in never fails for it. A renewal keeps the company it had; a sign-in kept before companies has none. */
+  var ORG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function withCompany(s) {
+    return send('POST', FUNCTIONS + 'org', s.access, {}, 8000).then(function (r) {
+      if (r.status === 200 && r.json && ORG.test(String(r.json.org))) {
+        s.org = r.json.org;
+        var m = member(r.json);
+        if (m) s.member = m;
+      }
+      return s;
+    }, function () { return s; });
+  }
+  /* What the person is in the company, from the same answer: role, money and the company's size, with when it was
+     read (assets/role.js shows the dashboard by it, and reads it again now and then). Null when the answer has no
+     role the server would send. */
+  function member(j) {
+    if (!j || ['owner', 'inspector', 'office'].indexOf(j.role) < 0) return null;
+    var owner = j.role === 'owner';
+    return {
+      role: j.role,
+      money: owner || j.can_see_money === true,
+      members: typeof j.members === 'number' && j.members > 0 ? Math.floor(j.members) : (owner ? 1 : 2),
+      at: Date.now()
+    };
+  }
+  /* Keeps [m] as the signed-in person's membership, read again since they signed in (assets/role.js). */
+  function keepMember(m) {
+    var s = stored();
+    if (!s || !m) return false;
+    s.member = m;
+    return keep(s);
+  }
+  function keep(s) {
+    var prev = stored();
+    try { root.localStorage.setItem(STORE, JSON.stringify(s)); if (stored() === null) return false; } catch (e) { return false; }
+    if (!prev || prev.id !== s.id) hold(false);
+    if (prev && prev.id !== s.id) planWant(null);
+    else if (!prev) {
+      var tabEntry = readSessionWant();
+      if (!tabEntry || tabEntry.id !== s.id) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      }
+      try {
+        var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+        if (kept && kept.id !== s.id) root.localStorage.removeItem(PLAN_WANT);
+      } catch (e) { /* no storage */ }
+    }
+    return true;
+  }
+  function forgetKept() { try { if (root.indexedDB) root.indexedDB.deleteDatabase(KEPT); } catch (e) { /* nothing was kept */ } }
+  function forget() {
+    try { root.localStorage.removeItem(STORE); } catch (e) { /* nothing was kept */ }
+    // The payment hold belongs to the session that saw it: the next person to sign in this tab starts without it.
+    try { root.sessionStorage.removeItem('inspyx.on-hold'); } catch (e) { /* no storage */ }
+    planWant(null);
+    forgetKept();
+  }
 
   function signIn(email, password) {
     return send('POST', BASE + '/token?grant_type=password', null, { email: email, password: password }).then(function (r) {
       if (r.status === 400 || r.status === 401) throw new Refusal('rejected', r.status);
       if (r.status !== 200) throw new Refusal('server', r.status);
-      var s = whole(r.json);
-      if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
-      return s;
+      return withCompany(whole(r.json)).then(function (s) {
+        if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
+        return s;
+      });
     });
   }
 
-  /* Signing in with Google (2026-11-13, his decision of 2026-11-12). The browser goes to the account server,
+  /* Signing in with Google. The browser goes to the account server,
      which sends it on to Google and takes it back, and returns it to /signin with a code good once. The code is
      worth nothing alone: it is exchanged together with a verifier this tab made before leaving and never sent
      anywhere until then (PKCE). So a code read off an address bar, a history or a log signs nobody in.
@@ -101,7 +163,7 @@
       // has: this tab's own storage, gone when the tab closes, read once on the way back and removed then. It is
       // not a password and not a token: without the code Google's return brings, it signs nobody in, and that code
       // is good once and for minutes. (GitHub's code scanning flags this line as "clear text storage of sensitive
-      // information"; it was looked at on 2026-11-13 and left as it is, for these reasons.)
+      // information"; it was reviewed and left as it is, for these reasons.)
       try { root.sessionStorage.setItem(GOING, verifier); } catch (e) { throw new Refusal('storage'); }
       if (root.sessionStorage.getItem(GOING) !== verifier) throw new Refusal('storage');
       root.location.assign(BASE + '/authorize?provider=google&redirect_to=' + encodeURIComponent(root.location.origin + page) +
@@ -126,9 +188,10 @@
     return send('POST', BASE + '/token?grant_type=pkce', null, { auth_code: code, code_verifier: verifier }).then(function (r) {
       if (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404) throw new Refusal('google', r.status);
       if (r.status !== 200) throw new Refusal('server', r.status);
-      var s = whole(r.json);
-      if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
-      return s;
+      return withCompany(whole(r.json)).then(function (s) {
+        if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
+        return s;
+      });
     });
   }
 
@@ -137,6 +200,8 @@
       if (r.status === 400 || r.status === 401) { forget(); throw new Refusal('rejected', r.status); }
       if (r.status !== 200) throw new Refusal('server', r.status);
       var next = whole(r.json);
+      if (s.org !== undefined) next.org = s.org;
+      if (s.member !== undefined) next.member = s.member;
       if (!keep(next)) throw new Refusal('storage');
       return next;
     });
@@ -189,9 +254,9 @@
      here. So the sign-in server is asked: renewed, the request goes once more with the new sign-in; rejected,
      the browser is signed out and this answers null. A sign-in server that cannot be reached throws, and the
      sign-in stays. */
-  function ask(name, body, deadline) {
+  function askAt(name, sub, body, deadline) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Refusal('malformed'));
-    var once = function (s) { return send('POST', FUNCTIONS + name, s.access, body, deadline); };
+    var once = function (s) { return send('POST', FUNCTIONS + name + sub, s.access, body, deadline).then(function (r) { return onHold(name, r); }); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -200,11 +265,183 @@
       });
     });
   }
+  function ask(name, body, deadline) { return askAt(name, '', body, deadline); }
+  /* The payment lock: a company whose plan payment failed is answered 423 account_locked by every function but
+     billing's. The plan page says why and how to fix it, so every other page goes there. This tab remembers it (role.js
+     then lets a member without money's pages onto the plan page, which says to ask the owner) until billing says the
+     plan is no longer locked. A company with no plan yet is answered the same way (using Gablewalk needs one, 2026-12-17),
+     and making an account or joining a company comes before any plan: those two pages are never left for it. */
+  var BEFORE_PLAN = /^\/(plan|signup|join)(\.html)?$/;
+  var HOLD = 'inspyx.on-hold';
+  var PLAN_WANT = 'inspyx.plan.want';
+  function validWant(v) { return v === 'plan' || v === 'both' || v === 'mia' || v === 'ownai' ? v : null; }
+  function readSessionWant() {
+    try {
+      var raw = root.sessionStorage.getItem(PLAN_WANT);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      var w = parsed && validWant(parsed.want);
+      var id = parsed && typeof parsed.id === 'string' && parsed.id ? parsed.id : null;
+      if (!w || !id) return null;
+      return { id: id, want: w };
+    } catch (e) { return null; }
+  }
+  function planWant(v) {
+    var s = stored();
+    var uid = s && s.id ? s.id : null;
+    if (arguments.length > 0) {
+      var ok = validWant(v);
+      if (!ok) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        try { root.localStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        return null;
+      }
+      if (!uid) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+        return null;
+      }
+      var payload = JSON.stringify({ id: uid, want: ok });
+      try { root.sessionStorage.setItem(PLAN_WANT, payload); } catch (e) { /* no storage */ }
+      try { root.localStorage.setItem(PLAN_WANT, payload); } catch (e) { /* no storage */ }
+      return ok;
+    }
+    if (!uid) {
+      try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+      return null;
+    }
+    var cur = readSessionWant();
+    if (cur && cur.id === uid) return cur.want;
+    try { root.sessionStorage.removeItem(PLAN_WANT); } catch (e) { /* no storage */ }
+    try {
+      var kept = JSON.parse(root.localStorage.getItem(PLAN_WANT));
+      if (kept && kept.id === uid) return validWant(kept.want);
+    } catch (e) { /* no storage */ }
+    return null;
+  }
+  function hold(on) {
+    try { if (on) root.sessionStorage.setItem(HOLD, '1'); else root.sessionStorage.removeItem(HOLD); } catch (e) { /* no storage: query fallback below */ }
+  }
+  function onHoldNow() {
+    try { if (root.sessionStorage.getItem(HOLD) === '1') return true; } catch (e) { /* no storage */ }
+    try { return new URLSearchParams(root.location.search).get('hold') === '1'; } catch (e) { return false; }
+  }
+  function onHold(name, r) {
+    if (name === 'billing' && r && r.status === 200 && r.json && typeof r.json.status === 'string') {
+      hold(r.json.locked === true);
+      if (r.json.locked !== true) {
+        try {
+          var q = new URLSearchParams(root.location.search);
+          if (q.has('hold')) {
+            q.delete('hold');
+            var s = q.toString();
+            root.history.replaceState(null, '', root.location.pathname + (s ? '?' + s : '') + root.location.hash);
+          }
+        } catch (e) { /* none */ }
+      }
+    }
+    if (r && r.status === 423 && r.json && r.json.error === 'account_locked') {
+      hold(true);
+      if (!BEFORE_PLAN.test(root.location.pathname)) {
+        var storedHold = false;
+        try { storedHold = root.sessionStorage.getItem(HOLD) === '1'; } catch (e) { storedHold = false; }
+        root.location.assign(storedHold ? '/plan' : '/plan?hold=1');
+      }
+    }
+    return r;
+  }
 
-  /* A picture's file (business setup phase 2c, 2026-11-16): the inspector's photo, logo or signature in the
+  /* Joining a company (team.html's invitation, inspyx.com/join#<key>). The key comes in the address, and is kept
+     for this tab only while the person signs in or makes their account, so the sign-in brings them back to join
+     (landing). The invitation is read before anyone is signed in: it says only the company, the role and the
+     address it was sent to. Joining is the signed-in person's own: the server checks the address is theirs.
+     Once joined, the company the sign-in belongs to is read again, since it is a new one. */
+  var JOIN = 'inspyx.join';
+  var JOIN_KEY = /^[A-Za-z0-9_-]{22}$/;
+  /* Kept for this tab, and for a day in this browser too: an email sign-up's link opens a new tab, which has to find
+     the invitation it was made for. */
+  var JOIN_DAY = 24 * 60 * 60 * 1000;
+  function joinKeep(key) {
+    var dated = JSON.stringify({ key: key, at: Date.now() });
+    try { if (JOIN_KEY.test(key)) root.sessionStorage.setItem(JOIN, dated); else root.sessionStorage.removeItem(JOIN); } catch (e) { /* none */ }
+    try { if (JOIN_KEY.test(key)) root.localStorage.setItem(JOIN, dated); else root.localStorage.removeItem(JOIN); } catch (e) { /* none */ }
+  }
+  /* A day old, in this tab as in the browser, and an invitation is no longer where a sign-in goes: a tab left open
+     would otherwise send every later sign-in to a link long run out. */
+  function joinFresh(text) {
+    try {
+      var kept = JSON.parse(text || 'null');
+      if (kept && typeof kept.key === 'string' && JOIN_KEY.test(kept.key) && typeof kept.at === 'number' && Date.now() - kept.at < JOIN_DAY) return kept.key;
+    } catch (e) { /* none */ }
+    return null;
+  }
+  function joinKept() {
+    var k = null;
+    try { k = joinFresh(root.sessionStorage.getItem(JOIN)); } catch (e) { /* none */ }
+    if (k) return k;
+    try { k = joinFresh(root.localStorage.getItem(JOIN)); } catch (e) { /* none */ }
+    return k;
+  }
+  /* An AI app asking to connect (docs/ai-connect.md in the app's repo). Supabase Auth sends the browser to
+     /oauth/consent?authorization_id=<id>; with no one signed in, that page keeps the id for this tab while the person
+     signs in, and the sign-in brings them back to it (landing). Kept 15 minutes: the request runs out about then. */
+  var CONSENT = 'inspyx.consent';
+  var CONSENT_ID = /^[A-Za-z0-9._~-]{8,200}$/;
+  var CONSENT_FOR = 15 * 60 * 1000;
+  function consentKeep(id) {
+    try {
+      if (typeof id === 'string' && CONSENT_ID.test(id)) root.sessionStorage.setItem(CONSENT, JSON.stringify({ id: id, at: Date.now() }));
+      else root.sessionStorage.removeItem(CONSENT);
+    } catch (e) { /* none */ }
+  }
+  function consentKept() {
+    try {
+      var kept = JSON.parse(root.sessionStorage.getItem(CONSENT) || 'null');
+      if (kept && typeof kept.id === 'string' && CONSENT_ID.test(kept.id) && typeof kept.at === 'number' && Date.now() - kept.at < CONSENT_FOR) return kept.id;
+    } catch (e) { /* none */ }
+    return null;
+  }
+  /* Where a fresh sign-in goes: back to an AI app's request, when one is waiting; back to joining, when that is what it was for; to /plan when a purchase CTA brought them here; else What needs you. */
+  function landing() {
+    var c = consentKept();
+    if (c) return '/oauth/consent?authorization_id=' + encodeURIComponent(c);
+    var k = joinKept();
+    if (k) return '/join#' + k;
+    var w = planWant();
+    if (w) return w === 'both' || w === 'mia' || w === 'ownai' ? '/plan?want=' + w : '/plan';
+    return '/today';
+  }
+  function invitation(key) {
+    if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
+    return send('POST', FUNCTIONS + 'team', null, { action: 'invitation', key: key }, 15000);
+  }
+  function join(key) {
+    if (!JOIN_KEY.test(key)) return Promise.reject(new Refusal('malformed'));
+    return ask('team', { action: 'accept', key: key }, 15000).then(function (r) {
+      if (!r || r.status !== 200 || !r.json || r.json.state !== 'joined') return r;
+      joinKeep('');
+      return current().then(function (s) {
+        if (!s) return r;
+        delete s.org;
+        delete s.member;
+        return withCompany(s).then(function (again) {
+          // The company not read just now (offline, a timeout): the accept's own answer says the company and the
+          // role, kept without money and as long out of date, so the next page reads it again rather than taking
+          // the person for a one-person company of their own.
+          if (again.org === undefined && ORG.test(String(r.json.org))) {
+            var m = member({ role: r.json.role, can_see_money: false, members: 2 });
+            if (m) { again.org = r.json.org; m.at = 0; again.member = m; }
+          }
+          keep(again);
+          return r;
+        });
+      }, function () { return r; });
+    });
+  }
+
+  /* A picture's file: the inspector's photo, logo or signature in the
      private store business-media, added (never over another: a file is named by its content and never changes) or
      read, as the signed-in inspector. Only that store, and only a name of its own shape in the signed-in
-     inspector's own folder: <their id>/<headshot|logo|signature>/<sha256>.<jpg|png> (the server's policies hold
+     inspector's company's folder: <its id>/<headshot|logo|signature>/<sha256>.<jpg|png> (the server's policies hold
      the same). It answers { status, inner, blob } (blob when read and found; inner, the status Storage put inside its answer),
      or null when nobody is signed in. The token
      stays in this file, as in ask; a refused sign-in (401) is renewed once, as in ask. */
@@ -243,7 +480,7 @@
     if (!PICTURE.test(String(name)) || (action !== 'add' && action !== 'read')) return Promise.reject(new Refusal('malformed'));
     if (action === 'add' && (!blob || (blob.type !== 'image/jpeg' && blob.type !== 'image/png'))) return Promise.reject(new Refusal('malformed'));
     var once = function (s) {
-      if (name.split('/')[0] !== s.id) return Promise.reject(new Refusal('malformed'));
+      if (name.split('/')[0] !== (s.org || s.id)) return Promise.reject(new Refusal('malformed'));
       return action === 'add'
         ? sendPicture('POST', PICTURES + 'business-media/' + name, s.access, blob, deadline)
         : sendPicture('GET', PICTURES + 'authenticated/business-media/' + name, s.access, null, deadline);
@@ -257,9 +494,9 @@
     });
   }
 
-  /* A template's file (T4, the template upload page, 2026-11-23): one converted template's version file (its manifest
+  /* A template's file: one converted template's version file (its manifest
      JSON) in the private store business-templates, added (never over another: a file is named by its content), as the
-     signed-in inspector: <their id>/<template id>/<sha256>.json (the app's templateFileName and the server's
+     signed-in inspector's company: <its id>/<template id>/<sha256>.json (the app's templateFileName and the server's
      template_rules.ts hold the same name; the store's policies, the same folder). It answers { status, inner } as
      picture does, or null when nobody is signed in. The token stays in this file, as in ask; a refused sign-in (401)
      is renewed once. */
@@ -267,8 +504,26 @@
   function templateFile(name, bytes, deadline) {
     if (!TEMPLATE_FILE.test(String(name)) || !(bytes instanceof Uint8Array) || !bytes.length) return Promise.reject(new Refusal('malformed'));
     var once = function (s) {
-      if (name.split('/')[0] !== s.id) return Promise.reject(new Refusal('malformed'));
+      if (name.split('/')[0] !== (s.org || s.id)) return Promise.reject(new Refusal('malformed'));
       return sendPictureBytes('POST', PICTURES + 'business-templates/' + name, s.access, bytes, 'application/json', deadline);
+    };
+    return current().then(function (s) {
+      if (!s) return null;
+      return once(s).then(function (r) {
+        if (r.status !== 401) return r;
+        return current(true).then(function (fresh) { return fresh ? once(fresh) : null; });
+      });
+    });
+  }
+
+  /* Reading a template's file back (for Save to template): the same store and the
+     same name rule as templateFile, read as the signed-in inspector from their company's folder only. It answers
+     { status, inner, blob } as picture does (blob when found), or null when nobody is signed in. */
+  function templateRead(name, deadline) {
+    if (!TEMPLATE_FILE.test(String(name))) return Promise.reject(new Refusal('malformed'));
+    var once = function (s) {
+      if (name.split('/')[0] !== (s.org || s.id)) return Promise.reject(new Refusal('malformed'));
+      return sendPictureBytes('GET', PICTURES + 'authenticated/business-templates/' + name, s.access, null, null, deadline);
     };
     return current().then(function (s) {
       if (!s) return null;
@@ -293,7 +548,7 @@
     });
   }
 
-  /* Edit with AI (2026-11-24, his decision after the Spectora walk; the relay's contract EDIT_WITH_AI.md v1): one
+  /* Edit with AI (the relay's contract is EDIT_WITH_AI.md v1): one
      finding's details sent to Spex on the Spex Chat connection, signed in inside this file as ask is (the page never
      holds the token). [request]: { action, title, text, item?, stop? }; with no action, only asks whether Edit with
      AI is open to this inspector (a hello alone is never billed). Answers:
@@ -342,17 +597,17 @@
     });
   }
 
-  /* Hearing "something changed" (inspection sync, 2026-11-14): the server's pings for the signed-in inspector's
-     own inspections, on their private Realtime topic insp:<their id>. The sign-in goes to the server inside this
+  /* Hearing "something changed" (inspection sync): the server's pings for the signed-in inspector's
+     company's inspections, on its private Realtime topic insp:<its id>. The sign-in goes to the server inside this
      file, as in ask: the page gives a function to call on each ping, and gets back a way to stop. Only the
-     signed-in inspector's own topic can be asked for (the server holds the same rule). It joins again after any
+     signed-in inspector's company's topic can be asked for (the server holds the same rule). It joins again after any
      drop, waiting a little longer each time, and with a renewed sign-in before the old one ends. A ping is only
      a nudge: the page then asks the inspection-sync function for what changed. */
   var REALTIME = SERVER.replace(/^https:/, 'wss:') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(KEY) + '&vsn=1.0.0';
   function listen(onPing) {
     var me = who();
     if (!me || typeof onPing !== 'function' || typeof root.WebSocket !== 'function') return null;
-    var topic = 'realtime:insp:' + me.id;
+    var topic = 'realtime:insp:' + me.owner;
     var socket = null, beat = null, renewal = null, retry = null, stopped = false, failures = 0, ref = 0;
     var tell = function (what) { try { onPing(what); } catch (e) { /* a page's mistake never stops the listening */ } };
     function close() {
@@ -371,7 +626,8 @@
       if (stopped) return;
       current().then(function (s) {
         if (stopped) return;
-        if (!s || s.id !== me.id) { stopped = true; tell({ signedOut: true }); return; }   // signed out, or someone else signed in
+        // Signed out, or someone else signed in: nothing of the inspections kept here stays.
+        if (!s || s.id !== me.id) { stopped = true; forgetKept(); tell({ signedOut: true }); return; }
         var ws;
         try { ws = new root.WebSocket(REALTIME); } catch (e) { dropped(); return; }
         socket = ws;
@@ -408,14 +664,15 @@
     return { stop: function () { stopped = true; clearTimeout(retry); close(); } };
   }
 
-  /* Who is signed in: their address and their id, and nothing that could sign anyone in. What a page needs to
-     name its reader; a page that only shows things takes this, never the sign-in itself. */
+  /* Who is signed in: their address, their id, and whose data they work on (owner: their company, else their own
+     account), and nothing that could sign anyone in. What a page needs to name its reader and the owner of every
+     row and file it writes; a page that only shows things takes this, never the sign-in itself. */
   function who() {
     var s = stored();
-    return s ? { id: s.id, email: s.email } : null;
+    return s ? { id: s.id, email: s.email, owner: s.org || s.id } : null;
   }
 
-  /* A forgotten password (2026-11-13). Two halves, on two visits.
+  /* A forgotten password. Two halves, on two visits.
      requestReset asks the account server to email a reset link to an address. The answer never says whether an
      account uses that address: the server answers the same either way, and so does the page.
      The link comes back to /reset with a one-time sign-in in the address's fragment (the part after #, which no
@@ -459,7 +716,7 @@
     });
   }
 
-  /* A sign-in link by email (2026-11-23, his order: "make sure it's done right"). For an inspector who would rather
+  /* A sign-in link by email. For an inspector who would rather
      not type a password, and for signing in on another device: the link opens the app on a phone that has it, the
      website anywhere else.
      linkRequest asks the account server to email a link to an account that already exists (create_user: false:
@@ -501,13 +758,14 @@
     return send('POST', BASE + '/verify', null, { type: 'magiclink', token_hash: key }).then(function (r) {
       if (r.status >= 400 && r.status < 500 && r.status !== 429) throw new Refusal('expired', r.status);
       if (r.status !== 200) throw new Refusal('server', r.status);
-      var s = whole(r.json);
-      if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
-      return s;
+      return withCompany(whole(r.json)).then(function (s) {
+        if (!keep(s)) { send('POST', BASE + '/logout?scope=local', s.access).then(function () {}, function () {}); throw new Refusal('storage'); }
+        return s;
+      });
     });
   }
 
-  /* Making an account (2026-11-13; his rules: anyone may sign up, with Google or an email and a password; every
+  /* Making an account (anyone may sign up, with Google or an email and a password; every
      account also has a password; the Terms tick is required). Nothing here opens sign-up: while the account server
      refuses new accounts, signUp answers 'closed'.
      signUp asks for an account with an email and a password. The server then emails a link that proves the address;
@@ -526,9 +784,10 @@
       if (r.status === 422 || r.status === 400) throw new Refusal(/weak|password/i.test(String(code || '')) ? 'weak' : 'server', r.status);
       if (r.status !== 200) throw new Refusal('server', r.status);
       if (r.json && r.json.access_token) {
-        var s = whole(r.json);
-        if (!keep(s)) throw new Refusal('storage');
-        return 'in';
+        return withCompany(whole(r.json)).then(function (s) {
+          if (!keep(s)) throw new Refusal('storage');
+          return 'in';
+        });
       }
       return 'confirm';
     });
@@ -544,9 +803,10 @@
     return send('GET', BASE + '/user', token).then(function (r) {
       if (r.status === 401 || r.status === 403) throw new Refusal('expired', r.status);
       if (r.status !== 200) throw new Refusal('server', r.status);
-      var s = whole({ access_token: token, refresh_token: renewal, expires_in: isFinite(expires) && expires > 0 ? expires : 3600, user: r.json });
-      if (!keep(s)) throw new Refusal('storage');
-      return s;
+      return withCompany(whole({ access_token: token, refresh_token: renewal, expires_in: isFinite(expires) && expires > 0 ? expires : 3600, user: r.json })).then(function (s) {
+        if (!keep(s)) throw new Refusal('storage');
+        return s;
+      });
     });
   }
   function setPassword(password) {
@@ -567,8 +827,10 @@
      null when nobody is signed in; choose(key, value) answers true when kept. A refused sign-in (401) is renewed
      once, as in ask; anything else the server says throws. */
   var CHOICE = /^web_[a-z_]{1,40}$/;
-  function asUser(method, body) {
-    var once = function (s) { return send(method, BASE + '/user', s.access, body); };
+  function asUser(method, body) { return asAuth(method, '/user', body); }
+  /* One call to the sign-in server at [path], as the signed-in person; null when no one is signed in. */
+  function asAuth(method, path, body) {
+    var once = function (s) { return send(method, BASE + path, s.access, body); };
     return current().then(function (s) {
       if (!s) return null;
       return once(s).then(function (r) {
@@ -596,7 +858,39 @@
     });
   }
 
-  root.InspyxAuth = { signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose };
+  /* AI apps (docs/ai-connect.md in the app's repo), through the sign-in server's OAuth calls, as the signed-in person:
+     aiRequest(id) reads what an app asks; aiDecide(id, yes) answers it; aiApps() lists the apps let in; aiDisconnect(clientId)
+     ends one app's sign-in. Each answers { status, json }, or null when no one is signed in. */
+  var CLIENT_ID = /^[A-Za-z0-9._~-]{1,200}$/;
+  function aiRequest(id) {
+    if (!CONSENT_ID.test(String(id))) return Promise.reject(new Refusal('malformed'));
+    return asAuth('GET', '/oauth/authorizations/' + encodeURIComponent(id));
+  }
+  function aiDecide(id, yes) {
+    if (!CONSENT_ID.test(String(id)) || typeof yes !== 'boolean') return Promise.reject(new Refusal('malformed'));
+    return asAuth('POST', '/oauth/authorizations/' + encodeURIComponent(id) + '/consent', { action: yes ? 'approve' : 'deny' });
+  }
+  function aiApps() { return asAuth('GET', '/user/oauth/grants'); }
+  function aiDisconnect(clientId) {
+    if (!CLIENT_ID.test(String(clientId))) return Promise.reject(new Refusal('malformed'));
+    return asAuth('DELETE', '/user/oauth/grants?client_id=' + encodeURIComponent(clientId));
+  }
+  var AI_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+  var AI_CHANGE_ID = /^[0-9]{1,16}:[a-z]:[A-Za-z0-9_.:-]{1,64}$/;
+  function aiChanges(limit) {
+    var body = { action: 'list' };
+    if (typeof limit === 'number' && isFinite(limit)) body.limit = limit;
+    return askAt('ai-connect', '/changes', body);
+  }
+  function aiUndo(inspectionId, changeId) {
+    if (!AI_ID.test(String(inspectionId)) || !AI_CHANGE_ID.test(String(changeId))) return Promise.reject(new Refusal('malformed'));
+    return askAt('ai-connect', '/changes', { action: 'undo', inspection_id: String(inspectionId), change_id: String(changeId) });
+  }
+
+  // A page opened with no one signed in keeps nothing of anyone's inspections.
+  if (!stored()) forgetKept();
+
+  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect, aiChanges: aiChanges, aiUndo: aiUndo };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
@@ -605,9 +899,20 @@
   function gate() {
     var want = root.document && root.document.documentElement.getAttribute('data-gate');
     if (want === 'in' && !stored()) root.location.replace('/signin');
-    if (want === 'out' && stored()) root.location.replace('/today');
+    if (want === 'out' && stored()) root.location.replace(landing());
   }
   gate();
-  root.addEventListener('storage', function (e) { if (e.key === STORE || e.key === null) gate(); });
+  root.addEventListener('storage', function (e) {
+    if (e.key === STORE || e.key === null) {
+      var now = stored();
+      var tabEntry = readSessionWant();
+      if (!now || !tabEntry || tabEntry.id !== now.id) {
+        try { root.sessionStorage.removeItem(PLAN_WANT); } catch (err) { /* no storage */ }
+      }
+      gate();
+    } else if (e.key === PLAN_WANT && e.newValue === null) {
+      try { root.sessionStorage.removeItem(PLAN_WANT); } catch (err) { /* no storage */ }
+    }
+  });
   root.addEventListener('pageshow', function (e) { if (e.persisted) gate(); });
 })(window);

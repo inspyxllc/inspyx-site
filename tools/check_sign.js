@@ -4,6 +4,8 @@
 // The browser runs in New York time.
 // usage: node tools/serve.js &   then   node tools/check_sign.js
 const playwright = require('playwright');
+const fs = require('fs');
+const path = require('path');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
 
 const url = process.env.URL || 'http://localhost:4173/';
@@ -19,7 +21,7 @@ const SPOT = /\[[ \t\u00a0]*initials[ \t\u00a0]*\]/gi;
 const needed = (t) => Math.min(Math.max((t.match(SPOT) || []).length, 1), 60);
 const TEXT = 'INSPECTION AGREEMENT\nI agree to the scope. [Initials]\nLimits apply. [ initials ]\n<b>not markup</b> & "quotes"';
 const VIEW = (text = TEXT, over = {}) => Object.assign({
-  state: 'open', title: 'Home Inspection Agreement', text, textSha256: 'ab'.repeat(32), initials: needed(text),
+  state: 'open', title: 'Home inspection agreement (starter, test)', text, textSha256: 'ab'.repeat(32), initials: needed(text),
   inspector: { name: 'Pat Rivera', company: 'Rivera Inspections' },
   booking: { startsAt: Date.UTC(2026, 11, 2, 14), endsAt: Date.UTC(2026, 11, 2, 17), timeZone: 'America/New_York', address: '1 Main St Apt 103, Miami, FL 33169', services: ['Home inspection'], totalCents: 45000 },
 }, over);
@@ -99,7 +101,7 @@ const pngInfo = (b64) => {
     const t = await open(browser);
     await t.page.locator('[data-state="open"]').waitFor({ state: 'visible' });
     if (process.env.DEBUG) console.log(JSON.stringify([await t.page.locator('h1').first().textContent(), await t.page.locator('.sg-lede').textContent(), await t.page.locator('[data-when]').textContent()]));
-    ok('the title, the company and the inspection, in New York time', (await t.page.locator('[data-state="open"] h1').textContent()) === 'Home Inspection Agreement'
+    ok('the title, the company and the inspection, in New York time', (await t.page.locator('[data-state="open"] h1').textContent()) === 'Your inspection agreement'
       && (await t.page.locator('.sg-lede').textContent()).includes('Rivera Inspections')
       && /Wednesday, December 2 at 9:00\sAM EST, 1 Main St Apt 103/.test(await t.page.locator('[data-when]').textContent()));
     const text = await t.page.locator('[data-text]').textContent();
@@ -119,6 +121,49 @@ const pngInfo = (b64) => {
       const wantShown = Math.max((text.match(SPOT) || []).length, 1);
       ok(`${JSON.stringify(text).slice(0, 40)}: ${wantShown} spot(s) shown`, shownSpots === wantShown, String(shownSpots));
       await t.ctx.close();
+    }
+  });
+
+  await group('the ask to draw initials goes once they are placed, whatever the order (rehearsal 3, finding 26)', async () => {
+    const ONE = 'AGREEMENT\nI agree. [Initials]';
+    const orders = {
+      'Sign first, then draw, then the spot': async (page) => { await page.click('[data-sign]'); await draw(page, 'initials'); await page.locator('.sg-spot').first().click(); },
+      'the spot first, then draw, then the spot': async (page) => { await page.locator('.sg-spot').first().click(); await draw(page, 'initials'); await page.locator('.sg-spot').first().click(); },
+      'draw, then the spot': async (page) => { await draw(page, 'initials'); await page.locator('.sg-spot').first().click(); },
+    };
+    // The spot first, or Sign first, then draw: the ask to draw goes as the initials are drawn; the spot stays the
+    // client's to tap (a second tap on an initialed spot takes it back).
+    for (const first of ['.sg-spot', '[data-sign]']) {
+      const t = await open(browser, { view: VIEW(ONE) });
+      await t.page.locator('[data-state="open"]').waitFor({ state: 'visible' });
+      await t.page.locator(first).first().click();
+      ok(first + ' first: asked to draw', await shown(t.page, '[data-say="draw-initials"]'));
+      await draw(t.page, 'initials');
+      const placed = (await t.page.locator('[data-v="placed"]').first().textContent()).replace(/\s+/g, ' ').trim();
+      ok(first + ' first, then draw: the ask goes as they are drawn; no spot initialed by itself', !(await shown(t.page, '[data-say="draw-initials"]')) && /^0 .* 1$/.test(placed), placed);
+      await t.ctx.close();
+    }
+    // Another ask on screen is left as it is: drawing the initials answers only the ask to draw them.
+    {
+      const t = await open(browser, { view: VIEW(ONE) });
+      await t.page.locator('[data-state="open"]').waitFor({ state: 'visible' });
+      await draw(t.page, 'initials');
+      await t.page.click('[data-sign]');
+      ok('asked to initial the spot', await shown(t.page, '[data-say="initials"]'));
+      await draw(t.page, 'initials');
+      ok('drawing more leaves that ask', await shown(t.page, '[data-say="initials"]'));
+      await t.ctx.close();
+    }
+    for (const touch of [false, true]) {
+      for (const [label, steps] of Object.entries(orders)) {
+        const t = await open(browser, { view: VIEW(ONE), touch });
+        await t.page.locator('[data-state="open"]').waitFor({ state: 'visible' });
+        await steps(t.page);
+        const placed = (await t.page.locator('[data-v="placed"]').first().textContent()).replace(/\s+/g, ' ').trim();
+        const asks = await t.page.locator('[data-say]:visible').allTextContents();
+        ok((touch ? 'touch: ' : 'mouse: ') + label + ': 1 of 1, and no ask left', /^1 .* 1$/.test(placed) && asks.length === 0, JSON.stringify({ placed, asks }));
+        await t.ctx.close();
+      }
     }
   });
 
@@ -168,6 +213,11 @@ const pngInfo = (b64) => {
       ok('the initials: 450 x 150 (67,500 pixels), 8-bit RGBA, under 50 KB, one a spot', i.png && i.w === 450 && i.h === 150 && i.depth === 8 && i.colour === 6 && !i.trns && i.bytes < 50 * 1024 && b.initials.length === 2, JSON.stringify(i));
       ok('the page scrolled not while drawing (touch-action none)', (await t.page.locator('[data-pad="signature"]').evaluate((el) => getComputedStyle(el).touchAction)) === 'none');
       ok('signed: the thanks, with the company', (await t.page.locator('[data-state="signed"]').textContent()).includes('Rivera Inspections'));
+      // What happens next (the rehearsal, 2026-11-26): the copy on its way, nothing more to do, and the inspection's day.
+      const next = await t.page.locator('.sg-next li:not([hidden])').allTextContents();
+      ok('signed: what happens next, with the inspection\'s day and place', next.length === 3 && next[1].startsWith('Rivera Inspections has it too') &&
+        /^Your inspection: .+, .+\.$/.test(next[2]) && (await t.page.locator('[data-state="signed"]').textContent()).includes('You can close this page.'), JSON.stringify(next));
+      ok('the agreement\'s own name, the inspector\'s, is nowhere on the page or its tab', !(await t.page.textContent('body')).includes('(starter, test)') && !(await t.page.title()).includes('(starter, test)'), await t.page.title());
       ok('no error, nothing else asked', t.errs.length === 0 && t.away.length === 0, t.errs.concat(t.away).join(' | '));
       await t.ctx.close();
     });
@@ -238,11 +288,52 @@ const pngInfo = (b64) => {
     await t.ctx.close();
   });
 
+  await group('step 2: Pay when a fee is owed; "nothing more to do" only when nothing is (the lead, 2026-11-27)', async () => {
+    const signed = { state: 'signed', signerName: 'Sam Client', signedAt: Date.UTC(2026, 10, 22, 14, 14) };
+    const step = async (page) => ({ next: (await page.locator('.sg-next li:visible').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()),
+      href: await page.locator('[data-pay-link]').isVisible() ? await page.getAttribute('[data-pay-link]', 'href') : null });
+    let t = await open(browser, { view: VIEW(TEXT, Object.assign({}, signed, { pay: { dueCents: 27550, link: 'https://inspyx.com/pay#Tok_ddddddddddddddddd1' } })) });
+    await t.page.locator('[data-state="signed"]').waitFor({ state: 'visible' });
+    let a = await step(t.page);
+    ok('owed: step 2 says what is owed and offers Pay, to the pay link; never "nothing more to do"',
+      a.next[1] === 'Rivera Inspections has it too. One step left: your inspection fee, $275.50. Your report unlocks once it’s paid.Pay $275.50' &&
+      a.href === 'https://inspyx.com/pay#Tok_ddddddddddddddddd1' && !a.next.join().includes('nothing more'), JSON.stringify(a));
+    if (process.env.SHOTS) await t.page.locator('[data-state="signed"]').screenshot({ path: process.env.SHOTS + '/sign-pay-owed.png' });
+    await t.ctx.close();
+    // The server's link now (rehearsal 3, finding 13): inspyx.com/pay/<token>, which goes on to Stripe.
+    t = await open(browser, { view: VIEW(TEXT, Object.assign({}, signed, { pay: { dueCents: 27550, link: 'https://inspyx.com/pay/Tok_ddddddddddddddddd1' } })) });
+    await t.page.locator('[data-state="signed"]').waitFor({ state: 'visible' });
+    a = await step(t.page);
+    ok('owed, with an inspyx.com/pay/<token> link: Pay goes there', a.href === 'https://inspyx.com/pay/Tok_ddddddddddddddddd1' && a.next[1].endsWith('Pay $275.50'), JSON.stringify(a));
+    await t.ctx.close();
+    for (const [label, pay] of [['nothing owed (no pay link)', null], ['paid in full', { dueCents: 0, link: 'https://inspyx.com/pay#Tok_ddddddddddddddddd1' }],
+      ['a link that isn\'t this site\'s pay page', { dueCents: 500, link: 'https://evil.example/pay#Tok_ddddddddddddddddd1' }],
+      ['this site, but not its pay link', { dueCents: 500, link: 'https://inspyx.com/payx/Tok_ddddddddddddddddd1' }],
+      ['a pay link with more after the token', { dueCents: 500, link: 'https://inspyx.com/pay/Tok_ddddddddddddddddd1/x' }],
+      ['the supabase.co address', { dueCents: 500, link: 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/pay/Tok_ddddddddddddddddd1' }]]) {
+      t = await open(browser, { view: VIEW(TEXT, Object.assign({}, signed, { pay })) });
+      await t.page.locator('[data-state="signed"]').waitFor({ state: 'visible' });
+      a = await step(t.page);
+      ok(label + ': "nothing more to do", no Pay', a.href === null && a.next[1] === 'Rivera Inspections has it too. There’s nothing more to do before the inspection.', JSON.stringify(a));
+      await t.ctx.close();
+    }
+  });
+
   await group('the page\'s rules (vercel.json, served here as there)', async () => {
     const res = await fetch(url.replace(/\/$/, '') + '/sign');
     const csp = res.headers.get('content-security-policy') || '';
     ok('script and connect only to this site and the sign function', csp.includes("script-src 'self'") && csp.includes('connect-src https://btxlrfvqifnrnxffohsz.supabase.co') && csp.includes("default-src 'none'"));
     ok('no Referer, never stored, never indexed, never framed', res.headers.get('referrer-policy') === 'no-referrer' && res.headers.get('cache-control') === 'no-store' && /noindex/.test(res.headers.get('x-robots-tag') || '') && res.headers.get('x-frame-options') === 'DENY');
+  });
+
+  await group('pay links: inspyx.com/pay/<token> goes to the pay function, never stored, indexed or framed (rehearsal 3, finding 13)', async () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'vercel.json'), 'utf8'));
+    const r = (cfg.rewrites || []).filter((x) => x.source === '/pay/:token');
+    ok('one rewrite, to the pay function, token and all', r.length === 1 && r[0].destination === 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/pay/:token', JSON.stringify(r));
+    const h = (cfg.headers || []).find((x) => x.source === '/pay/(.*)');
+    const of = (k) => h && (h.headers.find((x) => x.key === k) || {}).value;
+    ok('no Referer, never stored, never indexed, never framed', !!h && of('Referrer-Policy') === 'no-referrer' && of('Cache-Control') === 'no-store' &&
+      /noindex/.test(of('X-Robots-Tag') || '') && of('X-Frame-Options') === 'DENY' && /default-src 'none'/.test(of('Content-Security-Policy') || ''), JSON.stringify(h));
   });
 
   await browser.close();

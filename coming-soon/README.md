@@ -2090,6 +2090,55 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   2026-11-12 the pricing page's button goes to the waitlist too, and says "Join the waitlist" (see
   "Their new look"), so nothing on the site links the Google Form any more. The form itself is kept.
 
+### The page around the film is main's
+
+The film was built on its own branch and fitted onto main's page as it stood on 2026-12-19 (main 086c829). Who
+owns what, so that the next merge knows which side wins where:
+
+- **A. The film is the branch's, whole.** Its code in `assets/home.js`, its block of the page (the first screen's
+  layout, the four scenes with their hidden text and spoken lines, the page elements it moves, the sound button,
+  the film's box and canvas), its rules in the stylesheet, `assets/voice/*` and their director. Main's own rework
+  of the film (the 45-second player in a dialog with its controls and keys, the captions over the drawing on a
+  phone with their short words, the face medallions from `assets/film-faces.jpg`, the bevelled buttons of the
+  first screen) is not carried: it left with the code that drew it, and so did main's checks of it.
+- **B. Everything else is main's, letter for letter:** the head (title, descriptions, search and share tags,
+  structured data, the search engines' verification tag, the visit counter's script, the icons), the header and
+  its logo, every section under the film, the prices, the footer, the scripts main loads (`places.js` and the
+  others), and the try phone (`assets/try/*`). Two small things of the film's stand in main's parts: the sound
+  button is hidden without scripts (one more name in main's `<noscript>` line), and at night the header's mark
+  turns white with its name (main's mark is filled dark in its own markup, so one rule fills it at night only).
+  In `assets/try/` the film keeps two things: the "Try Spex now" button is in the page's own markup (so the first
+  screen is whole at its first paint and the film measures where its words end; `try.js` finds it there instead
+  of making it), and the demo stops the film's voices as it opens (`try-app.js`).
+- **C. The words a visitor reads are main's,** outside the film's spoken lines and the film's own cards. In the
+  film's layout they are main's words: the first screen's button says "Start your plan" and goes to /pricing, the
+  scenes' tags say "Available now", the office's card says what main's says. Main's "Try Mia now" has no place in
+  the first screen's row of two (a third button would cover the man on the roof); the Mia demo is reached from
+  the Spex studio's switch.
+- **D. The 3D report scene is main's, byte for byte** (from the line with `data-shot` to the first `</section>`
+  after it, its styles and its script): `shotpin` pins it to main's. The film's small copy of it at the end of the
+  day is photographed from the stage (`.shot-stage`), which main has not changed.
+- **E. Both sides' checks live on:** main's checks of main's page, and the film's. Where a pinned word or picture
+  moves because main's page stands around the film, it is pinned anew only with a file that shows the difference
+  lies in main's part of the page alone.
+
+### Taking main again
+
+1. `git fetch origin main`, then `git merge origin/main` (one merge commit; never rebase).
+2. Most of main's daily edits (the head, the header, the words under the film, the footer) merge by themselves:
+   the film's part of `index.html` lies in whole blocks (its rules in the stylesheet; from the first screen's
+   `<section class="hero"` to the film's box). A conflict inside those blocks is resolved for the film, except
+   for words: a word of main's that changed in the first screen or on a scene's card is taken into the film's
+   layout.
+3. `assets/home.js`: the film's side whole, unless main changed the 3D scene's script (from "The report's product
+   shot under the film" to the end): that part is main's.
+4. `tools/check_home.js` and `tools/undo_checks.py`: the film's checks stay; main's checks of main's page are
+   taken; main's checks of any rework of the film go with it. Run `pins.py` (0 wrong).
+5. `git merge-tree --write-tree origin/main HEAD` reports no conflict once the merge is in.
+6. Check: the canvas against the approved film at the usual places (0 px), the page's text against main's
+   (differences only in the film's block and the first screen), the head against main's, `shotpin`, then the
+   parts touched and the whole suite.
+
 ### Checking it
 
 From the repo's top folder:
@@ -2128,6 +2177,10 @@ At tab size and in the top bar it is drawn simply (one solid S stroke, no glow).
 (`apple-touch-icon.png`) is the app's own icon, white since 2026-11-16 (his "Yes, use it"); `make-images.js` draws both. On 2026-11-16 only
 the mark's patch of `share.jpg` was replaced: Moises's Mac sets the headline in SF Pro, which wraps it
 "…staff in / your pocket." instead of the original "…staff / in your pocket.".
+**The icon beside our name in Google** (2026-12-16, after Moises saw a blank globe there): Google takes it from the home page
+only. Its list of kinds has no SVG, and it asks for a square larger than 48 pixels, so the home page names `/favicon.ico`
+(16, 32 and 48) and `/assets/favicon-192.png` before the SVG. Google asks that these addresses stay the same: redraw the
+pictures, never rename them.
 The tools need Playwright 1.59 (`npm i playwright@1.59.1` in a folder of its own, then
 `NODE_PATH=<that folder>/node_modules`).
 
@@ -2721,11 +2774,17 @@ The card goes to Stripe, on Stripe's page. It never passes through Inspyx.
 **How it works.**
 
 - **The server.** The page asks the app's own billing function
-  (`backend/supabase/functions/billing` in the app's repo), with the same three requests as the app:
-  `{"action": "status"}`, `"start"`, `"portal"`. The function answers pages of `https://inspyx.com` and of
-  no other site (inspyxllc/inspyx-mobile PR 329, merged on 2026-11-13 as 256f9ae; live as billing version 8
-  since 02:22:29Z). From the website it sends Stripe's pages back to `/plan`; from the app, to the home
-  page's message, as before.
+  (`backend/supabase/functions/billing` in the app's repo):
+  `{"action": "status"}` (includes `mia` standing alongside the Inspyx plan), `"start"`, `"mia_start"`
+  (starts the Mia AI phone receptionist subscription at `$24.95/mo`, 100 minutes included + `$0.15/min` overage,
+  standalone or alongside an Inspyx plan, returning to `/plan?mia=done` or `/plan?mia=canceled`), `"portal"`,
+  `"money_back_quote"`, and `"money_back"`. The function answers pages of `https://inspyx.com` and of
+  no other site (originally inspyxllc/inspyx-mobile PR 329, merged on 2026-11-13 as 256f9ae; updated with
+  `mia_start`, `status.mia`, Mia overage billing via `invoice.created`, immediate website Founding checkout,
+  and the `$54.95 / $64.95 / $74.95` ladder in inspyxllc/inspyx-mobile PR 1043, merged on 2026-12-05 as
+  `8c21401c` and deployed & byte-checked live on `inspyx-prod` at `2026-12-06T03:21:32Z`; `signup` updated to
+  accept `terms_version: "2026-12-05"` in inspyxllc/inspyx-mobile PR 1045 and deployed live on `inspyx-prod`). From the website it
+  sends Stripe's pages back to `/plan`; from the app, to the home page's message, as before.
 - **The sign-in never reaches the page's script.** `plan.js` says what it wants; `auth.js` adds the sign-in
   and sends the request. `plan.js` reads no storage and sends no request of its own, and when it asks who is
   signed in (`who()`), it is told their address and their id and nothing that could sign anyone in.

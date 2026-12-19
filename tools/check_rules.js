@@ -2,9 +2,7 @@
 // signed-in addresses and nothing else? And (2026-11-17) do the public pages get their own rule, and every address
 // the two headers every page sends? A rule Vercel refuses fails the whole build, so run this before any
 // publish that changes vercel.json.
-// It needs Vercel's reader, which this repo does not carry:
-//   mkdir /tmp/vercelcheck && cd /tmp/vercelcheck && npm init -y && npm i @vercel/routing-utils
-//   NODE_PATH=/tmp/vercelcheck/node_modules node tools/check_rules.js
+// It needs Vercel's reader, which this repo does not carry: bash tools/check_rules.sh installs it once and runs this.
 const fs = require('fs');
 const path = require('path');
 const { getTransformedRoutes } = require('@vercel/routing-utils');
@@ -27,8 +25,9 @@ ok('the rule catches no other address', !no.some(applies), no.filter(applies).jo
 const wss = (p) => ruled.some((r) => new RegExp(r.src).test(p) && /connect-src https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co wss:\/\/btxlrfvqifnrnxffohsz\.supabase\.co;/.test(r.headers['Content-Security-Policy']));
 // The calendar and people pages (2026-11-16) read the same live inspections, so they share that rule.
 const live = ['/inspections', '/calendar', '/people'];
-// /inspections also opens Spex's relay socket (Edit with AI, 2026-11-24): its own rule, the live one plus that socket.
-const wssAI = (p) => ruled.some((r) => new RegExp(r.src).test(p) && /connect-src https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co wss:\/\/btxlrfvqifnrnxffohsz\.supabase\.co wss:\/\/chat---spex-relay-yu5bdad2fa-uc\.a\.run\.app;/.test(r.headers['Content-Security-Policy']));
+// /inspections also opens Spex's relay socket (Edit with AI) and reads this site's own files (a template saved from a
+// finding is read back): its own rule, the live one plus those two, word for word.
+const wssAI = (p) => ruled.some((r) => new RegExp(r.src).test(p) && /connect-src 'self' https:\/\/btxlrfvqifnrnxffohsz\.supabase\.co wss:\/\/btxlrfvqifnrnxffohsz\.supabase\.co wss:\/\/chat---spex-relay-yu5bdad2fa-uc\.a\.run\.app;/.test(r.headers['Content-Security-Policy']));
 ok('the inspections, calendar and people pages have the rule, with the live socket', live.every((p) => applies(p) && (wss(p) || (p === '/inspections' && wssAI(p)))), live.filter((p) => !applies(p) || !(wss(p) || (p === '/inspections' && wssAI(p)))).join(' '));
 ok('Spex\'s relay socket: /inspections only, of the live pages, under one rule', wssAI('/inspections') && !wssAI('/calendar') && !wssAI('/people') && ruled.filter((r) => new RegExp(r.src).test('/inspections')).length === 1);
 ok('no other page may open the live socket', !['/signin', '/account', '/plan', '/reset', '/signup', '/today', '/numbers', '/reports', '/prices', '/agreements', '/profile', '/', '/inspections/x', '/inspection', '/calendar/x', '/people/x', '/calendars', '/peoples'].some(wss));
@@ -60,6 +59,21 @@ ok('/a opens the agent page, under the report page\'s own rules (noindex, the fi
 ok('the agent page\'s route takes no other address', !['/', '/about', '/account', '/a/x', '/ab', '/r', '/r/' + key, '/agents', '/reports'].some(opensAgent), ['/', '/about', '/account', '/a/x', '/ab', '/r', '/r/' + key, '/agents', '/reports'].filter(opensAgent).join(' '));
 ok('/a never opens the client report route, and no signed-in rule reaches it', !opensReport('/a') && !signedInRule('/a') && !signedInRule('/agent'));
 ok('the agent rule reaches no other page (/about, /account, /assets/agent.js)', !['/about', '/account', '/assets/agent.js', '/ab'].some((p) => ruled.some((r) => new RegExp(r.src).test(p) && r.src.includes('agent'))));
+// A client's pay page with the inspector's card fee: /pay (the link after the "#") alone may load
+// Stripe's card form, under a rule of its own: noindex, never cached, never framed, and asking only Inspyx's server
+// and Stripe's.
+const payCsp = (p) => ruled.filter((r) => new RegExp(r.src).test(p)).map((r) => r.headers['Content-Security-Policy']).join(' || ');
+const stripeRule = (p) => /stripe\.com/.test(payCsp(p));
+const payHeaders = (out.routes || []).filter((r) => r.headers && new RegExp(r.src).test('/pay')).reduce((h, r) => Object.assign(h, r.headers), {});
+const PAY_CSP = "default-src 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self'; " +
+  "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; connect-src https://btxlrfvqifnrnxffohsz.supabase.co https://api.stripe.com; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+ok('/pay has its own rule: Stripe\'s card form and Inspyx\'s server only, noindex, never cached, never framed',
+  payCsp('/pay') === PAY_CSP && /noindex/.test(payHeaders['X-Robots-Tag'] || '') && payHeaders['Cache-Control'] === 'no-store' &&
+  payHeaders['X-Frame-Options'] === 'DENY' && payHeaders['Referrer-Policy'] === 'no-referrer', payCsp('/pay'));
+const notPay = ['/', '/pricing', '/plan', '/signin', '/account', '/today', '/a', '/agent', '/r', '/report', '/r/' + key, '/inspections', '/pay/x', '/payment', '/pays', '/mypay', '/assets/pay.js', '/assets/pay.css'];
+ok('no other address may load anything from Stripe', !notPay.some(stripeRule), notPay.filter(stripeRule).join(' '));
+ok('one rule alone names Stripe, and it is /pay\'s', ruled.filter((r) => /stripe\.com/.test(r.headers['Content-Security-Policy'])).length === 1);
 // ---- The public pages (2026-11-17): the headers each address gets, worked out as Vercel does: every rule whose
 // address matches adds its headers, in the file's order.
 const got = (p) => {
@@ -74,15 +88,17 @@ const SUPA = 'https://btxlrfvqifnrnxffohsz.supabase.co';
 const RELAY = 'chat---spex-relay-yu5bdad2fa-uc.a.run.app';
 // Every address a public page may reach: Inspyx's server, and the home page's relay (both schemes).
 const OURS = [SUPA, 'https://' + RELAY, 'wss://' + RELAY];
-const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src " + SUPA + ' https://' + RELAY + ' wss://' + RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' " + SUPA + ' https://' + RELAY + ' wss://' + RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // No inline script, no eval, no wildcard or bare scheme, and every https: or wss: address one of OURS.
 const onlyOurs = (c) => !/'unsafe-eval'|\*|'unsafe-hashes'|'strict-dynamic'|\bhttp:|\bws:|https:(\s|;|$)|wss:(\s|;|$)/.test(c) && !/script-src[^;]*'unsafe-inline'/.test(c) && (c.match(/(https|wss):\/\/[^\s;]+/g) || []).every((u) => OURS.includes(u));
-const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['/about', '/founders', '/pricing', '/privacy', '/refunds', '/support', '/terms'];
+// Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
+// site itself, so the public pages may send to it (connect-src 'self'), and only to it.
+const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const POLICY = ['/about', '/founders', '/pricing', '/privacy', '/refunds', '/support', '/terms', '/switch', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library', '/forwarding'];
 const PUBLIC = ['/'].concat(POLICY);
 const PRIVATE = ['/signin', '/account', '/plan', '/reset', '/signup', '/today', '/numbers', '/reports', '/inspections', '/calendar', '/people', '/r', '/r/' + key, '/report', '/a', '/agent'];
-ok('the home page: scripts from this site only; its own inline styles; it may send only to Inspyx\'s server (the waitlist) and the Spex relay (Try Spex)', got('/')['Content-Security-Policy'] === HOME_CSP, got('/')['Content-Security-Policy']);
-ok('the policy pages, About, Founders and Support: this site\'s own scripts and style sheets only, and they send nowhere', POLICY.every((p) => got(p)['Content-Security-Policy'] === PAGE_CSP), POLICY.filter((p) => got(p)['Content-Security-Policy'] !== PAGE_CSP).join(' '));
+ok('the home page: scripts from this site only; its own inline styles; it may send only to this site (the visit counter), Inspyx\'s server (the waitlist) and the Spex relay (Try Spex)', got('/')['Content-Security-Policy'] === HOME_CSP, got('/')['Content-Security-Policy']);
+ok('the policy pages, About, Founders, Support, Switch and the answer pages: this site\'s own scripts and style sheets only, and they send only to this site (the visit counter)', POLICY.every((p) => got(p)['Content-Security-Policy'] === PAGE_CSP), POLICY.filter((p) => got(p)['Content-Security-Policy'] !== PAGE_CSP).join(' '));
 ok('every public page: nosniff, never in a frame, and the address alone (no path) sent to other sites', PUBLIC.every((p) => { const h = got(p); return h['X-Content-Type-Options'] === 'nosniff' && h['X-Frame-Options'] === 'DENY' && h['Referrer-Policy'] === 'strict-origin-when-cross-origin'; }), PUBLIC.filter((p) => { const h = got(p); return h['X-Content-Type-Options'] !== 'nosniff' || h['X-Frame-Options'] !== 'DENY' || h['Referrer-Policy'] !== 'strict-origin-when-cross-origin'; }).join(' '));
 ok('the public pages stay public: no noindex, and no no-store', PUBLIC.every((p) => !got(p)['X-Robots-Tag'] && !got(p)['Cache-Control']));
 ok('no public rule allows inline script, eval, or any site but Inspyx\'s own (its server, its Spex relay)', PUBLIC.every((p) => onlyOurs(got(p)['Content-Security-Policy'])), PUBLIC.filter((p) => !onlyOurs(got(p)['Content-Security-Policy'])).join(' '));
@@ -100,10 +116,30 @@ ok('the public rules reach no file and no other address (/assets/home.js, /prici
 const EVERY = ['/', '/pricing', '/signin', '/r', '/r/' + key, '/a', '/no-such-page', '/assets/home.js', '/assets/page.css', '/.well-known/apple-app-site-association'];
 ok('every address, files and a wrong address too: nosniff and never in a frame', EVERY.every((p) => got(p)['X-Content-Type-Options'] === 'nosniff' && got(p)['X-Frame-Options'] === 'DENY'), EVERY.filter((p) => got(p)['X-Content-Type-Options'] !== 'nosniff' || got(p)['X-Frame-Options'] !== 'DENY').join(' '));
 // The rule for every address sends only those two, with the same values every other rule sends: so it doesn't
-// matter which of two rules Vercel lets win for the same header.
-const all = cfg.headers.filter((r) => r.source === '/(.*)');
-const same = cfg.headers.every((r) => r.headers.every((x) => !['X-Content-Type-Options', 'X-Frame-Options'].includes(x.key) || x.value === (x.key === 'X-Frame-Options' ? 'DENY' : 'nosniff')));
-ok('the rule for every address sends nosniff and DENY alone, and no rule sends them otherwise', all.length === 1 && all[0].headers.map((x) => x.key).join(',') === 'X-Content-Type-Options,X-Frame-Options' && same);
+// matter which of two rules Vercel lets win for the same header. One address alone may be framed: /email-frame, the
+// designed email /emails shows inside itself, by this site only (SAMEORIGIN, and its own frame-ancestors 'self',
+// which browsers follow first).
+// A booking page may be shown on an inspector's own website (embed code, 2026-12-17): /book/<name> alone, by any https
+// site (frame-ancestors https:, and no X-Frame-Options at all: DENY would win over it in every browser, and ALLOW-FROM is
+// dead). Vercel adds the headers of every rule that matches, so "send nothing" cannot be done by a later rule: the rule
+// for every address leaves /book/... out of its own source instead.
+const BOOKED = '/book/(.*)';
+const CATCH = '/((?!book/).*)';
+const all = cfg.headers.filter((r) => r.source === CATCH);
+const FRAMED = '/email-frame';
+const same = cfg.headers.every((r) => r.headers.every((x) => !['X-Content-Type-Options', 'X-Frame-Options'].includes(x.key) || x.value === (x.key === 'X-Frame-Options' ? (r.source === FRAMED ? 'SAMEORIGIN' : 'DENY') : 'nosniff')));
+ok('the rule for every address sends nosniff and DENY alone, and no rule sends them otherwise', all.length === 1 && all[0].headers.map((x) => x.key).join(',') === 'X-Content-Type-Options,X-Frame-Options' && same && !cfg.headers.some((r) => r.source === '/(.*)'));
+const framed = cfg.headers.filter((r) => r.headers.some((x) => x.key === 'X-Frame-Options' && x.value !== 'DENY'));
+const framedCsp = (framed[0] || { headers: [] }).headers.find((x) => x.key === 'Content-Security-Policy');
+ok('only ' + FRAMED + ' may be framed by headers of X-Frame-Options, by this site alone', framed.length === 1 && framed[0].source === FRAMED && !!framedCsp && /frame-ancestors 'self'(;|$)/.test(framedCsp.value) && got(FRAMED)['X-Frame-Options'] === 'SAMEORIGIN', framed.map((r) => r.source).join(' '));
+// Both halves of the booking rule: a booking page may be framed by any https site, and nothing else changed.
+const csp = (p) => got(p)['Content-Security-Policy'] || '';
+const BOOKS = ['/book/morales', '/book/a-b-c', '/book/'];
+ok('a booking page (/book/<name>) may be framed by any https site: frame-ancestors https:, and no X-Frame-Options', BOOKS.every((p) => /frame-ancestors https:(;|$)/.test(csp(p)) && !('X-Frame-Options' in got(p))), BOOKS.map((p) => p + ' ' + got(p)['X-Frame-Options'] + ' ' + csp(p)).join(' | '));
+ok('a booking page keeps nosniff, no-referrer, no-store and noindex', BOOKS.every((p) => got(p)['X-Content-Type-Options'] === 'nosniff' && got(p)['Referrer-Policy'] === 'no-referrer' && got(p)['Cache-Control'] === 'no-store' && /noindex/.test(got(p)['X-Robots-Tag'] || '')));
+ok('a booking page still runs only this site\'s scripts and styles and reaches only Inspyx\'s server', BOOKS.every((p) => csp(p) === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:"));
+ok('/book alone (no name: the page behind the rewrite) and every other address keep DENY and frame-ancestors \'none\'', ['/book', '/booking', '/bookings', '/books', '/book-now', '/assets/book.js', '/assets/embed.js', '/signin', '/pay/x', '/', '/pricing', '/no-such-page'].every((p) => got(p)['X-Frame-Options'] === 'DENY' && !/frame-ancestors https:/.test(csp(p))), ['/book', '/booking', '/bookings', '/books', '/book-now', '/assets/book.js', '/assets/embed.js', '/signin', '/pay/x', '/', '/pricing'].filter((p) => got(p)['X-Frame-Options'] !== 'DENY' || /frame-ancestors https:/.test(csp(p))).join(' '));
+ok('only the booking rule names a frame-ancestors wider than none or self', cfg.headers.every((r) => (r.headers.find((x) => x.key === 'Content-Security-Policy') || { value: "frame-ancestors 'none'" }).value.match(/frame-ancestors ([^;]+)/)[1].match(/^('none'|'self')$/) || r.source === BOOKED));
 // What the rules allow is what the pages hold: no script written into a page (the home page's runs from
 // /assets/home-early.js), no style written into a policy page, no on...= handler anywhere.
 {
@@ -112,12 +148,62 @@ ok('the rule for every address sends nosniff and DENY alone, and no rule sends t
   // Tags in any case (HTML doesn't care: <SCRIPT> runs too; CodeQL js/bad-tag-filter on #58).
   const inlineScript = (h) => (h.match(/<script\b[^>]*>/gi) || []).filter((t) => !/\ssrc=/i.test(t) && !/type="application\/ld\+json"/i.test(t));
   const names = ['index'].concat(POLICY.map((p) => p.slice(1)), ['404']);
+  // Vercel's visit counter: every public page (these, and the wrong-address page) loads its script from this site,
+  // once. No other page does: nothing signed in, and never a client's report, an agent's page or a pay page.
+  const COUNTER = '<script src="/_vercel/insights/script.js" defer></script>';
+  ok('every public page loads Vercel\'s visit counter, once, from this site', names.every((n) => read2(n).split(COUNTER).length === 2), names.filter((n) => read2(n).split(COUNTER).length !== 2).join(' '));
+  const uncounted = fs.readdirSync(dir).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).filter((n) => !names.includes(n));
+  ok('no other page loads it (' + uncounted.length + ' pages)', uncounted.length > 20 && uncounted.every((n) => !read2(n).includes('/_vercel/insights')), uncounted.filter((n) => read2(n).includes('/_vercel/insights')).join(' '));
   ok('no public page has a script written into it, or an on...= handler', names.every((n) => inlineScript(read2(n)).length === 0 && !/\son[a-z]+=/i.test(read2(n))), names.filter((n) => inlineScript(read2(n)).length || /\son[a-z]+=/i.test(read2(n))).join(' '));
   ok('no policy page (nor About, Founders, Support, the wrong-address page) has a style written into it', names.slice(1).every((n) => !/<style\b/i.test(read2(n)) && !/\sstyle=/i.test(read2(n))), names.slice(1).filter((n) => /<style\b/i.test(read2(n)) || /\sstyle=/i.test(read2(n))).join(' '));
   ok('the home page runs its early script from this site, in its head, before its style', /<head>[\s\S]*<script src="\/assets\/home-early\.js"><\/script>[\s\S]*<style>[\s\S]*<\/head>/.test(read2('index')));
 }
 
 // The reader must be able to say no, or its yes means nothing: a pattern that is wrong on purpose.
+// Every page that signs in (it loads assets/auth.js) is a private page: a private rule (its CSP, no-store) catches
+// it, so a new signed-in page can't go out under the public rule alone.
+const signedIn = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filter((f) => f.endsWith('.html') &&
+  fs.readFileSync(path.join(__dirname, '..', 'coming-soon', f), 'utf8').includes('/assets/auth.js')).map((f) => '/' + f.slice(0, -5));
+ok('each of ' + signedIn.length + ' signed-in pages has a private rule (its CSP, no-store)', signedIn.length > 0 && signedIn.every(applies), signedIn.filter((p) => !applies(p)).join(' '));
+
+// Your own AI (2026-12-09, updated 2026-12-14 for dual-host gablewalk.com + inspyx.com): both https://gablewalk.com/mcp
+// and https://inspyx.com/mcp pass on to ai-connect with host-aware RFC 9728 protected-resource metadata.
+const AI = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/ai-connect';
+const goesTo = (p, host) => ((out.routes || []).find((r) => r.dest && new RegExp(r.src).test(p) && (!r.has || (host && r.has.every((h) => h.type === 'host' && h.value === host)))) || {}).dest || '';
+ok('/mcp on gablewalk.com passes host=gablewalk to ai-connect', goesTo('/mcp', 'gablewalk.com') === AI + '?host=gablewalk', goesTo('/mcp', 'gablewalk.com'));
+ok('/mcp on inspyx.com is passed on to the ai-connect function', goesTo('/mcp', 'inspyx.com') === AI, goesTo('/mcp', 'inspyx.com'));
+ok('its sign-in metadata on gablewalk.com passes host=gablewalk', goesTo('/.well-known/oauth-protected-resource/mcp', 'gablewalk.com') === AI + '/.well-known/oauth-protected-resource?host=gablewalk', goesTo('/.well-known/oauth-protected-resource/mcp', 'gablewalk.com'));
+ok('its sign-in metadata on inspyx.com is passed on to the function\'s', goesTo('/.well-known/oauth-protected-resource/mcp', 'inspyx.com') === AI + '/.well-known/oauth-protected-resource', goesTo('/.well-known/oauth-protected-resource/mcp', 'inspyx.com'));
+// A photo's view link (get_photo gives it to AI apps that drop images): passed on to the function's photo route.
+const landsAt = (p) => { const r = (out.routes || []).find((x) => x.dest && new RegExp(x.src).test(p)); return r ? p.replace(new RegExp(r.src), r.dest) : ''; };
+ok('a photo view link is passed on to the function\'s photo route', landsAt('/mcp/photo/abc.def') === AI + '/photo/abc.def', landsAt('/mcp/photo/abc.def'));
+const notAi = ['/mcp/photo', '/mcp/photo/a/b', '/', '/mcp/x', '/mcps', '/mymcp', '/assets/mcp.js', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/x', '/.well-known/apple-app-site-association', '/account'];
+ok('nothing else is passed on to it', !notAi.some((p) => goesTo(p, 'gablewalk.com').startsWith(AI) || goesTo(p, 'inspyx.com').startsWith(AI)), notAi.filter((p) => goesTo(p, 'gablewalk.com').startsWith(AI) || goesTo(p, 'inspyx.com').startsWith(AI)).join(' '));
+
+// The site's own Vercel address (2026-12-11, the SEO audit): inspyx-coming-soon.vercel.app served every page as
+// well, a second copy of the whole site for search engines to find. Every address there now goes for good (308) to
+// the same address on gablewalk.com, the home page too: the usual "/:path*" pattern misses "/" in Vercel's own reader,
+// so the rule's pattern is "(.*)".
+const VAPP = 'inspyx-coming-soon.vercel.app';
+const byHost = (out.routes || []).filter((r) => (r.has || []).some((h) => h.type === 'host'));
+const movedFor = (host, p) => { const r = byHost.find((x) => x.has.some((h) => h.value === host) && new RegExp(x.src).test(p)); return r && r.status === 308 ? p.replace(new RegExp(r.src), r.headers.Location) : ''; };
+const VPATHS = ['/', '/pricing', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/assets/page.css', '/r/' + key, '/mcp', '/.well-known/apple-app-site-association'];
+ok('every address on ' + VAPP + ', the home page too, goes for good (308) to the same one on gablewalk.com', VPATHS.every((p) => movedFor(VAPP, p) === 'https://gablewalk.com' + p), VPATHS.filter((p) => movedFor(VAPP, p) !== 'https://gablewalk.com' + p).join(' '));
+const OLD_PUBLIC = ['/', '/pricing', '/switch', '/about', '/support', '/refunds', '/terms', '/privacy', '/founders', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library'];
+const OLD_PROTECTED = ['/.well-known/apple-app-site-association', '/signin', '/signup', '/reset', '/signin/link', '/signin-link', '/today', '/inspections', '/account', '/plan', '/oauth/consent', '/mcp', '/mcp/photo/abc.def', '/.well-known/oauth-protected-resource/mcp', '/api/places', '/pay/' + key, '/pay', '/r', '/r/' + key, '/report', '/a', '/agent', '/c', '/client', '/sign', '/join', '/repair', '/book/morales', '/book', '/assets/page.css'];
+ok('inspyx.com and www.inspyx.com move public SEO pages (308) to gablewalk.com', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PUBLIC.every((p) => movedFor(h, p) === 'https://gablewalk.com' + p)));
+ok('inspyx.com never redirects auth/session, wild-link, AASA, MCP, pay, booking, or asset routes', ['inspyx.com', 'www.inspyx.com'].every((h) => OLD_PROTECTED.every((p) => movedFor(h, p) === '')), OLD_PROTECTED.filter((p) => movedFor('inspyx.com', p) !== '').join(' '));
+const ALLOWED_HOSTS = new Set([VAPP, 'inspyx.com', 'www.inspyx.com', 'gablewalk.com']);
+ok('only the expected hosts carry host rules', byHost.length === 7 && byHost.every((r) => r.has.length === 1 && ALLOWED_HOSTS.has(r.has[0].value)));
+// Public spot-number counter rewrite (2026-12-14): same-origin /api/places -> signup function; /signup has one
+// private rule allowing Supabase + 'self' so the public pages' strict CSP stays unchanged.
+const PLACES_DEST = SUPA + '/functions/v1/signup';
+ok('/api/places rewrites to the signup function, and no other /api/ path does', landsAt('/api/places') === PLACES_DEST && !['/api/places/x', '/api/other', '/api'].some((p) => landsAt(p).startsWith(PLACES_DEST)), landsAt('/api/places'));
+ok('/signup has one private rule allowing Supabase and this site\'s own /api/places',
+  ruled.filter((r) => new RegExp(r.src).test('/signup')).length === 1 &&
+  got('/signup')['Content-Security-Policy'] === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + " 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  got('/signup')['Content-Security-Policy']);
+
 const bad = read({ headers: [{ source: '/(?!x)', headers: [{ key: 'A', value: 'b' }] }] });
 ok('a pattern that is wrong on purpose is refused by the same reader', !!bad.error, bad.error ? bad.error.code : 'it was accepted');
 

@@ -11,7 +11,7 @@ const WHO = 'pat@example.com', ID = '11111111-1111-4111-8111-111111111111';
 const TOKEN = 'test-signup-access-0123456789abcdef', RENEW = 'test-signup-renew';
 // His words for the two ticks (approved 2026-11-13; NEW words 2026-11-15 ~03:31Z, his picks on the sign-in mock-up: W7 "Yes, use them", W8 "Founding + first month"): a change here needs his word too.
 const TERMS = 'I agree to the Terms and the Privacy Policy.';
-const METRICS = 'Be a founding inspector. Share my app numbers with Inspyx for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.';
+const METRICS = 'Be a founding inspector. Share my app numbers with Gablewalk for my first month: inspections done, time on site, time to finish the report. No client names, no report contents.';
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 const group = async (label, fn) => { try { await fn(); } catch (e) { ok(label + ': these checks could not run', false, String((e && e.message) || e).split('\n')[0]); } };
@@ -108,10 +108,10 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     ok('the link\'s sign-in is taken out of the address at once', !where.includes(TOKEN) && !where.includes('#'), where);
     ok('it asks who the sign-in belongs to, keeps it, and shows the finish step with the remembered ticks', calls[0] && calls[0].path === '/auth/v1/user' && calls[0].headers.authorization === 'Bearer ' + TOKEN && JSON.stringify(await step(page)) === '["finish"]' && await page.isChecked('[data-finish] [name=terms]') && await page.isChecked('[data-finish] [name=metrics]') && (await page.textContent('[data-email]')) === WHO);
     await page.click('[data-finish] button');
-    await page.waitForURL('**/account', { timeout: 5000 }).catch(() => {});
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
     const rec = calls.find((c) => c.path === '/functions/v1/signup' && JSON.parse(c.body).action === 'record');
-    ok('Finish records the Terms tick (this wording) and the metrics tick, as the signed-in account', !!rec && JSON.parse(rec.body).terms === true && JSON.parse(rec.body).terms_version === '2026-11-13' && JSON.parse(rec.body).metrics === true && rec.headers.authorization === 'Bearer ' + TOKEN, rec && rec.body);
-    ok('then, with a password already, it goes to the account page and forgets the remembered ticks', (await page.evaluate(() => location.pathname)) === '/account' && (await page.evaluate(() => localStorage.getItem('inspyx.signup.ticks'))) === null);
+    ok('Finish records the Terms tick (this wording) and the metrics tick, as the signed-in account', !!rec && JSON.parse(rec.body).terms === true && JSON.parse(rec.body).terms_version === '2026-12-05' && JSON.parse(rec.body).metrics === true && rec.headers.authorization === 'Bearer ' + TOKEN, rec && rec.body);
+    ok('then, with a password already, it goes to the plan page and forgets the remembered ticks', (await page.evaluate(() => location.pathname)) === '/plan' && (await page.evaluate(() => localStorage.getItem('inspyx.signup.ticks'))) === null);
     await ctx.close();
   });
 
@@ -124,9 +124,9 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     ok('shows the password step', JSON.stringify(await step(page)) === '["password"]');
     await page.fill('#signup-new', 'new-pass-12345');
     await page.click('[data-password] button');
-    await page.waitForURL('**/account', { timeout: 5000 }).catch(() => {});
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
     const put = calls.find((c) => c.method === 'PUT');
-    ok('sets the password with its own sign-in, then goes to the account page', !!put && put.path === '/auth/v1/user' && JSON.parse(put.body).password === 'new-pass-12345' && put.headers.authorization === 'Bearer test-access-1' && (await page.evaluate(() => location.pathname)) === '/account');
+    ok('sets the password with its own sign-in, then goes to the plan page', !!put && put.path === '/auth/v1/user' && JSON.parse(put.body).password === 'new-pass-12345' && put.headers.authorization === 'Bearer test-access-1' && (await page.evaluate(() => location.pathname)) === '/plan');
     await ctx.close();
   });
 
@@ -141,6 +141,38 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     const c = calls[0] || {};
     const back = new URL(SERVER + (c.path || '/')).searchParams.get('redirect_to');
     ok('with it, the account server is asked to open Google and come back to this page', (c.path || '').startsWith('/auth/v1/authorize?provider=google') && back === HOME + '/signup', c.path);
+    await ctx.close();
+  });
+
+  await group('live tier, price and 2-step summary on /signup', async () => {
+    const { ctx, page } = await open(browser, 'signup?want=both');
+    const summaryText = () => page.evaluate(() => [...document.querySelectorAll('[data-create] [data-sum]')].filter((p) => !p.hidden).map((p) => p.textContent.replace(/\s+/g, ' ').trim()));
+    const s1 = await summaryText();
+    ok('want=both unticked summary names Early ($64.95/mo), Regular ($74.95/mo), Mia ($24.95/mo), Founding ($54.95/mo), and 2 steps', s1.length === 1 && s1[0].includes('$64.95/mo') && s1[0].includes('$74.95/mo') && s1[0].includes('$24.95/mo') && s1[0].includes('$54.95/mo') && s1[0].includes('2 quick Stripe steps'), JSON.stringify(s1));
+    await page.check('[data-create] [name=metrics]');
+    const s2 = await summaryText();
+    ok('ticking Founding updates summary live to Founding (30 days free, $54.95/mo while spots remain) + Mia ($24.95/mo)', s2.length === 1 && s2[0].includes('Founding inspector') && s2[0].includes('30 days free') && s2[0].includes('while the first 10 spots remain') && s2[0].includes('$24.95/mo'), JSON.stringify(s2));
+    await page.check('[data-create] [name=want][value=mia]');
+    const s3 = await summaryText();
+    const founderHidden = await page.evaluate(() => [...document.querySelectorAll('[data-create] [data-founder-only]')].every((el) => el.hidden));
+    const leaked = await page.evaluate(() => ({ ss: sessionStorage.getItem('inspyx.plan.want'), ls: localStorage.getItem('inspyx.plan.want'), api: window.InspyxAuth.planWant() }));
+    ok('switching to Mia-only hides the Founding checkbox and shows Mia-only summary ($24.95/mo)', founderHidden && s3.length === 1 && s3[0].includes('Mia receptionist only') && s3[0].includes('$24.95/mo') && !(await page.isChecked('[data-create] [name=metrics]')), JSON.stringify({ founderHidden, s3 }));
+    ok('S-NEW-4: clicking Mia-only while signed out stores no browser-wide planWant that could leak to another account on sign-in', leaked.ss === null && leaked.ls === null && leaked.api === null, JSON.stringify(leaked));
+    await ctx.close();
+  });
+
+  await group('S-NEW-4: legacy anonymous sessionStorage want is evicted on sign-in', async () => {
+    const { ctx, page } = await open(browser, 'signup?want=mia', (c) => {
+      if (c.path.startsWith('/auth/v1/token')) return { status: 200, json: { access_token: 'tok-existing', refresh_token: 'ref-existing', expires_in: 3600, user: { id: '33333333-3333-4333-8333-333333333333', email: 'existing@example.com' } } };
+      if (c.path === '/functions/v1/team') return { status: 200, json: { org: '33333333-3333-4333-8333-333333333333', role: 'owner', can_see_money: true } };
+      return { status: 200, json: {} };
+    });
+    await page.evaluate(() => { sessionStorage.setItem('inspyx.plan.want', JSON.stringify({ id: null, want: 'mia' })); });
+    const afterSignIn = await page.evaluate(async () => {
+      await window.InspyxAuth.signIn('existing@example.com', 'valid-pass-1');
+      return { want: window.InspyxAuth.planWant(), landing: window.InspyxAuth.landing(), ss: sessionStorage.getItem('inspyx.plan.want') };
+    });
+    ok('signing in as an existing account ignores and evicts any anonymous sessionStorage planWant', afterSignIn.want === null && afterSignIn.landing === '/today' && afterSignIn.ss === null, JSON.stringify(afterSignIn));
     await ctx.close();
   });
 

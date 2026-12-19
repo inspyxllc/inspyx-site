@@ -1,0 +1,113 @@
+/* A client's page for one inspection (inspyx.com/c): the look of the design the lead approved on 2026-11-28 (the
+   job in a navy card, three steps on a rail, the step that needs the client ringed). On page.css's ground and type.
+   This file never says a word: client.html holds every sentence. */
+.cp{
+  --navy-2:#2B6CB0; --ok:#15803D; --ok-soft:#E8F5EC; --due:#B45309; --due-soft:#FEF3E2;
+  display:block; min-height:100vh; line-height:1.45;
+}
+/* page.css lays out every page's main as a centred column; this page lays itself out. */
+main.cp{max-width:none; margin:0; padding:0; gap:0}
+.cp h1{font-size:28px; line-height:1.2; margin-bottom:8px}
+.cp-state{max-width:560px; margin:0 auto; padding:48px 16px; font-size:17px; color:var(--ink-soft)}
+.cp-again{min-height:44px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:var(--card); font:600 15px var(--font); color:var(--ink); cursor:pointer}
+.wrap{max-width:720px; margin:0 auto; padding:0 16px 56px}
+
+/* The job, first: when, where, who. */
+.cp-hero{position:relative; margin:0 -16px; padding:22px 20px 34px; color:#fff; overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%, rgba(20,184,166,.55) 0%, rgba(20,184,166,0) 55%),
+             linear-gradient(160deg, #0F2B45 0%, #1F4E79 55%, #235E8F 100%)}
+.cp-hero::after{content:""; position:absolute; inset:auto -40px -60px auto; width:220px; height:220px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.12); box-shadow:0 0 0 28px rgba(255,255,255,.04), 0 0 0 56px rgba(255,255,255,.03); pointer-events:none}
+.co{display:flex; align-items:center; gap:10px; font-size:13px; letter-spacing:.02em; opacity:.92}
+.co-mark{width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,.14); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none}
+.co-mark:empty{display:none}
+.co-name{overflow-wrap:anywhere; min-width:0}
+.kicker{margin-top:22px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; opacity:.75}
+.when{margin-top:6px; font-size:28px; font-weight:700; letter-spacing:-.01em; line-height:1.15}
+.when small{display:block; font-size:15px; font-weight:500; opacity:.85; margin-top:4px; letter-spacing:0}
+.where{margin-top:14px; font-size:16px; font-weight:500; overflow-wrap:anywhere}
+.where .loc{display:block; font-weight:400; opacity:.8; font-size:14px}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; position:relative; z-index:1}
+.chip{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 14px; border-radius:999px; font-size:14px; font-weight:600;
+  color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); text-decoration:none}
+.chip:focus-visible{outline:3px solid #fff; outline-offset:2px}
+
+/* The steps, as a rail: only the ones this job has. */
+.rail{display:flex; margin:-18px 0 0; position:relative; z-index:2; background:var(--card); border-radius:18px; padding:14px 10px; box-shadow:0 10px 30px rgba(15,43,69,.12)}
+.node{position:relative; flex:1 1 0; min-width:0; text-align:center; padding:0 4px}
+.node::before{content:""; position:absolute; top:15px; left:-50%; width:100%; height:3px; background:var(--line); z-index:0}
+.rail .node:first-child::before, .rail .node[hidden] + .node::before{display:none}
+.rail .node:not([hidden]) ~ .node:not([hidden])::before{display:block}
+.node.done::before, .node.now::before{background:var(--ok)}
+.node.now::before{background:linear-gradient(90deg, var(--ok), var(--navy-2))}
+.dot{position:relative; z-index:1; width:32px; height:32px; border-radius:50%; margin:0 auto; display:grid; place-items:center;
+  font-size:14px; font-weight:700; background:var(--ground); color:var(--ink-faint); border:2px solid var(--line)}
+.dot .tick{display:none}
+.done .dot{background:var(--ok); border-color:var(--ok); color:#fff}
+.done .dot .tick{display:inline} .done .dot [data-v]{display:none}
+.now .dot{background:#fff; border-color:var(--navy-2); color:var(--navy-2); box-shadow:0 0 0 6px rgba(43,108,176,.14)}
+.lab{margin-top:6px; font-size:12px; font-weight:600}
+.sub{font-size:11px; color:var(--ink-faint)}
+.done .sub{color:var(--ok)} .now .sub{color:var(--navy-2)}
+
+/* Each step. */
+.step{margin-top:14px; background:var(--card); border-radius:18px; padding:18px; border:1px solid var(--line)}
+.step.now{border-color:rgba(43,108,176,.35); box-shadow:0 0 0 4px rgba(43,108,176,.07)}
+.step h2{font-size:18px; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; line-height:1.25}
+.n{width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; flex:none; background:var(--ground); color:var(--ink-soft)}
+.step.now .n{background:var(--navy-2); color:#fff} .step.done .n{background:var(--ok); color:#fff}
+.step p{margin-top:8px; color:var(--ink-soft); font-size:15px}
+.cp-badge{margin-left:auto; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap}
+.b-ok{background:var(--ok-soft); color:var(--ok)} .b-due{background:var(--due-soft); color:var(--due)} .b-wait{background:var(--ground); color:var(--ink-faint)}
+.cp-btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:52px; margin-top:14px; padding:14px 18px; border-radius:14px;
+  border:0; font:inherit; font-size:16px; font-weight:700; color:#fff; text-decoration:none; cursor:pointer;
+  background:linear-gradient(135deg, #1F4E79 0%, #2B6CB0 100%); box-shadow:0 8px 20px rgba(31,78,121,.25)}
+.cp-btn.ghost{background:var(--ground); color:var(--ink); box-shadow:none}
+.cp-btn:disabled{opacity:.6; cursor:default}
+.cp-btn:focus-visible{outline:3px solid #1F5FB8; outline-offset:2px}
+.lines{margin-top:12px; border-top:1px solid var(--line)}
+.line{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px}
+.line span:first-child{overflow-wrap:anywhere}
+.line.total{font-weight:700; border-bottom:0}
+.fine{margin-top:10px; font-size:12px; color:var(--ink-faint); text-align:center}
+.folded{color:var(--ink-faint); font-size:14px; margin-top:6px; overflow-wrap:anywhere}
+
+/* The report: its cover (drawn from the job, never a photo), the counts once it is ready. */
+.rep{display:grid; grid-template-columns:1fr; gap:14px; margin-top:12px}
+/* At least a page's shape, and taller when the street or the name runs long: the Published tag never covers them. */
+.cover{border-radius:14px; overflow:hidden; position:relative; min-height:180px; background:#0F2B45; display:flex}
+.cover .pg{flex:1; min-height:100%; padding:16px 18px 52px; color:#fff;
+  background:radial-gradient(120% 120% at 100% 0%, rgba(20,184,166,.5) 0%, rgba(20,184,166,0) 60%), linear-gradient(150deg, #0F2B45, #1F4E79)}
+.cover .pg i{display:block; font-style:normal; font-size:10px; letter-spacing:.16em; text-transform:uppercase; opacity:.75}
+.cover .pg b{display:block; margin-top:8px; font-size:clamp(16px, 4.6vw, 22px); line-height:1.2; overflow-wrap:anywhere}
+.cover .pg em{display:block; margin-top:6px; font-style:normal; font-size:12px; opacity:.8; overflow-wrap:anywhere}
+.cover .tag{position:absolute; right:12px; bottom:12px; color:#fff; font-size:13px; font-weight:600; background:rgba(0,0,0,.45); padding:6px 10px; border-radius:999px}
+.rep.locked .cover .pg{filter:grayscale(.5) blur(3px)}
+.lockmsg{position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-weight:700; font-size:15px; text-align:center; padding:16px; background:rgba(15,43,69,.45)}
+.rep-say p{margin-top:0}
+.counts{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px}
+.count{background:var(--ground); border-radius:12px; padding:10px 6px; text-align:center; min-width:0}
+.count b{display:block; font-size:22px}
+.count span{font-size:12px; color:var(--ink-faint)}
+.c-red b{color:#B91C1C} .c-amb b{color:var(--due)} .c-blu b{color:var(--navy-2)}
+
+/* The inspector, and whose page this is. */
+.who{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px}
+.av{width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center; font-weight:700; color:#fff; background:linear-gradient(135deg, #14B8A6, #1F4E79)}
+.who > div:nth-child(2){flex:1 1 180px; min-width:0}
+.who b{display:block; overflow-wrap:anywhere}
+.who span{font-size:13px; color:var(--ink-faint)}
+.who a{margin-left:auto; flex:none; min-height:40px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:var(--navy-2); text-decoration:none; padding:8px 14px; border-radius:999px; background:rgba(43,108,176,.08)}
+@media (max-width:480px){ .who a{flex:1 1 100%; margin-left:0} }
+.foot{margin-top:22px; text-align:center; font-size:12px; color:var(--ink-faint); overflow-wrap:anywhere}
+.foot img{height:12px; vertical-align:middle; opacity:.55; margin-left:4px}
+
+/* Desktop: the job on the left, kept in view; the steps on the right. */
+@media (min-width:900px){
+  .cp{background:linear-gradient(180deg, #0F2B45 0, #1F4E79 340px, var(--ground) 340px)}
+  .wrap{max-width:1040px; display:grid; grid-template-columns:380px minmax(0, 1fr); gap:24px; padding:40px 24px 64px; align-items:start}
+  .cp-hero{margin:0; border-radius:22px; position:sticky; top:24px; padding:28px 26px 30px}
+  .side{min-width:0}
+  .rail{margin:0}
+  .rep{grid-template-columns:1.3fr 1fr; align-items:center}
+}

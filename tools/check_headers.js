@@ -19,9 +19,11 @@ const SUPA = 'https://btxlrfvqifnrnxffohsz.supabase.co';
 // TRY SPEX (2026-11-23): the home page may also reach the Spex relay (its demo challenge and voice session), run
 // the challenge's Web Worker from this site, and play media from this site.
 const TRY_RELAY = 'chat---spex-relay-yu5bdad2fa-uc.a.run.app';
-const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src " + SUPA + " https://" + TRY_RELAY + " wss://" + TRY_RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms'];
+const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' " + SUPA + " https://" + TRY_RELAY + " wss://" + TRY_RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
+// site itself, so the public pages may send to it (connect-src 'self'), and only to it.
+const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const POLICY = ['about', 'founders', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software', 'home-inspection-comment-library', 'forwarding'];
 
 // Every refusal the page reports, kept from before its first script runs.
 const LISTEN = () => {
@@ -101,20 +103,33 @@ async function walk(page) {
     await ctx.close();
   }
 
-  // ---- the waitlist's call still leaves, to Inspyx's server only (answered here)
+  // ---- the waitlist form is gone (launch day, 2026-12-11): the home page makes no waitlist call, and nothing is refused
   {
     const { ctx, page, calls, said } = await open(browser, '');
-    await page.fill('[data-join] input[type=email]', 'checks@example.com');
-    await page.evaluate(() => { const f = document.querySelector('[data-join]'); (f.requestSubmit ? f.requestSubmit() : f.submit()); });
     await page.waitForTimeout(800);
     const refused = await page.evaluate(() => window.__refused);
-    ok('the waitlist form\'s call reaches Inspyx\'s server, and nothing is refused', calls.length === 1 && calls[0].startsWith(SUPA + '/rest/v1/rpc/join_waitlist') && refused.length === 0 && said.length === 0, JSON.stringify({ calls, refused, said }));
+    ok('the home page has no waitlist form, makes no waitlist call, and nothing is refused', !(await page.$('[data-join]')) && calls.length === 0 && refused.length === 0 && said.length === 0, JSON.stringify({ calls, refused, said }));
     await ctx.close();
   }
 
   // (Scripts off is not checked here: a browser driven by Playwright with scripts off still reads <noscript> as
   // text, so its style never applies, with or without a rule: tried on inspyx.com, 2026-11-17. The home page's
   // rule allows the style written into it ('unsafe-inline' for styles), which tools/check_rules.js checks.)
+
+  // ---- a booking page (/book/<name>) may be framed by an inspector's own https site: the one exception (2026-12-17).
+  // The page's own rule is checked here as a browser lives under it; who may frame it, and who still may not, is in
+  // tools/check_embed.js (which frames it from an https site) and tools/check_rules.js (the rules as Vercel reads them).
+  {
+    const BOOK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:";
+    const { ctx, res } = await open(browser, 'book/morales');
+    const h = res.headers();
+    ok('/book/<name>: may be framed by any https site, and has no X-Frame-Options', h['content-security-policy'] === BOOK_CSP && !h['x-frame-options'], JSON.stringify([h['x-frame-options'] || null, h['content-security-policy']]));
+    ok('/book/<name>: still nosniff, no-referrer, never cached and noindex', h['x-content-type-options'] === 'nosniff' && h['referrer-policy'] === 'no-referrer' && h['cache-control'] === 'no-store' && /noindex/.test(h['x-robots-tag'] || ''));
+    await ctx.close();
+    const bare = await open(browser, 'book');
+    ok('/book (no name) is not framed: DENY and frame-ancestors none', bare.res.headers()['x-frame-options'] === 'DENY' && /frame-ancestors 'none'/.test(bare.res.headers()['content-security-policy'] || ''));
+    await bare.ctx.close();
+  }
 
   // ---- no other site shows these pages in a frame
   {
@@ -128,7 +143,7 @@ async function walk(page) {
     for (const f of page.frames().slice(1)) {
       try { inside.push(await f.evaluate(() => (document.body ? document.body.innerText : '').slice(0, 80))); } catch (e) { inside.push(''); }
     }
-    ok('a page elsewhere that frames /pricing or the home page shows nothing of them', inside.every((t) => !/Inspyx|INSPYX|Pricing|price/.test(t)), JSON.stringify({ inside, said: said.slice(0, 2) }));
+    ok('a page elsewhere that frames /pricing or the home page shows nothing of them', inside.every((t) => !/Gablewalk|GABLEWALK|Inspyx|INSPYX|Pricing|price/.test(t)), JSON.stringify({ inside, said: said.slice(0, 2) }));
     await ctx.close();
   }
 

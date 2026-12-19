@@ -25,8 +25,8 @@ let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 const group = async (label, fn) => { try { await fn(); } catch (e) { ok(label + ': these checks could not run', false, String((e && e.message) || e).split('\n')[0]); } };
 
-const PATH_WORDS = 'open Inspyx, tap the menu (\u2630) \u2192 Import \u2192 Convert my template.';
-const SCAN = 'This PDF is a scan (pictures of pages). Convert it on your phone, where Inspyx reads scans: ' + PATH_WORDS;
+const PATH_WORDS = 'open Gablewalk, tap More \u2192 Import \u2192 Convert my template.'; // the app's menu is "More" since #135
+const SCAN = 'This PDF is a scan (pictures of pages). Convert it on your phone, where Gablewalk reads scans: ' + PATH_WORDS;
 
 function role(line) {
   const t = line.trim();
@@ -56,6 +56,7 @@ async function open(browser, w, opts) {
     const req = route.request(), u = new URL(req.url());
     if (u.origin === HOME) {
       if (o.save && u.pathname === '/assets/templates.js') {
+        // On in the page itself since 2026-11-26; kept so an older copy still runs these checks switched on.
         const body = fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'assets', 'templates.js'), 'utf8').replace('var SAVE = false;', 'var SAVE = true;');
         return route.fulfill({ status: 200, contentType: 'text/javascript', body });
       }
@@ -151,6 +152,33 @@ const settled = (page) => page.waitForFunction(() => {
     await ctx.close();
   });
 
+  await group('a file brought by Bring your business\'s "Convert it now" converts at once, once (switch PR 8)', async () => {
+    const w = world(); const { ctx, page } = await open(browser, w);
+    await page.waitForSelector('[data-drop]');
+    const text = fs.readFileSync(path.join(FILES, 'roof.txt'));
+    // What Bring your business leaves in this browser's own storage, then the page it opens.
+    await page.evaluate((b) => window.inspyxHandoff.put({ name: 'roof.txt', bytes: new Uint8Array(b) }), [...text]);
+    await page.goto(url + 'templates?file=drop');
+    await page.waitForSelector('.tpl-card', { timeout: 30000 });
+    ok('the file converts with no pick, named for the file', (await page.locator('.tpl-card').first().locator('[data-name]').innerText()) === 'Roof' && w.hellos.length > 0);
+    ok('the address is put back to /templates', new URL(page.url()).pathname === '/templates' && new URL(page.url()).search === '');
+    ok('the file is taken out as it is read', (await page.evaluate(() => window.inspyxHandoff.take())) === null);
+    const asked = w.asked.length;
+    await page.goto(url + 'templates?file=drop');
+    await page.waitForSelector('[data-drop]');
+    await page.waitForTimeout(800);
+    ok('opened again, nothing is converted again', w.asked.length === asked && (await page.locator('.tpl-card').count()) === 0);
+    // One left behind and no longer fresh is dropped.
+    await page.evaluate((b) => window.inspyxHandoff.put({ name: 'roof.txt', bytes: new Uint8Array(b) }), [...text]);
+    await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('inspyx-handoff', 1); r.onsuccess = () => { const t = r.result.transaction('files', 'readwrite'), s = t.objectStore('files'), g = s.get('convert'); g.onsuccess = () => { const v = g.result; v.at -= 11 * 60 * 1000; s.put(v, 'convert'); }; t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+    await page.goto(url + 'templates?file=drop');
+    await page.waitForSelector('[data-drop]');
+    await page.waitForTimeout(800);
+    ok('a file left longer than 10 minutes is not converted', w.asked.length === asked && (await page.locator('.tpl-card').count()) === 0);
+    ok('no errors', page.errors.length === 0, page.errors.join(' | '));
+    await ctx.close();
+  });
+
   await group('a template converts, with its preview', async () => {
     const w = world(); const { ctx, page } = await open(browser, w);
     await page.waitForSelector('[data-drop]');
@@ -166,11 +194,11 @@ const settled = (page) => page.waitForFunction(() => {
     ok('each section\'s item list shows in full', cut === 0, String(cut));
     const dotLine = await card.locator('[data-dot-lines] li').first().innerText().catch(() => '');
     ok('the lines to check show, in plain words: what it went in as and where', await card.locator('[data-dots]').isVisible() &&
-      dotLine === '\u25CF Line 3: \u201cThe shingles are worn and near the end of their life.\u201d went in as a comment under ROOF \u203a Shingles. Inspyx wasn\'t sure, so check it\'s right.', dotLine);
+      dotLine === '\u25CF Line 3: \u201cThe shingles are worn and near the end of their life.\u201d went in as a comment under ROOF \u203a Shingles. Gablewalk wasn\'t sure, so check it\'s right.', dotLine);
     ok('no engineer words: no "readings", no "Information"', !/reading|Information/.test(await card.innerText()));
     ok('a section holding such a line says how many', (await card.locator('.tpl-dot').count()) >= 1);
     ok('the lines went to the Spex server as the website, signed in', w.hellos.length > 0 && w.hellos.every((h) => h.client === 'inspyx-web-convert' && h.access_token === 'test-access-1'));
-    ok('with adding not yet on, nothing is offered to add, and it says so', !(await card.locator('[data-add]').isVisible()) && (await card.locator('[data-saved]').innerText()).startsWith('Adding from the website comes next'));
+    ok('adding is on (2026-11-26): "Add" is offered under the preview, and nothing is said until it is tapped', (await card.locator('[data-add]').isVisible()) && (await card.locator('[data-saved]').innerText()).trim() === '');
     ok('and nothing was stored or synced', w.stores.length === 0 && w.pushes.length === 0);
     ok('the page\'s own script never held the sign-in', !fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'assets', 'templates.js'), 'utf8').match(/\.access\b|access_token|Bearer/));
     ok('nothing left the site and no error showed', w.outside.length === 0 && page.errors.length === 0, (w.outside.concat(page.errors)).join(' | '));
@@ -236,7 +264,7 @@ const settled = (page) => page.waitForFunction(() => {
     await page.click('.tpl-card [data-add]');
     await page.waitForFunction(() => document.querySelector('.tpl-card [data-saved]').textContent.length > 0, null, { timeout: 15000 });
     const said = await page.locator('.tpl-card [data-saved]').innerText();
-    ok('it says the phone\'s "Added"', said === 'Added "Roof". Choose it when you start a new inspection.', said);
+    ok('it says the phone\'s "Added", with a way to edit it', said === 'Added "Roof". Choose it when you start a new inspection. Edit it →', said);
     const f = w.stores[0], r = w.pushes[0];
     const sha = f ? crypto.createHash('sha256').update(f.body).digest('hex') : '';
     ok('the file went first, to the inspector\'s own folder, named by its content', !!f && f.name === ME + '/' + (r && r.id) + '/' + sha + '.json' && f.type === 'application/json' && w.stores.length === 1, f && f.name);
@@ -245,6 +273,8 @@ const settled = (page) => page.waitForFunction(() => {
       r.data.sha256 === sha && r.data.byteLength === f.body.length && r.data.createdAt === r.data.updatedAt && r.updated_at === r.data.updatedAt && r.data.deletedAt === null && r.deleted_at === null &&
       typeof r.data.version === 'string' && r.data.name === 'Roof' && !('base' in r.data), r && JSON.stringify(r.data));
     ok('the row was kept', w.rows.has('inspection_templates/' + (r && r.id)));
+    const editHref = async () => page.locator('.tpl-card [data-saved] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    ok('its "Edit it" goes straight to it in the editor: /template#<its id, encoded>', JSON.stringify(await editHref()) === JSON.stringify(['/template#' + encodeURIComponent(r && r.id)]), JSON.stringify(await editHref()));
     ok('the button can\'t add it twice', await page.locator('.tpl-card [data-add]').isDisabled());
     // The same file again: already added, nothing sent.
     await page.click('.tpl-again');
@@ -253,6 +283,7 @@ const settled = (page) => page.waitForFunction(() => {
     await page.click('.tpl-card [data-add]');
     await page.waitForFunction(() => document.querySelector('.tpl-card [data-saved]').textContent.length > 0, null, { timeout: 15000 });
     ok('the same template again: "already added", and nothing more is sent', (await page.locator('.tpl-card [data-saved]').innerText()).startsWith('"Roof" was already added') && w.stores.length === 1 && w.pushes.length === 1);
+    ok('already added: "Edit it" goes to it too', JSON.stringify(await editHref()) === JSON.stringify(['/template#' + encodeURIComponent(r && r.id)]), JSON.stringify(await editHref()));
     ok('nothing left the site and no error showed', w.outside.length === 0 && page.errors.length === 0, (w.outside.concat(page.errors)).join(' | '));
     await ctx.close();
   });
@@ -265,6 +296,7 @@ const settled = (page) => page.waitForFunction(() => {
     await o.page.click('.tpl-card [data-add]');
     await o.page.waitForFunction(() => document.querySelector('.tpl-card [data-saved]').textContent.length > 0, null, { timeout: 15000 });
     ok('the store refuses the file (his folder full): it says so, and no row goes', (await o.page.locator('.tpl-card [data-saved]').innerText()).startsWith('Your templates are full') && w.pushes.length === 0);
+    ok('full: no "Edit it" (a failure never offers it)', (await o.page.locator('.tpl-card [data-saved] a').count()) === 0);
     await o.ctx.close();
     w = world({ skip: 'template:name' }); o = await open(browser, w, { save: true });
     await o.page.waitForSelector('[data-drop]');
@@ -273,6 +305,7 @@ const settled = (page) => page.waitForFunction(() => {
     await o.page.click('.tpl-card [data-add]');
     await o.page.waitForFunction(() => document.querySelector('.tpl-card [data-saved]').textContent.length > 0, null, { timeout: 15000 });
     ok('the server keeps the row out: "couldn\'t be added", and it can be tried again', (await o.page.locator('.tpl-card [data-saved]').innerText()) === "The template couldn't be added. Nothing changed." && !(await o.page.locator('.tpl-card [data-add]').isDisabled()));
+    ok('couldn\'t be added: no "Edit it"', (await o.page.locator('.tpl-card [data-saved] a').count()) === 0);
     await o.ctx.close();
   });
 

@@ -16,13 +16,20 @@ const path = require('path');
 const url = process.env.URL || 'http://localhost:4173/';
 const keep = process.argv.includes('--keep');
 const FILE = path.join(__dirname, 'page_words.json');
-const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', 'no-such-page'];   // the last is answered by 404.html
+// The two answer pages for search and AI answers (2026-12-11, Moises: "Yes, publish both").
+// Answer pages 3 and 4 (2026-12-12, Moises approved their words).
+const ANSWERS = ['voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software'];
+const PAGES = ['pricing', 'refunds', 'terms', 'privacy', 'about', 'support', ...ANSWERS, 'home-inspection-comment-library', 'no-such-page'];   // the last is answered by 404.html
 const POLICIES = ['refunds', 'terms', 'privacy'];
 // The pages laid out as a policy is: a list of headings beside the text.
-const DOCS = [...POLICIES, 'about', 'support'];
+const DOCS = [...POLICIES, 'about', 'support', ...ANSWERS];
 // The footer's links, on every page: who we are and how to reach us first, then the four pages of the top bar, then
 // Sign in (2026-11-15, Moises: "Unhide the web dash"; the way in to the dashboard for inspectors who have an account).
-const FOOT = [['/about', 'About'], ['/support', 'Support'], ['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/signin', 'Sign in']];
+// Switch to Inspyx sits before Sign in (2026-12-10, Moises: "Yes, publish" for the /switch page and its footer link),
+// then the two answer pages (2026-12-11, Moises: "Yes, publish both"; the plan he approved links them from the footer).
+const FOOT = [['/about', 'About'], ['/support', 'Support'], ['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/switch', 'Switch to Gablewalk'], ['/voice-inspection-reports', 'Inspect by voice'], ['/ai-receptionist-for-home-inspectors', 'AI receptionist'], ['/ai-home-inspection-software', 'AI inspection software'], ['/home-inspection-report-writing-software', 'Report writing software'], ['/home-inspection-comment-library', 'Comment library'], ['/signin', 'Sign in']];
+const FOOT_IG = [...FOOT, ['https://www.instagram.com/gablewalk/', 'Instagram'], ['https://www.youtube.com/@gablewalk', 'YouTube'], ['https://www.facebook.com/profile.php?id=61596652405827', 'Facebook'], ['https://www.linkedin.com/company/gablewalk/', 'LinkedIn']];   // the four pages another team owns keep the older footer for now
+const OLD_FOOT = [];   // 2026-12-19: the pricing and policy pages got the social links too (Moises: "Do this task here")
 const NAV = [['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
 // The two windows the pages are looked at in. Widths are compared with these numbers, never with the window's own
 // report of itself: a phone's browser zooms out to fit a page that is too wide, and then says the window is that wide.
@@ -116,7 +123,7 @@ async function open(browser, name, opts) {
         };
       });
       ok(name + ': nothing scrolls sideways on a phone', r.sw <= PHONE, r.sw + ' wide in a ' + PHONE + ' window');
-      ok(name + ', phone: the top keeps to the logo, and the footer has its seven links', !!r.logo && r.logo.name === 'Inspyx, home' && r.logo.mark && r.nav.length === 4 && r.nav.every((h) => h === 0) && same(r.footNav, FOOT), JSON.stringify([r.logo, r.nav, r.footNav]));
+      ok(name + ', phone: the top keeps to the logo, and the footer has its footer links', !!r.logo && r.logo.name === 'Gablewalk, home' && r.logo.mark && r.nav.length === 4 && r.nav.every((h) => h === 0) && same(r.footNav, OLD_FOOT.includes(name) ? FOOT : FOOT_IG), JSON.stringify([r.logo, r.nav, r.footNav]));
       ok(name + ', phone: the logo, the buttons and the footer links are big enough to tap', r.logo && r.logo.h >= 44 && r.foot.length >= 8 && r.foot.every((h) => h >= 44) && r.btn.every((h) => h >= 44), JSON.stringify({ logo: r.logo && r.logo.h, foot: r.foot, btn: r.btn }));
       ok(name + ': the type is the home page\'s own (nothing is fetched for it), and there is one main heading', /^-apple-system/.test(r.font) && r.h1 === 1, r.font + ' / h1: ' + r.h1);
       await ctx.close();
@@ -144,7 +151,7 @@ async function open(browser, name, opts) {
       const fs = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
       const art = document.querySelector('.hero-art');
       const card = art && art.querySelector('.card3d');
-      const plan = (flat(document.querySelector('.plan').textContent) + ' INSPYX').toLowerCase();
+      const plan = (flat(document.querySelector('.plan').textContent) + ' GABLEWALK').toLowerCase();
       const said = art ? [...art.querySelectorAll('.face-top > span, .face-plan > span')].map((e) => flat(e.textContent)).filter(Boolean) : [];
       return { price: h('.price'), priceFs: fs('.price'), badge: h('.badge'), btn: h('.plan .btn'), hidden: !!art && art.getAttribute('aria-hidden') === 'true', said, stray: said.filter((t) => !plan.includes(t.toLowerCase())),
         cardR: card ? Math.round(card.getBoundingClientRect().right) : 0, cardL: card ? Math.round(card.getBoundingClientRect().left) : -1 };
@@ -154,12 +161,24 @@ async function open(browser, name, opts) {
     ok('pricing, phone: the card is whole inside the window', r.cardR > 0 && r.cardR <= PHONE && r.cardL >= 0, r.cardL + ' to ' + r.cardR + ' in ' + PHONE);
     await ctx.close();
   });
-  await group('pricing, the plan\'s button', async () => {
+  await group('pricing, the plan\'s button and three-step ladder + Mia', async () => {
     const { ctx, page } = await open(browser, 'pricing');
-    await Promise.all([page.waitForURL('**/#waitlist'), page.click('.plan .btn')]);
+    const seen = await page.evaluate(() => {
+      const txt = document.body.innerText;
+      return {
+        has54: txt.includes('$54.95'),
+        has64: txt.includes('$64.95'),
+        has74: txt.includes('$74.95'),
+        hasMia: txt.includes('$24.95') && txt.includes('100 minutes') && txt.includes('$0.15'),
+        miaBoth: !!document.querySelector('a[href="/signup?want=both"]'),
+        miaSolo: !!document.querySelector('a[href="/signup?want=mia"]'),
+      };
+    });
+    ok('pricing: shows the three-step price ladder ($54.95 / $64.95 / $74.95) and Mia ($24.95/mo, with plan or standalone)', seen.has54 && seen.has64 && seen.has74 && seen.hasMia && seen.miaBoth && seen.miaSolo, JSON.stringify(seen));
+    await Promise.all([page.waitForURL('**/signup?want=plan&tier=founder'), page.click('.plan .btn')]);
     await page.waitForLoadState('load');
-    const r = await page.evaluate(() => { const s = document.querySelector('#waitlist'); const i = s && s.querySelector('input'); return { at: location.pathname + location.hash, top: s ? Math.round(s.getBoundingClientRect().top) : null, input: i ? Math.round(i.getBoundingClientRect().bottom) : null, ih: window.innerHeight }; });
-    ok('pricing: the plan\'s button opens the home page at its waitlist, with the form in the window', r.at === '/#waitlist' && r.top !== null && Math.abs(r.top) <= 4 && r.input > 0 && r.input < r.ih, JSON.stringify(r));
+    const r = await page.evaluate(() => ({ at: location.pathname + location.search, metricsChecked: !!document.querySelector('[data-create] [name=metrics]:checked') }));
+    ok('pricing: the plan\'s button opens /signup for a Founding plan with the metrics tick pre-selected', r.at === '/signup?want=plan&tier=founder' && r.metricsChecked, JSON.stringify(r));
     await ctx.close();
   });
   await group('pricing, wide', async () => {

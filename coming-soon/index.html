@@ -4,19 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" media="(max-width: 520px)" content="#94B2CB">
-<title>Inspyx — The home inspection app with a voice companion</title>
-<meta name="description" content="Inspyx is the home inspection app with a voice companion. Mia answers your phone, Spex Business runs your office and Spex writes your reports. Join the waitlist for the pilot.">
-<link rel="canonical" href="https://inspyx.com/">
+<title>Run your inspection business without hiring anyone | Gablewalk</title>
+<meta name="description" content="Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx): Mia answers your phone, Spex writes your reports.">
+<link rel="canonical" href="https://gablewalk.com/">
+<meta name="msvalidate.01" content="D9B240D6CF4302E087189A80439AAAC0">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Inspyx">
-<meta property="og:url" content="https://inspyx.com/">
-<meta property="og:title" content="A full office staff in your pocket.">
-<meta property="og:description" content="Inspyx is the home inspection app with a voice companion. Join the waitlist for the pilot.">
-<meta property="og:image" content="https://inspyx.com/assets/share.jpg">
+<meta property="og:site_name" content="Gablewalk">
+<meta property="og:url" content="https://gablewalk.com/">
+<meta property="og:title" content="Run a fully staffed inspection business without hiring anyone.">
+<meta property="og:description" content="Run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Business runs your office and Spex writes your reports.">
+<meta property="og:image" content="https://gablewalk.com/assets/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A house in morning light with an inspector's truck in the driveway, beside the words: A full office staff in your pocket.">
+<meta property="og:image:alt" content="A house in morning light with an inspector's truck in the driveway, beside the words: Run a fully staffed inspection business without hiring anyone.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -28,28 +31,48 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://inspyx.com/#org",
-      "name": "Inspyx",
+      "@id": "https://gablewalk.com/#org",
+      "name": "Gablewalk",
+      "alternateName": "Inspyx",
       "legalName": "INSPYX LLC",
-      "url": "https://inspyx.com/",
-      "logo": "https://inspyx.com/assets/apple-touch-icon.png",
-      "email": "support@inspyx.com",
+      "url": "https://gablewalk.com/",
+      "logo": "https://gablewalk.com/assets/apple-touch-icon.png",
+      "image": "https://gablewalk.com/assets/share.jpg",
+      "sameAs": ["https://apps.apple.com/app/id6834978525", "https://www.instagram.com/gablewalk/", "https://www.youtube.com/@gablewalk", "https://www.facebook.com/profile.php?id=61596652405827", "https://www.linkedin.com/company/gablewalk/"],
+      "email": "support@gablewalk.com",
       "telephone": "+1-888-772-2919",
-      "address": { "@type": "PostalAddress", "addressLocality": "Miami Gardens", "addressRegion": "FL", "addressCountry": "US" }
+      "address": { "@type": "PostalAddress", "addressLocality": "Miami Gardens", "addressRegion": "FL", "addressCountry": "US" },
+      "founder": { "@type": "Person", "name": "Moises Avila", "jobTitle": "Founder", "description": "Licensed Florida home inspector and founder of Gablewalk", "url": "https://gablewalk.com/about", "sameAs": ["https://www.linkedin.com/in/moises-avila-996ab63a9/"] }
     },
     {
       "@type": "WebSite",
-      "@id": "https://inspyx.com/#site",
-      "url": "https://inspyx.com/",
-      "name": "Inspyx",
-      "description": "The home inspection app with a voice companion.",
-      "publisher": { "@id": "https://inspyx.com/#org" }
+      "@id": "https://gablewalk.com/#site",
+      "url": "https://gablewalk.com/",
+      "name": "Gablewalk",
+      "alternateName": "Inspyx",
+      "description": "Run a fully staffed inspection business without hiring anyone.",
+      "publisher": { "@id": "https://gablewalk.com/#org" }
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://gablewalk.com/#app",
+      "name": "Gablewalk",
+      "alternateName": "Inspyx",
+      "description": "Run a fully staffed inspection business without hiring anyone.",
+      "url": "https://gablewalk.com/",
+      "image": "https://gablewalk.com/assets/share.jpg",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "iOS 15.0 or later",
+      "installUrl": "https://apps.apple.com/app/id6834978525",
+      "sameAs": ["https://apps.apple.com/app/id6834978525", "https://www.g2.com/products/gablewalk/reviews", "https://www.capterra.com/p/10318843/Gablewalk/", "https://www.getapp.com/all-software/a/gablewalk/", "https://www.softwareadvice.com/product/826388-Gablewalk/"],
+      "publisher": { "@id": "https://gablewalk.com/#org" },
+      "offers": { "@type": "AggregateOffer", "lowPrice": "19.99", "highPrice": "74.95", "priceCurrency": "USD", "offerCount": 4, "url": "https://gablewalk.com/pricing" }
     }
   ]
 }
 </script>
 <style>
-/* The Inspyx home page (2026-11-11).
+/* The Gablewalk home page (2026-11-11).
    Phones: one job plays as a film behind the page while floating cards tell it.
    Wide screens: the words sit on the left and the film plays in a window on the right.
    The film is drawn by assets/home.js; this file holds every word. */
@@ -124,13 +147,16 @@ button.btn{line-height:normal}
 /* The logo: the house mark and the name */
 .logo{display:inline-flex; align-items:center; gap:9px; color:#000; text-decoration:none}
 a.logo{min-height:44px}
-.logo svg{display:block; width:21px; height:24px; fill:none; stroke:currentColor; stroke-width:11; stroke-linejoin:round; stroke-linecap:round}
+.logo svg{display:block; width:22px; height:22px; fill:none; stroke:none}
 .logo span{font-family:var(--mark); font-weight:300; font-size:17px; letter-spacing:.17em; line-height:1}
 
 /* The floating header */
 .bar-wrap{position:fixed; top:0; left:0; right:0; z-index:6; display:flex; justify-content:center; pointer-events:none; padding:0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px))}
 .bar{pointer-events:auto; width:100%; max-width:calc(var(--col) - 32px); height:56px; margin-top:calc(12px + env(safe-area-inset-top, 0px)); padding:6px 6px 6px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--glass-bar); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); border:1px solid var(--glass-edge-bar); border-radius:999px; box-shadow:0 12px 28px -12px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); transition:background-color .28s ease, border-color .28s ease}
 .bar .logo{color:var(--glass-mark); transition:color .28s ease}
+/* the mark is filled dark in its own markup: at night it takes the glass's white, as the name beside it does */
+.bar .logo path{transition:fill .28s ease}
+html.film-night .bar .logo path{fill:var(--glass-mark)}
 .bar .btn, .bar .btn:hover{background:var(--glass-btn); color:var(--glass-btn-ink)}
 .bar .btn{transition:transform .15s ease, opacity .15s ease, background-color .28s ease, color .28s ease}
 .bar-r{display:flex; align-items:center; gap:4px}
@@ -443,11 +469,27 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .fig-l{margin-top:8px; font-size:14px; line-height:1.35; color:var(--ink-soft)}
 .est{font-size:13.5px; line-height:1.45; color:var(--ink-faint)}
 
+/* The definition: one plain sentence under the sheet, for people and search engines to read and quote */
+.def{position:relative; z-index:2; background:var(--bg); padding:0 max(20px, env(safe-area-inset-right, 0px)) 52px max(20px, env(safe-area-inset-left, 0px))}
+.def p{font-size:19px; line-height:1.5; font-weight:600; letter-spacing:-.01em; color:var(--ink); text-wrap:balance}
+
 /* The close: the waitlist */
 .wait{position:relative; z-index:2; background:#000; color:#fff; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px))}
 .wait-in{display:flex; flex-direction:column; gap:16px}
 .wait h2{font-size:32px; line-height:1.08; letter-spacing:-.02em; font-weight:700}
 .wait-sub{font-size:17px; line-height:1.45; color:rgba(255,255,255,.8)}
+.spots-row{display:flex; flex-wrap:wrap; gap:8px}
+.spot-pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; font-size:14px; line-height:1.35; font-weight:600; font-variant-numeric:tabular-nums; max-width:100%}
+.spot-pill::before{content:""; width:8px; height:8px; flex:none; border-radius:50%}
+.spot-pill.is-open{background:rgba(48,209,88,.14); color:#9BF0B4; border:1px solid rgba(48,209,88,.34)}
+.spot-pill.is-open::before{background:#30D158; box-shadow:0 0 0 3px rgba(48,209,88,.24)}
+.spot-pill.is-full{background:rgba(255,255,255,.08); color:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.18)}
+.spot-pill.is-full::before{background:rgba(255,255,255,.45)}
+.wait-acts{display:flex; flex-wrap:wrap; gap:10px; margin-top:4px}
+.wait-acts .btn{flex:1 1 170px}
+.btn-outline{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.46); box-shadow:none}
+.btn-outline:hover{opacity:1; border-color:#fff; background:rgba(255,255,255,.1)}
+.wait-or{margin-top:16px; padding-top:18px; border-top:1px solid rgba(255,255,255,.18); font-size:15px; color:rgba(255,255,255,.72)}
 .join{display:flex; flex-direction:column; gap:18px; margin-top:4px}
 .field{display:flex; flex-direction:column; gap:8px}
 .field label,.lab{font-size:14px; font-weight:600; color:rgba(255,255,255,.86)}
@@ -566,6 +608,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .fig-n{font-size:44px}
   .fig-l{font-size:15px}
   .est{font-size:14px}
+  .def{padding:0 40px 96px}
+  .def p{max-width:1040px; margin:0 auto; font-size:28px; line-height:1.35; letter-spacing:-.015em}
   .wait{padding:112px 40px 104px}
   .wait-in{max-width:560px; margin:0 auto}
   .wait h2{font-size:48px}
@@ -589,7 +633,7 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .btn,.step,.pill,.bar-link{transition:none}
-  .bar,.bar .btn,.bar .logo,.card,.card .tag,.card .kicker,.card .say{transition:none}
+  .bar,.bar .btn,.bar .logo,.bar .logo path,.card,.card .tag,.card .kicker,.card .say{transition:none}
   .fl{animation:none}
   .ph,.fl{transition:none}
 }
@@ -672,7 +716,7 @@ html[data-billing] .rv{display:flex; flex-direction:column; min-height:100vh}
 .rv-main{flex:1; display:flex; align-items:center; justify-content:center; padding:48px 16px}
 .rv-card{width:100%; max-width:640px; text-align:center; background:linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,255,255,.55)); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.20), 0 4px 16px -6px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.05); padding:56px 32px}
 .rv-msg{display:none}
-.rv-msg h1{font-size:clamp(32px, 7vw, 48px); line-height:1.05; letter-spacing:-.02em; font-weight:700}
+.rv-msg h2{font-size:clamp(32px, 7vw, 48px); line-height:1.05; letter-spacing:-.02em; font-weight:700}
 .rv-tag{margin-top:16px; font-size:clamp(18px, 4vw, 22px); color:var(--ink-soft)}
 html[data-billing="done"] .rv-done,
 html[data-billing="back"] .rv-back,
@@ -682,6 +726,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .rv-foot nav{margin-top:6px}
 .rv-foot nav a{display:inline-block; margin:0 8px}
 </style>
+<script src="/_vercel/insights/script.js" defer></script>
 </head>
 <body>
 <div class="lid" data-lid aria-hidden="true"></div>
@@ -691,14 +736,14 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 
 <div class="bar-wrap">
 <header class="bar">
-<a class="logo" href="/" aria-label="Inspyx, home">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </a>
 <div class="bar-r">
 <a class="bar-link" href="/pricing">Pricing</a>
 <a class="bar-link bar-in" href="/signin">Sign in</a>
-<a class="btn btn-sm" href="#waitlist">Join the waitlist</a>
+<a class="btn btn-sm" href="/signup">Get started</a>
 </div>
 </header>
 </div>
@@ -718,7 +763,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
      control, so the keyboard's order is the same; a wide screen still shows it under the buttons (its rules), and
      there the film's script puts it after them, so that it is read where it is seen. -->
 <p class="promise">Faster reports, or three months free.</p>
-<div class="cta" data-hero-end><a class="btn" href="#waitlist">Join the waitlist</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button></div>
+<div class="cta" data-hero-end><a class="btn" href="/pricing">Start your plan</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button></div>
 </div>
 <div class="hint">
 <span>Scroll to follow one job</span>
@@ -730,7 +775,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <div class="card" data-card>
 <div class="tag">
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
-<span>Arrives with the pilot</span>
+<span>Available now</span>
 </div>
 <p class="kicker">Mia, your voice receptionist</p>
 <h2>Keep your calendar filled without answering the phone.</h2>
@@ -754,11 +799,11 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <div class="card" data-card>
 <div class="tag">
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
-<span>Arrives with the pilot</span>
+<span>Available now</span>
 </div>
 <p class="kicker">Spex Business, your office</p>
 <h2>Grow your inspection business and leave the office to us.</h2>
-<p class="say">A request comes in by email or through the form on your website. Spex Business reads it, books the job on your calendar and writes back with the time and your price.</p>
+<p class="say">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</p>
 <!-- What the film shows in this scene: two requests come in, Spex Business answers each one, and each job
      lands on the calendar under the one Mia booked by phone. The film draws these very words; they are
      also here as text for anyone who can't see the film. -->
@@ -853,9 +898,9 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <p class="pages-say">Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.</p>
 <div class="tag pages-tag">
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
-<span>Arrives with the pilot</span>
+<span>Available now</span>
 </div>
-<p class="pages-note">From a real Inspyx report, with the details anonymized.</p>
+<p class="pages-note">From a real Gablewalk report, with the details anonymized.</p>
 
 <div class="calc" data-calc>
 <h2>Two minutes could show you the hours you'd get back each week.</h2>
@@ -904,52 +949,38 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <div class="fig-l">a month in calls going to voicemail</div>
 </div>
 </div>
-<p class="est">An estimate from your own numbers. The dollar figure counts every missed call as a booked job. Real time savings will come from the pilot.</p>
-<a class="btn btn-wide" href="#waitlist">Join the waitlist</a>
+<p class="est">An estimate from your own numbers. The dollar figure counts every missed call as a booked job. We will measure your real time savings with you once you start.</p>
+<a class="btn btn-wide" href="/pricing">Start your plan</a>
 </div>
 </div>
 </div>
 </div>
 
+<section class="def" aria-label="What Gablewalk is">
+<p>Run a fully staffed inspection business without hiring anyone. Gablewalk is the iPhone app for home inspectors and inspection companies: Mia answers your phone, Spex Business runs your office and Spex writes your reports as you walk the house and say what you see.</p>
+</section>
+
 <section class="wait" id="waitlist" aria-labelledby="wait-h">
 <div class="wait-in">
-<h2 id="wait-h">Join the waitlist.</h2>
-<p class="wait-sub">The first 10 inspectors get the pilot and the founding price.</p>
-<form class="join" data-join novalidate data-label-busy="Joining…" data-msg-busy="A lot of people are joining right now. Try again in a few minutes, or write to support@inspyx.com." data-msg-fail="That didn't go through. Check your connection and try again, or write to support@inspyx.com.">
-<div class="field">
-<label for="ix-email">Email</label>
-<input id="ix-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@yourcompany.com" required aria-describedby="ix-err">
-<p class="err" id="ix-err" role="alert" hidden>Enter your email to join.</p>
+<h2 id="wait-h">Start your plan today.</h2>
+<div class="spots-row" data-places-group aria-live="polite" hidden>
+<p class="spot-pill" data-places="founder" data-tpl-open="Founding 10: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Founding 10: All {total} spots taken" hidden></p>
+<p class="spot-pill" data-places="early" data-tpl-open="Next 100: Spot #{next} of {total} available &middot; {left} left" data-tpl-full="Next 100: All {total} spots taken" hidden></p>
 </div>
-<div class="field" role="group" aria-labelledby="who-l">
-<span class="lab" id="who-l">I am a</span>
-<div class="pills">
-<button type="button" class="pill" data-pick="who" data-val="solo" aria-pressed="false">Solo inspector</button>
-<button type="button" class="pill" data-pick="who" data-val="team" aria-pressed="false">Team owner</button>
-<button type="button" class="pill" data-pick="who" data-val="agent" aria-pressed="false">Agent</button>
-<button type="button" class="pill" data-pick="who" data-val="investor" aria-pressed="false">Investor</button>
+<p class="wait-sub">First 10 founding inspectors: $54.95/mo (30 days free). Next 100 early inspectors: $64.95/mo. Everyone else: $74.95/mo. Bring your own AI (ChatGPT, Claude or Gemini, without Spex): $19.99/mo or $215/yr. Add Mia, your AI phone receptionist, for $24.95/mo &mdash; or get Mia on her own.</p>
+<div class="wait-acts">
+<a class="btn btn-white" href="/signup?want=plan">Start Gablewalk plan</a>
+<a class="btn btn-outline" href="/signup?want=both">Start plan + Mia</a>
+<a class="btn btn-outline" href="/signup?want=ownai">Your own AI ($19.99/mo)</a>
+<a class="btn btn-outline" href="/signup?want=mia">Get Mia only ($24.95/mo)</a>
 </div>
+<p class="wait-or">Get the app first, then start your plan. Sign in with the same email.</p>
+<div class="wait-acts">
+<a class="btn btn-outline" href="https://apps.apple.com/app/id6834978525" target="_blank" rel="noopener">Download on the App Store</a>
 </div>
-<div class="field" role="group" aria-labelledby="uses-l">
-<span class="lab" id="uses-l">Today I use</span>
-<div class="pills">
-<button type="button" class="pill" data-pick="uses" data-val="spectora" aria-pressed="false">Spectora</button>
-<button type="button" class="pill" data-pick="uses" data-val="other" aria-pressed="false">Another app</button>
-<button type="button" class="pill" data-pick="uses" data-val="none" aria-pressed="false">Nothing yet</button>
-</div>
-</div>
-<div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<button type="submit" class="btn btn-white" data-submit>Join the waitlist</button>
-<p class="fail" role="alert" data-fail hidden></p>
 <p class="promise-dark">Faster reports, or three months free.</p>
-<p class="cond">Measured against your own starting numbers, for inspection businesses Inspyx sets up. If your reports don't take less time, you choose: three months free, or walk away.</p>
-</form>
-<div class="joined" data-joined tabindex="-1" hidden>
-<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5"></circle><path d="M8.6 14.4 L12.4 18.1 L19.6 10.3"></path></svg>
-<p class="joined-h" role="status">You're on the list.</p>
-<p class="joined-p">We'll email you when the pilot opens.</p>
-</div>
-<noscript><p class="nojs">To join the waitlist, write to <a href="mailto:support@inspyx.com">support@inspyx.com</a>.</p></noscript>
+<p class="cond">Measured against your own starting numbers, for inspection businesses Gablewalk sets up. If your reports don't take less time, you choose: three months free, or walk away.</p>
+<noscript><p class="nojs">Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a>.</p></noscript>
 </div>
 </section>
 
@@ -958,43 +989,44 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 <footer class="foot">
 <div class="foot-in">
 <div class="logo">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </div>
-<nav class="foot-main" aria-label="Inspyx"><a href="/pricing">Pricing</a><a href="/about">About</a><a href="/support">Support</a><a href="/signin">Sign in</a></nav>
+<nav class="foot-main" aria-label="Gablewalk"><a href="/pricing">Pricing</a><a href="/about">About</a><a href="/support">Support</a><a href="/switch">Switch to Gablewalk</a><a href="/voice-inspection-reports">Inspect by voice</a><a href="/ai-receptionist-for-home-inspectors">AI receptionist</a><a href="/ai-home-inspection-software">AI inspection software</a><a href="/home-inspection-report-writing-software">Report writing software</a><a href="/home-inspection-comment-library">Comment library</a><a href="/signin">Sign in</a><a href="https://www.instagram.com/gablewalk/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.youtube.com/@gablewalk" rel="me noopener" target="_blank">YouTube</a><a href="https://www.facebook.com/profile.php?id=61596652405827" rel="me noopener" target="_blank">Facebook</a><a href="https://www.linkedin.com/company/gablewalk/" rel="me noopener" target="_blank">LinkedIn</a></nav>
 <nav class="foot-small" aria-label="Policies"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Cancellation and refunds</a></nav>
-<nav class="foot-small" aria-label="Contact"><a href="mailto:support@inspyx.com">support@inspyx.com</a><a href="tel:+18887722919">(888) 772-2919</a></nav>
+<nav class="foot-small" aria-label="Contact"><a href="mailto:support@gablewalk.com">support@gablewalk.com</a><a href="tel:+18887722919">(888) 772-2919</a></nav>
 <p class="foot-legal">INSPYX LLC · Miami Gardens, FL</p>
 </div>
 </footer>
 </div>
 
 <div class="rv">
-<div class="rv-head"><img src="/assets/lockup-horizontal-black.svg" alt="Inspyx" width="131" height="48" loading="lazy"></div>
+<div class="rv-head"><img src="/assets/lockup-horizontal-black.svg" alt="Gablewalk" width="131" height="48" loading="lazy"></div>
 <div class="rv-main">
 <section class="rv-card">
 <div class="rv-msg rv-done">
-<h1>You're all set.</h1>
-<p class="rv-tag">Your Inspyx plan has started. Tap ✓ at the top to go back to the app.</p>
+<h2>You're all set.</h2>
+<p class="rv-tag">Your Gablewalk plan has started. Tap ✓ at the top to go back to the app.</p>
 </div>
 <div class="rv-msg rv-back">
-<h1>All done.</h1>
-<p class="rv-tag">Tap ✓ at the top to go back to Inspyx.</p>
+<h2>All done.</h2>
+<p class="rv-tag">Tap ✓ at the top to go back to Gablewalk.</p>
 </div>
 <div class="rv-msg rv-canceled">
-<h1>No charge was made.</h1>
-<p class="rv-tag">Tap ✓ at the top to go back to Inspyx.</p>
+<h2>No charge was made.</h2>
+<p class="rv-tag">Tap ✓ at the top to go back to Gablewalk.</p>
 </div>
 </section>
 </div>
 <div class="rv-foot">
 INSPYX LLC · Miami Gardens, FL<br>
-<a href="mailto:support@inspyx.com">support@inspyx.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
+<a href="mailto:support@gablewalk.com">support@gablewalk.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
 <nav><a href="/about">About</a><a href="/support">Support</a><a href="/pricing">Pricing</a><a href="/refunds">Cancellation and refunds</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/signin">Sign in</a></nav>
 </div>
 </div>
 
 <script src="/assets/home.js" defer></script>
 <script src="/assets/try/try.js" defer></script>
+<script src="/assets/places.js" defer></script>
 </body>
 </html>

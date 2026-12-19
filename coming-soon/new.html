@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inspyx — New inspection</title>
+<title>Gablewalk — New inspection</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -14,14 +14,15 @@
 <link rel="stylesheet" href="/assets/dash.css">
 <link rel="stylesheet" href="/assets/new.css">
 <script src="/assets/auth.js"></script>
+<script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/new.js" defer></script>
 </head>
 <body class="has-dash">
 <header class="bar">
-<a class="logo" href="/" aria-label="Inspyx, home">
-<svg viewBox="16 8 208 236" aria-hidden="true"><path d="M129.92,23.41 L201.03,83.71 Q214,94.7 214,111.7 L214,222 Q214,236 200,236 L40,236 Q26,236 26,222 L26,111.7 Q26,94.7 38.97,83.71 L110.08,23.41 Q120,15 129.92,23.41 Z"></path><path d="M150,114 C142,102 130,98 118,98 C100,98 88,108 88,122 C88,138 102,144 120,149 C138,154 152,160 152,176 C152,192 138,202 120,202 C106,202 94,196 88,186" stroke="#0284C7" stroke-width="19"></path></svg>
-<span>INSPYX</span>
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
 </a>
 </header>
 <nav class="dash" aria-label="Your dashboard">
@@ -34,7 +35,7 @@
 <p class="new-lede">Book an inspection yourself: it lands on your calendar now, and on your phone at its next sync, with its client, agents, template and fee.</p>
 <figure class="new-how" aria-label="How it works, in three steps">
 <div class="new-how-stage" aria-hidden="true">
-<div class="new-how-scene new-how-a"><span class="new-how-field"><i>12 Palm Way</i></span><span class="new-how-field small"><i>Apt 103</i></span><span class="new-how-pill">Home inspection <b>$400</b></span></div>
+<div class="new-how-scene new-how-a"><span class="new-how-field"><i>12 Palm Way</i></span><span class="new-how-field small"><i>Apt 103</i></span><span class="new-how-pill">Home inspection <b data-money-only>$400</b></span></div>
 <div class="new-how-scene new-how-b"><span class="new-how-day">Mon, Dec 7</span><span class="new-how-chips"><em>8:00</em><em class="new-how-pick">9:00</em><em>9:30</em><em>10:00</em></span><span class="new-how-book">Book it</span></div>
 <div class="new-how-scene new-how-c"><span class="new-how-cols"><i></i><i></i><i class="new-how-col"><b class="new-how-block">9:00 – 12:30<br>12 Palm Way</b></i><i></i></span></div>
 <span class="new-how-finger"></span>
@@ -45,7 +46,7 @@
 <span class="new-how-step" data-n="3">It’s on your calendar now, and on your phone next sync</span>
 </figcaption>
 </figure>
-<p class="new-state" role="status"><span data-state="loading">Loading your prices…</span><span data-state="failed" hidden>Couldn’t load your prices. Check your connection; this page keeps trying.</span><span data-state="noprices" hidden>Add a service on <a href="/prices">Prices</a> first: an inspection is booked for a service.</span></p>
+<p class="new-state" role="status"><span data-state="loading"><span data-money-only>Loading your prices…</span><span data-nomoney-only hidden>Loading services…</span></span><span data-state="failed" hidden><span data-money-only>Couldn’t load your prices.</span><span data-nomoney-only hidden>Couldn’t load services.</span> Check your connection; this page keeps trying.</span><span data-state="noprices" hidden>No services are set up yet. <span data-money-only>Add a service on <a href="/prices">Prices</a> first: an inspection is booked for a service.</span></span></p>
 
 <form class="new-form" data-form novalidate hidden>
 <section class="new-card">
@@ -76,8 +77,8 @@
 <h2>What you’ll inspect</h2>
 <div class="new-services" data-services role="radiogroup" aria-label="Service"></div>
 <div class="new-addons" data-addons hidden><h3>Add-ons</h3><div data-addon-list></div></div>
-<div class="new-asks" data-asks hidden><h3>For its price</h3><div class="new-grid" data-ask-list></div></div>
-<label class="new-code">Discount code <small>(optional)</small> <input name="code" autocomplete="off"></label>
+<div class="new-asks" data-asks hidden><h3><span data-money-only>For its price</span><span data-nomoney-only hidden>About the home</span></h3><div class="new-grid" data-ask-list></div></div>
+<label class="new-code" data-money-only>Discount code <small>(optional)</small> <input name="code" autocomplete="off"></label>
 </section>
 
 <section class="new-card">
@@ -97,10 +98,10 @@
 </section>
 
 <aside class="new-quote" data-quote aria-live="polite">
-<h2>The price</h2>
-<p class="new-hint" data-quote-empty>Pick a service to see its price.</p>
-<ul class="new-lines" data-lines></ul>
-<p class="new-total" data-total-row hidden><span>Total</span><strong data-total></strong></p>
+<h2><span data-money-only>The price</span><span data-nomoney-only hidden>Booking summary</span></h2>
+<p class="new-hint" data-quote-empty><span data-money-only>Pick a service to see its price.</span><span data-nomoney-only hidden>Pick a service to check availability.</span></p>
+<ul class="new-lines" data-lines data-money-only></ul>
+<p class="new-total" data-total-row data-money-only hidden><span>Total</span><strong data-total></strong></p>
 <p class="new-length" data-length-row hidden><span data-length></span></p>
 <div class="new-warn" data-warnings hidden>
 <p data-warn="hours" hidden>Outside your booking hours.</p>
@@ -115,7 +116,7 @@
 <p data-problem="details" hidden>Check the people’s emails: one isn’t an email address.</p>
 <p data-problem="facts" hidden>Check the answers for its price.</p>
 <p data-problem="failed" hidden>That couldn’t be booked. Check your connection and try again.</p>
-<p data-problem="changed" hidden>The price is updated for what you changed. Look it over, then book.</p>
+<p data-problem="changed" hidden><span data-money-only>The price is updated for what you changed. Look it over, then book.</span><span data-nomoney-only hidden>Updated for what you changed. Look it over, then book.</span></p>
 </div>
 <button class="btn" type="submit" data-book><span data-book-say="book">Book it</span><span data-book-say="anyway" hidden>Book anyway</span><span data-book-say="busy" hidden>Booking…</span></button>
 </aside>
@@ -134,7 +135,7 @@
 <span data-w="email-on">(your confirmation email is on)</span>
 <span data-w="email-off">(your confirmation email is off; tick to send it this once)</span>
 <span data-w="minutes">About</span>
-<span data-w="walkthrough">Walkthrough (Inspyx)</span>
+<span data-w="walkthrough">Walkthrough (Gablewalk)</span>
 <span data-w="sqft">Square feet</span>
 <span data-w="year">Year built</span>
 <span data-w="foundation">Foundation</span>

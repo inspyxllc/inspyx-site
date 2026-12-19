@@ -1,0 +1,2678 @@
+[
+{
+"system": "Exterior & Grounds",
+"item": "Ground slope and drainage",
+"rating": "recommendation",
+"comment": "The ground slopes toward the house, so rainwater runs to the foundation and can collect there. Have the grading corrected so water drains away from the house."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Ground slope and drainage",
+"rating": "maintenance",
+"comment": "The ground is nearly flat along the foundation, so water drains away slowly. Add soil to build a gentle slope away from the walls."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Ground slope and drainage",
+"rating": "maintenance",
+"comment": "A low spot in the yard holds water after rain. Fill or drain it so water does not stand near the house."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Ground slope and drainage",
+"rating": "limitation",
+"comment": "Mulch, stored items or plants covered parts of the ground along the foundation, so the slope there could not be fully judged."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Ground slope and drainage",
+"rating": "limitation",
+"comment": "It was not raining during the inspection, so how water drains across the lot was not seen."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Driveway",
+"rating": "maintenance",
+"comment": "The driveway has cracks, which is common as concrete ages. Seal the cracks so water does not get under the slab."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Driveway",
+"rating": "maintenance",
+"comment": "A section of the driveway has settled or lifted, leaving an uneven edge that can trip someone. Repair or replace the section."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Driveway",
+"rating": "safety",
+"comment": "A raised edge in the driveway sits in the path to an entry door and is a real trip hazard. Have it leveled promptly."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Driveway",
+"rating": "limitation",
+"comment": "Parked vehicles or stored items covered parts of the driveway, so those areas were not inspected."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Walkways, steps, and stoops",
+"rating": "maintenance",
+"comment": "A walkway section has settled or cracked, leaving an uneven surface. Repair it to remove the trip hazard."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Walkways, steps, and stoops",
+"rating": "maintenance",
+"comment": "The entry steps are not all the same height, which can cause a missed step. Even them out when the steps are repaired."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Walkways, steps, and stoops",
+"rating": "safety",
+"comment": "The entry steps have no handrail. Steps like these need a rail to hold on to; have one installed to prevent falls."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Walkways, steps, and stoops",
+"rating": "limitation",
+"comment": "Mats, planters or stored items covered parts of the walkways, so those areas were not inspected."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Retaining walls and site walls",
+"rating": "recommendation",
+"comment": "The retaining wall leans or bulges, which usually means soil pressure and poor drainage behind it. Have a qualified contractor evaluate it before it moves further."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Retaining walls and site walls",
+"rating": "maintenance",
+"comment": "The wall has cracks with no sign of movement. Seal them and watch for any change."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Retaining walls and site walls",
+"rating": "maintenance",
+"comment": "The drain holes at the base of the wall are blocked, so water builds up behind it. Clear them so the wall can drain."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Retaining walls and site walls",
+"rating": "limitation",
+"comment": "The soil side of the wall and its drainage could not be seen."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Fences and gates",
+"rating": "safety",
+"comment": "A gate that is part of the pool barrier does not close and latch on its own, which defeats the barrier. Have it corrected promptly."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Fences and gates",
+"rating": "maintenance",
+"comment": "Fence sections lean or posts are loose. Reset the posts and repair the damaged sections."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Fences and gates",
+"rating": "maintenance",
+"comment": "A gate drags or does not latch easily. Adjust its hinges and latch."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Fences and gates",
+"rating": "limitation",
+"comment": "The fence was viewed from the yard, not walked along its full length."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Vegetation and trees at the house",
+"rating": "maintenance",
+"comment": "Shrubs or vines grow against the walls, holding moisture and giving insects a path inside. Trim them back to leave a gap of about a foot."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Vegetation and trees at the house",
+"rating": "maintenance",
+"comment": "Tree branches hang over or touch the roof. They wear the covering and drop debris into the gutters. Trim them back."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Vegetation and trees at the house",
+"rating": "recommendation",
+"comment": "A large tree grows close to the house. Its roots can affect the foundation, walks and sewer line, and its limbs threaten the roof in a storm. Have an arborist evaluate it."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Vegetation and trees at the house",
+"rating": "limitation",
+"comment": "Dense plants hid parts of the walls and the ground next to the house."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Site drainage features",
+"rating": "maintenance",
+"comment": "An area drain is clogged with debris, so water backs up around it. Clear it and check that it flows."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Site drainage features",
+"rating": "recommendation",
+"comment": "Drainage at this spot sends water toward the house. Have it corrected so water is carried away from the foundation."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Site drainage features",
+"rating": "maintenance",
+"comment": "A drainage swale has filled in or flattened and holds water. Restore its slope."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Site drainage features",
+"rating": "limitation",
+"comment": "Buried drain lines could not be seen, so whether they flow was not confirmed."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall cladding",
+"rating": "maintenance",
+"comment": "Hairline cracks were noted in the stucco. These are common and mostly cosmetic. Seal them and monitor."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall cladding",
+"rating": "recommendation",
+"comment": "Wide or patterned cracks were noted in the stucco. Cracks like these can let moisture into the wall. Have a qualified contractor evaluate and repair them."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall cladding",
+"rating": "recommendation",
+"comment": "Siding is damaged or loose, exposing the wall behind it. Repair it to keep the weather out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall cladding",
+"rating": "limitation",
+"comment": "Vegetation, stored items or finishes hid parts of the wall cladding, so those areas were not inspected."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall cladding",
+"rating": "limitation",
+"comment": "Upper wall areas were viewed from the ground only."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Paint, sealant, and caulk joints",
+"rating": "maintenance",
+"comment": "Sealant has cracked or pulled away at joints around trim, windows or penetrations, leaving a path for water. Reseal the joints."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Paint, sealant, and caulk joints",
+"rating": "maintenance",
+"comment": "Paint is peeling or worn through, leaving the surface unprotected. Prepare and repaint the affected areas."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Paint, sealant, and caulk joints",
+"rating": "information",
+"comment": "The paint shows normal wear for its age. No repair is needed now; plan to repaint in the coming years."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Paint, sealant, and caulk joints",
+"rating": "limitation",
+"comment": "Upper walls and trim were viewed from the ground only."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Trim, fascia, and soffits",
+"rating": "recommendation",
+"comment": "Wood trim or fascia is soft and deteriorated. Replace the damaged wood, and check the roof edge above it while it is open."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Trim, fascia, and soffits",
+"rating": "maintenance",
+"comment": "A soffit panel is damaged, loose or missing. Repair it to keep animals and insects out of the attic."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Trim, fascia, and soffits",
+"rating": "recommendation",
+"comment": "Stains on the soffit suggest water is getting in at the roof edge. Have the roof edge and gutters checked and repaired."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Trim, fascia, and soffits",
+"rating": "limitation",
+"comment": "Fascia and soffits were viewed from the ground only."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Windows (exterior condition)",
+"rating": "maintenance",
+"comment": "A window seal has failed, and the glass is fogged between the panes. The window still works, but it insulates less and will not clear. Replace the glass unit."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Windows (exterior condition)",
+"rating": "maintenance",
+"comment": "Window screens are torn, bent or missing. Repair or replace them."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Windows (exterior condition)",
+"rating": "maintenance",
+"comment": "The caulk around a window is cracked or missing, letting water into the wall. Reseal around the frame."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Windows (exterior condition)",
+"rating": "limitation",
+"comment": "Plants, furniture or shutters blocked some windows from the outside."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior doors",
+"rating": "maintenance",
+"comment": "The door needs force to latch. Adjust the door and its strike plate."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior doors",
+"rating": "maintenance",
+"comment": "The weatherstripping is worn or missing, letting in air and water. Replace it."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior doors",
+"rating": "recommendation",
+"comment": "The bottom of the door frame is soft and deteriorated. Have the damaged wood replaced and the source of the water found."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior doors",
+"rating": "limitation",
+"comment": "A door was locked or blocked and could not be operated."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior lighting",
+"rating": "safety",
+"comment": "A light fixture has a damaged housing or exposed wiring. Have a licensed electrician repair it."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior lighting",
+"rating": "maintenance",
+"comment": "A fixture did not turn on; the bulb may be out. Replace the bulb, and have the fixture checked if it still does not work."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior lighting",
+"rating": "limitation",
+"comment": "Lights on timers or motion sensors were not tested through their full cycle."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall penetrations",
+"rating": "maintenance",
+"comment": "Gaps around pipes, wires or vents through the wall let in water and pests. Seal them."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall penetrations",
+"rating": "maintenance",
+"comment": "An exterior vent is missing its cover or flap. Replace it to keep animals and weather out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Wall penetrations",
+"rating": "limitation",
+"comment": "Some penetrations were hidden behind equipment or plants."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Patios, porches, and decks",
+"rating": "maintenance",
+"comment": "The patio slab has cracks, which is common and not structural. Seal them to keep water out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Patios, porches, and decks",
+"rating": "recommendation",
+"comment": "Deck boards are deteriorated and soft underfoot. Replace them, and check the framing below while they are out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Patios, porches, and decks",
+"rating": "safety",
+"comment": "A raised deck or porch has no railing, or one with wide gaps. A fall from this height can injure; have a proper railing installed."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Patios, porches, and decks",
+"rating": "limitation",
+"comment": "The underside of the deck or porch and its supports could not be seen."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Lanai and screen enclosure",
+"rating": "maintenance",
+"comment": "Screen panels are torn or loose. Repair them to keep insects and animals out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Lanai and screen enclosure",
+"rating": "maintenance",
+"comment": "The enclosure door does not close and latch by itself. Adjust or replace the closer."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Lanai and screen enclosure",
+"rating": "recommendation",
+"comment": "The enclosure frame is corroded at its base or connections. Have a qualified contractor evaluate the frame and its anchors."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Lanai and screen enclosure",
+"rating": "limitation",
+"comment": "The top of the enclosure was viewed from the ground only."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Balconies and exterior railings",
+"rating": "safety",
+"comment": "A railing is loose at its mounts. A railing is a fall barrier; have it secured before relying on it."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Balconies and exterior railings",
+"rating": "safety",
+"comment": "The railing is lower than a fall barrier should be, or its openings are wide enough for a child to pass through. Have it corrected."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Balconies and exterior railings",
+"rating": "recommendation",
+"comment": "The railing connections show rot or rust. Have them repaired before they weaken."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Balconies and exterior railings",
+"rating": "limitation",
+"comment": "The balcony could not be reached, so it was viewed from below or from inside."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior stairs",
+"rating": "safety",
+"comment": "The stairs have no handrail. Falls on stairs are a common injury; have a rail installed that is easy to grip."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior stairs",
+"rating": "maintenance",
+"comment": "The steps are not all the same height, which can cause a missed step. Even them out."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior stairs",
+"rating": "recommendation",
+"comment": "Stair treads are cracked, loose or deteriorated. Have them repaired."
+},
+{
+"system": "Exterior & Grounds",
+"item": "Exterior stairs",
+"rating": "limitation",
+"comment": "Plants or stored items covered parts of the stairs."
+},
+{
+"system": "Electrical System",
+"item": "Service entrance",
+"rating": "safety",
+"comment": "Service wires are exposed where their insulation is damaged. They are live at all times; have the utility or a licensed electrician correct this promptly."
+},
+{
+"system": "Electrical System",
+"item": "Service entrance",
+"rating": "recommendation",
+"comment": "The service mast or cable is damaged or deteriorated. Have a licensed electrician repair it."
+},
+{
+"system": "Electrical System",
+"item": "Service entrance",
+"rating": "recommendation",
+"comment": "The overhead service wires hang lower than they should over a walkway, driveway or roof. Have the utility check the clearance."
+},
+{
+"system": "Electrical System",
+"item": "Service entrance",
+"rating": "limitation",
+"comment": "The meter base was not opened; only its outside was inspected."
+},
+{
+"system": "Air Conditioning",
+"item": "Outdoor unit",
+"rating": "maintenance",
+"comment": "The outdoor unit is not level, which strains its compressor mounts. Have it leveled on its pad."
+},
+{
+"system": "Air Conditioning",
+"item": "Outdoor unit",
+"rating": "maintenance",
+"comment": "The coil is clogged with debris or its fins are bent, which reduces cooling. Clean the coil and straighten the fins."
+},
+{
+"system": "Air Conditioning",
+"item": "Outdoor unit",
+"rating": "maintenance",
+"comment": "The insulation on the refrigerant line is missing or deteriorated. Replace it to keep the system efficient."
+},
+{
+"system": "Air Conditioning",
+"item": "Outdoor unit",
+"rating": "limitation",
+"comment": "The unit was not run because it was too cold outside to operate it safely."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Main water shutoff",
+"rating": "recommendation",
+"comment": "The main shutoff valve did not close fully. In an emergency it may not stop the water. Have a plumber repair or replace it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Main water shutoff",
+"rating": "recommendation",
+"comment": "No working main shutoff was found. Have a plumber locate or install one; it is the valve that matters in a burst-pipe emergency."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Main water shutoff",
+"rating": "limitation",
+"comment": "The main shutoff was not operated, to avoid damaging an older valve."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Exterior faucets",
+"rating": "maintenance",
+"comment": "An outside faucet leaks at the stem or spout. Repair or replace it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Exterior faucets",
+"rating": "maintenance",
+"comment": "An outside faucet did not operate. Have it repaired."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Exterior faucets",
+"rating": "maintenance",
+"comment": "A faucet has no vacuum breaker, which keeps garden water from flowing back into the house supply. Add one."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Exterior faucets",
+"rating": "limitation",
+"comment": "A faucet was blocked or its water was off, so it was not operated."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Sewer cleanout",
+"rating": "maintenance",
+"comment": "The cleanout cap is missing or damaged. It is the opening a plumber needs first in a backup. Replace the cap."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Sewer cleanout",
+"rating": "recommendation",
+"comment": "Sewage or water is leaking at the cleanout. Have a plumber evaluate the sewer line."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Sewer cleanout",
+"rating": "limitation",
+"comment": "No cleanout was found; it may be buried or hidden."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Sewer cleanout",
+"rating": "limitation",
+"comment": "The sewer line is underground and was not inspected. A plumber can check it with a camera."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "recommendation",
+"comment": "The shingles show heavy granule loss and curling, consistent with a roof near the end of its service life. Budget for replacement, and have a roofing contractor confirm the remaining life."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "recommendation",
+"comment": "Roof tiles are cracked or have slipped, exposing the underlayment. Have a roofing contractor replace the damaged tiles."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "recommendation",
+"comment": "Shingles are missing or lifted in places, leaving the roof open to wind and water. Have a roofing contractor repair the affected areas."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "maintenance",
+"comment": "Leaves and debris have collected on the roof, where they hold moisture and block drainage. Clean the roof surface."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "limitation",
+"comment": "The roof was viewed from the ground, not walked, because of its height, pitch or condition."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof covering",
+"rating": "limitation",
+"comment": "The roof was not walked because it was wet or unsafe. The covering was viewed from the edge and from the ground."
+},
+{
+"system": "Roof & Gutters",
+"item": "Flashing and valleys",
+"rating": "recommendation",
+"comment": "Flashing is lifted, rusted or separated, a common place for leaks to start. Have a roofing contractor reseal or replace it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Flashing and valleys",
+"rating": "recommendation",
+"comment": "A roof valley is worn or has debris built up in it, so water may back up under the covering. Have a roofing contractor clean and repair it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Flashing and valleys",
+"rating": "maintenance",
+"comment": "The sealant at the flashing is cracked or aging. Renew it before it opens up."
+},
+{
+"system": "Roof & Gutters",
+"item": "Flashing and valleys",
+"rating": "limitation",
+"comment": "Parts of the flashing were hidden under the covering or other materials."
+},
+{
+"system": "Roof & Gutters",
+"item": "Vents and roof penetrations",
+"rating": "recommendation",
+"comment": "A rubber boot around a vent pipe is cracked or split, a direct path for leaks. Replace it; this is a small repair best done before it stains a ceiling."
+},
+{
+"system": "Roof & Gutters",
+"item": "Vents and roof penetrations",
+"rating": "maintenance",
+"comment": "A vent cap is loose, rusted or missing its screen. Secure or replace it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Vents and roof penetrations",
+"rating": "recommendation",
+"comment": "A pipe or vent through the roof is not sealed at its base. Have a roofing contractor seal it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Vents and roof penetrations",
+"rating": "limitation",
+"comment": "Some roof penetrations could only be viewed from the ground."
+},
+{
+"system": "Roof & Gutters",
+"item": "Gutters and downspouts",
+"rating": "maintenance",
+"comment": "A gutter is clogged or sagging and overflows in rain, putting roof water at the foundation. Clean and re-secure the gutters."
+},
+{
+"system": "Roof & Gutters",
+"item": "Gutters and downspouts",
+"rating": "maintenance",
+"comment": "A downspout discharges right at the foundation. Add an extension so the water lands well away from the house."
+},
+{
+"system": "Roof & Gutters",
+"item": "Gutters and downspouts",
+"rating": "information",
+"comment": "The house has no gutters, so roof water falls along the foundation. This is common in the area. Watch the drainage, and consider gutters where water collects."
+},
+{
+"system": "Roof & Gutters",
+"item": "Gutters and downspouts",
+"rating": "limitation",
+"comment": "It was not raining during the inspection, so how the gutters and downspouts handle rain was not observed."
+},
+{
+"system": "Roof & Gutters",
+"item": "Gutters and downspouts",
+"rating": "limitation",
+"comment": "The inside of the gutters could not be seen from the ground."
+},
+{
+"system": "Roof & Gutters",
+"item": "Skylights",
+"rating": "recommendation",
+"comment": "Stains on the ceiling around a skylight show past or active leaking. Have a roofing contractor evaluate the skylight and its flashing."
+},
+{
+"system": "Roof & Gutters",
+"item": "Skylights",
+"rating": "maintenance",
+"comment": "A skylight seal has failed, and the glazing is fogged or yellowed. Replace the unit when practical."
+},
+{
+"system": "Roof & Gutters",
+"item": "Skylights",
+"rating": "maintenance",
+"comment": "A skylight lens is cracked or crazed. Replace it before it lets water in."
+},
+{
+"system": "Roof & Gutters",
+"item": "Skylights",
+"rating": "limitation",
+"comment": "The skylight was viewed from inside only; its outside and flashing could not be reached."
+},
+{
+"system": "Roof & Gutters",
+"item": "Chimney top and crown (where present)",
+"rating": "recommendation",
+"comment": "The chimney crown is cracked, which lets water into the masonry. Have it sealed or rebuilt before the damage spreads."
+},
+{
+"system": "Roof & Gutters",
+"item": "Chimney top and crown (where present)",
+"rating": "maintenance",
+"comment": "The chimney has no cap or spark screen, so rain, animals and debris can get in. Have one installed."
+},
+{
+"system": "Roof & Gutters",
+"item": "Chimney top and crown (where present)",
+"rating": "recommendation",
+"comment": "The flashing where the chimney meets the roof is loose or separated. Have a roofing contractor repair it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Chimney top and crown (where present)",
+"rating": "limitation",
+"comment": "The top of the chimney was viewed from the ground only."
+},
+{
+"system": "Roof & Gutters",
+"item": "Evidence of roof leakage",
+"rating": "recommendation",
+"comment": "Stains like those from a roof leak were seen. Whether the leak is active cannot be told on a dry day. Have a roofing contractor trace it before it is covered or painted over."
+},
+{
+"system": "Roof & Gutters",
+"item": "Evidence of roof leakage",
+"rating": "recommendation",
+"comment": "Daylight shows through the roof deck in the attic, an opening for water. Have a roofing contractor repair it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Evidence of roof leakage",
+"rating": "information",
+"comment": "No signs of roof leaks were seen from the outside, the attic or the rooms below on the day of the inspection."
+},
+{
+"system": "Roof & Gutters",
+"item": "Evidence of roof leakage",
+"rating": "limitation",
+"comment": "It was not raining during the inspection, so active leaks may not show."
+},
+{
+"system": "Roof & Gutters",
+"item": "Evidence of roof leakage",
+"rating": "limitation",
+"comment": "Fresh paint or coverings could hide signs of past leaks."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof edge and drip edge",
+"rating": "maintenance",
+"comment": "The drip edge is missing or damaged, so water can run behind the gutter and rot the fascia. Have it corrected during the next roof or gutter work."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof edge and drip edge",
+"rating": "recommendation",
+"comment": "The roof edge sags or is not straight, which can mean damaged framing or fascia. Have a roofing contractor evaluate it."
+},
+{
+"system": "Roof & Gutters",
+"item": "Roof edge and drip edge",
+"rating": "limitation",
+"comment": "The roof edge was viewed from the ground only."
+},
+{
+"system": "Garage & Carport",
+"item": "Overhead door operation",
+"rating": "maintenance",
+"comment": "The overhead door binds or runs unevenly in its tracks, straining the opener and springs. Have a door contractor adjust or repair it."
+},
+{
+"system": "Garage & Carport",
+"item": "Overhead door operation",
+"rating": "recommendation",
+"comment": "The overhead door cannot be closed or locked securely. Have a door contractor repair it."
+},
+{
+"system": "Garage & Carport",
+"item": "Overhead door operation",
+"rating": "maintenance",
+"comment": "A door panel is dented, cracked or damaged. Repair or replace the panel."
+},
+{
+"system": "Garage & Carport",
+"item": "Overhead door operation",
+"rating": "limitation",
+"comment": "No remote was available, so the door was operated from the wall control only."
+},
+{
+"system": "Garage & Carport",
+"item": "Opener auto-reverse and photo eyes",
+"rating": "safety",
+"comment": "The door did not reverse when it met resistance. It can close on a child or pet. Have a door contractor correct it promptly."
+},
+{
+"system": "Garage & Carport",
+"item": "Opener auto-reverse and photo eyes",
+"rating": "safety",
+"comment": "The safety eyes near the bottom of the door track are bypassed, mounted too high or misaligned, so the door does not stop for something in its path. Have them corrected promptly."
+},
+{
+"system": "Garage & Carport",
+"item": "Opener auto-reverse and photo eyes",
+"rating": "limitation",
+"comment": "The door has no opener, so the reversing features do not apply."
+},
+{
+"system": "Garage & Carport",
+"item": "Springs, cables, and hardware",
+"rating": "recommendation",
+"comment": "A door spring or cable is damaged. Do not lift the door by hand against a broken spring; the stored tension is dangerous. Have a door contractor replace it."
+},
+{
+"system": "Garage & Carport",
+"item": "Springs, cables, and hardware",
+"rating": "maintenance",
+"comment": "Hinges or rollers on the door are loose or worn. Tighten or replace them."
+},
+{
+"system": "Garage & Carport",
+"item": "Springs, cables, and hardware",
+"rating": "limitation",
+"comment": "The springs were viewed only, never adjusted; they hold extreme tension."
+},
+{
+"system": "Garage & Carport",
+"item": "Fire separation from the house",
+"rating": "recommendation",
+"comment": "The wall or ceiling between the garage and the house has an opening or an unsealed penetration. Fuel and cars are stored in a garage; have the separation restored."
+},
+{
+"system": "Garage & Carport",
+"item": "Fire separation from the house",
+"rating": "safety",
+"comment": "A large opening connects the garage to a living or sleeping area. Have it closed with fire-resistant material promptly."
+},
+{
+"system": "Garage & Carport",
+"item": "Fire separation from the house",
+"rating": "maintenance",
+"comment": "The attic hatch over the garage is missing or out of place. Put it back to keep the separation whole."
+},
+{
+"system": "Garage & Carport",
+"item": "Fire separation from the house",
+"rating": "limitation",
+"comment": "Shelving or stored items covered parts of the garage walls and ceiling."
+},
+{
+"system": "Garage & Carport",
+"item": "House-entry door from garage",
+"rating": "recommendation",
+"comment": "The door between the garage and the house does not close and latch by itself. A self-closing door keeps fumes and fire out of the house; have a closer installed."
+},
+{
+"system": "Garage & Carport",
+"item": "House-entry door from garage",
+"rating": "recommendation",
+"comment": "The door between the garage and the house is a hollow door. A solid door is part of the fire and fume barrier; have it replaced."
+},
+{
+"system": "Garage & Carport",
+"item": "House-entry door from garage",
+"rating": "maintenance",
+"comment": "The seal around the door is worn or missing. Replace it."
+},
+{
+"system": "Garage & Carport",
+"item": "House-entry door from garage",
+"rating": "limitation",
+"comment": "The door closer was tested as found and was not adjusted."
+},
+{
+"system": "Garage & Carport",
+"item": "Garage floor and drainage",
+"rating": "maintenance",
+"comment": "The garage floor has cracks, which is common. Seal them and watch for any change."
+},
+{
+"system": "Garage & Carport",
+"item": "Garage floor and drainage",
+"rating": "maintenance",
+"comment": "Water comes in under the garage door. Seal the door bottom and check the slope of the driveway."
+},
+{
+"system": "Garage & Carport",
+"item": "Garage floor and drainage",
+"rating": "maintenance",
+"comment": "A section of the garage floor has settled. Have it repaired."
+},
+{
+"system": "Garage & Carport",
+"item": "Garage floor and drainage",
+"rating": "limitation",
+"comment": "Stored items, vehicles or mats covered parts of the garage floor."
+},
+{
+"system": "Garage & Carport",
+"item": "Carport structure (where present)",
+"rating": "recommendation",
+"comment": "Carport posts or roof connections are corroded or loose. In a storm the carport puts a wind load on the house; have a qualified contractor secure it."
+},
+{
+"system": "Garage & Carport",
+"item": "Carport structure (where present)",
+"rating": "maintenance",
+"comment": "The carport roof sags or holds water. Have it repaired."
+},
+{
+"system": "Garage & Carport",
+"item": "Carport structure (where present)",
+"rating": "limitation",
+"comment": "The top of the carport roof was viewed from below or from the ground only."
+},
+{
+"system": "Electrical System",
+"item": "Main panel",
+"rating": "recommendation",
+"comment": "The panel shows rust or signs of overheating. Have a licensed electrician evaluate it."
+},
+{
+"system": "Electrical System",
+"item": "Main panel",
+"rating": "safety",
+"comment": "The panel has open knockouts or missing breaker slot covers, which leave live parts exposed. Have a licensed electrician install the proper covers."
+},
+{
+"system": "Electrical System",
+"item": "Main panel",
+"rating": "recommendation",
+"comment": "Storage or finishes block the working space in front of the panel. Keep the space clear so the panel can be reached safely."
+},
+{
+"system": "Electrical System",
+"item": "Main panel",
+"rating": "limitation",
+"comment": "The panel cover was not removed because removing it was unsafe or it was blocked, so the inside of the panel was not inspected."
+},
+{
+"system": "Electrical System",
+"item": "Main panel",
+"rating": "limitation",
+"comment": "Storage or finishes blocked access to the panel."
+},
+{
+"system": "Electrical System",
+"item": "Breakers and panel wiring",
+"rating": "recommendation",
+"comment": "Two circuits share one breaker terminal made for a single wire, which can loosen and overheat. Have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Breakers and panel wiring",
+"rating": "recommendation",
+"comment": "A breaker is larger than its wire can safely carry, so the wire can overheat before the breaker trips. Have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Breakers and panel wiring",
+"rating": "safety",
+"comment": "Wiring or a breaker shows scorching or melted insulation. Have a licensed electrician evaluate it promptly."
+},
+{
+"system": "Electrical System",
+"item": "Breakers and panel wiring",
+"rating": "limitation",
+"comment": "The panel cover was not removed, so the wiring and breakers inside were not inspected."
+},
+{
+"system": "Electrical System",
+"item": "Panel labeling",
+"rating": "information",
+"comment": "The panel circuits are not labeled, or only some are. Labeling them is a small job that matters most in an emergency."
+},
+{
+"system": "Electrical System",
+"item": "Panel labeling",
+"rating": "maintenance",
+"comment": "Some labels are faded or do not match the house. Update the directory."
+},
+{
+"system": "Electrical System",
+"item": "Panel labeling",
+"rating": "limitation",
+"comment": "The labels were read but not checked circuit by circuit."
+},
+{
+"system": "Electrical System",
+"item": "Subpanels (where present)",
+"rating": "recommendation",
+"comment": "Grounds and neutrals are joined in the subpanel. In a subpanel they must stay separate; have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Subpanels (where present)",
+"rating": "recommendation",
+"comment": "Two wires share one breaker terminal in the subpanel. Have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Subpanels (where present)",
+"rating": "limitation",
+"comment": "The subpanel cover was not removed, so its inside was not inspected."
+},
+{
+"system": "Electrical System",
+"item": "Wiring type and era risks",
+"rating": "recommendation",
+"comment": "Aluminum wiring serves some circuits. Aluminum itself is not a defect, but its connections are the weak point and need devices rated for it. Have a licensed electrician evaluate the connections."
+},
+{
+"system": "Electrical System",
+"item": "Wiring type and era risks",
+"rating": "recommendation",
+"comment": "Insulation on the oldest wiring is brittle and cracking. Have a licensed electrician evaluate it."
+},
+{
+"system": "Electrical System",
+"item": "Wiring type and era risks",
+"rating": "recommendation",
+"comment": "Old knob-and-tube wiring is present. It has no ground and its insulation ages poorly. Have a licensed electrician evaluate it; many insurers ask about it."
+},
+{
+"system": "Electrical System",
+"item": "Wiring type and era risks",
+"rating": "limitation",
+"comment": "Most wiring is inside walls and ceilings and could not be seen."
+},
+{
+"system": "Electrical System",
+"item": "Grounding and bonding (visible)",
+"rating": "recommendation",
+"comment": "The grounding connection is loose, corroded or missing. Grounding protects you when something else fails; have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Grounding and bonding (visible)",
+"rating": "recommendation",
+"comment": "No bonding wire was found on the metal water piping. Have a licensed electrician check it and add one if needed."
+},
+{
+"system": "Electrical System",
+"item": "Grounding and bonding (visible)",
+"rating": "limitation",
+"comment": "The ground rod and its connection were buried or hidden."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water heater",
+"rating": "information",
+"comment": "Based on its age, the water heater is near the end of its typical service life. Budget for replacement."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water heater",
+"rating": "recommendation",
+"comment": "Corrosion or leaking was noted at the water heater fittings. Have a licensed plumber evaluate and repair it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water heater",
+"rating": "recommendation",
+"comment": "The water heater did not produce hot water during the inspection. Have a licensed plumber evaluate it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water heater",
+"rating": "limitation",
+"comment": "The water heater was enclosed or blocked by stored items, so it was only partly visible."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water heater",
+"rating": "limitation",
+"comment": "The water heater was not operated because its power, gas or water supply was off."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "TPR valve and discharge line",
+"rating": "safety",
+"comment": "The temperature-pressure relief valve has no discharge pipe. This valve is the last defense against a tank rupture. Have a licensed plumber install a correct discharge line."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "TPR valve and discharge line",
+"rating": "safety",
+"comment": "The relief valve's discharge pipe ends where hot water could scald someone, or it is capped or reduced in size. Have a licensed plumber correct it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "TPR valve and discharge line",
+"rating": "limitation",
+"comment": "The relief valve was not tested. Opening an older valve can make it leak, so testing is beyond a visual inspection."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "TPR valve and discharge line",
+"rating": "limitation",
+"comment": "Parts of the discharge pipe were hidden in walls or behind finishes."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Heater pan and drain",
+"rating": "maintenance",
+"comment": "No drain pan is installed under the water heater, where a leak would damage the floors or rooms nearby. Add a pan with a drain, at the latest when the heater is replaced."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Heater pan and drain",
+"rating": "maintenance",
+"comment": "The pan has no drain line, or its line does not lead out of the house. Have it routed to a safe place."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Heater pan and drain",
+"rating": "recommendation",
+"comment": "There is water in the drain pan, a sign the heater or its fittings are leaking. Have a plumber find the leak."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Heater pan and drain",
+"rating": "limitation",
+"comment": "The base of the heater was hidden, so the pan could not be fully seen."
+},
+{
+"system": "Heating System",
+"item": "Heating operation",
+"rating": "recommendation",
+"comment": "The heating system did not run or gave no heat on a normal call. Have an HVAC contractor evaluate it before the cold season."
+},
+{
+"system": "Heating System",
+"item": "Heating operation",
+"rating": "maintenance",
+"comment": "The backup heat strips did not come on during the test. Have an HVAC contractor check them."
+},
+{
+"system": "Heating System",
+"item": "Heating operation",
+"rating": "limitation",
+"comment": "Heating was run only briefly because of the warm weather, so a full cycle was not tested."
+},
+{
+"system": "Heating System",
+"item": "System type, age, and capacity",
+"rating": "information",
+"comment": "The system is near or past the age when replacement is often needed. Plan for it, and keep it serviced in the meantime."
+},
+{
+"system": "Heating System",
+"item": "System type, age, and capacity",
+"rating": "maintenance",
+"comment": "The system shows no recent service record. Have an HVAC contractor clean and service it."
+},
+{
+"system": "Heating System",
+"item": "System type, age, and capacity",
+"rating": "limitation",
+"comment": "The data plate could not be read, so the age and size could not be confirmed."
+},
+{
+"system": "Air Conditioning",
+"item": "Cooling operation",
+"rating": "recommendation",
+"comment": "The system ran, but the air coming out was not much cooler than the air going in. That usually means low refrigerant, dirty coils or poor airflow. Have an HVAC contractor diagnose it."
+},
+{
+"system": "Air Conditioning",
+"item": "Cooling operation",
+"rating": "recommendation",
+"comment": "The cooling system did not run on a normal thermostat call. Have an HVAC contractor evaluate it."
+},
+{
+"system": "Air Conditioning",
+"item": "Cooling operation",
+"rating": "maintenance",
+"comment": "The system made an unusual noise while running. Have an HVAC contractor check it."
+},
+{
+"system": "Air Conditioning",
+"item": "Cooling operation",
+"rating": "limitation",
+"comment": "Cooling was not run because it was too cold outside to operate it safely."
+},
+{
+"system": "Heating System",
+"item": "Thermostat",
+"rating": "maintenance",
+"comment": "The thermostat did not respond, or its display has failed. The system cannot be reliably controlled; replace the thermostat."
+},
+{
+"system": "Heating System",
+"item": "Thermostat",
+"rating": "maintenance",
+"comment": "The thermostat is loose on the wall. Secure it."
+},
+{
+"system": "Heating System",
+"item": "Thermostat",
+"rating": "limitation",
+"comment": "Schedules and smart features were not tested."
+},
+{
+"system": "Air Conditioning",
+"item": "Condensate drain and overflow protection",
+"rating": "recommendation",
+"comment": "No overflow float switch was found at the air handler. A blocked condensate line is a common source of indoor water damage. Have an HVAC contractor add one."
+},
+{
+"system": "Air Conditioning",
+"item": "Condensate drain and overflow protection",
+"rating": "recommendation",
+"comment": "Water is standing or leaking at the air handler. Turn the system off until an HVAC contractor clears the drain, to avoid ceiling or floor damage."
+},
+{
+"system": "Air Conditioning",
+"item": "Condensate drain and overflow protection",
+"rating": "maintenance",
+"comment": "The condensate drain line shows algae or debris. Have it cleared, and flush it as part of regular service."
+},
+{
+"system": "Air Conditioning",
+"item": "Condensate drain and overflow protection",
+"rating": "limitation",
+"comment": "Most of the condensate drain line runs inside walls or ceilings and was not visible."
+},
+{
+"system": "Air Conditioning",
+"item": "Condensate drain and overflow protection",
+"rating": "limitation",
+"comment": "The overflow float switch was not tested."
+},
+{
+"system": "Heating System",
+"item": "Air handler and blower",
+"rating": "maintenance",
+"comment": "The air handler cabinet or its duct connections leak cooled air. Seal them with mastic."
+},
+{
+"system": "Heating System",
+"item": "Air handler and blower",
+"rating": "recommendation",
+"comment": "There is rust or standing water in the air handler cabinet. Have an HVAC contractor evaluate the drain and the coil."
+},
+{
+"system": "Heating System",
+"item": "Air handler and blower",
+"rating": "maintenance",
+"comment": "The blower or coil is dirty. Have the unit cleaned."
+},
+{
+"system": "Heating System",
+"item": "Air handler and blower",
+"rating": "limitation",
+"comment": "The air handler was not opened; only its outside was inspected."
+},
+{
+"system": "Heating System",
+"item": "Filter",
+"rating": "maintenance",
+"comment": "The air filter is heavily loaded. Replace it, and change it regularly to protect the system."
+},
+{
+"system": "Heating System",
+"item": "Filter",
+"rating": "maintenance",
+"comment": "No air filter was installed. Install one of the correct size before running the system."
+},
+{
+"system": "Heating System",
+"item": "Filter",
+"rating": "limitation",
+"comment": "The filter compartment could not be opened without tools, or it was blocked."
+},
+{
+"system": "Heating System",
+"item": "Visible ductwork",
+"rating": "recommendation",
+"comment": "A duct is disconnected or crushed, sending cooled air into the attic. The room it serves will not cool well until it is fixed; have it reconnected and supported."
+},
+{
+"system": "Heating System",
+"item": "Visible ductwork",
+"rating": "maintenance",
+"comment": "The outer jacket of a duct is torn. Repair it to stop moisture and energy loss."
+},
+{
+"system": "Heating System",
+"item": "Visible ductwork",
+"rating": "maintenance",
+"comment": "Water stains around the ducts show condensation. Have the insulation and sealing checked."
+},
+{
+"system": "Heating System",
+"item": "Visible ductwork",
+"rating": "limitation",
+"comment": "Most ducts were hidden in walls, ceilings or insulation and could not be seen."
+},
+{
+"system": "Interior",
+"item": "Countertops",
+"rating": "maintenance",
+"comment": "The countertop is cracked, chipped or water-swollen. Seal the area around the sink to stop further damage, and repair or replace the section when practical."
+},
+{
+"system": "Interior",
+"item": "Countertops",
+"rating": "maintenance",
+"comment": "There is a gap between the countertop and the backsplash. Seal it so water does not get behind the cabinets."
+},
+{
+"system": "Interior",
+"item": "Countertops",
+"rating": "maintenance",
+"comment": "A countertop section is loose on its cabinets. Secure it."
+},
+{
+"system": "Interior",
+"item": "Countertops",
+"rating": "limitation",
+"comment": "Stored items and appliances covered parts of the countertops."
+},
+{
+"system": "Interior",
+"item": "Cabinets and drawers",
+"rating": "maintenance",
+"comment": "A cabinet door or drawer is loose, out of line or hard to open. Adjust or repair its hinges or slides."
+},
+{
+"system": "Interior",
+"item": "Cabinets and drawers",
+"rating": "information",
+"comment": "The floor of the sink cabinet shows stains from a past leak. It was dry at the inspection and no active leak was found. Keep an eye on it."
+},
+{
+"system": "Interior",
+"item": "Cabinets and drawers",
+"rating": "recommendation",
+"comment": "The sink cabinet floor is swollen or soft from water. Find and fix the source, then repair the cabinet."
+},
+{
+"system": "Interior",
+"item": "Cabinets and drawers",
+"rating": "limitation",
+"comment": "Stored items filled some cabinets, so their insides were not fully seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Kitchen sink and faucet",
+"rating": "maintenance",
+"comment": "The kitchen faucet leaks at its base or drips when off. A new cartridge or washer usually fixes it; left alone it wastes water and damages the cabinet floor."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Kitchen sink and faucet",
+"rating": "maintenance",
+"comment": "The kitchen sink drains slowly. Clear the drain."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Kitchen sink and faucet",
+"rating": "recommendation",
+"comment": "Water is leaking under the kitchen sink. Have a plumber repair it before it damages the cabinet."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Kitchen sink and faucet",
+"rating": "limitation",
+"comment": "Water filters and softeners at the sink were not tested."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Garbage disposal",
+"rating": "maintenance",
+"comment": "The disposal is corroded and seeping at its seams, a sign it is wearing out. Replace it before it leaks in earnest."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Garbage disposal",
+"rating": "maintenance",
+"comment": "The disposal did not run. Check its reset button, and have it repaired or replaced if it still does not run."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Garbage disposal",
+"rating": "maintenance",
+"comment": "The disposal made a grinding or rattling noise. Have it checked."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Garbage disposal",
+"rating": "limitation",
+"comment": "The disposal was run briefly with water; its inside was not inspected."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Dishwasher",
+"rating": "recommendation",
+"comment": "The dishwasher leaked at the door or base during the test. Running it unattended risks the floor and cabinets; have it repaired or replaced."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Dishwasher",
+"rating": "maintenance",
+"comment": "The dishwasher did not start a cycle. Have it serviced."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Dishwasher",
+"rating": "maintenance",
+"comment": "The dishwasher is not fastened to the counter and can tip forward when the door is open. Secure it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Dishwasher",
+"rating": "limitation",
+"comment": "The dishwasher was started but not run through a full cycle."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Range and cooktop",
+"rating": "maintenance",
+"comment": "A burner did not light or heat. Have it repaired, especially before you rely on the kitchen."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Range and cooktop",
+"rating": "safety",
+"comment": "A gas odor was noticed at the range. Testing stopped. Leave the area, air it out, and call the gas company before using the range."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Range and cooktop",
+"rating": "maintenance",
+"comment": "A control knob is broken or missing. Replace it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Range and cooktop",
+"rating": "limitation",
+"comment": "Each burner was tested on one heat setting only."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Oven",
+"rating": "safety",
+"comment": "No anti-tip bracket is installed behind the range. A child climbing on the open oven door can pull the range over. The bracket costs little; have one installed."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Oven",
+"rating": "maintenance",
+"comment": "The oven did not heat on a normal setting. Have an appliance technician evaluate it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Oven",
+"rating": "maintenance",
+"comment": "The oven door seal is worn, or the door does not close fully. Repair it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Oven",
+"rating": "limitation",
+"comment": "Self-clean and timer features were not tested."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Microwave",
+"rating": "maintenance",
+"comment": "The microwave did not run or heat. Replacing it is usually cheaper than repair."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Microwave",
+"rating": "maintenance",
+"comment": "The microwave door does not latch well, or the turntable does not turn. Have it repaired or replace the unit."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Microwave",
+"rating": "limitation",
+"comment": "The microwave was run briefly; its heating power was not measured."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Refrigerator",
+"rating": "recommendation",
+"comment": "The water line to the ice maker or water dispenser is kinked or leaking. These small lines can cause large water damage; have it repaired."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Refrigerator",
+"rating": "maintenance",
+"comment": "A refrigerator door seal is torn or does not seal well. Replace it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Refrigerator",
+"rating": "maintenance",
+"comment": "The refrigerator did not feel cold at its vents. Have it serviced."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Refrigerator",
+"rating": "limitation",
+"comment": "The refrigerator was checked for running and cooling by feel only; its temperatures were not measured."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Kitchen exhaust",
+"rating": "maintenance",
+"comment": "The exhaust fan vents into the attic or a cabinet, not outside, moving grease and moisture where they do not belong. Extend the vent to the outside."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Kitchen exhaust",
+"rating": "maintenance",
+"comment": "The exhaust fan or light did not work. Have it repaired."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Kitchen exhaust",
+"rating": "maintenance",
+"comment": "The grease filter is missing or clogged. Clean or replace it."
+},
+{
+"system": "Kitchen Appliances",
+"item": "Kitchen exhaust",
+"rating": "limitation",
+"comment": "Where the exhaust duct runs and ends could not all be seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Laundry hookups",
+"rating": "maintenance",
+"comment": "The washer hoses are rubber and show age cracking. A burst washer hose is a common cause of indoor flooding; replace them with braided steel hoses."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Laundry hookups",
+"rating": "recommendation",
+"comment": "A washer supply valve does not close fully. Have a plumber replace it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Laundry hookups",
+"rating": "maintenance",
+"comment": "Stains behind the machines show past leaks. Check the hoses and drain when the machines are moved."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Laundry hookups",
+"rating": "limitation",
+"comment": "The washer and dryer were not run, and they were not moved."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Dryer vent route",
+"rating": "recommendation",
+"comment": "The dryer vents through plastic flexible duct, which traps lint and can feed a fire. Replace it with metal duct and clean the run."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Dryer vent route",
+"rating": "maintenance",
+"comment": "The dryer vent is loaded with lint. Have the vent cleaned; lint is a common cause of dryer fires."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Dryer vent route",
+"rating": "maintenance",
+"comment": "The outside vent flap is stuck or missing. Replace it to keep animals and weather out."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Dryer vent route",
+"rating": "limitation",
+"comment": "Most of the vent run was hidden in walls or ceilings."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Toilets",
+"rating": "recommendation",
+"comment": "The toilet rocks on its base, and the floor around it shows moisture staining. The wax seal has likely failed. Have the toilet reset with a new seal before the floor damage grows."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Toilets",
+"rating": "maintenance",
+"comment": "The toilet keeps running after it refills. Replace the flapper or fill valve to stop the water waste."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Toilets",
+"rating": "maintenance",
+"comment": "The toilet seat or tank is loose. Tighten it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Toilets",
+"rating": "limitation",
+"comment": "The toilet supply shutoff valves were not operated, because older valves can leak when turned."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathroom sinks and faucets",
+"rating": "maintenance",
+"comment": "A bathroom faucet drips or leaks. Have it repaired, and check the cabinet below for moisture while it is open."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathroom sinks and faucets",
+"rating": "maintenance",
+"comment": "A bathroom sink drains slowly, or its stopper does not work. Clear the drain and fix the stopper."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathroom sinks and faucets",
+"rating": "maintenance",
+"comment": "A sink or faucet is loose at its mounting. Secure it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathroom sinks and faucets",
+"rating": "limitation",
+"comment": "Stored items under the sinks limited the view of the supply and drain connections."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathtubs",
+"rating": "recommendation",
+"comment": "Water leaks from the tub spout when the shower is on, sending water into the wall. This leak stays hidden until the wall is damaged; have a plumber correct it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathtubs",
+"rating": "maintenance",
+"comment": "The tub drains slowly. Clear the drain."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathtubs",
+"rating": "maintenance",
+"comment": "The tub surface is chipped or cracked. Repair it so water does not get under the finish."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Bathtubs",
+"rating": "limitation",
+"comment": "The tub was not filled, so its overflow was not tested."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Showers",
+"rating": "recommendation",
+"comment": "The shower floor is soft or cracked, a sign water may have reached the pan or subfloor. Shower pans fail quietly; have a tile or plumbing contractor evaluate it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Showers",
+"rating": "maintenance",
+"comment": "The shower door leaks at its seals or does not close well. Replace the seals or adjust the door."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Showers",
+"rating": "maintenance",
+"comment": "The shower drains slowly. Clear the drain."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Showers",
+"rating": "limitation",
+"comment": "The shower pan was not flood-tested; only the visible surfaces were inspected."
+},
+{
+"system": "Interior",
+"item": "Tub and shower surround, grout, and caulk",
+"rating": "maintenance",
+"comment": "Grout or caulk has cracked or come loose, letting shower water into the wall. Regrout and recaulk soon; this is what keeps the wall waterproof."
+},
+{
+"system": "Interior",
+"item": "Tub and shower surround, grout, and caulk",
+"rating": "recommendation",
+"comment": "Tiles are loose or sound hollow, a sign water may have reached the wall behind them. Have a tile contractor evaluate and repair the area."
+},
+{
+"system": "Interior",
+"item": "Tub and shower surround, grout, and caulk",
+"rating": "maintenance",
+"comment": "Some tiles in the surround are cracked. Replace them."
+},
+{
+"system": "Interior",
+"item": "Tub and shower surround, grout, and caulk",
+"rating": "limitation",
+"comment": "The wall behind the tile cannot be seen, so hidden water damage cannot be ruled out."
+},
+{
+"system": "Interior",
+"item": "Bathroom floors",
+"rating": "recommendation",
+"comment": "The floor is soft underfoot near the toilet or tub, a sign of water damage. Have a contractor evaluate the floor after the source is repaired."
+},
+{
+"system": "Interior",
+"item": "Bathroom floors",
+"rating": "maintenance",
+"comment": "The floor covering is lifting, cracked or stained. Repair it to keep water out of the floor."
+},
+{
+"system": "Interior",
+"item": "Bathroom floors",
+"rating": "limitation",
+"comment": "Rugs or stored items covered parts of the floor."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Bathroom ventilation",
+"rating": "maintenance",
+"comment": "The bathroom has no working fan or window. Shower moisture then grows mold on the ceiling and in the attic above. Add or repair ventilation."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Bathroom ventilation",
+"rating": "maintenance",
+"comment": "The bathroom fan is noisy or barely moves air. Clean or replace it."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Bathroom ventilation",
+"rating": "maintenance",
+"comment": "The bathroom fan vents into the attic instead of outside. Extend the duct to the outside."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Bathroom ventilation",
+"rating": "limitation",
+"comment": "Where the fan duct ends could not be seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Leaks under bathroom cabinets",
+"rating": "recommendation",
+"comment": "Water is leaking under a bathroom sink, and the cabinet floor is already damaged. Have the leak repaired first, then the cabinet."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Leaks under bathroom cabinets",
+"rating": "information",
+"comment": "The cabinet floor shows stains from a past leak. It was dry at the inspection. Keep an eye on it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Leaks under bathroom cabinets",
+"rating": "maintenance",
+"comment": "A drain connection under the sink is loose. Tighten it before it leaks."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Leaks under bathroom cabinets",
+"rating": "limitation",
+"comment": "Stored items filled some vanity cabinets, so their floors were not fully seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Flow at bathroom fixtures",
+"rating": "maintenance",
+"comment": "The water flow drops off sharply when two fixtures run at once. Have a plumber evaluate the supply."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Flow at bathroom fixtures",
+"rating": "maintenance",
+"comment": "The first water from a fixture was discolored. Run it clear and have the supply checked if it keeps happening."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Flow at bathroom fixtures",
+"rating": "limitation",
+"comment": "Flow was judged by running the fixtures; the pressure was not measured with a gauge."
+},
+{
+"system": "Interior",
+"item": "Ceilings",
+"rating": "maintenance",
+"comment": "There is a water stain on the ceiling. It was dry at the inspection; a stain shows a leak that happened, not always one that is still happening. Read it with the roof and attic findings above it."
+},
+{
+"system": "Interior",
+"item": "Ceilings",
+"rating": "recommendation",
+"comment": "A ceiling stain was damp at the inspection, so the leak is likely active. Have the source found and repaired, then the ceiling."
+},
+{
+"system": "Interior",
+"item": "Ceilings",
+"rating": "information",
+"comment": "The ceiling has minor cracks typical of normal settling and age."
+},
+{
+"system": "Interior",
+"item": "Ceilings",
+"rating": "limitation",
+"comment": "High or vaulted ceilings were viewed from the floor only."
+},
+{
+"system": "Interior",
+"item": "Walls",
+"rating": "information",
+"comment": "The walls show nail pops and minor cracks at seams, typical of normal settling and age."
+},
+{
+"system": "Interior",
+"item": "Walls",
+"rating": "recommendation",
+"comment": "A wall is damaged by water and soft to the touch. Find the source of the water before repairing the wall."
+},
+{
+"system": "Interior",
+"item": "Walls",
+"rating": "maintenance",
+"comment": "The wall has holes or damage. Patch and paint."
+},
+{
+"system": "Interior",
+"item": "Walls",
+"rating": "limitation",
+"comment": "Furniture, wall hangings and stored items covered parts of the walls."
+},
+{
+"system": "Interior",
+"item": "Interior floors",
+"rating": "maintenance",
+"comment": "The flooring is cupped or stained from past water. It was dry at the inspection; once the source is corrected, repairing the floor is a cosmetic choice."
+},
+{
+"system": "Interior",
+"item": "Interior floors",
+"rating": "maintenance",
+"comment": "The floor covering is cracked, loose or worn through. Repair or replace the damaged area."
+},
+{
+"system": "Interior",
+"item": "Interior floors",
+"rating": "maintenance",
+"comment": "Some floor tiles are cracked. Replace them, and watch for new cracks."
+},
+{
+"system": "Interior",
+"item": "Interior floors",
+"rating": "limitation",
+"comment": "Rugs and furniture covered parts of the floors."
+},
+{
+"system": "Interior",
+"item": "Windows (operation)",
+"rating": "safety",
+"comment": "A bedroom window will not open. A bedroom window is an emergency exit; have it repaired so it opens fully."
+},
+{
+"system": "Interior",
+"item": "Windows (operation)",
+"rating": "maintenance",
+"comment": "A window is hard to open or close, or will not stay open. Have it adjusted or repaired."
+},
+{
+"system": "Interior",
+"item": "Windows (operation)",
+"rating": "maintenance",
+"comment": "A window lock is broken. Repair it for security."
+},
+{
+"system": "Interior",
+"item": "Windows (operation)",
+"rating": "limitation",
+"comment": "Furniture, window coverings or stored items blocked some windows, so they were not operated."
+},
+{
+"system": "Interior",
+"item": "Windows (operation)",
+"rating": "limitation",
+"comment": "A representative sample of windows was operated, not every window."
+},
+{
+"system": "Interior",
+"item": "Interior doors",
+"rating": "maintenance",
+"comment": "A door binds in its frame or no longer latches. Adjust the door and its hardware."
+},
+{
+"system": "Interior",
+"item": "Interior doors",
+"rating": "maintenance",
+"comment": "A door is cracked, holed or delaminated. Repair or replace it."
+},
+{
+"system": "Interior",
+"item": "Interior doors",
+"rating": "maintenance",
+"comment": "A door has no stop, and its knob has damaged the wall. Add a stop."
+},
+{
+"system": "Interior",
+"item": "Interior doors",
+"rating": "limitation",
+"comment": "Furniture or stored items kept some doors from being fully operated."
+},
+{
+"system": "Interior",
+"item": "Interior stairs and railings",
+"rating": "safety",
+"comment": "A stair handrail is loose or missing. Falls on stairs are among the most common home injuries; have a secure, graspable rail installed."
+},
+{
+"system": "Interior",
+"item": "Interior stairs and railings",
+"rating": "safety",
+"comment": "The open side of the stairs or landing has no guard, or the openings between balusters are wide enough for a child to pass through. Have it corrected."
+},
+{
+"system": "Interior",
+"item": "Interior stairs and railings",
+"rating": "maintenance",
+"comment": "A stair tread is loose, or the steps are not all the same height. Have the stairs repaired."
+},
+{
+"system": "Interior",
+"item": "Interior stairs and railings",
+"rating": "limitation",
+"comment": "Carpet or stored items covered parts of the stairs."
+},
+{
+"system": "Interior",
+"item": "Closets",
+"rating": "maintenance",
+"comment": "A closet door is off its track or hard to operate. Adjust or repair it."
+},
+{
+"system": "Interior",
+"item": "Closets",
+"rating": "maintenance",
+"comment": "Mildew or moisture stains are on the closet walls, usually from still air against a cool or damp wall. Improve air flow and check for a water source."
+},
+{
+"system": "Interior",
+"item": "Closets",
+"rating": "maintenance",
+"comment": "A closet shelf or rod is loose. Secure it."
+},
+{
+"system": "Interior",
+"item": "Closets",
+"rating": "limitation",
+"comment": "Stored items filled some closets, so their walls and floors were not fully seen."
+},
+{
+"system": "Interior",
+"item": "Ceiling fans and fixtures",
+"rating": "maintenance",
+"comment": "A ceiling fan wobbles on high speed, which loosens its mounting over time. Balance and secure it."
+},
+{
+"system": "Interior",
+"item": "Ceiling fans and fixtures",
+"rating": "maintenance",
+"comment": "A ceiling fan or its light did not work. Have it repaired."
+},
+{
+"system": "Interior",
+"item": "Ceiling fans and fixtures",
+"rating": "limitation",
+"comment": "Fans controlled by a remote were tested only where the remote was present."
+},
+{
+"system": "Interior",
+"item": "Interior moisture and pest signs",
+"rating": "maintenance",
+"comment": "Stains or bubbling paint at the base of a wall show moisture. Find and correct the source."
+},
+{
+"system": "Interior",
+"item": "Interior moisture and pest signs",
+"rating": "maintenance",
+"comment": "Insect debris or damage was seen. Have a licensed pest control company identify and treat it."
+},
+{
+"system": "Interior",
+"item": "Interior moisture and pest signs",
+"rating": "maintenance",
+"comment": "Droppings or gnaw marks show rodent activity. Have a licensed pest control company remove them and seal their entry points."
+},
+{
+"system": "Interior",
+"item": "Interior moisture and pest signs",
+"rating": "limitation",
+"comment": "Insect and moisture damage inside walls or behind finishes cannot be seen."
+},
+{
+"system": "Electrical System",
+"item": "Outlets (sampled)",
+"rating": "recommendation",
+"comment": "An outlet tested with reversed polarity, which defeats the protection built into plugs and appliances. Have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Outlets (sampled)",
+"rating": "maintenance",
+"comment": "A three-prong outlet tested with no ground connection. Have a licensed electrician correct it."
+},
+{
+"system": "Electrical System",
+"item": "Outlets (sampled)",
+"rating": "maintenance",
+"comment": "An outlet did not work or has a broken face. Have it repaired or replaced."
+},
+{
+"system": "Electrical System",
+"item": "Outlets (sampled)",
+"rating": "limitation",
+"comment": "A sample of reachable outlets was tested, not every outlet."
+},
+{
+"system": "Electrical System",
+"item": "Outlets (sampled)",
+"rating": "limitation",
+"comment": "Furniture and stored items blocked some outlets."
+},
+{
+"system": "Electrical System",
+"item": "Switches and light fixtures",
+"rating": "maintenance",
+"comment": "A light fixture is loose or hangs by its wires. Secure it and check its box connection."
+},
+{
+"system": "Electrical System",
+"item": "Switches and light fixtures",
+"rating": "safety",
+"comment": "A switch or fixture has exposed wiring or scorch marks. Have a licensed electrician repair it promptly."
+},
+{
+"system": "Electrical System",
+"item": "Switches and light fixtures",
+"rating": "maintenance",
+"comment": "A switch or outlet is missing its cover plate. Install one."
+},
+{
+"system": "Electrical System",
+"item": "Switches and light fixtures",
+"rating": "limitation",
+"comment": "A sample of switches and fixtures was operated, not every one."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Firebox",
+"rating": "recommendation",
+"comment": "The firebox panels or mortar are cracked. Heat finds those cracks; have a chimney professional evaluate it before regular use."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Firebox",
+"rating": "maintenance",
+"comment": "Heavy ash or soot has built up in the firebox. Have the fireplace cleaned."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Firebox",
+"rating": "limitation",
+"comment": "The fireplace was not lit during the inspection."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Damper",
+"rating": "maintenance",
+"comment": "The damper did not operate or does not close fully, losing conditioned air and letting animals in. Repair it, or add a sealing damper at the top."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Damper",
+"rating": "maintenance",
+"comment": "The damper is rusted or warped. Have it repaired or replaced."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Damper",
+"rating": "limitation",
+"comment": "The damper could not be reached or operated."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Flue (visible portions)",
+"rating": "recommendation",
+"comment": "Heavy or glazed creosote is in the flue. Creosote fuels chimney fires; have a chimney sweep clean it and inspect it with a camera before use."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Flue (visible portions)",
+"rating": "recommendation",
+"comment": "The flue is blocked by debris or a nest. Have it cleared before use."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Flue (visible portions)",
+"rating": "recommendation",
+"comment": "The flue liner looks cracked or damaged where it could be seen. Have a chimney professional evaluate it."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Flue (visible portions)",
+"rating": "limitation",
+"comment": "Only the parts of the flue visible from the firebox and the roof were inspected. A camera inspection by a chimney professional is a separate service."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Hearth and clearances",
+"rating": "safety",
+"comment": "Burnable items are stored against or close to the fireplace. Keep the area around it clear before any fire."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Hearth and clearances",
+"rating": "maintenance",
+"comment": "The hearth in front of the fireplace is cracked or loose. Have it repaired."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Hearth and clearances",
+"rating": "recommendation",
+"comment": "The hearth in front of the fireplace looks smaller than usual for an open fire, so sparks could land on the floor. Have a chimney professional evaluate it."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Hearth and clearances",
+"rating": "limitation",
+"comment": "Decor or rugs covered parts of the hearth."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Gas logs / gas fireplace (where present)",
+"rating": "recommendation",
+"comment": "The gas fireplace did not light. A gas appliance that misbehaves needs a technician, not another try; have a qualified gas technician evaluate it."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Gas logs / gas fireplace (where present)",
+"rating": "recommendation",
+"comment": "The shutoff valve for the gas fireplace could not be found. Have a gas technician locate it or add one."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Gas logs / gas fireplace (where present)",
+"rating": "safety",
+"comment": "A gas odor was noticed at the fireplace. Testing stopped. Leave the area, air it out, and call the gas company."
+},
+{
+"system": "Fireplace & Chimney",
+"item": "Gas logs / gas fireplace (where present)",
+"rating": "limitation",
+"comment": "The pilot was off and was not lit, so the unit was not operated."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic access",
+"rating": "information",
+"comment": "The attic access was blocked or could not be opened, so the attic was not inspected."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic access",
+"rating": "maintenance",
+"comment": "The attic hatch has no insulation on top. Add some to cut heat loss."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic access",
+"rating": "maintenance",
+"comment": "The pull-down attic stairs are loose or do not fold well. Have them repaired."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic access",
+"rating": "limitation",
+"comment": "The attic was viewed from the hatch only; low clearance, insulation or framing kept the inspector from walking it."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Insulation",
+"rating": "maintenance",
+"comment": "The attic insulation is thin or displaced in places, which raises energy costs. Add insulation to an even depth."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Insulation",
+"rating": "maintenance",
+"comment": "Insulation blocks the soffit vents, which cuts attic airflow. Install baffles and pull the insulation back from the vents."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Insulation",
+"rating": "limitation",
+"comment": "The attic was viewed from the access opening only, and the insulation depth was estimated from there."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Insulation",
+"rating": "limitation",
+"comment": "Low clearance, ductwork or flooring hid parts of the attic insulation."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic ventilation",
+"rating": "maintenance",
+"comment": "Insulation blocks the soffit vents. A hot, poorly vented attic shortens roof life and drives moisture into the deck. Clear the vents and add baffles."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic ventilation",
+"rating": "maintenance",
+"comment": "A powered attic fan did not run. Have it repaired."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic ventilation",
+"rating": "information",
+"comment": "The attic has little ventilation for its size. Consider adding vents when the roof is next replaced."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic ventilation",
+"rating": "limitation",
+"comment": "Ventilation was judged by sight from the attic and the ground; air flow was not measured."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Roof deck underside",
+"rating": "recommendation",
+"comment": "The roof deck is stained or delaminated, a sign of a past or slow leak above it. Have a roofing contractor confirm the source is fixed; damaged deck is usually replaced at the next re-roof."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Roof deck underside",
+"rating": "recommendation",
+"comment": "The roof deck is soft or sagging between the framing. Have a roofing contractor evaluate it."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Roof deck underside",
+"rating": "limitation",
+"comment": "Insulation, framing or ducts hid parts of the roof deck."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic framing and trusses",
+"rating": "recommendation",
+"comment": "A truss member is cut or cracked. Trusses are engineered, so this is not cosmetic. Have a structural engineer or truss specialist evaluate it before any repair."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic framing and trusses",
+"rating": "recommendation",
+"comment": "A metal plate joining truss members is loose or displaced. Have a qualified contractor evaluate it."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic framing and trusses",
+"rating": "limitation",
+"comment": "Insulation and stored items hid parts of the framing."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Hurricane straps and clips",
+"rating": "recommendation",
+"comment": "The straps that tie the roof to the walls are corroded or missing nails where seen. They affect how the roof holds in a storm; have a qualified contractor evaluate them."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Hurricane straps and clips",
+"rating": "information",
+"comment": "Straps tying the roof to the walls were seen at the truss ends. This is a condition check, not a wind mitigation verification."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Hurricane straps and clips",
+"rating": "limitation",
+"comment": "Insulation and low clearance hid the roof-to-wall connections."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic leak evidence",
+"rating": "recommendation",
+"comment": "Water stains in the attic show leaks from the roof above. No dripping was seen at the inspection; have a roofer trace the source before the ceilings below are damaged."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic leak evidence",
+"rating": "recommendation",
+"comment": "Insulation or framing in the attic was damp, so the leak is likely active. Have the roof repaired promptly."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Attic leak evidence",
+"rating": "limitation",
+"comment": "It had not rained recently, so a slow leak may not show."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Exhaust fan terminations",
+"rating": "maintenance",
+"comment": "A bathroom or kitchen exhaust duct ends in the attic, pumping moist air against the roof deck. Extend it to the outside."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Exhaust fan terminations",
+"rating": "maintenance",
+"comment": "An exhaust duct has come loose in the attic. Reconnect it."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Exhaust fan terminations",
+"rating": "limitation",
+"comment": "Insulation hid where some ducts run."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Pest evidence in attic",
+"rating": "maintenance",
+"comment": "Droppings or nesting material show animal activity in the attic. Have a licensed wildlife or pest company remove the animals and seal their entry."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Pest evidence in attic",
+"rating": "recommendation",
+"comment": "Wiring in the attic has been chewed by animals. Have a licensed electrician inspect and repair it, and have the animals removed."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Pest evidence in attic",
+"rating": "maintenance",
+"comment": "Insects or their damage were seen in the attic. Have a licensed pest control company evaluate them."
+},
+{
+"system": "Attic & Ventilation",
+"item": "Pest evidence in attic",
+"rating": "limitation",
+"comment": "Pests were noted by sight only; identifying and treating them is licensed work."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "maintenance",
+"comment": "Hairline cracks were noted in the foundation. Cracks like these are common as concrete cures and are usually cosmetic. Seal them and watch for any widening."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "recommendation",
+"comment": "Wide, offset or stepped cracks were noted in the foundation. Cracks like these can mean the structure has moved. Have a structural engineer evaluate the foundation."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "recommendation",
+"comment": "The foundation surface is spalling, and reinforcing steel is exposed in places. Exposed steel rusts and expands, which widens the damage. Have a qualified contractor repair it."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "maintenance",
+"comment": "Soil has eroded at the base of the foundation. Restore the grade so water drains away from the house."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "limitation",
+"comment": "Finished walls, floor coverings, stored items or soil hid parts of the foundation, so those areas were not inspected."
+},
+{
+"system": "Foundation & Structure",
+"item": "Foundation",
+"rating": "limitation",
+"comment": "The slab was covered by flooring. Only its visible edges and the floors above it were assessed."
+},
+{
+"system": "Foundation & Structure",
+"item": "Slab and floor cracks",
+"rating": "information",
+"comment": "The slab has hairline cracks from normal shrinkage, with no offset. Watch them for change."
+},
+{
+"system": "Foundation & Structure",
+"item": "Slab and floor cracks",
+"rating": "recommendation",
+"comment": "A slab crack has one side higher than the other. An offset means movement, not just shrinkage; have a structural engineer evaluate it."
+},
+{
+"system": "Foundation & Structure",
+"item": "Slab and floor cracks",
+"rating": "limitation",
+"comment": "Floor coverings hid most of the slab."
+},
+{
+"system": "Foundation & Structure",
+"item": "Wall cracks suggesting movement",
+"rating": "recommendation",
+"comment": "Diagonal cracks at door and window corners and doors that no longer fit their frames together suggest the structure has moved. Have a structural engineer evaluate it."
+},
+{
+"system": "Foundation & Structure",
+"item": "Wall cracks suggesting movement",
+"rating": "maintenance",
+"comment": "There are minor cracks at the corners of openings, with no other signs of movement. Seal them and watch for change."
+},
+{
+"system": "Foundation & Structure",
+"item": "Wall cracks suggesting movement",
+"rating": "limitation",
+"comment": "Finishes and furniture hid parts of the walls."
+},
+{
+"system": "Foundation & Structure",
+"item": "Floor level and feel",
+"rating": "maintenance",
+"comment": "The floor flexes underfoot. Some flex is normal in framed floors; watch for change."
+},
+{
+"system": "Foundation & Structure",
+"item": "Floor level and feel",
+"rating": "recommendation",
+"comment": "The floor slopes noticeably, which can mean a support problem below. Have a qualified contractor evaluate it."
+},
+{
+"system": "Foundation & Structure",
+"item": "Floor level and feel",
+"rating": "limitation",
+"comment": "Floor level was judged by walking and sight; it was not measured with instruments."
+},
+{
+"system": "Foundation & Structure",
+"item": "Crawl space (where present)",
+"rating": "recommendation",
+"comment": "There is standing water or heavy moisture in the crawl space, which rots framing and grows mold. Have the drainage and moisture corrected, then the framing checked."
+},
+{
+"system": "Foundation & Structure",
+"item": "Crawl space (where present)",
+"rating": "maintenance",
+"comment": "The plastic barrier over the soil is missing or torn. Replace it."
+},
+{
+"system": "Foundation & Structure",
+"item": "Crawl space (where present)",
+"rating": "recommendation",
+"comment": "Piers or beams in the crawl space are damaged, deteriorated or out of place. Have a qualified contractor evaluate them."
+},
+{
+"system": "Foundation & Structure",
+"item": "Crawl space (where present)",
+"rating": "limitation",
+"comment": "The crawl space was viewed from its opening only; it was not entered."
+},
+{
+"system": "Foundation & Structure",
+"item": "Visible alterations and added loads",
+"rating": "recommendation",
+"comment": "An alteration, such as a removed wall, an addition or a converted garage, shows sagging or makeshift support. Whether permits were pulled is outside this inspection; have the support evaluated by a qualified contractor or engineer."
+},
+{
+"system": "Foundation & Structure",
+"item": "Visible alterations and added loads",
+"rating": "information",
+"comment": "The house has been altered (for example an addition or a converted garage). Ask the seller for its permits."
+},
+{
+"system": "Foundation & Structure",
+"item": "Visible alterations and added loads",
+"rating": "limitation",
+"comment": "Permits and the history of changes to the house were not researched."
+},
+{
+"system": "Foundation & Structure",
+"item": "Moisture intrusion at structure",
+"rating": "recommendation",
+"comment": "Stains and white salt deposits show water moving through the foundation or masonry. Correct the water source first; repairs over an active source do not last."
+},
+{
+"system": "Foundation & Structure",
+"item": "Moisture intrusion at structure",
+"rating": "recommendation",
+"comment": "Wood at the base of a wall is rotted where it could be seen. Have the source found and the wood replaced."
+},
+{
+"system": "Foundation & Structure",
+"item": "Moisture intrusion at structure",
+"rating": "limitation",
+"comment": "Finishes and storage hid the base of most walls."
+},
+{
+"system": "Interior",
+"item": "Smoke alarms: presence and coverage",
+"rating": "safety",
+"comment": "A smoke alarm is missing where current practice places one: inside bedrooms, outside sleeping areas, and on every level. Install the missing alarms promptly."
+},
+{
+"system": "Interior",
+"item": "Smoke alarms: presence and coverage",
+"rating": "safety",
+"comment": "A smoke alarm did not sound when tested. Replace it."
+},
+{
+"system": "Interior",
+"item": "Smoke alarms: presence and coverage",
+"rating": "limitation",
+"comment": "Not every smoke alarm was tested. Alarms were tested where they could be reached."
+},
+{
+"system": "Interior",
+"item": "Smoke alarms: presence and coverage",
+"rating": "limitation",
+"comment": "Whether the smoke alarms are interconnected was not verified."
+},
+{
+"system": "Interior",
+"item": "Carbon monoxide alarms",
+"rating": "safety",
+"comment": "No carbon monoxide alarm serves the sleeping areas, though the house has a fuel-burning appliance or an attached garage. Carbon monoxide gives no warning of its own; have alarms installed."
+},
+{
+"system": "Interior",
+"item": "Carbon monoxide alarms",
+"rating": "maintenance",
+"comment": "A carbon monoxide alarm did not respond to its test button. Replace its battery or the alarm."
+},
+{
+"system": "Interior",
+"item": "Carbon monoxide alarms",
+"rating": "limitation",
+"comment": "Alarms were tested with their test button only, not with gas."
+},
+{
+"system": "Interior",
+"item": "Alarm age and power source",
+"rating": "safety",
+"comment": "Every alarm serving a floor is past its service date. An expired alarm may still beep on the test button while its sensor is unreliable. Replace them."
+},
+{
+"system": "Interior",
+"item": "Alarm age and power source",
+"rating": "recommendation",
+"comment": "Some alarms are past their service dates. Replace them."
+},
+{
+"system": "Interior",
+"item": "Alarm age and power source",
+"rating": "maintenance",
+"comment": "A hardwired alarm has no working battery backup. Replace the battery."
+},
+{
+"system": "Interior",
+"item": "Alarm age and power source",
+"rating": "limitation",
+"comment": "Some alarms could not be reached or their dates could not be read."
+},
+{
+"system": "Interior",
+"item": "Pool barrier and door alarms (where a pool is present)",
+"rating": "safety",
+"comment": "A door from the house to the pool area does not close and latch on its own. The barrier between a child and the pool is a life-safety system; have it corrected promptly."
+},
+{
+"system": "Interior",
+"item": "Pool barrier and door alarms (where a pool is present)",
+"rating": "safety",
+"comment": "A door that opens to the pool area has no alarm, where the house wall is part of the barrier. Have alarms installed."
+},
+{
+"system": "Interior",
+"item": "Pool barrier and door alarms (where a pool is present)",
+"rating": "limitation",
+"comment": "Only the house doors were checked here; the fence and gates are covered under the exterior and grounds comments."
+},
+{
+"system": "Electrical System",
+"item": "GFCI protection",
+"rating": "safety",
+"comment": "An outlet near water has no ground-fault (GFCI) protection. GFCI protection is an inexpensive, proven shock safeguard. Have a licensed electrician install it."
+},
+{
+"system": "Electrical System",
+"item": "GFCI protection",
+"rating": "safety",
+"comment": "A GFCI device did not trip when tested, so it is not protecting the circuit. Have a licensed electrician replace it."
+},
+{
+"system": "Electrical System",
+"item": "GFCI protection",
+"rating": "limitation",
+"comment": "Outlets blocked by furniture or appliances were not tested."
+},
+{
+"system": "Electrical System",
+"item": "GFCI protection",
+"rating": "limitation",
+"comment": "GFCI breakers in the panel were not tested."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Supply piping",
+"rating": "recommendation",
+"comment": "The supply piping appears to be polybutylene, a gray plastic with a history of fitting and pipe failures. Have a plumber familiar with it evaluate it; many insurers ask about it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Supply piping",
+"rating": "maintenance",
+"comment": "The supply piping is galvanized steel, which narrows inside with age and reduces flow. Plan for replacement."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Supply piping",
+"rating": "maintenance",
+"comment": "Supply fittings show corrosion. Have a plumber check them before they leak."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Supply piping",
+"rating": "limitation",
+"comment": "Most supply piping is inside walls, floors and ceilings and could not be seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Drain, waste, and vent piping (visible)",
+"rating": "recommendation",
+"comment": "A drain pipe has been repaired with improper fittings or slopes the wrong way, which leads to clogs. Have a plumber correct it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Drain, waste, and vent piping (visible)",
+"rating": "maintenance",
+"comment": "A cast iron drain pipe shows corrosion or cracking where seen. Have a plumber evaluate it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Drain, waste, and vent piping (visible)",
+"rating": "limitation",
+"comment": "Most drain piping is inside walls and under the slab and could not be seen."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water flow and pressure",
+"rating": "maintenance",
+"comment": "The flow dropped sharply when a second fixture ran, suggesting restricted piping or a partly closed valve. Have a plumber measure the pressure and trace the cause."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water flow and pressure",
+"rating": "recommendation",
+"comment": "The water pressure seemed very high, which strains fixtures and appliances. Have a plumber measure it and add a pressure regulator if needed."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Water flow and pressure",
+"rating": "limitation",
+"comment": "The water pressure was judged by flow at the fixtures; it was not measured with a gauge."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Visible leaks at accessible plumbing",
+"rating": "recommendation",
+"comment": "An active drip was found. Even a slow leak rots the cabinet floor and feeds mold; have a plumber repair it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Visible leaks at accessible plumbing",
+"rating": "maintenance",
+"comment": "Stains show a past leak that was dry at the inspection. Keep an eye on it."
+},
+{
+"system": "Plumbing & Water Heater",
+"item": "Visible leaks at accessible plumbing",
+"rating": "limitation",
+"comment": "Stored items and finishes hid parts of the plumbing."
+}
+]
