@@ -13,7 +13,7 @@ const unescape = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|#39);/gi, (
 const SLUG = 'home-inspection-comment-library';
 const SYSTEMS = ['Exterior & Grounds', 'Roof & Gutters', 'Foundation & Structure', 'Heating System', 'Air Conditioning', 'Plumbing & Water Heater', 'Electrical System', 'Fireplace & Chimney', 'Attic & Ventilation', 'Interior', 'Kitchen Appliances', 'Garage & Carport'];
 const RATE = { safety: 'Safety Hazard', recommendation: 'Recommendation', maintenance: 'Maintenance', information: 'Information', limitation: 'Limitation' };
-const TITLE = 'Home Inspection Report Comments: 446 Free Examples';
+const TITLE = 'Home Inspection Report Comments: 446 Free Examples — Gablewalk';
 const DESC = '446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports.';
 const H1 = 'Home inspection report comments, free to use';
 const INTRO = '446 report comments, grouped by house system. Copy any line into your own reports and change it to fit what you actually find. Each one carries a rating: Safety Hazard, Recommendation, Maintenance, Information, or Limitation (something that could not be inspected).';
