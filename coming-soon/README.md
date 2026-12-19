@@ -134,6 +134,39 @@ GitHub changed nothing live.
     stands on a quarter px, so a still mouse adds no frame of its own: the film draws as often as with no mouse. The film's cards turn
     up to 3 degrees more toward it (2 up or down), the nearer card more (by its plane, `CARD_K_WIDE`); the page's
     glass cards never turn. The attic does not answer the mouse: its light is never moved by it. Check: `pointer`.
+  - **The pixel budget** (`BUDGET`, `PACE`, `_scaleFor`, `_paceStep`, `_budgetGo`; wide windows only). A frame costs
+    what it fills: a whole 1440 x 900 window at 2x is 5.2 million px, four times a phone's screen. So a wide window's
+    canvas is drawn at scale = min(the screen's density, 2, sqrt(budget / the window's px)), never under
+    `BUDGET.floor` (0.75; never above the density either), the budget starting at `BUDGET.start` (2.6 million px)
+    and moving by `BUDGET.step` (a quarter) at a time; at 1440 x 900 on a 2x screen that is 1.42 (2040 x 1275), at
+    2560 x 1440 on a 1x screen 0.84. A step never goes past what the window can use (the step where the scale reaches
+    the density), so each step changes something. The scale is worked out again only for a new size or a step (the
+    canvas is re-sized and drawn again in the same frame); the kept pictures that are made per size follow it (their
+    keys hold the scale or the canvas's px; the sky's grain has its own copy per scale); the mist's plate is in px of
+    the page and is not made again. The words are page text and the film's cards page elements: they stay sharp at
+    any scale. A phone and a tablet's column keep the screen's density up to 2, to the px (`film.budget()` is null
+    there). The pace meter (`_paceStep`) runs on a visitor's clock only (a tool's clock hands out time, not the
+    screen's pace; a tool may let it read a stepped clock with `pace: true`, see the clock in home.js) and never under a
+    held clock: over `PACE.n` (90) gaps after drawn frames, more than `PACE.down`
+    (15%) late (over `PACE.late`, 25 ms: a missed beat of a 60 Hz screen) asks a step down; under `PACE.up` (3%)
+    twice in a row a step up; a gap over `PACE.stall` (100 ms) is a tab switch or a load and is not counted. A step
+    asked waits for rest: the page unmoved for `PACE.rest` (150 ms), the film's own scroll caught up
+    with it (no glide) and the mouse's shift at rest; then the meter counts afresh. What a slow machine gives up, in the plan's order (`_bud.s`): first the mouse's redraws (the street
+    stays where the mouse left it, `_shed(1)`), then sharpness step by step down to the floor, then the life at rest
+    (`_lifeA` stands at 0, nothing is drawn at rest, `_shed(2)`), then every second frame while scrolling (a steady
+    30, `_shed(3)`, counted by frames the clock moved on in); a step up gives them back in the reverse order, and above the start buys sharpness up to the
+    density. The layout never changes and the film never becomes a box. For the tools: `film.budget()` (the step,
+    what is given up, the budget, the budget in force with the floor's px, the scale, the steps taken), and
+    `film.budgetAsk(-1 or 1)` (a step asked as the meter asks it; taken at rest); `film._scaleForce` draws at a given
+    scale (the sharpness strip). Checks: `budgetstore` (six wide sizes at 1x and 2x: from the start down to the last
+    thing given up and back, the canvas never over the budget in force and its rounding, the scale within 0.75 and
+    the density up to 2, the steps in the plan's order both ways), `budgetrest` (1440 x 900 at 2x and 2560 x 1440 at
+    1x: the canvas changes size only at rest, through an even sweep, a thumb's pass and a wheel's notches),
+    `budgetorder` (1440 x 900 at 2x on a stepped clock the meter reads, 40 ms a frame while the page moves: the
+    governor's steps in the plan's order, each seen given up, the page's boxes the same after every step, and at a
+    full pace back up in the reverse order),
+    `budgetphone` (seven phones and three tablet sizes, slowed: the canvas is the window times the density up to 2,
+    no budget kept), `budgetheld` (a held clock, slowed, scrolled and a step asked: no step).
   - **The lower page on a large monitor.** From 1920 px wide (`index.html`, its own rule after the wide one) the
     calculator's inner sheet (`.calc`) grows to min(1,360 px, the window less 160), centred on the sheet's column
     by equal negative margins, its padding 56 px and its type one step up (heading 42 px, figures 52, rows 20,

@@ -325,6 +325,16 @@ var ATTIC_ACT = { dip: 2.4, hold: 0.35, kick: 0.22, up: 2.2, relax: 0.5, sway: 9
    under a beat's start, as a tool's clock summed in steps of 1/30 s gives, counts as on it, so a steady step draws
    on a steady rhythm.) */
 var LIFE = [0, 100, 100 / 3];
+/* A wide window's pixel budget (see _scaleFor): the film's canvas is drawn at min(the screen's density, 2,
+   sqrt(budget / the window's px)), never under `floor` where the screen has that many; the budget starts at `start`
+   px and moves by `step` (a quarter) at a time. A frame costs what it fills, and a whole 1440 x 900 window at 2x
+   fills four times a phone's screen. A phone and a tablet's column keep the screen's density up to 2. */
+var BUDGET = { start: 2.6e6, step: 1.25, floor: 0.75 };
+/* The pace meter (see _paceStep): over `n` gaps after drawn frames, more than `down` of them late moves the budget one
+   step down, under `up` late twice in a row one step up. A gap is late over `late` ms: a frame that missed a 60 Hz
+   screen's beat (a 120 Hz screen is not asked for more than 60 a second). A gap over `stall` ms is a tab switch or a
+   page load, not the film's cost, and is not counted. A step waits until the page has rested `rest` ms. */
+var PACE = { n: 90, late: 25, down: 0.15, up: 0.03, stall: 100, rest: 150 };
 /* The opening: the first seconds of a visit to the top of the page, timed on the film's clock from its first frame (s).
    The picture comes up out of the page's own sky colour over OPEN.develop; nothing of the opening is left by OPEN.end.
    It is skipped altogether (the picture stands as it ends) with motion reduced, on a clock that is held, for a
@@ -2751,6 +2761,9 @@ return more;
      mode 'hold' (the picture tools): time stands still, and everything is in its finished place at every frame, so
        a place on the page has one picture. A one-off moment shows only if `pose` names it, at that many seconds
        into it (the flash is at its brightest from 0.035 to 0.12).
+     `pace: true` with mode 'step' lets the pixel budget's meter read the stepped clock's gaps as a visitor's frame
+       gaps (a tool slows the machine by stepping it further between frames); without it a tool's clock is never
+       metered, so a tool's picture is drawn at the budget's start.
    - The safety net, for a tool that knows nothing of this and only pins the frames' time stamp: with no clock
      object, a stamp that has never moved, or the same stamp three frames in a row, means "held". A browser never
      hands out the same stamp twice. */
@@ -2759,6 +2772,7 @@ const c = window.__inspyxClock, own = !!(c && typeof c.now === 'function');
 const now = own ? c.now() : stamp;
 this._mode = own ? (c.mode === 'hold' ? 'hold' : 'step') : 'live';
 this._posed = (own && c.pose) || null;
+this._paced = own && c.mode === 'step' && !!c.pace;
 this._same = this._now != null && now === this._now ? (this._same || 0) + 1 : 0;
 return this._frame(now);
 }
@@ -3432,6 +3446,7 @@ const settle = this._settle === true;
 /* the scroll the film's time reads (see _filmScroll): the page's own, but for a wide window's wheel and keys and its
    way down; the page, its cards and its layout keep the page's own (st) */
 const fs = this._filmScroll(st, now, first || stale || held || settle || this._still(), gapMs, vh);
+this._paceStep(now, st, fs, gapMs, held || stale || settle);
 const jumped = this._lastFs != null && Math.abs(fs - this._lastFs) > 0.8 * vh;
 this._settle = false;
 this._held = held; this._vh = vh;
@@ -3452,11 +3467,11 @@ else if (gapMs > 0) this._speed = (this._speed || 0) + ((fs - this._lastFs) / (g
    manual). It runs with the clock for 8 s after the last scroll, touch or pointer move, slows to a stop over the
    next 2 s, then stands, so a page left alone ends still and draws nothing; with motion off it never runs. */
 /* (a picture that had come to rest is drawn again at once when it is stirred: it lives again) */
-const stirred = !!this._stir && !(this._lifeA > 0);
+const stirred = !!this._stir && !(this._lifeA > 0) && !this._shed(2);
 if (first || this._stir || st !== this._lastSt) { this._stir = false; this._stirAt = now; }
 const idle = (now - this._stirAt) / 1000;
 const ebb = Math.min(1, Math.max(0, (idle - 8) / 2));
-this._lifeA = this._still() ? 0 : 1 - ebb * ebb * (3 - 2 * ebb);
+this._lifeA = this._still() || this._shed(2) ? 0 : 1 - ebb * ebb * (3 - 2 * ebb);
 this._lifeT = (this._lifeT || 0) + this._lifeA * this._dt;
 /* The man's own time (s): his work on the roof runs on it (see _roofO). It goes with the clock, also once the page has
    been left alone (the street never rests), stands at 0 while the clock is held and with motion off, so that every
@@ -3481,7 +3496,7 @@ if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away;
    the scene is composed for the shorter screen you see first, and the rest is more ground. */
 const H = this._isWide ? Hc : Math.min(Hc, this._Hs || Hc);
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const dpr = this._scaleFor(W, Hc, now, held);
 const pw = Math.round(W * dpr), ph = Math.round(Hc * dpr);
 let resized = false;
 if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; resized = true; }
@@ -3507,9 +3522,12 @@ const fk = this._force && this._force.flash != null ? this._force.flash : -1;
      slowly (the Spex scene's long stretch), and so does the street's camera (see _camKeys), also where it stands. */
 const inWay = this._e3 >= 0 && this._e3 < this._E1 ? Math.round(this._e3) : -1;
 const changed = resized || settle || stirred || !!this._picsNew || this._opening || st !== this._drawnSt || fs !== this._drawnFs || po !== this._drawnPo || hk !== this._lastHk || fk !== this._lastFk || inWay !== this._lastWay || Math.abs(T - this._lastT) >= 0.0004 || Math.abs(talk - this._lastTalk) >= 0.0004 || Math.abs(desk - this._lastDesk) >= 0.0004 || Math.abs(call - this._lastCall) >= 0.0004;
-const alive = !still && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
+const alive = !still && !this._shed(2) && this._life > 0 && Math.floor(now / LIFE[this._life] + 1e-6) !== Math.floor(this._lastDraw / LIFE[this._life] + 1e-6);
 /* (a frame for which the clock has not moved on cannot bring a moment forward) */
 if (!changed && !(this._moving && gapMs > 0) && !alive && !(this._vBusy && gapMs > 0)) return this._done(true);
+/* (the last thing a slow machine gives up: while the page scrolls, every second frame is left undrawn, a steady 30;
+   the count goes by frames the clock moved on in, so a frame with the same reading leaves the turn as it was) */
+if (this._shed(3) && !resized && !settle && !this._snap && (st !== this._drawnSt || fs !== this._drawnFs)) { if (gapMs > 0) this._odd = !this._odd; if (this._odd) return this._done(true); }
 this._drawnSt = st; this._drawnFs = fs; this._drawnPo = po; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
@@ -3525,6 +3543,80 @@ this._wait(2, !!this._deskWait);
 this._wait(3, !!this._spexWait);
 return this._done(true);
 }
+
+/* The canvas's scale for this frame (see BUDGET). Off a wide window, and on a wide window with too few px to reach
+   the budget, the screen's density up to 2, as ever. On a wide window: the budget in force is BUDGET.start moved by
+   `k` steps, and never more than the window can use at that density (a step up from there would change nothing);
+   the scale is sqrt(budget / px) within [BUDGET.floor, the density up to 2]. It is worked out again only for a new
+   size or a new step: nothing of it is read in a frame but the number. A step waits for rest (see _paceStep). */
+_scaleFor(W, H, now, held) {
+const cap = Math.min(window.devicePixelRatio || 1, 2);
+if (this._scaleForce > 0) return Math.min(2, this._scaleForce);
+if (!this._isWide) { this._budNow = null; return cap; }
+const B = this._bud || (this._bud = { k: 0, s: 0, ask: 0, log: [] }), P = this._pace;
+if (B.ask && P && P.rest && !held) { this._budgetGo(B.ask, W, H, cap, now); B.ask = 0; P.n = 0; P.late = 0; P.prev = false; }
+const key = W + 'x' + H + '@' + cap + ':' + B.k;
+if (this._budKey !== key) {
+const px = W * H, top = this._budTop(px, cap), k = Math.min(B.k, top), b = BUDGET.start * Math.pow(BUDGET.step, k);
+const sc = Math.min(cap, Math.max(BUDGET.floor, Math.sqrt(b / px)));
+this._budKey = key; this._budNow = { k: k, budget: b, force: Math.max(b, Math.min(cap, BUDGET.floor) * Math.min(cap, BUDGET.floor) * px), scale: sc, s: B.s };
+}
+this._budNow.s = B.s;
+return this._budNow.scale;
+}
+
+/* The highest step that still changes anything at this size and density: past it the scale stands at the density. */
+_budTop(px, cap) { return Math.ceil(Math.log(cap * cap * px / BUDGET.start) / Math.log(BUDGET.step) - 1e-9); }
+
+/* One step, down (-1) or up (+1), in the order a slow machine gives things up (B.s: 0 nothing given up, 1 the mouse's
+   redraws, 2 also the life at rest, 3 also every second frame while scrolling; the sharpness steps stand between 1 and
+   2). Up undoes them in the reverse order, and above the start buys sharpness up to the density. */
+_budgetGo(dir, W, H, cap, now) {
+const B = this._bud, px = W * H, top = this._budTop(px, cap), k = Math.min(B.k, top);
+const was = [B.k, B.s];
+if (dir < 0) {
+if (k > 0) B.k = k - 1;
+else if (B.s === 0) { B.s = 1; B.k = k; }
+else if (B.s === 1 && cap > BUDGET.floor && Math.sqrt(BUDGET.start * Math.pow(BUDGET.step, k) / px) > BUDGET.floor) B.k = k - 1;
+else if (B.s < 3) B.s++;
+} else {
+if (B.s >= 2) B.s--;
+else if (B.s === 1 && k < Math.min(0, top)) B.k = k + 1;
+else if (B.s === 1) { B.s = 0; B.k = k; }
+else if (k < top) B.k = k + 1;
+}
+if (B.k !== was[0] || B.s !== was[1]) B.log.push({ dir: dir, k: B.k, s: B.s, at: Math.round(now) });
+if (B.log.length > 40) B.log.shift();
+}
+
+/* The pace meter (see PACE): on a visitor's clock only (a tool's clock hands out time, not the screen's pace), and
+   never under a held clock. It counts the gaps after frames the film drew; once PACE.n are in, it asks for one step,
+   which the next frame at rest takes (see _scaleFor), and counts afresh after it. It also notes whether the page is at
+   rest: unmoved for PACE.rest ms (a browser's scrollend is not waited for: a script's scroll, and WebKit's between
+   two strokes, ends it while the page is still being moved), the film's own scroll caught up with it (no glide) and
+   the mouse's shift come to rest. */
+_paceStep(now, st, fs, gapMs, skip) {
+const P = this._pace || (this._pace = { n: 0, late: 0, clean: 0, prev: false, at: -1e9, fc: 0 });
+const drew = this._fc !== P.fc; P.fc = this._fc;
+if (st !== this._lastSt) P.at = now;
+P.rest = now - P.at >= PACE.rest && fs === st && !this._gliding && !this._ptrMoving;
+const B = this._bud;
+if (!this._isWide || !B || B.ask || skip || (this._mode !== 'live' && !this._paced) || this._still()) { P.prev = drew; return; }
+if (P.prev && gapMs > 0 && gapMs <= PACE.stall) { P.n++; if (gapMs > PACE.late) P.late++; }
+P.prev = drew;
+if (P.n < PACE.n) return;
+const late = P.late / P.n;
+P.n = 0; P.late = 0;
+if (late > PACE.down) { P.clean = 0; B.ask = -1; }
+else if (late < PACE.up) { if (++P.clean >= 2) { P.clean = 0; B.ask = 1; } }
+else P.clean = 0;
+}
+
+_shed(n) { return this._isWide && !!this._bud && this._bud.s >= n; }
+
+/* For the tools: the budget as it stands (null off a wide window), and a step asked as the meter would ask it. */
+budget() { const N = this._budNow; return N ? { k: N.k, s: N.s, budget: N.budget, force: N.force, scale: N.scale, ask: this._bud.ask, log: this._bud.log.slice() } : null; }
+budgetAsk(dir) { if (this._bud) { this._bud.ask = dir < 0 ? -1 : 1; this.wake(); } return this; }
 
 /* The film's own scroll (see GLIDE): the page's own scroll on a phone, a tablet and wherever nothing below applies; on
    a wide window, for GLIDE.ms after a wheel's notch or a scrolling key, a copy that chases the page's. It takes the page's
@@ -3553,6 +3645,8 @@ return F.s;
    middle at once with motion off, under a held clock and off a wide window; the listener stores numbers only. */
 _pointerStep(gapMs, held, W) {
 const P = this._ptr || (this._ptr = { x: 0, y: 0 }), H = window.innerHeight || 1, cl = (v) => Math.max(-1, Math.min(1, v));
+/* (the first thing a slow machine gives up: the street stands where the mouse left it, and the mouse draws nothing) */
+if (this._shed(1) && !held && !this._still()) { const o = this._ptrOff || (this._ptrOff = [0, 0]); this._ptrMoving = false; return o[0] + ',' + o[1]; }
 const on = this._isWide && !held && !this._still() && !!this._ptrIn && !!this._fine && this._fine.matches && W > 0;
 const tx = on ? cl(2 * this._ptrX / W - 1) : 0, ty = on ? cl(2 * this._ptrY / H - 1) : 0;
 const thr = Math.max(PTR.throw[0], Math.min(PTR.throw[2], PTR.throw[1] * W));

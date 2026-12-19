@@ -814,6 +814,188 @@ async function film(browser, url, ok) {
   await wideGrainAt(browser, url, ok);
   await wheelGlide(browser, url, ok);
   await pointerDepth(browser, url, ok);
+  await budgetStore(browser, url, ok);
+  await budgetRest(browser, url, ok);
+  await budgetOrder(browser, url, ok);
+  await budgetPhone(browser, url, ok);
+  await budgetHeld(browser, url, ok);
+}
+
+// ---- the pixel budget (BUDGET, PACE; see "The pixel budget" in the manual). Each a part of its own.
+// The canvas's store never over the budget in force (`budgetstore`, one size and density a unit): at the six wide
+// sizes at 1x and 2x, on a clock the check steps (the meter is off; each step is asked as the meter asks it and taken
+// at rest), from the start down step by step to the last thing given up and back up to the top: at every step the
+// canvas's px (width x height) are no more than the budget in force and its rounding (half a px a side), the scale is
+// within [0.75, the screen's density up to 2], the canvas is round(window x scale), and the start's budget is
+// 2.6 million px (or the step below that the window can use, where it fills fewer). The steps come in the plan's
+// order (the mouse first, then sharpness to the floor, then the life at rest, then every second frame) and go back in
+// the reverse order.
+async function budgetStore(browser, url, ok) {
+  for (const [w, h, d] of [[960, 600, 1], [960, 600, 2], [1280, 600, 1], [1280, 600, 2], [1440, 900, 1], [1440, 900, 2], [1920, 1080, 1], [1920, 1080, 2], [2560, 1440, 1], [2560, 1440, 2], [1600, 1900, 1], [1600, 1900, 2]]) {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: false, hasTouch: false });
+    const r = await page.evaluate(async (d) => {
+      const f = window.__inspyxFilm, { steps } = window.__t, cv = f._cv, W = window.innerWidth, H = window.innerHeight, cap = Math.min(d, 2);
+      await steps(20, 1000 / 60);
+      const look = () => { const b = f.budget(); return b && { k: b.k, s: b.s, budget: Math.round(b.budget), force: Math.round(b.force), scale: b.scale, cw: cv.width, ch: cv.height, over: cv.width * cv.height - b.force, slack: 0.5 * b.scale * (W + H) + 1, round: cv.width === Math.round(W * b.scale) && cv.height === Math.round(H * b.scale) }; };
+      const seen = [look()];
+      for (const dir of [-1, 1]) for (let i = 0; i < 24; i++) {
+        const a = seen[seen.length - 1]; f.budgetAsk(dir); await steps(14, 1000 / 60); const b = look(); if (!b || (b.k === a.k && b.s === a.s)) break; seen.push(b);
+      }
+      const px = W * H, top = Math.ceil(Math.log(cap * cap * px / 2.6e6) / Math.log(1.25) - 1e-9), k0 = Math.min(0, top);
+      return { cap, seen, start: seen[0] && seen[0].k === k0 && seen[0].s === 0 && Math.abs(seen[0].budget - 2.6e6 * Math.pow(1.25, k0)) < 2 };
+    }, d);
+    await ctx.close();
+    const S = (r && r.seen) || [], bad = S.filter((q) => !q || q.over > q.slack || !(q.scale >= Math.min(0.75, r.cap) - 1e-9 && q.scale <= Math.min(2, r.cap) + 1e-9) || !q.round);
+    // (the order: down, s never falls and k never rises; s goes 0 -> 1 with k standing, k falls only while s is 1, then
+    // s 2 and 3 with k standing; up, the same backwards)
+    let order = S.length > 1;
+    const turn = S.findIndex((q, i) => i > 0 && (q.s < S[i - 1].s || q.k > S[i - 1].k));
+    const downs = turn < 0 ? S : S.slice(0, turn), ups = turn < 0 ? [] : S.slice(turn - 1);
+    for (let i = 1; i < downs.length; i++) { const a = downs[i - 1], b = downs[i]; if (!((b.s === a.s + 1 && b.k === a.k) || (b.s === 1 && a.s === 1 && b.k === a.k - 1) || (a.s === 0 && b.s === 0 && a.k > 0 && b.k === a.k - 1))) order = false; }
+    for (let i = 1; i < ups.length; i++) { const a = ups[i - 1], b = ups[i]; if (!((b.s === a.s - 1 && b.k === a.k) || (b.s === 1 && a.s === 1 && b.k === a.k + 1) || (a.s === 0 && b.s === 0 && b.k === a.k + 1))) order = false; }
+    const last = downs[downs.length - 1];
+    ok('the pixel budget (' + w + ' x ' + h + ' at ' + d + 'x): from the start (2.6 million px, or what the window can use) down to the last thing given up and back, the canvas never holds more px than the budget in force (and its rounding), its scale stays within 0.75 and the density up to 2, and the steps come in the plan\'s order (the mouse, sharpness to the floor, the life at rest, every second frame) and go back in the reverse order',
+      !!r && r.start && bad.length === 0 && order && !!last && last.s === 3 && ups.length >= downs.length && errs.length === 0,
+      JSON.stringify({ errs, start: r && r.start, bad: bad.slice(0, 3), order, steps: S.map((q) => q && [q.k, q.s, q.scale.toFixed(3), q.cw + 'x' + q.ch, q.force]) }).slice(0, 2400));
+  }
+}
+
+// The scale changes only at rest (`budgetrest`, 1440 x 900 at 2x and 2560 x 1440 at 1x, a unit each): a step is asked
+// (as the meter asks it) while the page moves, and the canvas's size is read at every frame: through an even sweep of
+// three screens (through the way down), a thumb's pass (strokes with pauses shorter than a rest) and a wheel's notches
+// (the film's copy glides on after the page has stopped). The canvas changes size in no frame unless the page has not
+// moved for PACE.rest (150 ms) and the film's own scroll stands where the page's does; and each step asked is taken
+// once the page rests.
+async function budgetRest(browser, url, ok) {
+  for (const [w, h, d] of [[1440, 900, 2], [2560, 1440, 1]]) {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: false, hasTouch: false });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, cv = f._cv, rows = [], H = window.innerHeight;
+      const tick = async () => { window.__clk += 1000 / 60; await window.__t.frame(); rows.push({ y: Math.max(0, window.pageYOffset), fs: f._lastFs, w: cv.width, leg: rows.leg }); };
+      const legs = {};
+      // (after each leg: frames until the film's copy stands where the page does, then 40 more; a step is taken when the
+      // budget's log has one more entry: a step that gives up the mouse's redraws does not change the canvas)
+      const leg = async (name, fn) => { rows.leg = name; const g0 = f.budget().log.length; f.budgetAsk(-1); await fn(); let n = 0; while (f._lastFs !== Math.max(0, window.pageYOffset) && n++ < 1200) await tick(); legs[name + 'Wait'] = n; for (let i = 0; i < 40; i++) await tick(); legs[name] = { taken: f.budget().log.length === g0 + 1, left: f.budget().ask }; };
+      for (let i = 0; i < 20; i++) await tick();
+      rows.leg = 'top'; window.scrollTo(0, 0); await tick(); f.settle(); for (let i = 0; i < 20; i++) await tick();
+      // an even sweep, 12 px a frame, three screens down
+      await leg('sweep', async () => { for (let y = 0; y <= 3 * H; y += 12) { window.scrollTo(0, y); await tick(); } });
+      // a thumb's pass: strokes of six frames, 40 px a frame, each followed by five still frames (83 ms)
+      await leg('thumb', async () => { for (let k = 0; k < 14; k++) { for (let i = 0; i < 6; i++) { window.scrollBy(0, 40); await tick(); } for (let i = 0; i < 5; i++) await tick(); } });
+      // a wheel's notches: four of 100 px, a frame apart; the film's copy glides on after the page has stopped
+      await leg('wheel', async () => { for (let k = 0; k < 4; k++) { window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, deltaMode: 0 })); window.scrollBy(0, 100); await tick(); } });
+      // every change of size: the frames before it (back to the last move of the page) and the film's copy
+      const bad = [];
+      for (let i = 1; i < rows.length; i++) if (rows[i].w !== rows[i - 1].w) {
+        let still = 0; for (let j = i - 1; j >= 0 && rows[j].y === rows[i].y; j--) still++;
+        if (still * 1000 / 60 < 150 - 1e-6 || rows[i].fs !== rows[i].y) bad.push({ leg: rows[i].leg, i, still, y: rows[i].y, fs: rows[i].fs });
+      }
+      return { legs, bad, changes: rows.filter((q, i) => i > 0 && q.w !== rows[i - 1].w).map((q) => q.leg + ':' + q.w), frames: rows.length };
+    });
+    await ctx.close();
+    const L = (r && r.legs) || {};
+    ok('the pixel budget (' + w + ' x ' + h + ' at ' + d + 'x): the canvas changes size only at rest (the page unmoved for 150 ms and the film\'s own scroll caught up), never between two frames in motion: through an even sweep, a thumb\'s pass and a wheel\'s notches (the film\'s copy gliding on after the page has stopped), and each step asked is taken once it rests',
+      !!r && r.bad.length === 0 && ['sweep', 'thumb', 'wheel'].every((k) => L[k] && L[k].taken) && L.wheelWait > 0 && errs.length === 0,
+      JSON.stringify({ errs, bad: r && r.bad.slice(0, 4), legs: L, changes: r && r.changes, frames: r && r.frames }).slice(0, 1600));
+  }
+}
+
+// The order of giving up on a slow machine (`budgetorder`, 1440 x 900 at 2x). The machine is slowed the same way in
+// both engines and on any load: a stepped clock that lets the budget's meter read it (`pace: true`) moves on 40 ms
+// between frames while the page is scrolled (every frame late), and 1000/60 ms while it rests. The page is scrolled
+// down a screen and back again and again, resting at the top between. The steps the governor takes, read at each
+// rest, come in the plan's order: the mouse's redraws first, then sharpness down to the floor of 0.75, then the life
+// at rest, then every second frame while scrolling; and at the top the page's boxes (every block's place and size)
+// are the same after each step as before the first. Each giving up is seen: after the first a moving mouse moves
+// nothing; after the life at rest nothing is drawn while the page rests; after the last, a scroll draws about every
+// second frame. Then, at a machine's full pace (every frame 1000/60 ms), it climbs back in the reverse order to the
+// start's sharpness.
+async function budgetOrder(browser, url, ok) {
+  const PACED = () => { window.__clk = 5000; window.__inspyxClock = { now: () => window.__clk, mode: 'step', pace: true }; };
+  const { ctx, page, errs } = await opener(browser, url)(PACED, null, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false });
+  const boxes = () => page.evaluate(() => Array.from(document.querySelectorAll('header, main, section, [data-scene], [data-card], .hero-in, .hero-in > *, [data-shot], canvas')).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top + window.scrollY, r.width, r.height].map(Math.round).join(','); }).join(';'));
+  const state = () => page.evaluate(() => { const b = window.__inspyxFilm.budget(); return b && { k: b.k, s: b.s, scale: Math.round(b.scale * 1000) / 1000 }; });
+  const tick = (ms, n) => page.evaluate(async ([ms, n]) => { for (let i = 0; i < n; i++) { window.__clk += ms; await window.__t.frame(); } }, [ms, n]);
+  // a screen down and back at 10 px a frame, each frame `ms` apart, then a rest of 60 frames at a full pace
+  const cycle = (ms) => page.evaluate(async (ms) => { const H = window.innerHeight, go = async (y) => { window.scrollTo(0, y); window.__clk += ms; await window.__t.frame(); };
+    for (let y = 0; y <= H; y += 10) await go(y); for (let y = H; y >= 0; y -= 10) await go(y);
+    for (let i = 0; i < 60; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } }, ms);
+  await tick(1000 / 60, 30);
+  const box0 = await boxes(), seq = [await state()];
+  let sameBoxes = true; const seen = { ptr: null, life: null, half: null };
+  for (let c = 0; c < 60 && seq[seq.length - 1] && seq[seq.length - 1].s < 3; c++) {
+    await cycle(40);
+    const st = await state(), a = seq[seq.length - 1];
+    if (st && (st.k !== a.k || st.s !== a.s)) {
+      seq.push(st);
+      if ((await boxes()) !== box0) sameBoxes = false;
+      // what the step gave up, seen at once
+      if (st.s === 1 && a.s === 0) {
+        await page.mouse.move(200, 450); await tick(1000 / 60, 20);
+        const o0 = await page.evaluate(() => String(window.__inspyxFilm._ptrOff));
+        for (let x = 200; x <= 1200; x += 100) { await page.mouse.move(x, 450); await tick(1000 / 60, 2); }
+        await tick(1000 / 60, 30);
+        seen.ptr = (await page.evaluate(() => String(window.__inspyxFilm._ptrOff))) === o0;
+      }
+      if (st.s === 2 && a.s === 1) seen.life = await page.evaluate(async () => { const f = window.__inspyxFilm, n0 = f._fc; for (let i = 0; i < 90; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } return f._fc - n0; });
+    }
+  }
+  if (seq[seq.length - 1] && seq[seq.length - 1].s === 3) {
+    seen.half = await page.evaluate(async () => { const f = window.__inspyxFilm; let ticks = 0; const n0 = f._fc; for (let y = 0; y <= 600; y += 6) { window.scrollTo(0, y); window.__clk += 40; await window.__t.frame(); ticks++; } const r = Math.round((f._fc - n0) / ticks * 100) / 100; window.scrollTo(0, 0); for (let i = 0; i < 60; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } return r; });
+  }
+  // back up at a full pace
+  const up = [seq[seq.length - 1]];
+  for (let c = 0; c < 80 && up[up.length - 1] && !(up[up.length - 1].s === 0 && up[up.length - 1].k >= 0); c++) {
+    await cycle(1000 / 60);
+    const st = await state(), a = up[up.length - 1];
+    if (st && (st.k !== a.k || st.s !== a.s)) { up.push(st); if ((await boxes()) !== box0) sameBoxes = false; }
+  }
+  await ctx.close();
+  let order = seq.length > 1 && seq[1].s === 1 && seq[1].k === seq[0].k;
+  for (let i = 2; i < seq.length; i++) { const a = seq[i - 1], b = seq[i]; if (!((a.s === 1 && b.s === 1 && b.k === a.k - 1 && b.scale < a.scale) || (b.s === a.s + 1 && b.k === a.k && (b.s !== 2 || a.scale === 0.75)))) order = false; }
+  // (back up: each step undoes the last one given up, the reverse of the way down)
+  const down = seq.map((q) => q.s + ':' + q.k), back = up.map((q) => q.s + ':' + q.k);
+  const reverse = back.length >= 2 && back.every((q, i) => q === down[down.length - 1 - i]);
+  const end = seq[seq.length - 1];
+  ok('the pixel budget, slowed (1440 x 900 at 2x, every frame 40 ms apart while the page moves): the governor\'s steps come in the plan\'s order (the mouse\'s redraws, then sharpness down to the floor of 0.75, then the life at rest, then every second frame while scrolling), each one seen, the page\'s boxes the same after every step; and at a full pace it climbs back in the reverse order to the start',
+    order && !!end && end.s === 3 && sameBoxes && seen.ptr === true && seen.life === 0 && seen.half != null && seen.half <= 0.6 && reverse && errs.length === 0,
+    JSON.stringify({ errs, order, reverse, sameBoxes, seen, down, back }).slice(0, 2000));
+}
+
+// On a phone and a tablet's column the scale is exactly today's (`budgetphone`, a size a unit): at seven phones (at 3x,
+// one at 2x) and three tablet sizes (at 2x), on the page's own clock with every frame slowed as in `budgetorder`, after scrolling a screen
+// and back three times, the canvas is the window times the density up to 2, to the px, and the film keeps no budget.
+async function budgetPhone(browser, url, ok) {
+  for (const [w, h, d] of [[393, 852, 3], [375, 667, 3], [320, 568, 2], [360, 640, 3], [360, 780, 3], [412, 915, 3], [430, 932, 3], [768, 1024, 2], [820, 1180, 2], [900, 700, 2]]) {
+    const { ctx, page, errs } = await opener(browser, url)(null, null, { viewport: { width: w, height: h }, deviceScaleFactor: d });
+    const r = await page.evaluate(async () => {
+      const spin = () => { const t = performance.now(); while (performance.now() - t < 45); requestAnimationFrame(spin); }; requestAnimationFrame(spin);
+      const f = window.__inspyxFilm, cv = f._cv, H = window.innerHeight;
+      for (let c = 0; c < 3; c++) { for (let y = 0; y <= H; y += 12) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } for (let y = H; y >= 0; y -= 12) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } await new Promise((r) => setTimeout(r, 400)); }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      return { cw: cv.width, ch: cv.height, want: [Math.round(cv.clientWidth * dpr), Math.round(cv.clientHeight * dpr)], budget: f.budget(), bud: !!f._bud };
+    });
+    await ctx.close();
+    ok('the pixel budget leaves a phone and a tablet\'s column alone (' + w + ' x ' + h + ' at ' + d + 'x, slowed): the canvas is the window times the density up to 2, to the px, and no budget is kept',
+      r.cw === r.want[0] && r.ch === r.want[1] && r.budget === null && !r.bud && errs.length === 0, JSON.stringify({ errs, r }));
+  }
+}
+
+// Under a held clock the governor takes no step (`budgetheld`, 1440 x 900 at 2x): every frame slowed as in
+// `budgetorder`, the page scrolled down a screen and back five times with rests between, and a step asked as the
+// meter would: no step is taken, and the canvas stays at the start's scale.
+async function budgetHeld(browser, url, ok) {
+  const { ctx, page, errs } = await opener(browser, url)(HELD, null, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false });
+  const r = await page.evaluate(async () => {
+    const spin = () => { const t = performance.now(); while (performance.now() - t < 45); requestAnimationFrame(spin); }; requestAnimationFrame(spin);
+    const f = window.__inspyxFilm, cv = f._cv, H = window.innerHeight, w0 = cv.width;
+    for (let c = 0; c < 5; c++) { if (c === 2) f.budgetAsk(-1); for (let y = 0; y <= H; y += 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } for (let y = H; y >= 0; y -= 10) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r)); } await new Promise((r) => setTimeout(r, 500)); }
+    const b = f.budget();
+    return { w0, w1: cv.width, want: Math.round(1440 * Math.min(2, Math.sqrt(2.6e6 / (1440 * 900)))), k: b && b.k, s: b && b.s, log: b && b.log.length };
+  });
+  await ctx.close();
+  ok('the pixel budget under a held clock: slowed, scrolled and asked, the governor takes no step and the canvas keeps the start\'s scale (1440 x 900 at 2x)',
+    r.w0 === r.want && r.w1 === r.want && r.k === 0 && r.s === 0 && r.log === 0 && errs.length === 0, JSON.stringify({ errs, r }));
 }
 
 // ---- the voices: heard only once the visitor asks for sound (the checks are in tools/check_voice.js; each is a unit
@@ -7416,6 +7598,11 @@ module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
 module.exports.pointer = pointerDepth;
+module.exports.budgetstore = budgetStore;
+module.exports.budgetrest = budgetRest;
+module.exports.budgetorder = budgetOrder;
+module.exports.budgetphone = budgetPhone;
+module.exports.budgetheld = budgetHeld;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {
