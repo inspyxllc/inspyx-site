@@ -203,6 +203,14 @@ var DOWN_WIDE = 80;
    takes the page's own at once on a jump of more than `jump` screens (Home, End, a link down the page), with motion
    off and under a held clock. `notch`: the smallest wheel step, in px, taken for a notch. The way down holds nothing
    back: a visitor who scrolls on while he climbs down leaves him as the camera goes in, as on a phone. */
+/* While the way down plays on a wide window and the scroll rests (unmoved since the frame before, and within `reach` px
+   of where the act began), the camera is carried by as much as it takes to keep him wholly inside the window, `m` px
+   clear of its edges (on a short window his feet came down to its bottom edge as he walked to the door), eased with a
+   time constant of `tau` s. It is only an offset laid over the page's own place: the film's scroll is never held. In
+   a frame the page moves, the carry eases back toward nothing with a time constant of `out` s (as it does once he has
+   gone in), so the picture moves with the page in the same frame and never jumps; once the page has gone on more than
+   `reach` px, the carry is given up for the rest of the act. */
+var DOWN_KEEP = { m: 36, tau: 0.06, out: 0.35, reach: 60 };
 /* The mouse over a wide window (see _pointerStep): where it is, -1 to 1 across the window and down it, chased with a time
    constant of `tau` s and back to the middle when it leaves the window, moves the street's camera by up to `throw` px
    on the house's plane (clamp(8, 0.008 of the width, 20) px across, half of it up and down), so each plane shifts by
@@ -3540,7 +3548,8 @@ if (this._shed(3) && !resized && !settle && !this._snap && (st !== this._drawnSt
 this._drawnSt = st; this._drawnFs = fs; this._drawnPo = po; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
-if (this._gliding || this._ptrMoving) this._moving = true;
+if (this._gliding || this._ptrMoving || this._keepMoving) this._moving = true;
+this._keepMoving = false;
 this._picsNew = false;
 if (this._O < OPEN.develop) this._develop(this._ctx, W, Hc, dpr, this._O / OPEN.develop);
 this._cards.end();
@@ -3650,6 +3659,22 @@ this._gliding = F.s !== st;
 return F.s;
 }
 
+/* How far the camera is carried, in px on the house's plane, to keep the man of the way down inside a wide window
+   (see DOWN_KEEP): from where he was drawn in the frame before, with what was carried then taken off again. */
+_downKeep(W, H) {
+const k = this._keepAt || (this._keepAt = [0, 0]), D = this._down, m = this._manWas;
+let tx = 0, ty = 0;
+if (this._isWide && !this._snap && D && D.s === 'act' && !D.free && D.rest && m && m.hip) {
+const h = m.height || 100, M = DOWN_KEEP.m, l = m.hip[0] - 0.5 * h + k[0], r = m.hip[0] + 0.5 * h + k[0], b = m.hip[1] + 0.6 * h + k[1];
+tx = r > W - M ? r - (W - M) : l < M ? l - M : 0;
+ty = Math.max(0, b - (H - M));
+}
+if (this._snap || !this._isWide) { k[0] = tx; k[1] = ty; }
+else { const a = 1 - Math.exp(-(this._dt || 0) / (tx || ty ? DOWN_KEEP.tau : DOWN_KEEP.out)); k[0] += (tx - k[0]) * a; k[1] += (ty - k[1]) * a; }
+if (Math.abs(k[0] - tx) < 0.05 && Math.abs(k[1] - ty) < 0.05) { k[0] = tx; k[1] = ty; } else this._keepMoving = true;
+return k;
+}
+
 /* The mouse (see PTR): this._ptr, its eased place (-1 to 1 each way), and this._ptrOff, the camera's shift on the house's
    plane in quarter px; returns a key of the shift, which a frame is drawn for when it changes. The place goes to the
    middle at once with motion off, under a held clock and off a wide window; the listener stores numbers only. */
@@ -3709,8 +3734,12 @@ else if (!below) { if (D.s !== 'roof') { D.s = 'roof'; D.r0 = now; } }
 else if (D.s === 'roof') {
 /* (not at a fly-past's speed, not while he is still rising from behind the eave, not over a tool's own journey) */
 const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * this._vh;
-D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now; D.end = null;
+D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now; D.end = null; D.fs0 = this._lastFs; D.free = false;
 }
+/* (the carry of DOWN_KEEP is for a scroll that rests near where the act began: whether the page moved this frame, and
+   once it has gone on past `reach`, given up) */
+D.rest = this._lastFs === D.fsWas; D.fsWas = this._lastFs;
+if (D.s === 'act' && !D.free && Math.abs(this._lastFs - D.fs0) > DOWN_KEEP.reach) D.free = true;
 let t = 0, dur = 0;
 if (D.s === 'act') {
 t = (now - D.t0) / 1000; dur = this._downDur || (this._downDur = MAN.journey('in', 0, LADDER, KNEEL_AT, null, 0).dur);
@@ -4987,7 +5016,9 @@ this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
    by itself in the picture says so in this._life (see LIFE) */
 this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false; this._nearHeld = false;
-/* (where the man is drawn this frame, on the screen, for the page's self-checks: see _roofGuy and the attic) */
+/* (where the man is drawn this frame, on the screen, for the page's self-checks: see _roofGuy and the attic; and where
+   he stood in the frame before, which keeps him inside a wide window on the way down, see _downKeep) */
+this._manWas = this._manNow && this._manNow.up;
 this._manNow = {};
 /* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
 this._callUpWas = !!this._callUp; this._callUp = false;
@@ -5114,6 +5145,9 @@ cam = this._breathe(cam, lt, hand);
 /* (wide: the mouse's place, see PTR, as much of it as the breath plays) */
 const pof = this._ptrOff;
 if (pof && (pof[0] || pof[1])) cam = { x: cam.x + hand * pof[0] / cam.z, y: cam.y + hand * pof[1] / cam.z, z: cam.z };
+/* (wide: while the way down plays with the scroll at rest, the camera keeps him wholly inside the window, see DOWN_KEEP) */
+const kp = this._downKeep(W, H);
+if (kp[0] || kp[1]) cam = { x: cam.x + kp[0] / cam.z, y: cam.y + kp[1] / cam.z, z: cam.z };
 /* the opening's settle (OPEN), laid on wherever the scroll has put the camera, so a thumb that scrolls while it plays
    moves the picture by both at once and nothing jumps; nothing of it is left once it is over */
 this._settleE = 0;

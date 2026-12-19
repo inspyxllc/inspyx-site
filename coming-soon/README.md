@@ -122,9 +122,16 @@ GitHub changed nothing live.
     event). Chrome on Windows may smooth a notch by itself as well; that has not been tried on a Windows machine.
     Check: `glide`.
   - **The way down on a wide window** follows the page as on a phone: nothing holds the film's copy of the scroll
-    back, and a visitor who scrolls on while he climbs down leaves him as the camera goes in. Check: `downwide`
-    (six wide sizes: resting at the mark the act plays whole with him inside the window; scrolled on evenly at 250 px
-    a second the copy is the page's in every frame; ten notches across the mark glide and end exact).
+    back, and a visitor who scrolls on while he climbs down leaves him as the camera goes in. The act plays whole
+    only when the scroll rests at its mark (`DOWN_WIDE`). Then the camera's carry (`DOWN_KEEP`, `_downKeep`) keeps
+    him wholly inside the window, 36 px clear of its edges (on a window 600 px tall his feet reached its bottom edge
+    by the door): an offset laid over the page's own place, taken only in frames the page rests within 60 px of
+    where the act began; in a frame the page moves it eases back toward nothing over 0.35 s, so the picture moves
+    with the page in the same frame and never jumps, and once the page has gone on 60 px it is given up for the rest
+    of the act. Check: `downwide` (the six wide sizes and 1366 x 650, 1280 x 720, 1536 x 730: resting at the mark
+    the act plays whole with him inside the window in every frame; scrolled on evenly at 250 px a second the copy is
+    the page's in every frame; ten notches across the mark glide and end exact; rested 8.5 s, then scrolled on
+    evenly for 6 s, the copy is the page's and the carry only eases back, at 1280 x 600 seen at work first).
   - **Depth under the mouse** (`PTR`, `_pointerStep`; wide windows only). The report's own test for a mouse (hover
     and a fine pointer, and a mouse's pointer events); never on touch, with motion off or under a held clock. The
     mouse's place, -1 to 1 across the window and down it, is chased with a 120 ms time constant and goes back to the

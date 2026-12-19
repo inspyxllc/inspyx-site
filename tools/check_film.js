@@ -5605,29 +5605,36 @@ async function shortPhones(browser, url, ok) {
 const DOWN_BEAT = 0.1;
 // The way down at the six wide sizes, a part of its own (`downwide`), one size a unit. The film follows the page through
 // it as on a phone: nothing holds its copy of the scroll back.
+// The six wide sizes and three windows small laptops give (1366 x 650, 1280 x 720, 1536 x 730).
 // (i) Past the wide mark at a thumb's pace and resting there: the act plays to its end and is put away within its
-// length and one beat, and over its first two seconds (getting up, the ladder) he stands wholly inside the window in
-// every frame (his box: half his height to each side of his hips, from 0.6 of it above them, the top of his cap, to
-// 0.6 below, his feet; kneeling, his place on the roof inside the window). The whole act is counted too and printed:
-// with the film following the page, on a window 600 px tall his feet pass the bottom edge by the door.
+// length and one beat, and in every frame of it until he has gone in he stands wholly inside the window (his box: half
+// his height to each side of his hips, from 0.6 of it above them, the top of his cap, to 0.6 below, his feet;
+// kneeling, his place on the roof inside the window). On a short window the camera's carry (DOWN_KEEP) keeps his
+// feet inside by the door; the first two seconds are printed apart.
 // (ii) Scrolled on evenly at 250 px a second from 40 px before the scene of the attic, for 8 s (an even scroll is no
 // notch): in every frame the film's copy of the scroll is the page's, 0 px apart, so the picture never stands while the
 // page moves and never moves further in a frame than the page did.
 // (iii) Ten notches of 100 px at four a second across the mark: the copy trails the page by no more than one notch,
 // is never ahead of it, never goes back, and is the page's within 30 frames of the last notch.
+// (iv) Rested at the mark for 8.5 s of the act (on a window 600 px tall the carry is at work from about 6.9 s, by the
+// door: a rest of 6 s would end before it), then scrolled on evenly at 250 px a second for 6 s: the copy is the
+// page's in every frame, and the camera's carry, once the page moves, only eases back: its step in a frame is never
+// more than the easing's own (DOWN_KEEP.out) on what was left of it, so the picture moves with the page in the same
+// frame and never jumps; at 1280 x 600 the carry is seen at work before the scroll. Scrolls by time as well as by
+// distance.
 async function downWide(browser, url, ok) {
-  for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+  for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900], [1366, 650], [1280, 720], [1536, 730]]) {
     const K = await downKit(browser, url);
-    const { DW, run, D, N, open, sized } = K || {};
+    const { DW, run, D, N, open, sized, KEEP } = K || {};
     let A = null, E = null;
-    if (K && DW != null) {
+    if (K && DW != null && KEEP) {
       const R = await run(w, h, DW - 50, [[12, DW + 10], [N]]), rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
       const inside = (q) => (q.box && q.box[0] >= 0 && q.box[2] <= q.box[4] && q.box[1] + 0.4 * (q.box[2] - q.box[0]) >= 0 && q.box[3] <= q.box[5]) || (q.roof && q.rx != null && q.rx > 0 && q.rx < q.W);
       const during = rows.slice(0, g0 < 0 ? rows.length : g0), first = a0 < 0 ? [] : rows.slice(a0, a0 + 120), out = first.filter((q) => !inside(q)), outAll = during.filter((q) => !inside(q));
       // (playMax is kept to the ms, so it is matched to the act's length to the ms)
-      A = { errs: R.errs, played: a0 >= 0, playMax: Math.round(Math.max(0, ...rows.map((q) => q.t || 0)) * 1000) / 1000, putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, frames: first.length, out: out.length, at: out.slice(0, 2).map((q) => q.i), outWholeAct: outAll.length, outFrom: outAll.length ? outAll[0].i - a0 : null };
+      A = { errs: R.errs, played: a0 >= 0, playMax: Math.round(Math.max(0, ...rows.map((q) => q.t || 0)) * 1000) / 1000, putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, frames: first.length, outFirst2s: out.length, actFrames: during.length - Math.max(0, a0), outWholeAct: outAll.length, outFrom: outAll.length ? outAll[0].i - a0 : null };
       const m = await open(STEPPED, undefined, sized(w, h));
-      E = await m.page.evaluate(async (DW) => {
+      E = await m.page.evaluate(async ({ DW, tau }) => {
         const f = window.__inspyxFilm, s3 = f._scn.find((x) => x.n === 3), ys = (e) => Math.round(s3.top - f._V + e);
         const tick = async () => { window.__clk += 1000 / 60; await window.__t.frame(); };
         const y = () => Math.max(0, window.pageYOffset);
@@ -5644,15 +5651,31 @@ async function downWide(browser, url, ok) {
         }
         for (let i = 1; i <= 60; i++) { await tick(); const d = y() - f._lastFs; if (d < -1e-6) ahead++; if (f._lastFs < last - 1e-6) back++; last = f._lastFs; if (exactAt == null && f._lastFs === y()) exactAt = 15 + i; }
         // (exactAt: frames after the last notch)
-        return { apart, most: Math.round(most * 10) / 10, acts, trail: Math.round(trail * 10) / 10, ahead, back, exactAt };
-      }, DW);
+        // (iv) rested at the mark for 6 s of the act, then 250 px a second for 6 s
+        window.scrollTo(0, ys(DW - 50)); await tick(); f.settle(); for (let i = 0; i < 20; i++) await tick();
+        const z0 = y();
+        for (let k = 1; k <= 12; k++) { const u = k / 12; window.scrollTo(0, Math.round(z0 + (ys(DW + 10) - z0) * u * u * (3 - 2 * u))); await tick(); }
+        let carried = 0, restActs = 0;
+        for (let k = 0; k < 510; k++) { await tick(); const c = f._keepAt || [0, 0]; carried = Math.max(carried, Math.hypot(c[0], c[1])); if (f._down && f._down.s === 'act') restActs++; }
+        const z1 = y();
+        let apart4 = 0, over = 0, stepMost = 0, pageStep = 250 / 60, prev = (f._keepAt || [0, 0]).slice();
+        for (let k = 1; k <= 360; k++) {
+          window.scrollTo(0, z1 + 250 * k / 60); await tick();
+          if (Math.abs(f._lastFs - y()) > 0) apart4++;
+          const c = (f._keepAt || [0, 0]).slice(), st = Math.hypot(c[0] - prev[0], c[1] - prev[1]), own = Math.hypot(prev[0], prev[1]) * (1 - Math.exp(-(1 / 60) / tau));
+          stepMost = Math.max(stepMost, st); if (st > own + 0.06) over++; prev = c;
+        }
+        return { apart, most: Math.round(most * 10) / 10, acts, trail: Math.round(trail * 10) / 10, ahead, back, exactAt, tau, iv: { carried: Math.round(carried * 10) / 10, restActs, apart: apart4, over, stepMost: Math.round(stepMost * 100) / 100, pageStep: Math.round(pageStep * 100) / 100, left: Math.round(Math.hypot(...(f._keepAt || [0, 0])) * 100) / 100 } };
+      }, { DW, tau: KEEP.out });
       await m.ctx.close();
       E.errs = m.errs.slice(0, 2);
     }
-    ok('the way down (' + w + ' x ' + h + '): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and resting there, the act plays to its end (' + (D ? D.toFixed(2) : '?') + ' s) and is put away within its length and one beat, and over its first two seconds he stands wholly inside the window in every frame',
-      !!A && A.errs.length === 0 && A.played && Math.abs(A.playMax - D) < 1e-3 && A.putAway != null && A.putAway >= D && A.putAway <= D + DOWN_BEAT + 2 / 60 && A.frames === 120 && A.out === 0, JSON.stringify(A));
+    ok('the way down (' + w + ' x ' + h + '): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and resting there, the act plays to its end (' + (D ? D.toFixed(2) : '?') + ' s) and is put away within its length and one beat, and in every frame of it until he has gone in he stands wholly inside the window',
+      !!A && A.errs.length === 0 && A.played && Math.abs(A.playMax - D) < 1e-3 && A.putAway != null && A.putAway >= D && A.putAway <= D + DOWN_BEAT + 2 / 60 && A.frames === 120 && A.outFirst2s === 0 && A.outWholeAct === 0, JSON.stringify(A));
     ok('the way down (' + w + ' x ' + h + '): scrolled on evenly at 250 px a second from 40 px before the scene of the attic for 8 s, the film\'s copy of the scroll is the page\'s in every frame (0 px apart): nothing holds it back; and ten notches of 100 px at four a second across the mark trail by no more than one notch, never ahead, never back, and are exact within 30 frames of the last notch',
-      !!E && E.errs.length === 0 && E.apart === 0 && E.acts > 0 && E.trail <= 100.5 && E.ahead === 0 && E.back === 0 && E.exactAt != null && E.exactAt <= 30, JSON.stringify(E));
+      !!E && E.errs.length === 0 && E.apart === 0 && E.acts > 0 && E.trail <= 100.5 && E.ahead === 0 && E.back === 0 && E.exactAt != null && E.exactAt <= 30, JSON.stringify(Object.assign({}, E, { iv: undefined })));
+    ok('the way down (' + w + ' x ' + h + '): rested at the mark for 8.5 s of the act and then scrolled on evenly at 250 px a second for 6 s, the film\'s copy of the scroll is the page\'s in every frame, and the camera\'s carry only eases back once the page moves (its step in a frame never more than the easing\'s own; the page steps ' + (250 / 60).toFixed(2) + ' px a frame) and is gone by the end',
+      !!E && !!E.iv && E.iv.restActs >= 480 && (w !== 1280 || h !== 600 || E.iv.carried > 5) && E.iv.apart === 0 && E.iv.over === 0 && E.iv.left < 0.5 && Number.isFinite(E.iv.stepMost), JSON.stringify(E && E.iv));
   }
 }
 
@@ -5665,6 +5688,7 @@ async function downKit(browser, url) {
   if (!DM) return null;
   const DOWN = new Function('return ' + DM[1])();
   const DWM = src.match(/\nvar DOWN_WIDE = ([0-9.]+);/), DW = DWM ? Number(DWM[1]) : null;
+  const KM = src.match(/\nvar DOWN_KEEP = ([^;]+);/), KEEP = KM ? new Function('return ' + KM[1])() : null;
   const sized = (w, h, more) => Object.assign(w > 900 ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } }, more || {});
   // one load at a size: from `from` px into the Spex scene's stretch, settled, then legs [frames, to] (the scroll eased
   // from where it stands to `to` over that many frames of 1/60 s; a leg with no `to` rests); every frame what the act
@@ -5702,7 +5726,7 @@ async function downKit(browser, url) {
   };
   const dur = await (async () => { const a0 = src.indexOf('var MAN = (function () {'), b0 = src.indexOf('\n})();', src.indexOf('\nreturn { roof: roof,', a0)); const MAN = new Function(src.slice(a0, b0 + 6) + '\nreturn MAN;')(); const K = new Function('return ' + src.match(/\nvar LADDER = ([^;]+);/)[1])(), AT = new Function('return ' + src.match(/\nvar KNEEL_AT = ([^;]+);/)[1])(); return { MAN, K, AT, dur: MAN.journey('in', 0, K, AT, null, 0).dur }; })();
   const D = dur.dur, N = Math.ceil((D + DOWN_BEAT) * 60) + 40;
-  return { open, src, DOWN, DW, sized, run, dur, D, N };
+  return { open, src, DOWN, DW, KEEP, sized, run, dur, D, N };
 }
 
 async function downAct(browser, url, ok) {
@@ -7644,6 +7668,7 @@ module.exports.wideattic = wideAttic;
 module.exports.wideobjects = wideObjects;
 module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
+module.exports.houseroof = houseRoof;
 module.exports.pointer = pointerDepth;
 module.exports.budgetstore = budgetStore;
 module.exports.budgetrest = budgetRest;
@@ -7651,7 +7676,6 @@ module.exports.budgetorder = budgetOrder;
 module.exports.budgetphone = budgetPhone;
 module.exports.budgetheld = budgetHeld;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
-module.exports.houseroof = houseRoof;
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
