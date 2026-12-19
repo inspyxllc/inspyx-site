@@ -5888,9 +5888,13 @@ async function evening(browser, url, ok) {
 //     came (LADDER_SHRUB): against the film before it, at these places and at 393x659, 375x667 and 1440x900 in both
 //     engines, the pictures differ only where that shrub and its shadow are drawn (the cloud's shadow now laid after
 //     the ladder and that shrub darkens them with the lawn) and nowhere else (run2b2/rounds/mask-*.jsonl).
+//     The first four were taken anew when the house's main roof came to run behind the garage's gable (ROOF_MAIN):
+//     against the film before it, at these six places in both engines, the pictures differ only inside the new
+//     roof's box (and under a card's glass over it, whose blur carries the roof's change) and nowhere else; the
+//     attic and 4.40 do not show the roof and keep their numbers (wide-checks/h4).
 const EVE_DAY = {
-  chromium: [2088241586, -197344444, -906642931, 1832206872, 1194133688, -518675652],
-  webkit: [624946357, -1863315606, 125646156, -2010457148, 1713489839, 1087506621],
+  chromium: [-692501166, -2110300864, 402544560, 1995675093, 1194133688, -518675652],
+  webkit: [1285300434, 223908099, -1440452776, -931256748, 1713489839, 1087506621],
 };
 // The six places' pictures, each as one number (picture() of the helpers): each place is drawn once first, as the clock
 // check does (WebKit draws a place the very first time with slightly different pixels).
