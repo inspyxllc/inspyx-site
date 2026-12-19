@@ -815,6 +815,8 @@ async function film(browser, url, ok) {
   await wheelGlide(browser, url, ok);
   await glideJump(browser, url, ok);
   await shotPin(browser, url, ok);
+  await scrollThrough(browser, url, ok);
+  await stillMouse(browser, url, ok);
   await houseRoof(browser, url, ok);
   await pointerDepth(browser, url, ok);
   await budgetStore(browser, url, ok);
@@ -7344,6 +7346,60 @@ async function shotPin(browser, url, ok) {
     moved.length === 0, JSON.stringify({ moved, got: moved.reduce((o, n) => Object.assign(o, { [n]: got[n] }), {}) }));
 }
 
+// A visitor who keeps scrolling, the whole film (a part of its own, `scrollthrough`; one size and pace a unit). From the
+// page's top to the film's end (repMark(1, 40)), scrolled evenly at 250 px a second and again at 1200 px a second, the
+// clock stepped at 60 frames a second, at 1440 x 900, 2560 x 1440 and 393 x 852: in every frame the film's scroll
+// (f._lastFs) is the page's (scrollY), 0 px apart (on a phone the film has no copy of its own: the row asks the same),
+// the film's time never goes back, and the way down's act never goes back (roof, act, gone, in that order). It scrolls
+// by time: a hold of the film's copy anywhere, for any length of time, is seen.
+async function scrollThrough(browser, url, ok) {
+  for (const [w, h, v] of [[1440, 900, 250], [1440, 900, 1200], [2560, 1440, 250], [2560, 1440, 1200], [393, 852, 250], [393, 852, 1200]]) {
+    const wide = w >= 960;
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, wide ? { viewport: { width: w, height: h }, isMobile: false, hasTouch: false } : { viewport: { width: w, height: h } });
+    const r = await page.evaluate(async (v) => {
+      const f = window.__inspyxFilm, fr = window.__t.frame, end = f.repMark(1, 40);
+      const tick = async () => { window.__clk += 1000 / 60; await fr(); };
+      window.scrollTo(0, 0); f.settle(); for (let i = 0; i < 6; i++) await tick();
+      const order = { roof: 0, act: 1, gone: 2 };
+      let apart = 0, most = 0, tBack = 0, actBack = 0, lastT = -1, lastA = 0, frames = 0, sawAct = false;
+      for (let k = 1; ; k++) {
+        const y = Math.min(end, Math.round(v * k / 60)); window.scrollTo(0, y); await tick(); frames++;
+        const d = Math.abs(f._lastFs - window.scrollY); if (d > 0) apart++; most = Math.max(most, d);
+        if (f._lastT >= 0) { if (f._lastT < lastT - 1e-9) tBack++; lastT = Math.max(lastT, f._lastT); }
+        const a = f._down ? order[f._down.s] : 0; if (a != null) { if (a < lastA) actBack++; lastA = Math.max(lastA, a); if (a === 1) sawAct = true; }
+        if (y >= end) break;
+      }
+      return { end, frames, apart, most: Math.round(most), tBack, actBack, lastT: Math.round(lastT * 1000) / 1000, sawAct };
+    }, v);
+    await ctx.close();
+    ok('a visitor who keeps scrolling (' + w + ' x ' + h + ', ' + v + ' px a second): from the page\'s top to the film\'s end the film\'s scroll is the page\'s in every frame (0 px apart), and the film\'s time and the way down\'s act never go back',
+      errs.length === 0 && r.apart === 0 && r.tBack === 0 && r.actBack === 0 && r.frames > 30 && r.lastT > 4, JSON.stringify(Object.assign(r, { errs: errs.slice(0, 2) })));
+  }
+}
+
+// Reduced motion with a moving mouse, as a picture (a part of its own, `stillmouse`; one size a unit, 1440 x 900): with
+// motion reduced, at three rests (the first screen, the call's second rest, the attic), the film's canvas with the mouse
+// at the window's left edge and with it at the right edge, each after 1.5 s on the stepped clock: 0 differing px.
+async function stillMouse(browser, url, ok) {
+  for (const [w, h] of [[1440, 900]]) {
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' });
+    const res = [];
+    const places = await page.evaluate(() => { const f = window.__inspyxFilm; return [['first', 0], ['call', f.callMoment(1)], ['attic', f.talkScroll(0.352)]]; });
+    const look = async (x) => {
+      await page.mouse.move(x, h / 2);
+      return page.evaluate(async () => { for (let i = 0; i < 90; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } return window.__t.picture(); });
+    };
+    for (const [n, y] of places) {
+      await page.evaluate(async (y) => { const f = window.__inspyxFilm; window.scrollTo(0, y); f.settle(); for (let i = 0; i < 10; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } }, y);
+      const a = await look(2), b = await look(w - 3), a2 = await look(2);
+      res.push({ n, same: a === b, again: a === a2 });
+    }
+    await ctx.close();
+    ok('reduced motion (' + w + ' x ' + h + '): with the mouse at the window\'s left edge and at its right edge the film\'s picture is the same to the pixel at the first screen, the call\'s second rest and the attic',
+      errs.length === 0 && res.every((q) => q.same && q.again), JSON.stringify({ res, errs: errs.slice(0, 2) }));
+  }
+}
+
 // The house is one house: its main roof runs behind the garage's gable (ROOF_MAIN, a cross gable). At 393 x 852 and
 // the six wide sizes, the clock stepped and the film come to rest: at the first screen and at every 40 px of the way
 // in (from 200 px before the attic's scene to 700 px into it), the points of the house between the gable's rakes and
@@ -7750,6 +7806,8 @@ module.exports.wideonce = wideOnce;
 module.exports.glide = wheelGlide;
 module.exports.glidejump = glideJump;
 module.exports.shotpin = shotPin;
+module.exports.scrollthrough = scrollThrough;
+module.exports.stillmouse = stillMouse;
 module.exports.houseroof = houseRoof;
 module.exports.pointer = pointerDepth;
 module.exports.budgetstore = budgetStore;

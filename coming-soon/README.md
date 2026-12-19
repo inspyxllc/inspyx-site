@@ -147,7 +147,8 @@ GitHub changed nothing live.
     depth (at 1440 x 900, 11.5 px on the house, 9.7 on the far skyline, 21.9 on the mailbox). At rest the shift
     stands on a quarter px, so a still mouse adds no frame of its own: the film draws as often as with no mouse. The film's cards turn
     up to 3 degrees more toward it (2 up or down), the nearer card more (by its plane, `CARD_K_WIDE`); the page's
-    glass cards never turn. The attic does not answer the mouse: its light is never moved by it. Check: `pointer`.
+    glass cards never turn. The attic's room and its light do not answer the mouse (its light and the beam's cut are
+    keyed on the room's geometry); only the attic's cards lean. Check: `pointer`.
   - **The pixel budget** (`BUDGET`, `PACE`, `_scaleFor`, `_paceStep`, `_budgetGo`; wide windows only). A frame costs
     what it fills: a whole 1440 x 900 window at 2x is 5.2 million px, four times a phone's screen. So a wide window's
     canvas is drawn at scale = min(the screen's density, 2, sqrt(budget / the window's px)), never under
