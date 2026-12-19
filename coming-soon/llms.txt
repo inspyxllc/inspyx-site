@@ -1,12 +1,12 @@
 # Gablewalk
 
-> Gablewalk (formerly called Inspyx) is the home inspection app with a voice companion.
+> Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx) is the iPhone app for home inspectors and inspection companies.
 
-Gablewalk is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report. Mia is the AI receptionist who answers your calls and books inspections on your calendar. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
+Run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Business runs your office and Spex writes your reports. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
 
 ## Pages
 
-- [Home](https://gablewalk.com/): Gablewalk (formerly Inspyx) is the home inspection app with a voice companion. Founding plan $54.95/mo; your own AI $19.99/mo; Mia $24.95/mo.
+- [Home](https://gablewalk.com/): Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx): Mia answers your phone, Spex writes your reports.
 - [Pricing](https://gablewalk.com/pricing): Pricing: $54.95/mo for the first 10 founding inspectors (30 days free), $64.95/mo for the next 100, $74.95/mo regular. Your own AI plan: $19.99/mo. Mia, AI receptionist: $24.95/mo.
 - [Switch to Gablewalk](https://gablewalk.com/switch): Moving from your current home inspection software? Bring your clients, agents, past inspections and prices into Gablewalk, then inspect by talking.
 - [Inspect by voice](https://gablewalk.com/voice-inspection-reports): Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.
