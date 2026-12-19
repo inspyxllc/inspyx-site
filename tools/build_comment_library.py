@@ -4,7 +4,7 @@
 import json, html, sys
 ROOT = sys.argv[1]
 SLUG = 'home-inspection-comment-library'
-TITLE = 'Home Inspection Report Comments: 446 Free Examples'
+TITLE = 'Home Inspection Report Comments: 446 Free Examples — Gablewalk'
 DESC = '446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports.'
 H1 = 'Home inspection report comments, free to use'
 INTRO = '446 report comments, grouped by house system. Copy any line into your own reports and change it to fit what you actually find. Each one carries a rating: Safety Hazard, Recommendation, Maintenance, Information, or Limitation (something that could not be inspected).'

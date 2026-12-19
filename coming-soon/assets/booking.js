@@ -245,7 +245,8 @@
     return {
       button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
       frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
-        '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>'
+        '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>' +
+        '<p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>'
     };
   }
   var embedCode = { button: '', frame: '' };

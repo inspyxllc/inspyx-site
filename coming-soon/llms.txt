@@ -1,0 +1,21 @@
+# Gablewalk
+
+> Gablewalk (formerly called Inspyx) is the home inspection app with a voice companion.
+
+Gablewalk is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report. Mia is the AI receptionist who answers your calls and books inspections on your calendar. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
+
+## Pages
+
+- [Home](https://gablewalk.com/): Gablewalk (formerly Inspyx) is the home inspection app with a voice companion. Founding plan $54.95/mo; your own AI $19.99/mo; Mia $24.95/mo.
+- [Pricing](https://gablewalk.com/pricing): Pricing: $54.95/mo for the first 10 founding inspectors (30 days free), $64.95/mo for the next 100, $74.95/mo regular. Your own AI plan: $19.99/mo. Mia, AI receptionist: $24.95/mo.
+- [Switch to Gablewalk](https://gablewalk.com/switch): Moving from your current home inspection software? Bring your clients, agents, past inspections and prices into Gablewalk, then inspect by talking.
+- [Inspect by voice](https://gablewalk.com/voice-inspection-reports): Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.
+- [AI receptionist](https://gablewalk.com/ai-receptionist-for-home-inspectors): Yes. Mia, the AI receptionist from Gablewalk, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.
+- [AI inspection software](https://gablewalk.com/ai-home-inspection-software): Yes. Gablewalk is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report.
+- [Report writing software](https://gablewalk.com/home-inspection-report-writing-software): Write the report as you go. With Gablewalk, you say what you see and Spex files each finding in the right room, so the report is mostly written when you leave.
+- [Comment library](https://gablewalk.com/home-inspection-comment-library): 446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports.
+- [About](https://gablewalk.com/about): Who makes Gablewalk: INSPYX LLC, a Florida company founded by Moises Avila, a licensed Florida home inspector.
+- [Support](https://gablewalk.com/support): How to reach Gablewalk, and where to find the most common answers.
+- [Cancellation and refunds](https://gablewalk.com/refunds): How to cancel your Gablewalk plan, what happens when you do, and when we refund.
+- [Terms](https://gablewalk.com/terms): The terms for using Gablewalk, the home inspection app from INSPYX LLC.
+- [Privacy](https://gablewalk.com/privacy): What Gablewalk collects, why, who it goes to, and your choices.
