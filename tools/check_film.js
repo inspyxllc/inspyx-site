@@ -813,6 +813,7 @@ async function film(browser, url, ok) {
   await wideGrain(browser, url, ok);
   await wideGrainAt(browser, url, ok);
   await wheelGlide(browser, url, ok);
+  await houseRoof(browser, url, ok);
   await pointerDepth(browser, url, ok);
   await budgetStore(browser, url, ok);
   await budgetRest(browser, url, ok);
@@ -7239,6 +7240,45 @@ async function wheelGlide(browser, url, ok) {
     bad.length === 0, JSON.stringify({ bad, res: Object.assign({}, res, { home: undefined }) }).slice(0, 1600));
 }
 
+// The house is one house: its main roof runs behind the garage's gable (ROOF_MAIN, a cross gable). At 393 x 852 and
+// the six wide sizes, the clock stepped and the film come to rest: at the first screen and at every 40 px of the way
+// in (from 200 px before the attic's scene to 700 px into it), the points of the house between the gable's rakes and
+// the ridge (where sky and trees showed when the roof stopped at the garage's right side) are drawn as the roof's grey
+// shingles, read from the film's canvas where the film's camera puts each point, and the points just beside the
+// gable's peak, above its rakes, as the ridge's cap and never as sky. A point is drawn as roof when its colour is a
+// grey (its three channels within 22 of each other: the sky is blue, the trees green) no more than 70 lighter or
+// darker than a point of the main roof (or of its cap) in the same picture, so the hour's light and the haze are the
+// same for both.
+async function houseRoof(browser, url, ok) {
+  for (const [w, h] of [[393, 852], [960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
+    const phone = w < 960;
+    const { ctx, page, errs } = await opener(browser, url)(STEPPED, null, { viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone });
+    const got = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, out = { looks: 0, probes: 0, bad: [] };
+      const tick = async (n) => { for (let i = 0; i < n; i++) { window.__clk += 1000 / 60; await window.__t.frame(); } };
+      const s3 = f._scn.find((x) => x.n === 3), from = s3.top - f._V;
+      const ys = [0]; for (let y = from - 200; y <= from + 700; y += 40) ys.push(Math.max(0, Math.round(y)));
+      // (house units: the roof's own colour beside the chimney; the cap at the ridge's middle; the probes, each at
+      // least 12 units clear of the rakes' strokes and of the gable's shade on the roof)
+      const ROOF = [140, -228], CAP = [40, -244], PROBES = [[-300, -229], [-190, -229], [-330, -214], [-160, -214], [-370, -184]], PEAK = [[-258, -246.3], [-232, -246.3]];
+      for (const y of ys) {
+        window.scrollTo(0, y); f.settle(); await tick(40);
+        const cv = f._cv, d = f._dpr, g = cv.getContext('2d');
+        const px = (p) => { const q = f._pt(1, p[0], p[1]), X = Math.round(q[0] * d), Y = Math.round(q[1] * d); if (X < 2 || Y < 2 || X > cv.width - 3 || Y > cv.height - 3) return null; return Array.from(g.getImageData(X, Y, 1, 1).data).slice(0, 3); };
+        const lum = (a) => (a[0] + a[1] + a[2]) / 3, roofy = (v, ref) => Math.max(...v) - Math.min(...v) <= 22 && Math.abs(lum(v) - lum(ref)) <= 70;
+        const r = px(ROOF), c = px(CAP); if (!r || !c) continue;
+        out.looks++;
+        for (const p of PROBES) { const v = px(p); if (!v) continue; out.probes++; if (!roofy(v, r)) out.bad.push(y + ':' + p.join(',') + ':' + v.join(',') + ' roof ' + r.join(',')); }
+        for (const p of PEAK) { const v = px(p); if (!v) continue; out.probes++; if (!roofy(v, c)) out.bad.push(y + ':peak ' + p.join(',') + ':' + v.join(',') + ' cap ' + c.join(',')); }
+      }
+      return out;
+    });
+    await ctx.close();
+    ok('the house (' + w + ' x ' + h + '): at the first screen and along the way in, the points between the garage\'s gable\'s rakes and the ridge are drawn as the main roof behind it, and just above the gable\'s peak as the ridge\'s cap: no sky or tree behind the gable',
+      errs.length === 0 && got.looks >= 2 && got.probes >= 6 && got.bad.length === 0, JSON.stringify({ looks: got.looks, probes: got.probes, bad: got.bad.slice(0, 12), errs }).slice(0, 1500));
+  }
+}
+
 // Depth under the mouse (PTR, _pointerStep): at 1440 x 900, the clock stepped. Where the near post stands in the
 // picture (the call's rests and the way along the truck, the first place it is drawn), with the mouse in the middle
 // and then at the window's right edge, the film come to rest each time: the near post (as drawn, _nearNow.post), the
@@ -7611,6 +7651,7 @@ module.exports.budgetorder = budgetOrder;
 module.exports.budgetphone = budgetPhone;
 module.exports.budgetheld = budgetHeld;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
+module.exports.houseroof = houseRoof;
 
 if (require.main === module) {
   const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;

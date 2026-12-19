@@ -1653,6 +1653,12 @@ MUTATIONS = [
     ('the Pricing link shows on phones', HTML,
      '.bar-link{display:none; align-items:center;',
      '.bar-link{display:flex; align-items:center;'),
+    ("the house's main roof stops at the garage's right side again, sky behind the gable", JS,
+     "var ROOF_MAIN = [[-408, -146], [308, -146], [286, -244], [-386, -244]];",
+     "var ROOF_MAIN = [[-100, -146], [308, -146], [286, -244], [-78, -244]];"),
+    ("the ridge's cap is as thin as the old ridge line, a notch of sky above the gable's peak", JS,
+     "var ROOF_CAP = 6.5;",
+     "var ROOF_CAP = 3;"),
 ]
 
 

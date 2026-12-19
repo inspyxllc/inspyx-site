@@ -626,6 +626,15 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
       ground, as a point of the screen for this frame's camera. Over the lawn (`LAWN` deep) it goes from the
       house's layer to the street's as the lawn's own fill does; beyond it the street's layer (`ROW` rows to a unit).
       Every shadow is worked out on this one ground, so all of a frame's shadows agree on where the sun is.
+    - The house is one house (`ROOF_MAIN`, `ROOF_CAP`, `ROOF_GABLE_SH`): its main roof runs the house's whole width
+      behind the garage's gable, a cross gable, its ridge at its own height to above the garage's left wall and its
+      left end slanting as its right end does, with its own dark edge; the eave's trim runs under it the whole way.
+      The ridge's cap is as wide as the gable's rakes, so the gable's peak meets the ridge with no notch of sky. The
+      gable stands in front of the roof behind it by its own shade on that roof (thrown across by the hour's sun, at
+      most `ROOF_GABLE_SH[0]` units, under `multiply` as every shade) and a thin dark seam along both rakes, both cut
+      to the roof's outline by `_clipConvex` (no clip of the canvas). The film keeps no picture of the house: it is
+      drawn in every frame. Check: `houseroof` (the points between the rakes and the ridge drawn as roof, and beside
+      the peak as the ridge's cap, at the first screen and along the way in, at 393 x 852 and the six wide sizes).
     - Cast shadows (`_casters`, `_castDraw`): the house and the garage (boxes with their roof and gable, the
       chimney), the man on the roof (his outline in his pose, `MAN.roofOutline`), the shrubs, the ladder, the truck
       (bonnet, cab and bed) and stripes from the backyard trees (only while the sun is low). Each is the hull of

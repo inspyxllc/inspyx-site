@@ -217,6 +217,15 @@ var GLIDE_KEYS = { ' ': 1, Spacebar: 1, PageUp: 1, PageDown: 1, ArrowUp: 1, Arro
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
 var KNEEL_AT = [70, -150];
+/* The house's main roof (layer 1, the house's units: eave left, eave right, ridge right, ridge left): it runs the house's
+   whole width, behind the garage's gable, its ridge at the same height to above the garage's left wall and its left
+   end slanting as its right end does. ROOF_CAP: the ridge's cap, as wide as the gable's rakes (whose peak's mitre
+   reaches 4.2 above its line at -243), so the peak meets the ridge with no notch of sky. ROOF_GABLE_SH: the gable's
+   shade on the roof behind it, [how far the hour's sun throws it across at most, how far down, the dark seam's width
+   along the rakes, the seam's strength]. */
+var ROOF_MAIN = [[-408, -146], [308, -146], [286, -244], [-386, -244]];
+var ROOF_CAP = 6.5;
+var ROOF_GABLE_SH = [14, 5, 3, 0.22];
 /* how deep the truck is on the street, from its near side back (its shadow is cast from that box, and a man walking
    past it is drawn over it while nearer than its middle, under it while further) */
 var TRUCK_DEPTH = 70;
@@ -4651,6 +4660,24 @@ ctx.arcTo(x, y, x + w, y, r);
 ctx.closePath();
 }
 
+/* The part of a polygon inside a convex one (both lists of points; Sutherland and Hodgman's way): a shade or a seam
+   cut to a roof's outline with no clip of the canvas. */
+_clipConvex(subj, clip) {
+let out = subj;
+const n = clip.length, sg = Math.sign((clip[1][0] - clip[0][0]) * (clip[2][1] - clip[0][1]) - (clip[1][1] - clip[0][1]) * (clip[2][0] - clip[0][0]));
+for (let i = 0; i < n && out.length; i++) {
+const a = clip[i], b = clip[(i + 1) % n], inn = (p) => sg * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= 0;
+const at = (p, q) => { const d1 = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), d2 = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]), t = d1 / (d1 - d2); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+const src = out; out = [];
+for (let j = 0; j < src.length; j++) {
+const p = src[j], q = src[(j + 1) % src.length], pi = inn(p), qi = inn(q);
+if (pi) out.push(p);
+if (pi !== qi) out.push(at(p, q));
+}
+}
+return out;
+}
+
 _poly(ctx, pts) {
 ctx.beginPath();
 ctx.moveTo(pts[0][0], pts[0][1]);
@@ -5901,16 +5928,38 @@ ctx.fillStyle = sd(L.shA * 0.9); ctx.fillRect(-61, -105, 48, 4 + 6 * L.alt);
 ctx.fillStyle = c(P.shutter); this._rr(ctx, -79, -99, 6, 11, 1.5); ctx.fill();
 this._lamp(ctx, -79, -99, this._lite[1]);
 
-ctx.fillStyle = c(P.roof); this._poly(ctx, [[-100, -146], [308, -146], [286, -244], [-78, -244]]); ctx.fill();
+/* the main roof runs the house's whole width, behind the garage's gable (a cross gable), so the house reads as one
+   house and never as a front wall on a stage (see ROOF_MAIN) */
+const RM = ROOF_MAIN;
+ctx.fillStyle = c(P.roof); this._poly(ctx, RM); ctx.fill();
 g = ctx.createLinearGradient(0, -244, 0, -146);
 g.addColorStop(0, 'rgba(255,255,255,' + (0.10 + 0.08 * L.alt).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
-ctx.fillStyle = g; this._poly(ctx, [[-100, -146], [308, -146], [286, -244], [-78, -244]]); ctx.fill();
+ctx.fillStyle = g; this._poly(ctx, RM); ctx.fill();
 ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 0.9;
 ctx.beginPath();
-for (let y = -236; y < -146; y += 10) { const u = (y + 244) / 98; ctx.moveTo(-78 - 22 * u, y); ctx.lineTo(286 + 22 * u, y); }
+for (let y = -236; y < -146; y += 10) { const u = (y + 244) / 98; ctx.moveTo(RM[3][0] - 22 * u, y); ctx.lineTo(286 + 22 * u, y); }
 ctx.stroke();
-ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = 3;
-ctx.beginPath(); ctx.moveTo(-78, -244); ctx.lineTo(286, -244); ctx.stroke();
+/* (where the gable stands in front of it: the gable's own shade on the roof behind, from the hour's sun, and a thin
+   dark seam along both rakes at every hour, each cut to the roof's outline, so the gable stands in front) */
+const gx = Math.max(-ROOF_GABLE_SH[0], Math.min(ROOF_GABLE_SH[0], ROOF_GABLE_SH[0] * this._sun.len * this._sun.dir[0]));
+const gsh = this._clipConvex([[-427 + gx, -126 + ROOF_GABLE_SH[1]], [-245 + gx, -248 + ROOF_GABLE_SH[1]], [-63 + gx, -126 + ROOF_GABLE_SH[1]]], RM);
+if (gsh.length >= 3) this._shade(ctx, [gsh], 0.8);
+const sw = ROOF_GABLE_SH[2];
+ctx.fillStyle = sd(ROOF_GABLE_SH[3]); ctx.beginPath();
+/* (each rake's outer edge, as its stroke lies, and the band `sw` wide just outside it) */
+for (const e of [-1, 1]) {
+const nx = 0.549 * e, ny = -0.836, A = [-245 + 179.9 * e, -128.9], B = [-245 + 1.9 * e, -245.9];
+const q = this._clipConvex([A, B, [B[0] + nx * sw, B[1] + ny * sw], [A[0] + nx * sw, A[1] + ny * sw]], RM);
+if (q.length < 3) continue;
+ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath();
+}
+ctx.fill();
+/* (the ridge's cap, as wide as the gable's rakes, so the gable's peak meets the ridge with no notch of sky above
+   it; and the roof's left end its own edge, as its other edges have) */
+ctx.strokeStyle = c(P.roofEdge); ctx.lineWidth = ROOF_CAP;
+ctx.beginPath(); ctx.moveTo(RM[3][0], -244); ctx.lineTo(286, -244); ctx.stroke();
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(RM[0][0], RM[0][1]); ctx.lineTo(RM[3][0], RM[3][1]); ctx.stroke();
 ctx.fillStyle = c(P.brick); ctx.fillRect(204, -268, 32, 58);
 /* its side away from the sun in shade, the two sides crossing over as the sun goes over (never a flip) */
 let chR = Math.max(0, Math.min(1, 0.5 + 1.5 * this._sun.side));
@@ -5920,12 +5969,12 @@ if (!(this._sun.q > 0)) { ctx.fillStyle = c(P.brick, 0.7); ctx.fillRect(hx < 0 ?
 else if (chR > 0) { ctx.fillStyle = c(P.brick, 0.7, 0, chR.toFixed(3)); ctx.fillRect(226, -268, 10, 58); }
 if (this._sun.q > 0 && chR < 1) { ctx.fillStyle = c(P.brick, 0.7, 0, (1 - chR).toFixed(3)); ctx.fillRect(204, -268, 10, 58); }
 ctx.fillStyle = c(P.found); ctx.fillRect(200, -273, 40, 6);
-ctx.fillStyle = c(P.trim); ctx.fillRect(-100, -147, 408, 8);
-ctx.fillStyle = sd(0.2); ctx.fillRect(-100, -140.5, 408, 1.5);
+ctx.fillStyle = c(P.trim); ctx.fillRect(RM[0][0], -147, 308 - RM[0][0], 8);
+ctx.fillStyle = sd(0.2); ctx.fillRect(RM[0][0], -140.5, 308 - RM[0][0], 1.5);
 /* the light on the roof's edges that face the sun: the ridge, the roof's end on the sun's side, the chimney's top
    and its side toward the sun */
 const sL = Math.max(0, this._sun.side), sR = Math.max(0, -this._sun.side);
-this._rim(ctx, 1, [[1, [-78, -245.6], [286, -245.6]], [sL, [-101.5, -147], [-79.5, -244]], [sR, [309.5, -147], [287.5, -244]],
+this._rim(ctx, 1, [[1, [RM[3][0], -244.4 - ROOF_CAP / 2], [286, -244.4 - ROOF_CAP / 2]], [sL, [RM[0][0] - 1.5, -147], [RM[3][0] - 1.5, -244]], [sR, [309.5, -147], [287.5, -244]],
 [1, [200, -273.2], [240, -273.2]], [sL, [203.6, -267], [203.6, -211]], [sR, [236.4, -267], [236.4, -211]]]);
 
 /* garage wing, set forward */
