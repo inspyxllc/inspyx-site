@@ -45,7 +45,7 @@ PAGES = [
   title='Writing a home inspection report by voice — Gablewalk',
   desc='Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
-  a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and its voice companion, Spex, takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home.',
+  a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   sections=[
    ('how-it-works', 'How does it work during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving. Spex turns what you say into clear report wording, so by the time you leave, the report is mostly written.']),
    ('what-you-say', 'What do you say to Spex?', ['You talk to Spex the way you’d talk to a helper. For example:',
@@ -62,7 +62,7 @@ PAGES = [
   title='AI phone receptionist for home inspectors — Gablewalk',
   desc='Yes. Mia, the AI receptionist from Gablewalk, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.',
   q='Is there an AI receptionist for home inspectors?',
-  a='Yes. Mia, the AI phone receptionist from Gablewalk, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with a Gablewalk plan or on her own.',
+  a='Yes. Mia, the AI phone receptionist from Gablewalk, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with a Gablewalk plan or on her own. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   sections=[
    ('why', 'Why would a home inspector need one?', ['Your phone rings while you’re on a roof or in a crawlspace. Mia answers it, so the call doesn’t go to voicemail, and the job lands on your calendar without you stopping work.']),
    ('a-call', 'What does a call with Mia sound like?', [
@@ -78,9 +78,9 @@ PAGES = [
  dict(slug='ai-home-inspection-software',
   date='2026-12-12',
   title='Home inspection software with AI built in — Gablewalk',
-  desc='Yes. Gablewalk is the home inspection app with a voice companion: you say what you see, and Spex takes the photo, files the finding and builds your report.',
+  desc='Yes. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Spex writes your reports, Mia answers your phone.',
   q='Is there home inspection software with AI built in?',
-  a='Yes. Gablewalk is the home inspection app with a voice companion: you walk the house and say what you see, and Spex takes the photo, files the finding in the right room and builds your report as you go. Spex turns what you say into clear report wording, and you read it, edit it and make every call.',
+  a='Yes. Gablewalk lets you run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Business runs your office and Spex writes your reports: you walk the house and say what you see, and Spex takes the photo, files the finding in the right room and builds your report as you go. You read it, edit it and make every call.',
   body_count=5,
   sections=[
    ('on-the-job', 'What does the AI do during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving.', ['You: “Spex, put the flash on, put the light on, and zoom in 4×.” Spex: “Flash on, light on, 4×.”', 'You: “Take it.” Spex: “Got it.”'], 'The photo is filed under Attic, taken at 4×. See more on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
@@ -88,7 +88,7 @@ PAGES = [
    ('the-office', 'Is there AI for the office side too?', ['Yes. Mia is a voice receptionist. She answers your phone, answers the usual questions and books the job on your calendar. She costs $24.95 a month, with 100 minutes included every month, then $0.15 a minute. Spex Business reads new clients\' requests that arrive by email or through the form on your booking page and writes back with your open times, your price and your booking link. More on Mia: <a href="/ai-receptionist-for-home-inspectors">an AI receptionist for home inspectors</a>.']),
    ('your-own-ai', 'Can you use your own AI app?', ['Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year.']),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Yearly plans cost $593, $701 and $809. See every plan on the <a href="/pricing">pricing page</a>.']),
-   ('faq-iphone', 'Is Gablewalk an iPhone app?', ['Yes. Gablewalk is an iPhone app for home inspectors, with a voice companion called Spex. It is on the App Store.']),
+   ('faq-iphone', 'Is Gablewalk an iPhone app?', ['Yes. Gablewalk is the iPhone app that lets you run a fully staffed inspection business without hiring anyone. It is on the App Store.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Yes. Paste the key from your old app, and Gablewalk reads your clients, agents, past inspections and prices. It shows you all of it first and brings in only what you confirm, and undo is one tap. Spreadsheet exports (CSV or Excel, up to 10 MB) can be dropped in too.']),
    ('faq-trial', 'Is there a free trial?', ['Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by a 30-day money-back guarantee.']),
@@ -102,7 +102,7 @@ PAGES = [
   title='Write home inspection reports faster — Gablewalk',
   desc='Write the report as you go. With Gablewalk, you say what you see and Spex files each finding in the right room, so the report is mostly written when you leave.',
   q='How can a home inspector write reports faster?',
-  a='Write the report as you go, not after. With Gablewalk, you say what you see, and Spex takes the photo and files the finding in the right room, so by the time you leave, the report is mostly written.',
+  a='Write the report as you go, not after. With Gablewalk, you say what you see, and Spex takes the photo and files the finding in the right room, so by the time you leave, the report is mostly written. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   body_count=5,
   sections=[
    ('as-you-go', 'How does the report get written as you go?', ['Every finding Spex files goes straight into the report, so there is far less left to write when you get home. Spex turns what you say into clear report wording. You read it and edit it, and you make every call. The steps are on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
