@@ -201,14 +201,8 @@ var DOWN_WIDE = 80;
    for 50 ms at most), and takes the page's own once within half a px (a glide begun runs on to there), so one notch is one glide and not a step of a
    scene. A trackpad's small steps and a finger are never marked: there the film is under the fingers as it is. It
    takes the page's own at once on a jump of more than `jump` screens (Home, End, a link down the page), with motion
-   off and under a held clock. `notch`: the smallest wheel step, in px, taken for a notch. While the way down plays on
-   a wide window (see DOWN_WIDE) the copy waits at the scroll where it began, so the pan toward the attic never carries
-   him out of the picture whatever the page does, and once he has gone in at the door it catches up with the page
-   with a time constant of `catch` s. */
-/* While the way down plays on a wide window the camera is carried by as much as it takes to keep him wholly inside the
-   window, `m` px clear of its edges (on a short window his feet came down to its bottom edge as he walked to the
-   door), eased in and out with a time constant of `tau` s; nothing of it is left once he has gone in. */
-var DOWN_KEEP = { m: 36, tau: 0.06 };
+   off and under a held clock. `notch`: the smallest wheel step, in px, taken for a notch. The way down holds nothing
+   back: a visitor who scrolls on while he climbs down leaves him as the camera goes in, as on a phone. */
 /* The mouse over a wide window (see _pointerStep): where it is, -1 to 1 across the window and down it, chased with a time
    constant of `tau` s and back to the middle when it leaves the window, moves the street's camera by up to `throw` px
    on the house's plane (clamp(8, 0.008 of the width, 20) px across, half of it up and down), so each plane shifts by
@@ -218,7 +212,7 @@ var DOWN_KEEP = { m: 36, tau: 0.06 };
    only (the report's own test: hover and a fine pointer, and a mouse's pointer events); never on touch, with motion
    off or under a held clock. */
 var PTR = { tau: 0.12, throw: [8, 0.008, 20], ry: 3, rx: 2 };
-var GLIDE = { ms: 400, tau: 0.09, jump: 1.5, notch: 40, catch: 0.45 };
+var GLIDE = { ms: 400, tau: 0.09, jump: 1.5, notch: 40 };
 var GLIDE_KEYS = { ' ': 1, Spacebar: 1, PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1 };
 /* where the street draws the man kneeling on the roof (layer 1, the house's units: his origin; the roof's line under
    him is 1 above it), for the journeys that bring him there (MAN.journey) */
@@ -3519,8 +3513,7 @@ if (!changed && !(this._moving && gapMs > 0) && !alive && !(this._vBusy && gapMs
 this._drawnSt = st; this._drawnFs = fs; this._drawnPo = po; this._lastT = T; this._lastTalk = talk; this._lastDesk = desk; this._lastCall = call; this._lastDraw = now; this._lastHk = hk; this._lastFk = fk; this._lastWay = inWay;
 this._Hc = Hc;
 this._draw(this._ctx, W, H, dpr, T, still ? 0 : now / 1000);
-if (this._gliding || this._keepMoving || this._ptrMoving) this._moving = true;
-this._keepMoving = false;
+if (this._gliding || this._ptrMoving) this._moving = true;
 this._picsNew = false;
 if (this._O < OPEN.develop) this._develop(this._ctx, W, Hc, dpr, this._O / OPEN.develop);
 this._cards.end();
@@ -3534,28 +3527,22 @@ return this._done(true);
 }
 
 /* The film's own scroll (see GLIDE): the page's own scroll on a phone, a tablet and wherever nothing below applies; on
-   a wide window, for GLIDE.ms after a wheel's notch or a scrolling key, a copy that chases the page's; while the way
-   down plays there, the scroll where it began (or the page's, above it), and after it a catch-up. It takes the page's
+   a wide window, for GLIDE.ms after a wheel's notch or a scrolling key, a copy that chases the page's. It takes the page's
    at once (`snap`) on a held clock, with motion off, at the first frame, after a long gap and when the tools settle
    the film, and on a jump of more than GLIDE.jump screens. Every step is on the film's clock (`now`, the gap since the
    frame before); the listeners only mark that a notch came (this._notch). */
 _filmScroll(st, now, snap, gapMs, vh) {
-const F = this._fol || (this._fol = { s: st, until: -1e9, held: false, c: false });
+const F = this._fol || (this._fol = { s: st, until: -1e9 });
 const notch = !!this._notch;
 this._notch = false;
-const D = this._isWide ? this._down : null, hold = D && D.s === 'act' && D.fs0 != null ? D.fs0 : null;
-if (!this._isWide || snap || Math.abs(st - F.s) > GLIDE.jump * vh) { F.s = st; F.until = -1e9; F.held = hold != null; F.c = false; F.tail = false; this._gliding = false; return st; }
+if (!this._isWide || snap || Math.abs(st - F.s) > GLIDE.jump * vh) { F.s = st; F.until = -1e9; F.tail = false; this._gliding = false; return st; }
 if (notch) F.until = now + GLIDE.ms;
-/* (the way down's hold: it holds the film back, never ahead of the page; once it lets go, the film catches up) */
-const to = hold != null ? Math.min(st, hold) : st;
-if (hold != null) F.held = true;
-else if (F.held) { F.held = false; F.c = true; }
 /* (a glide begun goes on to its end, past GLIDE.ms if it must, so a long step such as a Page Down never ends in a hop) */
 const glide = now < F.until || F.tail, dt = Math.min(Math.max(gapMs, 0), 50) / 1000;
-if (glide || F.c) {
-F.s += (to - F.s) * (1 - Math.exp(-dt / (glide ? GLIDE.tau : GLIDE.catch)));
-if (Math.abs(to - F.s) < 0.5) { F.s = to; F.c = false; F.tail = false; } else if (glide) F.tail = true;
-} else F.s = to;
+if (glide) {
+F.s += (st - F.s) * (1 - Math.exp(-dt / GLIDE.tau));
+if (Math.abs(st - F.s) < 0.5) { F.s = st; F.tail = false; } else F.tail = true;
+} else F.s = st;
 /* (while it chases, the film is not at rest: see _frame) */
 this._gliding = F.s !== st;
 return F.s;
@@ -3578,22 +3565,6 @@ this._ptrMoving = P.x !== tx || P.y !== ty;
 const ox = Math.round(P.x * thr * 4) / 4, oy = Math.round(P.y * thr / 2 * 4) / 4;
 if (!this._ptrOff || this._ptrOff[0] !== ox || this._ptrOff[1] !== oy) this._ptrOff = [ox, oy];
 return ox + ',' + oy;
-}
-
-/* How far the camera is carried, in px on the house's plane, to keep the man of the way down inside a wide window
-   (see DOWN_KEEP): from where he was drawn in the frame before, with what was carried then taken off again. */
-_downKeep(W, H) {
-const k = this._keepAt || (this._keepAt = [0, 0]), D = this._down, m = this._manWas;
-let tx = 0, ty = 0;
-if (this._isWide && !this._snap && D && D.s === 'act' && D.fs0 != null && m && m.hip) {
-const h = m.height || 100, M = DOWN_KEEP.m, l = m.hip[0] - 0.5 * h + k[0], r = m.hip[0] + 0.5 * h + k[0], b = m.hip[1] + 0.6 * h + k[1];
-tx = r > W - M ? r - (W - M) : l < M ? l - M : 0;
-ty = Math.max(0, b - (H - M));
-}
-if (this._snap) { k[0] = tx; k[1] = ty; }
-else { const a = 1 - Math.exp(-(this._dt || 0) / DOWN_KEEP.tau); k[0] += (tx - k[0]) * a; k[1] += (ty - k[1]) * a; }
-if (Math.abs(k[0] - tx) < 0.05 && Math.abs(k[1] - ty) < 0.05) { k[0] = tx; k[1] = ty; } else this._keepMoving = true;
-return k;
 }
 
 /* The opening act (DOOR_ACT, ACT): what of it this frame shows, set in film._manUp as a tool would set it, with the
@@ -3634,7 +3605,7 @@ else if (!below) { if (D.s !== 'roof') { D.s = 'roof'; D.r0 = now; } }
 else if (D.s === 'roof') {
 /* (not at a fly-past's speed, not while he is still rising from behind the eave, not over a tool's own journey) */
 const fast = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * this._vh;
-D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now; D.end = null; D.fs0 = this._lastFs;
+D.s = fast || now - D.r0 < DOWN.rise * 1000 || !mine || T >= 3.6 ? 'gone' : 'act'; D.t0 = now; D.end = null;
 }
 let t = 0, dur = 0;
 if (D.s === 'act') {
@@ -4894,9 +4865,7 @@ this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn, and whatever moves
    by itself in the picture says so in this._life (see LIFE) */
 this._fc = (this._fc || 0) + 1; this._moving = false; this._life = 0; this._flashNow = 0; this._deskWait = false; this._nearHeld = false;
-/* (where the man is drawn this frame, on the screen, for the page's self-checks: see _roofGuy and the attic; and where
-   he stood in the frame before, which keeps him inside a wide window on the way down, see _downKeep) */
-this._manWas = this._manNow && this._manNow.up;
+/* (where the man is drawn this frame, on the screen, for the page's self-checks: see _roofGuy and the attic) */
 this._manNow = {};
 /* (whether a card of Mia's call was up in the frame before: the street's camera waits for it, see _streetCam) */
 this._callUpWas = !!this._callUp; this._callUp = false;
@@ -5023,9 +4992,6 @@ cam = this._breathe(cam, lt, hand);
 /* (wide: the mouse's place, see PTR, as much of it as the breath plays) */
 const pof = this._ptrOff;
 if (pof && (pof[0] || pof[1])) cam = { x: cam.x + hand * pof[0] / cam.z, y: cam.y + hand * pof[1] / cam.z, z: cam.z };
-/* (wide: while the way down plays, the camera keeps him wholly inside the window, see DOWN_KEEP) */
-const kp = this._downKeep(W, H);
-if (kp[0] || kp[1]) cam = { x: cam.x + kp[0] / cam.z, y: cam.y + kp[1] / cam.z, z: cam.z };
 /* the opening's settle (OPEN), laid on wherever the scroll has put the camera, so a thumb that scrolls while it plays
    moves the picture by both at once and nothing jumps; nothing of it is left once it is over */
 this._settleE = 0;

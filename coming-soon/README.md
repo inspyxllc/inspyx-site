@@ -121,13 +121,10 @@ GitHub changed nothing live.
     on a jump of more than 1.5 windows, with motion off and under a held clock (the tools scroll with no input
     event). Chrome on Windows may smooth a notch by itself as well; that has not been tried on a Windows machine.
     Check: `glide`.
-  - **The way down on a wide window waits for him** (`_filmScroll`, `DOWN_KEEP`, `_downKeep`). While the way down
-    plays, the film's copy of the scroll stays where the act began (or with the page, above it), so the pan toward
-    the attic never carries him out of the window whatever the page does; once he has gone in at the door the film
-    catches up with the page (a time constant of 0.45 s). Meanwhile the camera is carried by as many px as it takes
-    to keep his box 36 px inside the window's edges (on a 600 px tall window his feet came down to its bottom edge
-    by the door), eased in and out (0.06 s). A jump of the page ends the act as before. Check: `downact` (six wide
-    sizes, scrolled on by 60, 200 and 400 px while he acts).
+  - **The way down on a wide window** follows the page as on a phone: nothing holds the film's copy of the scroll
+    back, and a visitor who scrolls on while he climbs down leaves him as the camera goes in. Check: `downwide`
+    (six wide sizes: resting at the mark the act plays whole with him inside the window; scrolled on evenly at 250 px
+    a second the copy is the page's in every frame; ten notches across the mark glide and end exact).
   - **Depth under the mouse** (`PTR`, `_pointerStep`; wide windows only). The report's own test for a mouse (hover
     and a fine pointer, and a mouse's pointer events); never on touch, with motion off or under a held clock. The
     mouse's place, -1 to 1 across the window and down it, is chased with a 120 ms time constant and goes back to the

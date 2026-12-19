@@ -5417,25 +5417,56 @@ async function shortPhones(browser, url, ok) {
 //      front door, where he is gone; below the mark the roof is empty for the rest of the film. A part of its own:
 //      `downact`.
 const DOWN_BEAT = 0.1;
-// The way down at the six wide sizes, a part of its own (`downwide`), one size a unit: past the wide mark at a
-// thumb's pace, and on down while he acts, as a visitor scrolls on: after a second of the act the page is carried on
-// by 60, 200 or 400 px over half a second, then left there. The act plays to its end and is put away within its
-// length and one beat, and in every frame from his kneel to the last one he is drawn in, he stands wholly inside the
-// window (his box: half his height to each side of his hips, from 0.6 of it above them, the top of his cap, to 0.6
-// below, his feet; kneeling, his place on the roof inside the window).
+// The way down at the six wide sizes, a part of its own (`downwide`), one size a unit. The film follows the page through
+// it as on a phone: nothing holds its copy of the scroll back.
+// (i) Past the wide mark at a thumb's pace and resting there: the act plays to its end and is put away within its
+// length and one beat, and over its first two seconds (getting up, the ladder) he stands wholly inside the window in
+// every frame (his box: half his height to each side of his hips, from 0.6 of it above them, the top of his cap, to
+// 0.6 below, his feet; kneeling, his place on the roof inside the window). The whole act is counted too and printed:
+// with the film following the page, on a window 600 px tall his feet pass the bottom edge by the door.
+// (ii) Scrolled on evenly at 250 px a second from 40 px before the scene of the attic, for 8 s (an even scroll is no
+// notch): in every frame the film's copy of the scroll is the page's, 0 px apart, so the picture never stands while the
+// page moves and never moves further in a frame than the page did.
+// (iii) Ten notches of 100 px at four a second across the mark: the copy trails the page by no more than one notch,
+// is never ahead of it, never goes back, and is the page's within 30 frames of the last notch.
 async function downWide(browser, url, ok) {
   for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
     const K = await downKit(browser, url);
-    const { DW, run, D, N } = K || {};
-    const W6 = [];
-    for (const by of (K && DW != null ? [60, 200, 400] : [])) {
-      const R = await run(w, h, DW - 50, [[12, DW + 10], [60], [30, DW + 10 + by], [N - 60]]), rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
-      const during = rows.slice(0, g0 < 0 ? rows.length : g0), out = during.filter((q) => !(q.box && q.box[0] >= 0 && q.box[2] <= q.box[4] && q.box[1] + 0.4 * (q.box[2] - q.box[0]) >= 0 && q.box[3] <= q.box[5]) && !(q.roof && q.rx != null && q.rx > 0 && q.rx < q.W));
+    const { DW, run, D, N, open, sized } = K || {};
+    let A = null, E = null;
+    if (K && DW != null) {
+      const R = await run(w, h, DW - 50, [[12, DW + 10], [N]]), rows = R.rows, a0 = rows.findIndex((q) => q.s === 'a'), g0 = rows.findIndex((q, k) => k > a0 && q.s === 'g');
+      const inside = (q) => (q.box && q.box[0] >= 0 && q.box[2] <= q.box[4] && q.box[1] + 0.4 * (q.box[2] - q.box[0]) >= 0 && q.box[3] <= q.box[5]) || (q.roof && q.rx != null && q.rx > 0 && q.rx < q.W);
+      const during = rows.slice(0, g0 < 0 ? rows.length : g0), first = a0 < 0 ? [] : rows.slice(a0, a0 + 120), out = first.filter((q) => !inside(q)), outAll = during.filter((q) => !inside(q));
       // (playMax is kept to the ms, so it is matched to the act's length to the ms)
-      W6.push({ size: w + 'x' + h, by, errs: R.errs, played: a0 >= 0, playMax: Math.round(Math.max(0, ...rows.map((q) => q.t || 0)) * 1000) / 1000, putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, out: out.length, at: out.slice(0, 2).map((q) => q.box || q.rx) });
+      A = { errs: R.errs, played: a0 >= 0, playMax: Math.round(Math.max(0, ...rows.map((q) => q.t || 0)) * 1000) / 1000, putAway: g0 < 0 ? null : Math.round((g0 - a0) / 60 * 1000) / 1000, frames: first.length, out: out.length, at: out.slice(0, 2).map((q) => q.i), outWholeAct: outAll.length, outFrom: outAll.length ? outAll[0].i - a0 : null };
+      const m = await open(STEPPED, undefined, sized(w, h));
+      E = await m.page.evaluate(async (DW) => {
+        const f = window.__inspyxFilm, s3 = f._scn.find((x) => x.n === 3), ys = (e) => Math.round(s3.top - f._V + e);
+        const tick = async () => { window.__clk += 1000 / 60; await window.__t.frame(); };
+        const y = () => Math.max(0, window.pageYOffset);
+        window.scrollTo(0, ys(-40)); await tick(); f.settle(); for (let i = 0; i < 20; i++) await tick();
+        // (ii) 250 px a second for 8 s
+        const y0 = y(); let apart = 0, most = 0, acts = 0;
+        for (let k = 1; k <= 480; k++) { window.scrollTo(0, y0 + 250 * k / 60); await tick(); const d = Math.abs(f._lastFs - y()); if (d > 0) apart++; most = Math.max(most, d); if (f._down && f._down.s === 'act') acts++; }
+        // (iii) ten notches across the mark, from a fresh place 500 px before it
+        window.scrollTo(0, ys(DW - 500)); await tick(); f.settle(); for (let i = 0; i < 20; i++) await tick();
+        let trail = 0, ahead = 0, back = 0, last = f._lastFs, exactAt = null;
+        for (let k = 0; k < 10; k++) {
+          window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, deltaMode: 0 })); window.scrollBy(0, 100);
+          for (let i = 0; i < 15; i++) { await tick(); const d = y() - f._lastFs; trail = Math.max(trail, d); if (d < -1e-6) ahead++; if (f._lastFs < last - 1e-6) back++; last = f._lastFs; }
+        }
+        for (let i = 1; i <= 60; i++) { await tick(); const d = y() - f._lastFs; if (d < -1e-6) ahead++; if (f._lastFs < last - 1e-6) back++; last = f._lastFs; if (exactAt == null && f._lastFs === y()) exactAt = 15 + i; }
+        // (exactAt: frames after the last notch)
+        return { apart, most: Math.round(most * 10) / 10, acts, trail: Math.round(trail * 10) / 10, ahead, back, exactAt };
+      }, DW);
+      await m.ctx.close();
+      E.errs = m.errs.slice(0, 2);
     }
-    ok('the way down (' + w + ' x ' + h + '): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and scrolled on by 60, 200 or 400 px while he acts, the act plays to its end (' + (D ? D.toFixed(2) : '?') + ' s) and is put away within its length and one beat, and he stands wholly inside the window in every frame from his kneel until he has gone in',
-      K && DW != null && W6.length === 3 && W6.every((x) => x.errs.length === 0 && x.played && Math.abs(x.playMax - D) < 1e-3 && x.putAway != null && x.putAway >= D && x.putAway <= D + DOWN_BEAT + 2 / 60 && x.out === 0), JSON.stringify(W6).slice(0, 2000));
+    ok('the way down (' + w + ' x ' + h + '): past the wide window\'s own mark (DOWN_WIDE) at a thumb\'s pace and resting there, the act plays to its end (' + (D ? D.toFixed(2) : '?') + ' s) and is put away within its length and one beat, and over its first two seconds he stands wholly inside the window in every frame',
+      !!A && A.errs.length === 0 && A.played && Math.abs(A.playMax - D) < 1e-3 && A.putAway != null && A.putAway >= D && A.putAway <= D + DOWN_BEAT + 2 / 60 && A.frames === 120 && A.out === 0, JSON.stringify(A));
+    ok('the way down (' + w + ' x ' + h + '): scrolled on evenly at 250 px a second from 40 px before the scene of the attic for 8 s, the film\'s copy of the scroll is the page\'s in every frame (0 px apart): nothing holds it back; and ten notches of 100 px at four a second across the mark trail by no more than one notch, never ahead, never back, and are exact within 30 frames of the last notch',
+      !!E && E.errs.length === 0 && E.apart === 0 && E.acts > 0 && E.trail <= 100.5 && E.ahead === 0 && E.back === 0 && E.exactAt != null && E.exactAt <= 30, JSON.stringify(E));
   }
 }
 
