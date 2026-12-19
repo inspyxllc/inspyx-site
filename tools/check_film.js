@@ -3872,7 +3872,10 @@ async function deskSmall(browser, url, ok) {
 const DEPTH_STAGE = {
   // (the report stage as measured before the planes, one number for each engine and layout: see stageMarks)
   chromium: { '393x852': -859040643, '1440x900': 940821560 },
-  webkit: { '393x852': 262700605, '1440x900': 1947997112 },
+  // (WebKit read again once the scene HAS taken each place's scroll: only the second place's line moved, its --p from
+  // 0.063 to 0.496 at 393x852 and from 0.057 to 0.460 at 1440x900 with its transforms; read on today's untouched page
+  // and the same on the frozen page before this stage)
+  webkit: { '393x852': -111015499, '1440x900': 1606162437 },
 };
 // The report stage's marks (see DEPTH_STAGE): at three places as it scrolls in, its --p, and for the stage, the phone
 // and the three cards (once they have eased into their pose) their laid-out boxes against the stage's own and their
@@ -3880,10 +3883,15 @@ const DEPTH_STAGE = {
 const stageMarks = async (page) => page.evaluate(async () => {
   await document.fonts.ready;
   const shot = document.querySelector('[data-shot]'), out = [];
+  const fr = () => new Promise((r) => requestAnimationFrame(r)), pOf = () => shot.style.getPropertyValue('--p');
   for (const at of [0.95, 0.6, 0.25]) {
-    const r0 = shot.getBoundingClientRect();
+    const r0 = shot.getBoundingClientRect(), p0 = pOf();
     window.scrollTo(0, Math.round(window.scrollY + r0.top - innerHeight * at));
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // (read once the scene HAS taken the scroll, at any pace: its --p changed from the place before and then stood
+    // for two frames; at most 120 frames. Two frames alone were too few in WebKit at normal frames, where the second
+    // place was read before the scene had taken it)
+    await fr(); await fr();
+    for (let i = 0, same = 0, last = pOf(); i < 120 && !(last !== p0 && same >= 2); i++) { await fr(); const q = pOf(); same = q === last ? same + 1 : 0; last = q; }
     // (the phone and the cards ease into their pose: read them once they are there)
     const eases = shot.getAnimations({ subtree: true }).filter((x) => typeof CSSTransition !== 'undefined' && x instanceof CSSTransition);
     await Promise.race([Promise.all(eases.map((x) => x.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]);
