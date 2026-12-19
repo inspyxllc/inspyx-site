@@ -5914,9 +5914,12 @@ async function evening(browser, url, ok) {
 //     against the film before it, at these six places in both engines, the pictures differ only inside the new
 //     roof's box (and under a card's glass over it, whose blur carries the roof's change) and nowhere else; the
 //     attic and 4.40 do not show the roof and keep their numbers (wide-checks/h4).
+//     The attic's was taken anew when his lines came to say the wake word once: against the film before it, at the
+//     talk's places in both engines, the pictures differ only where his cards and their strings are drawn, and every
+//     other place is the same to the pixel (attic-talk/guard-*.txt).
 const EVE_DAY = {
-  chromium: [-692501166, -2110300864, 402544560, 1995675093, 1194133688, -518675652],
-  webkit: [1285300434, 223908099, -1440452776, -931256748, 1713489839, 1087506621],
+  chromium: [-692501166, -2110300864, 402544560, 1995675093, -629985522, -518675652],
+  webkit: [1285300434, 223908099, -1440452776, -931256748, 1406862322, 1087506621],
 };
 // The six places' pictures, each as one number (picture() of the helpers): each place is drawn once first, as the clock
 // check does (WebKit draws a place the very first time with slightly different pixels).
