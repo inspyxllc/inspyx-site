@@ -51,15 +51,15 @@
    "listen": false
   },
   "talk0": {
-   "words": "Spex, open the camera.",
+   "words": "Hey Spex, open the camera.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk0",
-   "made": "2026-12-03T04:58Z",
-   "sha256": "bd20505c44d4077ef9d10b78b7e00334f23061909db44d8c9cc7f3392a279cbe",
+   "take": "inspector-algenib-talk0-once",
+   "made": "2026-12-19T17:59Z",
+   "sha256": "87f15ee1cc354b7df0edc1c8a6343756b72d458178ae128ca71cd0afbe1be9d9",
    "stand_in": false,
-   "listen": false
+   "listen": true
   },
   "talk1": {
    "words": "Camera open.",
@@ -73,15 +73,15 @@
    "listen": false
   },
   "talk2": {
-   "words": "Spex, put the flash on, put the light on, and zoom in 4×.",
+   "words": "Put the flash on, put the light on, and zoom in 4×.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk2",
-   "made": "2026-12-03T05:07Z",
-   "sha256": "0ecc99645782d29fdb08dc9e138e12100d2814bfd4bce1c895245a4236da5e4b",
+   "take": "inspector-algenib-talk2-once-b",
+   "made": "2026-12-19T18:03Z",
+   "sha256": "6db8517f977209d323483e07ca20f3b500b3c780779fa8e44df47c6eaaf4da05",
    "stand_in": false,
-   "listen": false
+   "listen": true
   },
   "talk3": {
    "words": "Flash on, light on, 4×.",
@@ -95,13 +95,13 @@
    "listen": false
   },
   "talk4": {
-   "words": "Take it.",
+   "words": "Okay, now take it.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk4",
-   "made": "2026-12-03T04:58Z",
-   "sha256": "ced07419593936651abf6b4f90c81e7eaf55740cafc0f86d43a2969cb398c18b",
+   "take": "inspector-algenib-talk4-once-b",
+   "made": "2026-12-19T18:03Z",
+   "sha256": "e4f247ed34b697085ed8a2359af7fcacf43888164af816aa10e6383e3197905b",
    "stand_in": false,
    "listen": false
   },
@@ -117,35 +117,35 @@
    "listen": false
   },
   "talk6": {
-   "words": "Hey Spex, draw a circle around the pipe.",
+   "words": "Draw a circle around the pipe.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk6",
-   "made": "2026-12-03T15:51Z",
-   "sha256": "60521f7d2f9c86b9181cf0de09059a18948e1410b200dbd157d2a0e426ed1970",
+   "take": "inspector-algenib-talk6-once",
+   "made": "2026-12-19T17:59Z",
+   "sha256": "171ca7fa49ef7b533dda1985992218bf2884396cd4d117b2b7913524c3aa6b80",
    "stand_in": false,
    "listen": true
   },
   "talk7": {
-   "words": "Hey Spex, change it to white.",
+   "words": "Change it to white.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk7",
-   "made": "2026-12-03T15:51Z",
-   "sha256": "e073616afaff776c3ede07003f0f9eb3fee4c5f1f91d65c71139e67aff8b660f",
+   "take": "inspector-algenib-talk7-once",
+   "made": "2026-12-19T17:59Z",
+   "sha256": "c658379d4cae19ac016e48d7ccf1c95947633b6ffca26cd5ff1328c021a284e1",
    "stand_in": false,
    "listen": true
   },
   "talk8": {
-   "words": "Hey Spex, add a caption: water stain at the vent pipe.",
+   "words": "Add a caption: water stain at the vent pipe.",
    "role": "inspector",
    "voice": "Algenib",
    "maker": "gemini-3.8-flash-tts (Vertex AI, the company's own cloud project)",
-   "take": "inspector-algenib-talk8",
-   "made": "2026-12-03T15:51Z",
-   "sha256": "12c3555556b71e6a5eb006ab24a81b332120ab31d493411299c265683da7f8e7",
+   "take": "inspector-algenib-talk8-once",
+   "made": "2026-12-19T17:59Z",
+   "sha256": "a6831e3435b8ba53cca8261cfeca06c9432d77d9de6aa035bad965485d7e19ef",
    "stand_in": false,
    "listen": true
   }

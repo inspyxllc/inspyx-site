@@ -13,15 +13,15 @@ one is made: the release guard (`node tools/check_voice.js voiceRelease`) fails 
 | call1 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | mia-sulafat-call1 | 2026-12-03T04:55Z | no |
 | call2 | caller | Zubenelgenubi | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | caller-zubenelgenubi-call2 | 2026-12-03T04:53Z | no |
 | call3 | mia | Sulafat | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | mia-sulafat-call3 | 2026-12-03T04:55Z | no |
-| talk0 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk0 | 2026-12-03T04:58Z | no |
+| talk0 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk0-once | 2026-12-19T17:59Z | no |
 | talk1 | spex | Puck | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | spex-puck-talk1 | 2026-12-03T04:59Z | no |
-| talk2 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk2 | 2026-12-03T05:07Z | no |
+| talk2 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk2-once-b | 2026-12-19T18:03Z | no |
 | talk3 | spex | Puck | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | spex-puck-talk3 | 2026-12-03T04:59Z | no |
-| talk4 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk4 | 2026-12-03T04:58Z | no |
+| talk4 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk4-once-b | 2026-12-19T18:03Z | no |
 | talk5 | spex | Puck | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | spex-puck-talk5 | 2026-12-03T05:00Z | no |
-| talk6 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk6 | 2026-12-03T15:51Z | no |
-| talk7 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk7 | 2026-12-03T15:51Z | no |
-| talk8 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk8 | 2026-12-03T15:51Z | no |
+| talk6 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk6-once | 2026-12-19T17:59Z | no |
+| talk7 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk7-once | 2026-12-19T17:59Z | no |
+| talk8 | inspector | Algenib | gemini-3.8-flash-tts (Vertex AI, the company's own cloud project) | inspector-algenib-talk8-once | 2026-12-19T17:59Z | no |
 
 Each recording's SHA-256 checksum is in the manifest (`sha256`); the packs were built from exactly those
 files. When a recording changes, rebuild the packs: this table follows.

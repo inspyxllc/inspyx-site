@@ -624,14 +624,14 @@ async function open(browser, opts) {
   {
     const { ctx, page, errs } = await open(browser, {});
     const w = await page.evaluate(() => { const f = window.__inspyxFilm; return { say: f._say.map((l) => l.label + ': ' + l.text), filed: f._filed, caption: f._caption, text: document.querySelector('[data-talk]').textContent.replace(/\s+/g, ' ').trim() }; });
-    ok('the Spex scene: nine lines of conversation, the caption on the photo and the "filed" card, read from the page\'s own words', w.say.length === 9 && w.say[0] === 'You: Spex, open the camera.' && w.say[1] === 'Spex: Camera open.' && w.say[4] === 'You: Take it.' && w.say[5] === 'Spex: Got it.' && w.say[6] === 'You: Hey Spex, draw a circle around the pipe.' && w.say[7] === 'You: Hey Spex, change it to white.' && w.say[8] === 'You: Hey Spex, add a caption: water stain at the vent pipe.' && w.caption === 'Water stain at the vent pipe' && w.filed && w.filed[0] === 'Filed under Attic', w.say.join(' | ') + ' | ' + w.caption);
-    ok('the same conversation is in the page as text, for people who can\'t see the film', /You: Spex, open the camera\. Spex: Camera open\./.test(w.text) && /Filed under Attic\./.test(w.text), w.text.slice(0, 110));
+    ok('the Spex scene: nine lines of conversation, the caption on the photo and the "filed" card, read from the page\'s own words', w.say.length === 9 && w.say[0] === 'You: Hey Spex, open the camera.' && w.say[1] === 'Spex: Camera open.' && w.say[2] === 'You: Put the flash on, put the light on, and zoom in 4\u00D7.' && w.say[4] === 'You: Okay, now take it.' && w.say[5] === 'Spex: Got it.' && w.say[6] === 'You: Draw a circle around the pipe.' && w.say[7] === 'You: Change it to white.' && w.say[8] === 'You: Add a caption: water stain at the vent pipe.' && w.caption === 'Water stain at the vent pipe' && w.filed && w.filed[0] === 'Filed under Attic', w.say.join(' | ') + ' | ' + w.caption);
+    ok('the same conversation is in the page as text, for people who can\'t see the film', /You: Hey Spex, open the camera\. Spex: Camera open\./.test(w.text) && /Filed under Attic\./.test(w.text), w.text.slice(0, 110));
     // each place is jumped to (settle: its moment lands finished) and read once the film is at rest, never after a fixed wait
     const at = async (u) => page.evaluate(async (v) => { const f = window.__inspyxFilm; window.scrollTo(0, f.talkScroll(v)); f.settle(); await f.rest(); return f._talkLive.join(' | '); }, u);
     // what each of the three moments rests on: nothing before the first; then his words with Spex's answer, each time
     const z = await at(0.009), a = await at(0.105), c = await at(0.265), d0 = await at(0.45), d1 = await at(0.7), d = await at(1);
-    ok('scrolling: each moment rests on his words with Spex\'s answer', z === '' && a === '\u201CSpex, open the camera.\u201D | \u201CCamera open.\u201D' && c === '\u201CSpex, put the flash on, put the light on, and zoom in 4\u00D7.\u201D | \u201CFlash on, light on, 4\u00D7.\u201D' && errs.length === 0, [z, a, c].join(' || '));
-    ok('then the photo is taken, he asks for a circle and for white, and it ends with his caption and the photo filed', d0 === '\u201CTake it.\u201D | \u201CGot it.\u201D' && d1 === '\u201CHey Spex, change it to white.\u201D' && d === '\u201CHey Spex, add a caption: water stain at the vent pipe.\u201D | Filed under Attic', [d0, d1, d].join(' || '));
+    ok('scrolling: each moment rests on his words with Spex\'s answer', z === '' && a === '\u201CHey Spex, open the camera.\u201D | \u201CCamera open.\u201D' && c === '\u201CPut the flash on, put the light on, and zoom in 4\u00D7.\u201D | \u201CFlash on, light on, 4\u00D7.\u201D' && errs.length === 0, [z, a, c].join(' || '));
+    ok('then the photo is taken, he asks for a circle and for white, and it ends with his caption and the photo filed', d0 === '\u201COkay, now take it.\u201D | \u201CGot it.\u201D' && d1 === '\u201CChange it to white.\u201D' && d === '\u201CAdd a caption: water stain at the vent pipe.\u201D | Filed under Attic', [d0, d1, d].join(' || '));
     const T = [];
     for (const u of [0, 0.5, 1]) { await at(u); T.push(await page.evaluate(() => { const f = window.__inspyxFilm; return Math.round(f._lastT * 1000) / 1000; })); }
     ok('the film\'s clock does not stop in the attic: it moves on all through the conversation and stays inside the scene', T[0] > 3.5 && T[1] > T[0] + 0.02 && T[2] > T[1] + 0.02 && T[2] < 4, T.join(', '));
@@ -655,7 +655,7 @@ async function open(browser, opts) {
     ok('the attic is dark before the light comes on, where the light will fall and away from it', dark.spot < 50 && dark.away < 50, JSON.stringify(dark));
     ok('Spex\'s light opens a patch of the attic: bright where it falls, half-dark away from it', lit.spot > dark.spot + 60 && lit.spot > lit.away + 40 && lit.away < 90, JSON.stringify(lit));
     ok('the flash lights the whole attic for an instant', fl.away > lit.away + 60 && fl.spot > lit.spot, JSON.stringify(fl));
-    // ...and it is an instant: it fires once, by itself, after he says "Take it.", at full strength, is over within a second
+    // ...and it is an instant: it fires once, by itself, after he says "Okay, now take it.", at full strength, is over within a second
     // and a half, and does not fire on the way back up.
     const shot = await page.evaluate(async () => {
       const f = window.__inspyxFilm, at = (u) => window.scrollTo(0, f.talkScroll(u));
@@ -666,7 +666,7 @@ async function open(browser, opts) {
       at(0.292); const back = await watch(500);
       return { peak: Math.round(peak * 100) / 100, over: over, back: back };
     });
-    ok('the flash goes off by itself after "Take it.", is over within a second and a half, and stays off on the way back up', shot.peak > 0.9 && shot.over === 0 && shot.back === 0, JSON.stringify(shot));
+    ok('the flash goes off by itself after "Okay, now take it.", is over within a second and a half, and stays off on the way back up', shot.peak > 0.9 && shot.over === 0 && shot.back === 0, JSON.stringify(shot));
     await ctx.close();
   }
   {

@@ -477,13 +477,15 @@ async function film(browser, url, ok) {
         const said = f._talkNow.said;
         for (const k of [2, 3]) { const n = said[k] === 'all' ? W[k].at.length : said[k]; if (n !== last[k]) { steps[k].push([i, n - last[k]]); last[k] = n; } }
       }
-      return { steps, at2: W[2].at, at3: W[3].at, say2: f._talkPlan()[1].cards[0].say };
+      return { steps, at2: W[2].at, at3: W[3].at, ends2: W[2].ends, say2: f._talkPlan()[1].cards[0].say };
     }, tools.toString());
     // frame i (1/60 s each) is the first to show a word due at time t if t <= i/60 and t > (i - 1)/60 (+1 frame: the moment starts at the frame before)
     const whole = (k) => sp.steps[k].every(([, d]) => d === 1) && sp.steps[k].length === sp['at' + k].length;
     const onTime = sp.steps[2].every(([i], j) => Math.abs((i - 1) / 60 - (sp.say2 + sp.at2[j])) <= 1 / 60 + 1e-9);
     const gapOk = sp.steps[3].length && sp.steps[2].length && (sp.steps[3][0][0] - sp.steps[2][sp.steps[2].length - 1][0]) / 60 >= 0.4 - 1e-9;
-    const paced = sp.at2[1] - sp.at2[0] >= 0.15 + 0.12 - 1e-9 && sp.at2[2] - sp.at2[1] >= 0.15 - 1e-9 && sp.at2[2] - sp.at2[1] < 0.2;
+    // (a plain word: its first word to its second; a comma: the word that ends the first phrase to the next word)
+    const c2 = sp.ends2 && sp.ends2.length > 1 ? sp.ends2[0] : -1;
+    const paced = c2 >= 1 && sp.at2[c2 + 1] - sp.at2[c2] >= 0.15 + 0.12 - 1e-9 && sp.at2[1] - sp.at2[0] >= 0.15 - 1e-9 && sp.at2[1] - sp.at2[0] < 0.2;
     ok('in the attic speech reads in silence: his words appear one whole word at a time when their table says (about 150 ms a word, longer after a comma), and Spex answers no sooner than 0.4 s after his last word, one word at a time too', whole(2) && whole(3) && onTime && gapOk && paced && a.errs.length === 0, JSON.stringify(sp));
     // a flick across the whole attic in a quarter of a second (most of it under the fly-past's speed): the film
     // catches up, the photo's steps in their short form one after another; never more than two cards arriving at
@@ -4653,7 +4655,7 @@ async function inspectorActs(browser, url, ok) {
     JSON.stringify({ workMin: F.workMin, nodMin: F.nodMin, acts: F.acts, errs: F.errs }));
   // (d) In the attic, in his units (film._manNow.attic: `hip`, his belt's middle; `top`, his cap's top; `hand`, the
   // raised hand) and film._actNow (attic, the act; dip; hold; kick; stand, how much of his standing shows). `take`:
-  // a thumb into "Take it." (the third moment), resting 10 s, a touch every 3 s. `rest`: resting between the
+  // a thumb into "Okay, now take it." (the third moment), resting 10 s, a touch every 3 s. `rest`: resting between the
   // moments 12 s, a touch every 3 s. `fly`: eight screens a second through the whole conversation. `held`, `still`:
   // a held clock, and motion reduced.
   const A = {};
@@ -4700,20 +4702,20 @@ async function inspectorActs(browser, url, ok) {
   ok('the inspector acts in the attic: under a held clock and with motion reduced his weight stands where it stood before (his hips at ' + TODAY.toFixed(2) + ' of his units, to 0.2), and nothing plays',
     ['held', 'still'].every((k) => A[k].n > 2 && col(A[k], 5).every((x) => Math.abs(x - TODAY) <= 0.2) && col(A[k], 1).every((x) => x === 0) && A[k].errs === 0),
     JSON.stringify({ held: col(A.held, 5).map(r2), still: col(A.still, 5).map(r2), errs: [A.held.errs, A.still.errs] }));
-  // "Take it.": the flash's frame is the kick's first
+  // "Okay, now take it.": the flash's frame is the kick's first
   const T = A.take, tf = T.f, fl = tf.findIndex((x) => x[3] > 0);
   const held = fl > 12 ? tf.slice(fl - 12, fl) : [], before = fl > 60 ? tf.slice(fl - 60, fl - 24) : [];
   const handGo = (v) => span(v.map((x) => x[7])) + span(v.map((x) => x[8]));
   const kickUp = fl > 0 ? tf[fl - 1][8] - Math.min(...tf.slice(fl, fl + 18).map((x) => x[8])) : 0;
   const freeAt = fl > 0 ? tf.slice(fl).findIndex((x) => x[2] === 0 && x[3] === 0) : -1;
-  ok('the inspector acts in the attic: at "Take it." his hand stops wandering for the shot (the last 0.2 s before the flash it holds to 0.05 of his units, held fully), the shutter kicks it up at least 1.5 units, and he lets the hold go within 0.9 s of the flash (393x852)',
+  ok('the inspector acts in the attic: at "Okay, now take it." his hand stops wandering for the shot (the last 0.2 s before the flash it holds to 0.05 of his units, held fully), the shutter kicks it up at least 1.5 units, and he lets the hold go within 0.9 s of the flash (393x852)',
     fl > 60 && held.every((x) => x[2] >= 0.99) && handGo(held) <= 0.05 && kickUp >= 1.5 && freeAt >= 0 && freeAt <= 54 && T.errs === 0,
     JSON.stringify({ flash: fl, held: r2(handGo(held)), wanderBefore: r2(handGo(before)), kickUp: r2(kickUp), free: freeAt < 0 ? null : r2(freeAt / 60), errs: T.errs }));
   // his cap dips as he speaks: once in that moment (his line; not Spex's answer), and the captions' line ends at it
   // (a dip counts once as it passes 1.2 units, and another only after the cap came back under 0.3)
   let dips = 0, up = true, honest = 0, dipMax = 0;
   for (const x of tf) { if (x[1] > 1.2 && up) { dips++; up = false; } else if (x[1] < 0.3) up = true; dipMax = Math.max(dipMax, x[1]); honest = Math.max(honest, Math.abs(x[6] - 263.7 - x[1])); }
-  ok('the inspector acts in the attic: as he says "Take it." his cap dips (by at least 1.8 of his units) and comes up again, once in the moment (not on Spex\'s answer), and his head\'s top as the captions read it goes with it (to 0.35) (393x852)',
+  ok('the inspector acts in the attic: as he says "Okay, now take it." his cap dips (by at least 1.8 of his units) and comes up again, once in the moment (not on Spex\'s answer), and his head\'s top as the captions read it goes with it (to 0.35) (393x852)',
     dipMax >= 1.8 && dips === 1 && honest <= 0.35 && tf[tf.length - 1][1] < 0.05 && T.errs === 0,
     JSON.stringify({ dipMax: r2(dipMax), dips, honest: r2(honest), errs: T.errs }));
   // while a moment plays his standing stands (stand under 0.01: his hips still to 0.02), and comes back after it

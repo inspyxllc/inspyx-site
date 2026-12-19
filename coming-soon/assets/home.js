@@ -23,7 +23,10 @@ var FLASH_BIG_PX = 2e6, FLASH_BIG = 0.85;
 /* the depth at which the vent pipe stands on the floor: the left eave's point below the stain (0.42 of the way up
    the rafter at depth 2.9) */
 var PIPE_K = 2.9 * 0.58;
-var TALK_STILLS = [[0, 0.95], [0, Infinity], [1, 2.6], [1, Infinity], [2, 0.6], [2, Infinity], [3, 2.35], [3, Infinity], [4, 2.9], [4, Infinity]];
+/* With motion off, each moment of the attic is two stills: one part-way, held where nothing is on its way (his card
+   whole and the next thing not yet begun: before the phone comes up, Spex's card, the flash, his next card, the
+   "filed" card), and one at its end. The part-way times follow the lines' silent tables, so they move with the words. */
+var TALK_STILLS = [[0, 1.1], [0, Infinity], [1, 2.33], [1, Infinity], [2, 1.02], [2, Infinity], [3, 1.93], [3, Infinity], [4, 2.48], [4, Infinity]];
 /* His three lines while the photo is marked (their places in the page's conversation): they share one card, whose
    line changes as he speaks again (see _talkCards). */
 var TALK_ASK = [6, 7, 8];
@@ -35,7 +38,7 @@ var WORD_S = 0.15, COMMA_S = 0.12, STOP_S = 0.24, ANSWER_S = 0.4;
    page moves faster than `fast` px a second; a newer moment takes the voice: the line sounding finishes if `finish` or
    less of it is left, else it stops at the end of the word being said, and the newer line starts `gap` after it is
    silent; a voiced answer starts `answer` after the question's last sound; Spex marks the photo `heard` after his
-   line's last sound; the flash goes `shutter` after the end of "Take it."; a scene's pack is asked for once the
+   line's last sound; the flash goes `shutter` after the end of "Okay, now take it."; a scene's pack is asked for once the
    visitor is within `near` screens of it. */
 /* The sound button (see _sndStep), in seconds: its invitation lasts `dur`, two rings leaving the disc in the phone's
    ring (RING: two bursts 0.4 s apart, then a pause), each ring for `life`, the first at each time of rings[0], the
@@ -334,7 +337,7 @@ var FLICK = 2;
 /* The man on the roof nods once when Mia picks up his phone: `at` s after she answers, for `s` s, his head down by `a`
    radians at the bottom of it (see _roofO) */
 var NOD = { at: 0.15, s: 0.6, a: -0.24 };
-/* The man in the attic (see _shotD): his cap dips `dip` units while he speaks; at "Take it." his hand holds still
+/* The man in the attic (see _shotD): his cap dips `dip` units while he speaks; at "Okay, now take it." his hand holds still
    from `hold` s before the flash, the shutter kicks it `up` units over `kick` s, and he lets go over `relax` s; his
    weight shifts on a round of `sway` s between acts */
 var ATTIC_ACT = { dip: 2.4, hold: 0.35, kick: 0.22, up: 2.2, relax: 0.5, sway: 9.5 };
@@ -3316,7 +3319,7 @@ M.push({ cards: [{ i: 0, in: 0, say: 0.25 }, { i: 1, in: a - 0.25, say: a }], fx
 /* light it up */
 a = ans(2, 0.3);
 M.push({ cards: [{ i: 2, in: 0, say: 0.3 }, { i: 3, in: a - 0.25, say: a }], fx: { armed: a + said(3, 0), light: a + said(3, 1), zoom: a + said(3, 2) }, end: Math.max(a + fin(3) + tail, a + said(3, 2) + 0.55) });
-/* take it (voiced: the flash VOICE.shutter after the end of his "Take it.", and "Got it." VOICE.got after the flash,
+/* take it (voiced: the flash VOICE.shutter after the end of his "Okay, now take it.", and "Got it." VOICE.got after the flash,
    so the answer still follows his words as an answer does, with the picture between them) */
 q = 0.25 + wl(4); const flash = vo(4) ? 0.25 + W[4].end + VOICE.shutter : Math.max(q + 0.5, 0.9); a = vo(4) ? flash + VOICE.got : Math.max(flash + 0.8, ans(4, 0.25));
 /* the photo is taken: it lifts off the roof (PHOTO_LIFT s) and rests, plain, held where it can be read */
@@ -8993,7 +8996,7 @@ const speaking = M.some((m, k) => plays(k) && TP[k].cards.some((cd) => typeof cd
 const voiceA = this._to('talk.voice', speaking ? 1 : 0, 12, 1);
 /* (for the page's self-checks: the voice bars, and the room's plates as the camera saw them) */
 this._voiceNow = voiceA;
-/* The flash is a photograph: it goes off once, on its cue after "Take it.", from the lens, and takes its own time,
+/* The flash is a photograph: it goes off once, on its cue after "Okay, now take it.", from the lens, and takes its own time,
    1.5 s in all (fT, seconds into it). Going back up the page it does not fire again (see _shot and _chain).
    - 0 to 33 ms: a flat white veil, the star at the lens; `flash`, the light it gives, is full at once;
    - the veil is gone by about 100 ms (exp(-(fT - 0.033) / 0.03)), so the photograph is seen in full colour;
@@ -9116,7 +9119,7 @@ let g;
 /* What he does in the attic besides holding the phone up and lowering it (ATTIC_ACT):
    - He speaks with his head: while his own words are said (the lines marked "you") his cap dips a little with them
      and comes up between.
-   - "Take it.": his hand stops wandering for the shot (from `hold` s before the flash), the shutter kicks it up a
+   - "Okay, now take it.": his hand stops wandering for the shot (from `hold` s before the flash), the shutter kicks it up a
      little at the flash, and he lets go of the hold after (`relax` s).
    - Between his acts his weight shifts slowly from foot to foot, a round of `sway` s, as it always had; while any of
      the conversation's moments plays, or he climbs in or out, it stands.

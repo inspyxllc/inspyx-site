@@ -397,10 +397,10 @@ Changed from the mock-up on purpose since then:
   the flashlight on and the flash on to take photos and basically light up the dark attic".
   Until then he stood at an electrical panel on an outside wall, in daylight.
   - **What happens.** The attic is dark: a little daylight through the vent in the far gable,
-    his outline, and his phone's screen. "Spex, open the camera." brings the camera up, still in
-    the dark. "Spex, put the flash on, put the light on, and zoom in 4×." brings Spex's light on:
+    his outline, and his phone's screen. "Hey Spex, open the camera." brings the camera up, still in
+    the dark. "Put the flash on, put the light on, and zoom in 4×." brings Spex's light on:
     it opens a patch of the attic and shows a stain under the roof, where a vent pipe goes
-    through it, and the phone's camera closes in on it. "Take it." fires the flash, which lights
+    through it, and the phone's camera closes in on it. "Okay, now take it." fires the flash, which lights
     the whole attic for an instant. The photo is filed under Attic.
   - **It is true to the app.** The app's camera has a work light and a flash that Spex switches
     (`lib/src/shell/phone_camera.dart` in the app's repo: "Work light and flash."). The light
@@ -415,7 +415,7 @@ Changed from the mock-up on purpose since then:
     (`_atticGround`): dark, a little lighter once the light is on, bright for the flash.
   - **The words.** Five of the scene's lines are as Moises approved them on 2026-11-11. Two
     phrases are new with the attic: "Spex, open the camera." (it was "Spex, take a photo of that
-    breaker.") and "Filed under Attic" (it was "Filed under Electrical"). He approved both, and
+    breaker."; since 2026-12-19 it is "Hey Spex, open the camera.", see "The wake word once" below) and "Filed under Attic" (it was "Filed under Electrical"). He approved both, and
     the scene, on 2026-11-12 at 13:41:27Z: see "Words approved on 2026-11-12" below.
   - **Checks.** Three self-checks read the film's own brightness: the attic is dark before the
     light, the light opens a patch that is bright against the half-dark, and the flash lights
@@ -1293,7 +1293,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     conversation plays or he climbs in or out (`talk.stand`, `_swayRate`: a rate, not a thing drawn, so its spring
     coming back after a moment does not keep the film on its way); a tool may hold it with `_manSway`.
     While his own lines are said his cap dips (`talk.dip`, `o.dip`: the head, ears and cap are drawn moved by it,
-    and the captions' line ends at the moved top). At "Take it." his hand stops wandering just before the flash,
+    and the captions' line ends at the moved top). At "Okay, now take it." his hand stops wandering just before the flash,
     the shutter kicks it up a little, and he lets the hold go after. `_actNow` reports `attic` (the act), `dip`,
     `hold`, `kick` and `stand`; `_manNow.attic.hip` is his belt's middle, `.q` the step his pose is drawn in. Checks:
     part `acts` (attic).
@@ -1512,7 +1512,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     plays a chain of cues on the clock to its end and rests: `_talkPlan` works the cues out once from the lines'
     word tables (his card at 0, his words from 0.25 s; the phone up; Spex's card and answer; the light at "light
     on,", the zoom at "4x"; with the voices off, the flash 0.9 s into "take it" and Spex's "Got it." about a second
-    later; with the voices on, the flash 0.12 s after "Take it." ends and "Got it." 0.35 s after the flash
+    later; with the voices on, the flash 0.12 s after "Okay, now take it." ends and "Got it." 0.35 s after the flash
     (`VOICE.shutter`, `VOICE.got`); his three asks
     for marks, each done on the photo once his words are said; the "filed" card after the caption), and `_chain`
     keeps each moment's start. Reaching the next moment while one plays hurries it: its
@@ -1731,11 +1731,11 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     of the film's width (4 by 3, a white border of 3.5%, a paper edge and a shadow plate like the cards'; never too
     narrow for its caption at 11 px, `_captionFit`), under his card and above the phone, turned 2.5 degrees
     clockwise. It lies behind the cards (a card coming in passes in front of it) and in front only while it flies
-    (`over`). Marked (fourth moment): he says "Hey Spex, draw a circle around the pipe."; once his words are said
+    (`over`). Marked (fourth moment): he says "Draw a circle around the pipe."; once his words are said
     (`heard`: 0.25 s after his last word) a red ellipse runs round the pipe (`fx.circle`), the app's own mark
-    (#E5262B, a fifth larger than what it rings); then "Hey Spex, change it to white." and the circle turns white
+    (#E5262B, a fifth larger than what it rings); then "Change it to white." and the circle turns white
     along its own stroke over a thin dark stroke that keeps it readable on the wood (`fx.white`). Captioned and
-    filed (fifth moment): "Hey Spex, add a caption: water stain at the vent pipe." and the caption (the page's
+    filed (fifth moment): "Add a caption: water stain at the vent pipe." and the caption (the page's
     `data-caption`) writes itself on a dark label along the lower edge, 11 to 13 px times the scale (`fx.caption`);
     then the "filed" card drops from under his card and the print flies into the place at its left and is its
     picture from then on, the card's check landing on its corner. Spex says nothing back to the three: what is done
@@ -1974,7 +1974,7 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     plan away with them. A scene changes tables only when none of its moments is under way (what it had reached
     then stands finished), so a moment that began on one clock finishes on it. A voiced answer starts 0.3 s after
     the question's last sound; Spex marks the photo 0.15 s after his line's last sound; the flash goes 0.12 s after
-    the end of "Take it."; the moment runs on from a line's last sound. Silent tables have no `end`, and the
+    the end of "Okay, now take it."; the moment runs on from a line's last sound. Silent tables have no `end`, and the
     plans work them out exactly as before. **The one exception to the one clock:** while a line sounds, its
     clock is the sound system's own (where the voice has reached, less the output delay): the card's words (a
     word shows 0.06 s before it is heard), its bars (`level`), the caller's rings (one on each peak of his
@@ -2186,6 +2186,19 @@ five moments in a picture and on his private preview, with the two new phrases n
 - Not new: "Camera open."; "Spex, put the flash on, put the light on, and zoom in 4×."; "Flash
   on, light on, 4×."; "Take it."; "Got it."; "Photo taken at 4×". He approved those on
   2026-11-11.
+
+**The wake word once** (his order of 2026-12-19: "You say 'Hey Specs' once to wake him up, and
+then you can talk to him conversationally like a person."). In the attic he says "Hey Spex" in his
+first line only; every later line of his is plain talk. The rule: in the talk, a line of his that
+begins "Hey Spex" or "Spex," stands first and nowhere else, in the page's text and in what the
+film draws. His six lines now read, and were recorded anew in the same voice (Spex's three
+answers kept their takes):
+
+- "Hey Spex, open the camera." (was "Spex, open the camera.")
+- "Put the flash on, put the light on, and zoom in 4×." (was "Spex, put the flash on, ...")
+- "Okay, now take it." (was "Take it.")
+- "Draw a circle around the pipe."; "Change it to white."; "Add a caption: water stain at the
+  vent pipe." (each began "Hey Spex, ")
 
 ### The test address
 
