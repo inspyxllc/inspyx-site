@@ -825,6 +825,7 @@ async function film(browser, url, ok) {
   await budgetOrder(browser, url, ok);
   await budgetPhone(browser, url, ok);
   await budgetHeld(browser, url, ok);
+  await budgetTurn(browser, url, ok);
 }
 
 // ---- the pixel budget (BUDGET, PACE; see "The pixel budget" in the manual). Each a part of its own.
@@ -985,6 +986,25 @@ async function budgetPhone(browser, url, ok) {
     await ctx.close();
     ok('the pixel budget leaves a phone and a tablet\'s column alone (' + w + ' x ' + h + ' at ' + d + 'x, slowed): the canvas is the window times the density up to 2, to the px, and no budget is kept',
       r.cw === r.want[0] && r.ch === r.want[1] && r.budget === null && !r.bud && errs.length === 0, JSON.stringify({ errs, r }));
+  }
+}
+
+// A window turned from one layout to the other and back (`budgetturn`; 1440 x 900 and 393 x 852, the clock held): each
+// time it turns, the film draws again and its canvas is the size it had in that layout at the load (a wide window
+// back from a phone's layout must find its budget again, not keep the phone's canvas and stop drawing). Read on the
+// canvas and the film's own frame count, so it holds in both engines whether or not a page error is thrown.
+async function budgetTurn(browser, url, ok) {
+  for (const [w, h] of [[1440, 900], [393, 852]]) {
+    const { ctx, page, errs } = await opener(browser, url)(HELD, undefined, { viewport: { width: w, height: h }, isMobile: false, hasTouch: false });
+    const [W2, H2] = w > 900 ? [393, 852] : [1440, 900];
+    const look = () => page.evaluate(() => { const f = window.__inspyxFilm; return { fc: f._fc, wide: f._isWide, cw: f._cv.width, ch: f._cv.height }; });
+    const seen = [await look()];
+    for (const [a, b] of [[W2, H2], [w, h], [W2, H2], [w, h]]) { await page.setViewportSize({ width: a, height: b }); await page.waitForTimeout(250); seen.push(await look()); }
+    await ctx.close();
+    const first = {}; for (const q of seen) if (!(q.wide in first)) first[q.wide] = q;
+    const bad = seen.filter((q, i) => (i && q.fc <= seen[i - 1].fc) || q.cw !== first[q.wide].cw || q.ch !== first[q.wide].ch);
+    ok('the pixel budget, a window turned (' + w + ' x ' + h + ' to ' + W2 + ' x ' + H2 + ' and back, twice): each time the film draws again and its canvas is the size it had in that layout at the load',
+      seen.length === 5 && seen[1].wide !== seen[0].wide && bad.length === 0 && errs.length === 0, JSON.stringify({ seen, errs: errs.slice(0, 2) }));
   }
 }
 
@@ -7867,6 +7887,7 @@ module.exports.budgetrest = budgetRest;
 module.exports.budgetorder = budgetOrder;
 module.exports.budgetphone = budgetPhone;
 module.exports.budgetheld = budgetHeld;
+module.exports.budgetturn = budgetTurn;
 module.exports.street = async (b, u, ok) => { await cameraPath(b, u, ok); await cameraBoth(b, u, ok); await cameraWait(b, u, ok); };
 
 if (require.main === module) {
