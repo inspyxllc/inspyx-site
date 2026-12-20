@@ -1151,6 +1151,15 @@
       ]
     },
     {
+      "source": "/assets/home.min.b5191b26.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/assets/home.min.a8ad7a99.js",
       "headers": [
         {
