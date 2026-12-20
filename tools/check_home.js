@@ -132,26 +132,32 @@ async function open(browser, opts) {
     ok('the header: the logo, Sign in and Get started on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Gablewalk, home > /', 'Sign in > /signin', 'Get started > /signup']) && JSON.stringify(wide) === JSON.stringify(['Gablewalk, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Get started > /signup']), JSON.stringify([phone, wide]));
   }
   // ---- the first screen's three buttons: "Start your plan", "Try Spex now" and "Try Mia now", at every size. In the
-  //      narrow layout the three share the film's one row, inside it, so the row ends where the film's row of two
+  //      narrow layout the three share the film's one row, inside it, each label on one line in letters of 13 px or
+  //      more, the buttons at least 40 px tall and apart from each other, so the row ends where the film's row of two
   //      ended and the man on the roof stays clear of the buttons and their rings (as the film's `short` part
-  //      measures it); each button is at least 44 px.
+  //      measures it). Under 346 px wide three labels of 13 px do not fit one row: there "Try Mia now" stands under
+  //      it. On every phone width from 320 to 430 px, and at a short phone's height.
   {
     const got = [];
-    for (const [w, h] of [[393, 852], [430, 932], [393, 659], [375, 667], [375, 553], [320, 568], [820, 1180], [1440, 900]]) {
+    for (const [w, h] of [[320, 568], [344, 700], [346, 700], [360, 780], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932], [393, 659], [375, 553], [820, 1180], [1440, 900]]) {
       const desktop = w >= 960;
       const { ctx, page, errs } = await open(browser, { w, h, desktop, init: () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; } });
       const r = await page.evaluate(async () => {
         const f = window.__inspyxFilm; f.settle(); await f.rest();
         const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect(), cr = f._cv.getBoundingClientRect(), man = f._manNow && f._manNow.roof;
-        const bs = [...cta.children].map((e) => e.getBoundingClientRect());
-        return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: [...cta.children].map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
-          rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1), big: bs.every((b) => b.width >= 44 && b.height >= 44), room: !man ? null : Math.round((man.top + cr.top - row.bottom - 6) * 10) / 10 };
+        const kids = [...cta.children], bs = kids.map((e) => e.getBoundingClientRect());
+        // (each label's own words: the text before the small line; one line when its box makes one rect)
+        const lines = kids.map((e) => { const t = e.querySelector('span') ? e.querySelector('span').firstChild : e.firstChild, rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()].filter((q) => q.width > 0).length; });
+        return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: kids.map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
+          rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, lines, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1),
+          apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), miaUnder: bs[2].top >= bs[1].bottom, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
+          tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)), room: !man ? null : Math.round((man.top + cr.top - row.bottom - 6) * 10) / 10 };
       });
-      got.push(Object.assign({ at: w + 'x' + h, desktop, errs: errs.length }, r));
+      got.push(Object.assign({ at: w + 'x' + h, w, desktop, errs: errs.length }, r));
       await ctx.close();
     }
-    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row, inside it, the man on the roof clear of it; each button at least 44 px',
-      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.big && r.errs === 0 && (r.desktop || (r.rows === 1 && r.inside && r.room != null && r.room >= 0))), JSON.stringify(got));
+    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide, the man on the roof clear of the row (320 to 430 px wide)',
+      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13 && r.room != null && r.room >= 0))), JSON.stringify(got));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px

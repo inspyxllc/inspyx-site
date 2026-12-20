@@ -2106,7 +2106,9 @@ owns what, so that the next merge knows which side wins where:
   its logo, every section under the film, the prices, the footer, the scripts main loads (`places.js` and the
   others), and the try phone (`assets/try/*`). Two small things of the film's stand in main's parts: the sound
   button is hidden without scripts (one more name in main's `<noscript>` line), and at night the header's mark
-  turns white with its name (main's mark is filled dark in its own markup, so one rule fills it at night only).
+  turns white with its name (main's mark is filled dark in its own markup, so one rule fills it at night only). The
+  header's button keeps main's look (its bevel, its reflection, its press); at night the film turns it white, as it
+  does the rest of the header's glass.
   In `assets/try/` the film keeps two things: the "Try Spex now" and "Try Mia now" buttons are in the page's own
   markup (so the first screen is whole at its first paint and the film measures where its words end; `try.js`
   finds them there instead of making them, and takes them out when the demos are switched off), and the demo
@@ -2115,13 +2117,17 @@ owns what, so that the next merge knows which side wins where:
   film's layout they are main's words: the first screen's button says "Start your plan" and goes to /pricing, the
   scenes' tags say "Available now", the office's card says what main's says. The first screen carries main's three
   buttons: "Start your plan", "Try Spex now" and "Try Mia now", each with main's link and behaviour ("Try Mia now"
-  in main's own green and handset). On a wide screen the three stand in the words' column. In the narrow layout
-  they share the film's one row, each a third of it, their words alone: the Try buttons' icons go and their small
-  lines are kept for screen readers only (as main keeps them on a phone); on the narrowest phones a label takes two
-  lines. So the row ends exactly where the film's row of two ended, the film's measure of where the words end
-  (`data-hero-end`) is unchanged and the film composes every phone's first screen as before, the man on the roof
-  clear of the row. On a wide screen the film's mist behind the words takes in the third button. `check_home.js`
-  checks the three at phone, tablet and wide sizes.
+  in main's own green and handset). On a wide screen the three stand in the words' column (where it is too narrow for three, "Try Mia
+  now" takes the next line, from the column's edge). In the narrow layout they share the film's one row, each as
+  wide as its words need and the rest of the row shared out evenly, every label on one line: the letters go down with
+  the screen's width, never under 13 px (the three labels together are 19.8 times the letters' size), the side
+  padding is 4 px, the Try buttons' icons go and their small lines are kept for screen readers only (as main keeps
+  them on a phone). So the row ends exactly where the film's row of two ended, the film's measure of where the words
+  end (`data-hero-end`) is unchanged and the film composes every phone's first screen as before, the man on the roof
+  clear of the row. Under 346 px wide (the 320 px phones) three labels of 13 px do not fit one row: there "Try Mia
+  now" stands under it on a row of its own, which moves the end of the words, and the film's first screen, down at
+  those widths only. On a wide screen the film's mist behind the words takes in the third button. `check_home.js`
+  checks the three at every phone width from 320 to 430 px, a tablet and a laptop.
 - **D. The 3D report scene is main's, byte for byte** (from the line with `data-shot` to the first `</section>`
   after it, its styles and its script): `shotpin` pins it to main's. The film's small copy of it at the end of the
   day is photographed from the stage (`.shot-stage`), which main has not changed.

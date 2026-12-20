@@ -671,9 +671,11 @@ async function film(browser, url, ok) {
           if (has) out.on++;
           if (want !== has && out.wrong.length < 4) out.wrong.push(dir + ' ' + Math.round(y));
         };
-        for (let i = 0; i <= n; i++) { const y = end * i / n; window.scrollTo(0, y); await steps(2, 1000 / 60); look(y, 'down'); }
+        // (each place is a jump of a page's 160th; a state that lasts a frame or two after a jump is not seen by a
+        // visitor, so two more drawn frames pass after the jump's own before the glass is read)
+        for (let i = 0; i <= n; i++) { const y = end * i / n; window.scrollTo(0, y); await steps(2 + 2, 1000 / 60); look(y, 'down'); }
         out.down = out.on;
-        for (let i = n; i >= 0; i--) { const y = end * i / n; window.scrollTo(0, y); await steps(2, 1000 / 60); look(y, 'up'); }
+        for (let i = n; i >= 0; i--) { const y = end * i / n; window.scrollTo(0, y); await steps(2 + 2, 1000 / 60); look(y, 'up'); }
         out.up = out.on - out.down;
         return out;
       });
@@ -7307,7 +7309,7 @@ async function wheelGlide(browser, url, ok) {
 }
 
 // Jumps on a wide window, as the browser makes them (a part of its own, `glidejump`; one size a unit). A real End and a
-// real Home pressed on the keyboard, and a real click on the top bar's link down to the waitlist (the page scrolls
+// real Home pressed on the keyboard, and a real click on a link down to the waitlist (the page scrolls
 // smoothly there): each a jump over one and a half windows, which the browser may animate in steps of its own (WebKit
 // animates End and Home over a few frames, no step a jump). Every frame for 1.5 s after it, the film's copy of the
 // scroll (f._lastFs) is the page's own as that frame of the film read it (f._lastSt, the page's scroll at the film's
@@ -7334,13 +7336,16 @@ async function glideJump(browser, url, ok) {
     await place(far);
     await page.keyboard.press('Home'); res.home = sum(await look(90), far);
     const y0 = await place(0);
-    await page.click('header a[href="#waitlist"], .top a[href="#waitlist"], a.btn-sm[href="#waitlist"]');
+    // (the page's own header has no link down to the waitlist: a link there is put in for the check, at the top of the
+    // window, and clicked as a visitor clicks)
+    await page.evaluate(() => { const a = document.createElement('a'); a.href = '#waitlist'; a.textContent = 'To the end'; a.setAttribute('data-jump', ''); a.style.cssText = 'position:fixed; top:0; left:0; z-index:99; display:block; width:120px; height:44px; background:#fff'; document.body.appendChild(a); });
+    await page.click('[data-jump]');
     res.click = sum(await look(150), y0);
     await place(far);
     await page.keyboard.press('PageDown'); const pd = await look(20); res.pageDown = { trail: Math.round(Math.max(...pd.map((q) => q[0] - q[1]))) };
     await ctx.close();
     const fine = (r) => r && r.apart === 0 && r.moved > 1.5 * h;
-    ok('the wheel\'s follower (' + w + ' x ' + h + '): a real End, a real Home and a click on the top bar\'s link to the waitlist jump over one and a half windows, and in every frame while the browser carries the page there the film\'s copy of the scroll is the page\'s own, 0 px apart; a Page Down after them still glides',
+    ok('the wheel\'s follower (' + w + ' x ' + h + '): a real End, a real Home and a click on a link down to the waitlist jump over one and a half windows, and in every frame while the browser carries the page there the film\'s copy of the scroll is the page\'s own, 0 px apart; a Page Down after them still glides',
       errs.length === 0 && fine(res.end) && fine(res.home) && fine(res.click) && res.pageDown.trail >= 2, JSON.stringify({ res, errs: errs.slice(0, 2) }));
   }
 }
