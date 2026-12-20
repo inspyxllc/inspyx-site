@@ -66,6 +66,291 @@
       "source": "/history-import",
       "destination": "/bring-business",
       "permanent": false
+    },
+    {
+      "source": "/after-hours-answering-home-inspectors",
+      "destination": "/ai-receptionist-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/ai-answering-service-home-inspectors",
+      "destination": "/ai-receptionist-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/ai-crm-home-inspectors",
+      "destination": "/crm-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/ai-scheduling-home-inspectors",
+      "destination": "/home-inspection-scheduling-software",
+      "statusCode": 301
+    },
+    {
+      "source": "/best-ai-home-inspection-software",
+      "destination": "/ai-home-inspection-software",
+      "statusCode": 301
+    },
+    {
+      "source": "/bilingual-ai-receptionist-home-inspectors",
+      "destination": "/ai-receptionist-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/client-portal-home-inspectors",
+      "destination": "/inspection-software-online-booking-payments",
+      "statusCode": 301
+    },
+    {
+      "source": "/gablewalk-vs-homegauge",
+      "destination": "/homegauge-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/gablewalk-vs-palm-tech",
+      "destination": "/palm-tech-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/gablewalk-vs-spectora",
+      "destination": "/spectora-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-report-delivery",
+      "destination": "/how-long-does-home-inspection-report-take",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-report-software-iphone",
+      "destination": "/iphone-home-inspection-app",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-alabama",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-arizona",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-atlanta",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-austin",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-boston",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-california",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-charlotte",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-columbus",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-dallas",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-daytona-beach",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-denver",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-detroit",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-fort-lauderdale",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-fort-myers",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-fort-worth",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-gainesville",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-georgia",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-houston",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-illinois",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-indianapolis",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-jacksonville",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-lakeland",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-las-vegas",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-naples",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-nashville",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-new-york",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-north-carolina",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-ohio",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-orlando",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-pennsylvania",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-pensacola",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-phoenix",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-san-antonio",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-sarasota",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-seattle",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-south-carolina",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-tallahassee",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-tampa",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-tennessee",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-texas",
+      "destination": "/home-inspection-software-by-state",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-west-palm-beach",
+      "destination": "/home-inspection-software-florida",
+      "statusCode": 301
+    },
+    {
+      "source": "/missed-call-text-back-home-inspectors",
+      "destination": "/missed-calls-cost-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/photo-defect-documentation-home-inspection",
+      "destination": "/voice-to-report-home-inspection-software",
+      "statusCode": 301
+    },
+    {
+      "source": "/review-requests-home-inspectors",
+      "destination": "/crm-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/voice-notes-home-inspection",
+      "destination": "/voice-to-report-home-inspection-software",
+      "statusCode": 301
     }
   ],
   "rewrites": [
