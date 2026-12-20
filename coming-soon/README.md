@@ -1899,6 +1899,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
   and says back only what was really set.
 - **The voices** (local branch only). The thirteen spoken lines (the call's four, the attic's nine) have
   recordings; the film can say them once the visitor asks for sound, and never before.
+  - **Who speaks.** The caller is the voice Zubenelgenubi, Mia is Sulafat, Spex is Puck, and the inspector in the
+    attic is Umbriel, directed as an ordinary man on the job: normal pitch, plain and brisk. All six of his lines
+    are one voice and one direction; "Hey Spex" stands once, in his first line.
   - **The packs.** `node tools/voice_build.js <folder of the recordings>` (the folder holds `lines.final.json`
     and one `<line>.wav` per line, 24 kHz, one channel) writes `assets/voice/call.js` and `assets/voice/talk.js`:
     each scene's lines end to end in ONE strip of sound, 0.25 s of silence before, between and after them, as
@@ -2024,7 +2027,9 @@ stops, and compares what follows them further down the page. Of its 11 frames (m
     (`CHOSEN`), so her two lines, call1 and call3, are not stand-ins whatever their recordings' entries say, and
     the guard passes.
   - **Known limits:** The inner word times of call0,
-    call1, talk6 and talk7 are good to a fifth of a second (`listen`); their words show one by one all the same.
+    call1, talk0, talk2 and talk4 are good to a fifth of a second (`listen`); their words show one by one all the
+    same. Where a comma's pause in a recording is too short for the measure to find, its place (and a word start
+    no dip shows) is read off the loudness by eye and written into `notes/voice/times.py` (`PAUSES`, `STARTS`).
     Not verified without a real phone: the tap rule, the silent switch with "playback", a call coming in, a locked
     screen, the delay with wireless earphones.
 - **Safari's top bar follows the page (the lid; built 2026-11-12, published at his word).** On an iPhone
