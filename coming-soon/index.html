@@ -23,7 +23,7 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<noscript><style>.join{display:none}</style></noscript>
+<noscript><style>.join,.snd{display:none}</style></noscript>
 <script src="/assets/home-early.js"></script>
 <script type="application/ld+json">
 {
@@ -82,7 +82,20 @@
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mark:"Noto Sans","Helvetica Neue",Arial,sans-serif;
   --col:520px;
-  --glass:rgba(255,255,255,.8);
+  /* the glass of the page's card and of its header bar, in daylight; the film sets the night set below */
+  --glass:rgba(255,255,255,.8); --glass-bar:rgba(255,255,255,.74);
+  --glass-edge:rgba(255,255,255,.7); --glass-edge-bar:rgba(255,255,255,.65);
+  --glass-ink:var(--ink); --glass-ink-soft:var(--ink-soft); --glass-chip:rgba(0,0,0,.06);
+  --glass-btn:#000; --glass-btn-ink:#fff; --glass-mark:#000;
+}
+/* Night glass: while the film shows only the dark attic (the film sets this class), the glass is smoked, its words
+   white, its edge a faint white, and the header's black button turns white, so the brightest thing in a dark attic
+   is not the page's own light grey card. Only colours change, never a word or a place. */
+html.film-night{
+  --glass:rgba(18,20,26,.62); --glass-bar:rgba(18,20,26,.62);
+  --glass-edge:rgba(255,255,255,.14); --glass-edge-bar:rgba(255,255,255,.14);
+  --glass-ink:#fff; --glass-ink-soft:rgba(255,255,255,.9); --glass-chip:rgba(255,255,255,.08);
+  --glass-btn:#fff; --glass-btn-ink:#000; --glass-mark:#fff;
 }
 *{box-sizing:border-box}
 html{background:var(--bg); -webkit-text-size-adjust:100%; scroll-behavior:smooth}
@@ -139,20 +152,59 @@ a.logo{min-height:44px}
 
 /* The floating header */
 .bar-wrap{position:fixed; top:0; left:0; right:0; z-index:6; display:flex; justify-content:center; pointer-events:none; padding:0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px))}
-.bar{pointer-events:auto; width:100%; max-width:calc(var(--col) - 32px); height:56px; margin-top:calc(12px + env(safe-area-inset-top, 0px)); padding:6px 6px 6px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:rgba(255,255,255,.74); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); border:1px solid rgba(255,255,255,.65); border-radius:999px; box-shadow:0 12px 28px -12px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05)}
+.bar{pointer-events:auto; width:100%; max-width:calc(var(--col) - 32px); height:56px; margin-top:calc(12px + env(safe-area-inset-top, 0px)); padding:6px 6px 6px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--glass-bar); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); border:1px solid var(--glass-edge-bar); border-radius:999px; box-shadow:0 12px 28px -12px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); transition:background-color .28s ease, border-color .28s ease}
+.bar .logo{color:var(--glass-mark); transition:color .28s ease}
+/* the mark is filled dark in its own markup: at night it takes the glass's white, as the name beside it does */
+.bar .logo path{transition:fill .28s ease}
+html.film-night .bar .logo path{fill:var(--glass-mark)}
+.bar .btn, .bar .btn:hover{background:var(--glass-btn); color:var(--glass-btn-ink)}
+.bar .btn{transition:transform .15s ease, opacity .15s ease, background-color .28s ease, color .28s ease}
 .bar-r{display:flex; align-items:center; gap:4px}
 /* the header's Pricing link: wide screens only, where there is room for it. Sign in shows on every screen:
    inspectors sign in from their phones (2026-11-15). On a phone the bar's spaces close up so the two fit beside
    the logo; under 390 px (measured: an iPhone SE is 375) the logo keeps its house mark and lets its name go, and
    its link stays 44 px wide, the mark in its middle. */
-.bar-link{display:none; align-items:center; height:44px; padding:0 16px; border-radius:999px; color:var(--ink); font:600 15px/1 var(--font); text-decoration:none; white-space:nowrap; transition:background-color .15s ease}
+.bar-link{display:none; align-items:center; height:44px; padding:0 16px; border-radius:999px; color:var(--ink); font:600 15px/1 var(--font); text-decoration:none; white-space:nowrap; transition:background-color .15s ease, color .28s ease}
 .bar-link:hover{background:rgba(0,0,0,.06)}
 .bar-link.bar-in{display:flex}
-@media (max-width:859px){
+@media (max-width:959px){
   .bar{gap:8px}
   .bar-r{gap:2px}
   .bar-in{padding:0 10px}
   .bar .btn-sm{padding:0 14px}
+}
+/* the header is main's, its button's look too: main's bevel, its moving reflection and its short press travel; at
+   night the film turns it white, as it does the rest of the header's glass */
+.bar .btn-sm{
+  --face:linear-gradient(#fff,#f0f3f7); --edge:#c2cad4; --glint:#fff; --border:#e4e9ed; --cast:rgba(21,36,57,.22);
+  --lift:0px; --rim:3px; --spread:16px; --reflection:transparent;
+  isolation:isolate; position:relative; display:flex; align-items:center; justify-content:center; gap:10px;
+  min-width:0; min-height:58px; padding:4px 10px; border-radius:20px; border:1px solid var(--border); color:#111a25;
+  font:650 17px/1.15 var(--font); letter-spacing:-.015em; cursor:pointer; background:var(--face);
+  box-shadow:inset 0 1px 1px var(--glint),inset 0 -1px 2px #10213a10,0 var(--rim) 0 var(--edge),0 10px var(--spread) -7px var(--cast);
+  transform:perspective(630px) translateY(var(--lift)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .22s cubic-bezier(.2,.76,.3,1.3),box-shadow .2s; touch-action:manipulation;
+}
+.bar .btn-sm{
+  --face:linear-gradient(175deg,#3a4555 0%,#1a222f 39%,#0b1018 95%); --edge:#040810; --border:#10141e;
+  --glint:#ffffff52; --cast:#10192970; color:#fff; opacity:1;
+}
+.bar .btn-sm{min-height:44px; padding:0 16px; border-radius:99px; font-size:15px; --rim:2px}
+.bar .btn-sm::before{
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; border-radius:inherit;
+  background:radial-gradient(ellipse 58% 125% at var(--beam,50%) 0%,var(--reflection),transparent);
+}
+@media (hover:hover) and (pointer:fine){
+  .bar .btn-sm:hover{--lift:-2px; --spread:22px; --reflection:#ffffff32; --rim:4px}
+}
+.bar .btn-sm:active{--lift:2px; --rim:0px; --spread:9px; transform:translateY(2px) scale(.985); transition-duration:.07s}
+html.film-night .bar .btn-sm{background:var(--glass-btn); color:var(--glass-btn-ink)}
+@media(prefers-reduced-motion:reduce){
+  .bar .btn-sm{transform:none!important; transition:none}
+}
+/* the header is main's: its button's padding on a phone too */
+@media(max-width:859px){
+  .bar .btn-sm{padding:0 13px}
 }
 @media (max-width:389px){
   .bar{padding-left:10px}
@@ -163,30 +215,169 @@ a.logo{min-height:44px}
 /* The film: fixed behind the page on phones */
 .film{position:fixed; top:0; left:max(0px, calc(50% - var(--col) / 2)); width:min(100%, var(--col)); height:100vh; height:100lvh; z-index:0; background:var(--sky) linear-gradient(180deg, var(--sky) 0%, #D9E4EA 55%, #F8DDBE 100%)}
 .film canvas{display:block; width:100%; height:100%}
+/* The attic's cards as page elements, laid over the canvas in the film's own box (home.js, PageCards): moved only by
+   the film's own frames (transform and opacity, never a transition), hidden from screen readers and never selected,
+   since the page already carries the same words as text. Two materials from the report stage below: paper for
+   people and results, the stage phone's glass for Spex; an edge 5 px times the scale under each, one ready soft
+   shadow plate behind each, and layers for the scene's light (dim, lit) and a band of sheen. Nothing shows through
+   a card. Sizes are the film's own, times --cs (the scene's scale for its cards). */
+.film-cards{position:absolute; inset:0; isolation:isolate; overflow:hidden; pointer-events:none; -webkit-user-select:none; user-select:none; --cs:1}
+.fc{position:absolute; left:0; top:0; display:none; transform-origin:0 0; line-height:1; -webkit-font-smoothing:antialiased}
+.fc.on{display:block}
+.fc i{position:absolute; display:block; font-style:normal}
+.fc-edge,.fc-face{position:absolute; inset:0; border-radius:calc(19px * var(--cs))}
+.fc-filed .fc-edge,.fc-filed .fc-face{border-radius:calc(20px * var(--cs))}
+.fc .fc-sh{inset:calc(10px * var(--cs)); border-radius:calc(12px * var(--cs)); background:rgba(8,12,24,.42); box-shadow:0 0 calc(22px * var(--cs)) calc(10px * var(--cs)) rgba(8,12,24,.42)}
+.fc .fc-edge{transform:translateY(calc(5px * var(--cs)))}
+.fc-face{overflow:hidden}
+.fc-paper .fc-edge{background:linear-gradient(180deg, #D5D9E0, #AEB4BF)}
+.fc-paper .fc-face{background:linear-gradient(180deg, #FFFFFF, #F6F7F9); box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(8,12,24,.06)}
+.fc-glass .fc-edge{background:linear-gradient(180deg, #2B2E34, #050506)}
+.fc-glass .fc-face{background:linear-gradient(145deg, #4A4E57 0%, #111216 30%, #1D1F24 100%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+.fc-glass .fc-face::after{content:""; position:absolute; inset:0; background:linear-gradient(118deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 30%)}
+.fc .fc-sign{left:calc(12px * var(--cs)); top:50%; width:calc(32px * var(--cs)); height:calc(32px * var(--cs)); margin-top:calc(-16px * var(--cs)); border-radius:50%; background:#000}
+.fc-filed .fc-sign{left:calc(42px * var(--cs)); top:calc(37px * var(--cs)); width:calc(20px * var(--cs)); height:calc(20px * var(--cs)); margin-top:0; box-shadow:0 0 0 calc(2px * var(--cs)) #fff; opacity:0}
+.fc .fc-thumb{left:calc(11px * var(--cs)); top:50%; width:calc(48px * var(--cs)); height:calc(36px * var(--cs)); margin-top:calc(-18px * var(--cs)); border-radius:calc(4px * var(--cs)); overflow:hidden; background:#E4E7EC; box-shadow:inset 0 0 0 1px rgba(8,12,24,.08)}
+.fc-thumb canvas{display:block; width:100%; height:100%; visibility:hidden}
+.fc-thumb.full canvas{visibility:visible}
+/* the attic's photo lies behind the cards (a card that comes in over it is never hidden), and in front of them while
+   it flies into the "filed" card */
+.fc-photo{z-index:-1}
+.fc-photo.over{z-index:1}
+.fc-photo .fc-edge,.fc-photo .fc-face{border-radius:4px}
+.fc-photo .fc-edge{transform:translateY(3px)}
+.fc-photo .fc-sh{inset:8px; border-radius:6px; box-shadow:0 0 18px 8px rgba(8,12,24,.42)}
+.fc-photo .fc-face canvas{position:absolute; left:var(--pb, 3px); top:var(--pb, 3px); width:calc(100% - 2 * var(--pb, 3px)); height:calc(100% - 2 * var(--pb, 3px))}
+.fc-sign svg{display:block; width:100%; height:100%; fill:#fff; stroke:#fff}
+.fc-glass .fc-sign{background:#fff}
+.fc .fc-bar{top:calc(8px * var(--cs)); width:calc(2.4px * var(--cs)); height:calc(16px * var(--cs)); border-radius:calc(1.2px * var(--cs)); background:#101114}
+.fc .fc-bar:nth-child(1){left:calc(8.3px * var(--cs))}
+.fc .fc-bar:nth-child(2){left:calc(12.7px * var(--cs))}
+.fc .fc-bar:nth-child(3){left:calc(17.1px * var(--cs))}
+.fc .fc-bar:nth-child(4){left:calc(21.5px * var(--cs))}
+.fc .fc-ring{left:calc(7px * var(--cs)); top:50%; width:calc(42px * var(--cs)); height:calc(42px * var(--cs)); margin-top:calc(-21px * var(--cs)); box-sizing:border-box; border:calc(1.6px * var(--cs)) solid #000; border-radius:50%; opacity:0}
+.fc-txt{position:absolute; left:calc(54px * var(--cs)); top:calc(8.5px * var(--cs)); white-space:nowrap}
+.fc.two .fc-txt{top:calc(6.5px * var(--cs))}
+.fc-label{display:block; height:calc(19px * var(--cs)); font-size:calc(12.5px * var(--cs)); line-height:calc(19px * var(--cs)); font-weight:600; color:#424245}
+.fc-glass .fc-label{color:rgba(255,255,255,.72)}
+.fc .fc-dots{position:relative; display:inline-block; width:calc(13px * var(--cs)); height:calc(3px * var(--cs)); margin-left:calc(5.5px * var(--cs)); vertical-align:calc(-1.5px * var(--cs)); opacity:0}
+.fc .fc-dots i{top:0; width:calc(3px * var(--cs)); height:calc(3px * var(--cs)); border-radius:50%; background:#424245}
+.fc .fc-dots i:nth-child(2){left:calc(5px * var(--cs))}
+.fc .fc-dots i:nth-child(3){left:calc(10px * var(--cs))}
+.fc-glass .fc-dots i{background:#fff}
+.fc-words{display:block; font-size:calc(15px * var(--cs)); line-height:calc(19px * var(--cs)); font-weight:600; color:#1D1D1F}
+.fc-glass .fc-words{color:#fff}
+.fc-words .w{visibility:hidden}
+.fc-words .w.on{visibility:visible}
+.fc-words .w:first-child::before{content:"\201C"}
+.fc-words .w:last-of-type::after{content:"\201D"}
+.fc-filed .fc-txt{left:calc(69px * var(--cs)); top:calc(10.5px * var(--cs))}
+.fc-title{display:block; font-size:calc(15.5px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:700; color:#1D1D1F}
+.fc-note{display:block; font-size:calc(13.5px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:500; color:#424245}
+/* Mia's call: the pill that hangs from the phone (its body springs in width from its left end, what is on it does not
+   stretch: the disc with the handset or the tick, its words, five voice bars), and the booking's result (the
+   calendar in its disc, and the tick that draws itself on the disc's corner, two strokes each grown from its start) */
+.fc-pill .fc-edge,.fc-pill .fc-face{border-radius:calc(23px * var(--cs)); transform-origin:0 50%}
+.fc-pill .fc-sh{transform-origin:0 50%}
+.fc .fc-fg{inset:0}
+.fc-pill .fc-sign{left:calc(8px * var(--cs)); width:calc(30px * var(--cs)); height:calc(30px * var(--cs)); margin-top:calc(-15px * var(--cs))}
+.fc-pill .fc-ring{left:calc(2px * var(--cs))}
+.fc .fc-ico{inset:0}
+.fc-ptxt{position:absolute; left:calc(45px * var(--cs)); top:50%; margin-top:calc(-10px * var(--cs)); font-size:calc(15px * var(--cs)); line-height:calc(20px * var(--cs)); font-weight:600; color:#1D1D1F; white-space:nowrap}
+.fc .fc-pbar{top:50%; width:calc(3px * var(--cs)); height:calc(14px * var(--cs)); margin-top:calc(-7px * var(--cs)); border-radius:calc(1.5px * var(--cs)); background:#1D1D1F; opacity:0}
+.fc .fc-pbar:nth-child(5){right:calc(43px * var(--cs))}
+.fc .fc-pbar:nth-child(6){right:calc(36.6px * var(--cs))}
+.fc .fc-pbar:nth-child(7){right:calc(30.2px * var(--cs))}
+.fc .fc-pbar:nth-child(8){right:calc(23.8px * var(--cs))}
+.fc .fc-pbar:nth-child(9){right:calc(17.4px * var(--cs))}
+.fc-booked .fc-edge,.fc-booked .fc-face{border-radius:calc(20px * var(--cs)); transform-origin:0 50%}
+.fc-booked .fc-sh{transform-origin:0 50%}
+.fc-booked .fc-sign{left:calc(14px * var(--cs)); width:calc(34px * var(--cs)); height:calc(34px * var(--cs)); margin-top:calc(-17px * var(--cs))}
+.fc-booked .fc-txt{left:calc(58px * var(--cs)); top:calc(11.5px * var(--cs)); transform-origin:0 0}
+.fc .fc-tick{left:calc(34px * var(--cs)); top:calc(36px * var(--cs)); width:calc(20px * var(--cs)); height:calc(20px * var(--cs)); border-radius:50%; background:#000; box-shadow:0 0 0 calc(2px * var(--cs)) #fff; opacity:0}
+.fc .fc-tick i{height:calc(1.8px * var(--cs)); margin-top:calc(-0.9px * var(--cs)); border-radius:calc(0.9px * var(--cs)); background:#fff; transform-origin:0 50%}
+.fc .fc-tick i:first-child{left:calc(5.8px * var(--cs)); top:calc(10.4px * var(--cs)); width:calc(4.8px * var(--cs))}
+.fc .fc-tick i:last-child{left:calc(8.6px * var(--cs)); top:calc(13.8px * var(--cs)); width:calc(9px * var(--cs))}
+.fc .fc-dim,.fc .fc-lit{inset:0; opacity:0}
+.fc .fc-dim{background:#000}
+.fc .fc-lit{background:#FFF6EA}
+/* The office: the calendar (its title and count over three lines, each line and the count's digits in a window of
+   their own), the replies' paper plane in its white disc, and the capsule that carries a job into the calendar */
+.fc-cal .fc-edge,.fc-cal .fc-face{border-radius:calc(18px * var(--cs))}
+.fc-cal .fc-sign{left:calc(12.5px * var(--cs)); top:calc(18px * var(--cs)); width:calc(21px * var(--cs)); height:calc(21px * var(--cs)); margin-top:calc(-10.5px * var(--cs))}
+.fc-ctitle,.fc-count{position:absolute; top:calc(9.5px * var(--cs)); font-size:calc(12.5px * var(--cs)); line-height:calc(17px * var(--cs)); font-weight:600; white-space:nowrap}
+.fc-ctitle{left:calc(41px * var(--cs)); color:#424245}
+.fc-count{right:calc(16px * var(--cs)); color:#1D1D1F}
+.fc-dg{position:relative; display:inline-block; height:calc(17px * var(--cs)); overflow:hidden; vertical-align:top}
+.fc-dgs,.fc-dgs span{display:block}
+.fc-dgs span{height:calc(17px * var(--cs))}
+.fc-rows{position:absolute; left:0; right:0; top:calc(32px * var(--cs)); height:calc(102px * var(--cs)); overflow:hidden}
+.fc-row,.fc-slot{position:absolute; left:0; right:0; height:calc(34px * var(--cs))}
+.fc-slot::before{content:""; position:absolute; left:calc(16px * var(--cs)); right:calc(16px * var(--cs)); top:0; height:1px; background:rgba(0,0,0,.09)}
+.fc-when{position:absolute; left:calc(16px * var(--cs)); top:50%; margin-top:calc(-9.5px * var(--cs)); font-size:calc(14.5px * var(--cs)); line-height:calc(19px * var(--cs)); font-weight:700; color:#1D1D1F; white-space:nowrap}
+.fc-tag{position:absolute; right:calc(14px * var(--cs)); top:50%; height:calc(21px * var(--cs)); margin-top:calc(-10.5px * var(--cs)); padding:0 calc(9px * var(--cs)); border-radius:calc(10.5px * var(--cs)); background:rgba(0,0,0,.07); color:#424245; font-size:calc(11.5px * var(--cs)); line-height:calc(21px * var(--cs)); font-weight:600; white-space:nowrap}
+.fc-tag.fresh{background:#000; color:#fff}
+.fc-glass .fc-sign svg{fill:#101114; stroke:#101114}
+.fc-cap .fc-edge,.fc-cap .fc-face{border-radius:calc(11px * var(--cs))}
+.fc-cap .fc-face{background:#000; box-shadow:none}
+.fc-cap .fc-sign{left:50%; width:calc(22px * var(--cs)); height:calc(22px * var(--cs)); margin:calc(-11px * var(--cs)) 0 0 calc(-11px * var(--cs))}
+.fc .fc-sheen{left:-100%; top:0; width:100%; height:100%; opacity:0; background:linear-gradient(100deg, rgba(255,246,234,0) 32%, rgba(255,246,234,.34) 50%, rgba(255,246,234,0) 68%)}
+.fc-glass .fc-sheen{background:linear-gradient(100deg, rgba(255,246,234,0) 32%, rgba(255,246,234,.12) 50%, rgba(255,246,234,0) 68%)}
 .film.off{visibility:hidden}
 .story-text{position:relative; z-index:1}
 
-/* First screen */
-.hero{min-height:100vh; min-height:100svh; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 18px max(24px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; align-items:flex-start}
-.eyebrow{font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase}
-.hero h1{margin-top:12px; font-size:min(34px, 8.1vw); line-height:1.08; letter-spacing:-.022em; font-weight:700; text-wrap:balance}
-.sub{margin-top:14px; font-size:18px; line-height:1.42; color:var(--ink-soft)}
-.hero-in{width:100%}
-.promise{margin-top:12px; font-size:15px; color:var(--ink-soft)}
-.hint{margin-top:auto; align-self:center; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border-radius:999px; background:rgba(255,255,255,.78); -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 24px -12px rgba(0,0,0,.35); font-size:14px; font-weight:600}
+/* First screen. On a phone the words must end above the film's trees, so that the house, the ladder and the man on
+   the roof are seen and the morning mist the film lays below the words stays thin. So the words are set tighter on a
+   short screen: each size is a straight line between a screen 659 px high (the first view Safari gives an iPhone)
+   and one 852 px high (the sizes at their fullest), held between those two ends, in svh, so that nothing moves while
+   Safari's bars fold away. The promise stands above the two buttons, which share one row; the row's box carries
+   the film's mark for where the words end (data-hero-end). Floors: headline 26 px, lines 15 px, eyebrow and promise
+   12 px, the words at least 10 px under the bar, the buttons at least 44 px high. */
+.hero{min-height:100vh; min-height:100svh; padding:calc(clamp(78px, calc(7.254svh + 30.2px), 92px) + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 18px max(24px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; align-items:flex-start}
+.hero-in{display:flex; flex-direction:column; width:100%}
+.eyebrow{font-size:clamp(12px, calc(.518svh + 8.59px), 13px); font-weight:700; letter-spacing:.14em; text-transform:uppercase}
+.hero h1{margin-top:clamp(6px, calc(3.109svh - 14.49px), 12px); font-size:clamp(26px, min(8.1vw, calc(4.145svh - 1.32px)), 34px); line-height:1.08; letter-spacing:-.022em; font-weight:700; text-wrap:balance}
+.sub{margin-top:clamp(8px, calc(3.109svh - 12.49px), 14px); font-size:clamp(15px, calc(1.554svh + 4.76px), 18px); line-height:1.42; color:var(--ink-soft)}
+.promise{margin-top:clamp(6px, calc(3.109svh - 14.49px), 12px); font-size:clamp(13px, calc(1.036svh + 6.17px), 15px); color:var(--ink-soft)}
+.cta{display:flex; flex-wrap:wrap; gap:10px; margin-top:clamp(10px, calc(6.218svh - 30.97px), 22px)}
+.hint{margin-top:auto; align-self:center; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border-radius:999px; background:rgba(255,255,255,.88); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 24px -12px rgba(0,0,0,.35); font-size:14px; font-weight:600}
 .hint svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+/* The hint fades over the first 140 px of scroll (the film sets its opacity in its frame, so it has no blur of what
+   lies behind it: Safari would work that blur out again at every step of the fade). Its chevron dips at 1.7 s, and
+   again at 3.2 s and 6.4 s while nobody has scrolled (the film marks it .moved at the first scroll), then never. */
+@keyframes hint-dip{0%, 100%{transform:none} 40%{transform:translateY(4px)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-no-opening]) .hint svg{animation:hint-dip .6s ease-in-out 1.7s, hint-dip .6s ease-in-out 3.2s, hint-dip .6s ease-in-out 6.4s}
+  html:not([data-no-opening]) .hint.moved svg{animation:none}
+}
+
+/* The sound button (home.js sets its state): in a docked card's corner; no blur, since the film moves its disc */
+.snd{--sb:rgba(255,255,255,.88); --se:rgba(255,255,255,.65); --si:var(--ink); position:fixed; z-index:2; top:calc(86px + env(safe-area-inset-top, 0px)); right:calc(max(16px, env(safe-area-inset-right, 0px), 50% - var(--col) / 2 + 16px) + 6px); width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:var(--si); cursor:pointer; -webkit-tap-highlight-color:transparent}
+html.film-night .snd{--sb:rgba(18,20,26,.62); --se:rgba(255,255,255,.14); --si:#fff}
+html .snd.s-load,html .snd.s-on,html .snd.s-speak{--sb:var(--glass-btn); --se:transparent; --si:var(--glass-btn-ink)}
+.snd b,.snd i{position:absolute; inset:2px; border-radius:50%}
+.snd b{display:flex; align-items:center; justify-content:center; background:var(--sb); border:1px solid var(--se); box-shadow:0 10px 24px -12px rgba(0,0,0,.35)}
+.snd i{border:1.5px solid var(--si); opacity:0}
+.snd svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.snd .k{transform-box:fill-box; transform-origin:center}
+.snd .w,.snd .k,.s-load .x,.s-on .x,.s-speak .x,.s-speak .w{display:none}
+.s-load .w,.s-on .w,.s-speak .k{display:inline}
+.snd.gone{visibility:hidden}
 
 /* One scene of the job: a tall stretch of page with a card that stays in view */
-.scene{min-height:1800px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
+.scene{min-height:1300px; padding:0 max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px))}
 .scene-last{padding-bottom:104px}
-/* Mia's scene is longer: a phone call plays in it */
-.scene-call{min-height:4600px}
-/* so is the Spex scene: a conversation plays in it */
-.scene-talk{min-height:4600px}
+/* so is the Spex scene: a conversation plays in it (on a window taller than a phone the page's card docks later,
+   so the stretch grows by as much and the three moments keep their room) */
+.scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
 /* so is the Spex Business scene: two requests come in and are booked */
-.scene-desk{min-height:4200px}
-.card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid rgba(255,255,255,.7); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05)}
-.tag{align-self:flex-start; display:flex; align-items:center; gap:6px; height:26px; padding:0 11px 0 8px; border-radius:999px; background:rgba(0,0,0,.06); color:var(--ink-soft); font-size:12.5px; font-weight:600}
+.scene-desk{min-height:1300px}
+.card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid var(--glass-edge); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); color:var(--ink); transition:background-color .28s ease, border-color .28s ease, color .28s ease}
+/* at night the card's top edge catches the light in the film: Spex's lamp, and the flash (the film sets --hi, how
+   much, and --hi-x, where along the edge) */
+html.film-night .card::before{content:""; position:absolute; left:22px; right:22px; top:-1px; height:2px; border-radius:2px; pointer-events:none; background:radial-gradient(42% 100% at var(--hi-x, 50%) 50%, rgba(255,238,212,.95), rgba(255,238,212,0)); opacity:var(--hi, 0)}
+.tag{align-self:flex-start; display:flex; align-items:center; gap:6px; height:26px; padding:0 11px 0 8px; border-radius:999px; background:var(--glass-chip); color:var(--ink-soft); font-size:12.5px; font-weight:600}
+.card .tag, .card .kicker, .card .say{transition:background-color .28s ease, color .28s ease}
 .tag svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
 .tag-now{color:var(--ink)}
 .tag-now svg{stroke-width:1.8}
@@ -194,47 +385,41 @@ a.logo{min-height:44px}
 .card > .kicker:first-child{margin-top:0}
 .card h2{font-size:26px; line-height:1.1; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
 .card .say{margin-top:2px; font-size:16px; line-height:1.45; color:var(--ink-soft)}
-
-/* On phones the scene text floats over the drawing. Let the shade
-   dissolve below the last line, before the action resumes. */
-.scene .brief{display:none}
-@media (max-width:859px), (max-height:519px){
-  .scene .card{
-    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
-    gap:6px 8px; padding:12px 7px 8px; isolation:isolate;
-    background:none; border:0; box-shadow:none; border-radius:0;
-    -webkit-backdrop-filter:none; backdrop-filter:none;
-    color:#fff; text-shadow:0 1px 4px rgba(1,8,19,.65)
-  }
-  .scene .card::before{
-    content:""; position:absolute; z-index:-1; pointer-events:none;
-    inset:-42px -16px -35px;
-    background:linear-gradient(transparent,rgba(4,15,31,.73) 49px,rgba(5,15,28,.66) calc(100% - 42px),transparent)
-  }
-  .scene .brief{display:inline}
-  .scene .full{display:none}
-  .scene .kicker{grid-area:1/1; color:#c2e7ff; font-size:14px; line-height:1.2; margin:0}
-  .scene-call .kicker{color:#afffe9}
-  .scene-last .kicker{color:#ffe4b8}
-  .scene .tag{grid-area:1/2; align-self:center; font-size:12px; padding:0; gap:6px; color:white; background:none; height:auto}
-  .scene .tag svg{display:none}
-  .scene .tag::before{
-    content:""; width:6px; height:6px; border-radius:50%;
-    background:#88ffcf; box-shadow:0 0 8px #26e6ac
-  }
-  .scene .card h2,.scene .card .say{grid-column:1/-1; color:#fff}
-  .scene .card h2{font-size:clamp(21px,6.4vw,28px); line-height:1.1}
-  .scene .card .say{font-size:15.5px; line-height:1.34; margin:0; text-wrap:pretty}
-}
-@media (max-width:355px){
-  .scene .kicker{font-size:12.5px}
-  .scene .card{padding-inline:3px}
-}
-@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){
-  @media (max-width:859px), (max-height:519px){
-    .scene .card::before{inset:0 -6px -6px; background:#0d1b2b; border-radius:16px}
+/* One glass card at a time, on a phone and on a wide screen: each scene is a view timeline, and its card comes in from a little smaller
+   and lower, and steps back a little smaller and a few px lower, as the scene's stretch of page passes. Where each
+   starts and ends is worked out by the script for this screen (--card-in, --card-out, in px of the scene's way up
+   the screen: see CARD_AT in home.js), so that the flights into and out of the attic are seen whole; the values
+   after the commas are for a page without the script. The words are whole by 60% of the way in, so they are never
+   read faded. A browser without view timelines gets the same opacity from the script; with motion off the script
+   fades the cards without moving them. */
+/* Three cards wait for the film: the evening's for the attic, the office's for Mia's call, the Spex scene's for the
+   office's cards. Those scenes finish their
+   moments on the clock, so on a steady scroll the film is behind the thumb, and the next card would lie over the
+   scene's own cards (and over the empty attic). While the film says so (html.film-wait-4, -2, -3) the card
+   fades out, or stays out; once the film is done with them (the camera begins to leave the attic; the call's cards
+   are put away; the office's cards are put away: html.film-come-4, -2, -3) it comes in over 0.3 s, eased, to what the scroll gives it (its
+   last keyframe is left to the scroll's own value), and then follows the scroll. Laid over the script's fade here and
+   over the view timelines below, the same on both. */
+@media all{
+  @media (prefers-reduced-motion:no-preference){
+    html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-go .3s ease forwards}
+    html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-come .3s ease}
   }
 }
+@supports (animation-timeline: view()){
+  @media all{
+    @media (prefers-reduced-motion:no-preference){
+      .scene{view-timeline:--scene block}
+      .scene > .card{animation:card-in linear backwards, card-out linear forwards; animation-timeline:--scene, --scene; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%)}
+      html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-in linear backwards, card-out linear forwards, card-go .3s ease forwards; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+      html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-in linear backwards, card-out linear forwards, card-come .3s ease; animation-timeline:--scene, --scene, auto; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%), normal}
+    }
+  }
+}
+@keyframes card-in{0%{opacity:0; transform:translateY(28px) scale(.94)} 60%{opacity:1} 100%{transform:none}}
+@keyframes card-out{to{opacity:0; transform:translateY(10px) scale(.96)}}
+@keyframes card-go{to{opacity:0}}
+@keyframes card-come{from{opacity:0}}
 
 /* The sheet that slides over the film: the report, then the calculator */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
@@ -373,37 +558,47 @@ a.logo{min-height:44px}
 .foot-legal{font-size:13.5px; line-height:1.6; color:var(--ink-faint)}
 
 /* Tablets held upright and narrow windows: the phone page, centred on a dark ground */
-@media (min-width:521px) and (max-width:859px), (min-width:860px) and (max-height:519px){
+@media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){
   html,body{background:var(--night)}
   .foot{max-width:var(--col); margin:0 auto}
 }
 
-/* Wide screens: words on the left, the film in a window on the right */
-@media (min-width:860px) and (min-height:520px){
-  :root{--sh:clamp(440px, calc(100vh - 150px), 780px); --sw:clamp(340px, min(43vw, calc(var(--sh) * .94)), 612px)}
-  html,body{background:var(--alt)}
+/* Wide screens: the window is the film, the words stand over it in a column on the left. --m is the side margin (the
+   words' left edge and the header's two ends), --cw a scene's glass card, --hw the first screen's words, --g the gap
+   between the words and the part of the window the film composes its shots into (home.js reads it from these boxes).
+   The type follows the window's width and, for a short window, its height. The root's ground is the sky's blue (the
+   film sets the body's ground below the sky as the sheet, the waitlist and the footer come up). */
+@media (min-width:960px) and (min-height:520px){
+  :root{--m:clamp(32px, 5vw, 120px); --cw:clamp(368px, 33vw, 640px); --hw:clamp(440px, 42vw, 880px); --g:clamp(24px, 2.5vw, 48px)}
+  html,body{background:var(--sky)}
   .wrap{max-width:none}
-  .bar-wrap{padding:0 40px}
-  .bar{max-width:1200px; margin-top:calc(16px + env(safe-area-inset-top, 0px))}
+  .bar-wrap{padding:0 var(--m)}
+  .bar{max-width:none; margin-top:calc(16px + env(safe-area-inset-top, 0px))}
   .bar-link{display:flex}
-  .story{display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:clamp(36px, 5vw, 80px); align-items:start; max-width:1280px; margin:0 auto; padding:0 40px}
-  .film{position:sticky; top:calc((100vh - var(--sh)) / 2 + 30px); left:auto; grid-column:2; grid-row:1; width:var(--sw); height:var(--sh); z-index:1; border-radius:44px; overflow:hidden; box-shadow:0 44px 90px -44px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.06)}
-  .film.off{visibility:visible}
+  /* (the story carries --g as its column gap, unused by a block box, so the film can read it resolved) */
+  .story{padding:0 var(--m); column-gap:var(--g)}
+  /* (the whole window: width 100%, not 100vw, so a scroll bar never makes the page scroll sideways) */
+  .film{left:0; width:100%}
+  /* (the sound button: its disc 16 px inside the top right corner of the part of the window the film composes into,
+     which starts 88 px down, under the header, and ends 24 px from the window's right edge) */
+  .snd{top:calc(88px + 16px - 2px); right:calc(24px + 16px - 2px)}
   .hero{min-height:100vh; padding:112px 0 28px}
-  .hero-in{margin:auto 0; max-width:600px}
+  .hero-in{width:auto; margin:auto 0; max-width:var(--hw)}
+  /* (here the buttons stand on a line of their own, the promise under them) */
+  .cta{display:block; margin-top:0}
   .eyebrow{font-size:14px}
-  .hero h1{margin-top:16px; font-size:clamp(40px, 4vw, 56px); line-height:1.05; letter-spacing:-.026em}
+  .hero h1{margin-top:16px; font-size:clamp(34px, min(3.6vw, 6.4vh), 76px); line-height:1.05; letter-spacing:-.026em}
   .sub{margin-top:20px; font-size:22px}
-  .hero .hero-actions{margin-top:26px; gap:14px}
-  .promise{margin-top:16px; font-size:16px}
-  .hint{margin-top:0; align-self:flex-start; background:#fff; border-color:rgba(0,0,0,.06)}
+  .hero .btn{margin-top:30px; height:60px; padding:0 34px; font-size:19px}
+  .promise{order:1; margin-top:16px; font-size:16px}
+  .hint{margin-top:0; align-self:flex-start}
   .scene{padding:0 0 16px}
   .scene-last{padding-bottom:240px}
-  .card{top:calc(50vh - 130px); max-width:540px; padding:0; gap:12px; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; border:0; border-radius:0; box-shadow:none}
-  .tag{height:30px; padding:0 13px 0 10px; font-size:13.5px; background:rgba(0,0,0,.07)}
-  .kicker{margin-top:8px; font-size:18px}
-  .card h2{font-size:clamp(34px, 3.5vw, 46px); line-height:1.06; letter-spacing:-.025em}
-  .card .say{margin-top:4px; font-size:19px; line-height:1.5}
+  .card{top:max(96px, calc(50vh - 170px)); max-width:var(--cw); padding:24px 26px 26px; gap:12px; border-radius:30px}
+  .tag{height:30px; padding:0 13px 0 10px; font-size:13.5px}
+  .kicker{margin-top:8px; font-size:clamp(15px, 1.2vw, 19px)}
+  .card h2{font-size:clamp(26px, min(2.5vw, 4.8vh), 48px); line-height:1.06; letter-spacing:-.025em}
+  .card .say{margin-top:4px; font-size:clamp(16px, 1.3vw, 21px); line-height:1.5}
   .sheet{border-radius:56px 56px 0 0; padding:0 40px 96px}
   .sheet-in{width:100%; max-width:1040px; margin:0 auto}
   .shot{margin:64px -40px 0}
@@ -455,12 +650,122 @@ a.logo{min-height:44px}
   .foot{padding:48px 40px 64px}
   .foot-in{max-width:1040px; margin:0 auto}
 }
+/* On a large monitor (1920 px wide and more) the lower page's two boxes of reading grow with the window: the
+   calculator's inner sheet up to 1,360 px, centred on the sheet's column, its type one step up, and the waitlist's
+   column to 620 px. Widths and type only: nothing moves out of its place in the page or its order. */
+@media (min-width:1920px) and (min-height:520px){
+  .calc{--cx:min(1360px, 100vw - 160px); width:var(--cx); margin-left:calc((100% - var(--cx)) / 2); margin-right:calc((100% - var(--cx)) / 2); padding:56px}
+  .calc h2{max-width:900px; font-size:42px}
+  .row-l{font-size:20px}
+  .fig-n{font-size:52px}
+  .fig-l{font-size:17px}
+  .est{font-size:15.5px}
+  .wait-in{max-width:620px}
+}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .btn,.step,.pill,.bar-link{transition:none}
+  .bar,.bar .btn,.bar .logo,.bar .logo path,.card,.card .tag,.card .kicker,.card .say{transition:none}
   .fl{animation:none}
   .ph,.fl{transition:none}
+}
+
+/* "Try Spex now": its look is here, in the page, so the first screen is whole at its first paint; the overlay's own
+   look (try.css) and code load only on the first click. */
+.try-btn{display:inline-flex; vertical-align:top; align-items:center; gap:12px; margin-top:22px; margin-left:12px; height:60px; padding:0 30px 0 22px; border:0; border-radius:999px;
+  background:linear-gradient(135deg,#1D62D8,#5B8CFF); color:#fff; font:700 19px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; cursor:pointer;
+  box-shadow:0 14px 36px -12px rgba(29,98,216,.75), inset 0 1px 0 rgba(255,255,255,.35); position:relative}
+.try-btn::after{content:""; position:absolute; inset:-6px; border-radius:999px; border:2px solid rgba(91,140,255,.45); animation:try-ring 2.4s ease-out infinite}
+@keyframes try-ring{0%{opacity:.9; transform:scale(.96)} 100%{opacity:0; transform:scale(1.12)}}
+.try-btn i{width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.2); display:grid; place-items:center}
+.try-btn i::before{content:""; width:9px; height:15px; border-radius:6px; background:#fff; box-shadow:0 0 0 0 #fff}
+.try-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.85; margin-top:-2px}
+/* "Try Mia now" beside it, in main's own green and handset */
+.try-btn-mia{background:linear-gradient(135deg,#0D7A56,#10B981); box-shadow:0 14px 36px -12px rgba(13,122,86,.72), inset 0 1px 0 rgba(255,255,255,.32)}
+.try-btn-mia::after{border-color:rgba(16,185,129,.42); animation-delay:1.3s}
+.try-btn-mia i::before{width:14px; height:14px; border-radius:4px 4px 10px 10px; background:none; border:2.4px solid #fff; border-top-width:0; transform:rotate(-35deg); margin-top:-2px}
+@media (prefers-reduced-motion:reduce){ .try-btn::after{animation:none} }
+/* On a phone and in a narrow window the two buttons share one row, each growing to fill it, as tall as the words'
+   scale (46 to 54 px). Under 380 px wide the Try button's small line goes and the letters and padding shrink, so that
+   the row still holds both buttons at 320 px. */
+@media not all and (min-width:960px) and (min-height:520px){
+  .cta > .btn, .cta > .try-btn{flex:1 1 auto; margin:0; height:clamp(46px, calc(4.145svh + 18.68px), 54px); white-space:nowrap; font-size:min(17px, 4.1vw)}
+  .cta > .btn{padding:0 16px}
+  .cta > .try-btn{justify-content:center; gap:8px; padding:0 16px 0 10px}
+  .cta > .try-btn i{flex:none; width:26px; height:26px}
+  .cta > .try-btn small{font-size:11px}
+}
+/* On a short phone (the narrow layout, under 620 px high) the first screen's three lines are left out: with them the
+   row of buttons ends over the roof, and the man on it is hidden behind the Try button. From 620 px high his cap
+   stands clear of the row and its ring at every phone's width (320 to 430 px), so there the lines stay. Which phone
+   is short is decided by home-early.js (the class hero-short), not by a height rule here: a height rule would turn
+   as the browser's bars fold away and bring the lines back while the first screen is still partly seen. */
+@media not all and (min-width:960px) and (min-height:520px){
+  html.hero-short .hero .sub{display:none}
+}
+@media (max-width:379px){
+  .cta > .btn{padding:0 10px}
+  .cta > .try-btn{gap:6px; padding:0 10px 0 6px}
+  .cta > .try-btn i{width:24px; height:24px}
+  .cta > .try-btn small{display:none}
+}
+/* In the narrow layout "Try Mia now" joins the film's row: the three buttons share one row, each as wide as its words
+   need (the rest of the row shared out evenly), the words on one line. The letters go down with the screen's width
+   (the three labels together are 19.8 times the letters' size; with 4 px each side and the two gaps that leaves 4 px
+   of the row), never under 13 px. The Try buttons' icons go, their small lines are kept for screen readers only, as
+   main keeps them. So the row ends where the film's row of two ended, the film composes the first screen as before
+   and the man on the roof stays clear of the row */
+@media not all and (min-width:960px) and (min-height:520px){
+  .cta{flex-wrap:nowrap; gap:6px}
+  .cta > .btn, .cta > .try-btn{flex:1 1 auto; padding:0 4px; justify-content:center; white-space:nowrap; font-size:clamp(13px, calc(5.05vw - 4.44px), 15px)}
+  .cta > .try-btn i{display:none}
+  .cta > .try-btn small{position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+}
+/* Under 346 px wide (the 320 px phones) the three labels at 13 px do not fit one row: there "Try Mia now" goes under
+   it, on a row of its own; that row moves the end of the words, and with it the film's first screen, down at those
+   widths only */
+@media (max-width:345px){
+  .cta{flex-wrap:wrap}
+  .cta > .try-btn-mia{flex:1 1 100%}
+}
+/* On a wide screen the buttons stand inline in the words' column, 12 px apart: where the column is too narrow for
+   three, "Try Mia now" goes to the next line, starting at the column's edge like the others */
+@media (min-width:960px) and (min-height:520px){
+  .cta{margin-left:-12px}
+  .cta > .btn{margin-left:12px}
+}
+
+/* The opening: the first screen's words arrive within 0.9 s of the first paint, each already in place give or take
+   a few px and fully drawn from the first paint (they only move, never fade or grow): the header settles down, the
+   headline's words rise one after another, then the three lines, the two buttons and the promise. Only for a visit
+   that lands at the top with motion (home-early.js says otherwise with data-no-opening); the film's morning plays
+   beside it on the film's own clock. The headline's words are boxes of their own only so that each can move; the
+   heading is still one heading with one text. */
+.hero h1 > span, .sub > span{display:inline-block}
+@keyframes open-down{from{transform:translateY(-12px)}}
+@keyframes open-rise{from{transform:translateY(14px)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-no-opening]) .bar{animation:open-down .6s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .eyebrow, html:not([data-no-opening]) .hero h1 > span{animation:open-rise .46s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .sub > span, html:not([data-no-opening]) .hero-in > .promise, html:not([data-no-opening]) .cta > .btn, html:not([data-no-opening]) .cta > .try-btn{animation:open-rise .3s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(1){animation-delay:28ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(2){animation-delay:56ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(3){animation-delay:84ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(4){animation-delay:112ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(5){animation-delay:140ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(6){animation-delay:168ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(7){animation-delay:196ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(8){animation-delay:224ms}
+  html:not([data-no-opening]) .hero h1 > span:nth-child(9){animation-delay:252ms}
+  html:not([data-no-opening]) .sub > span:nth-of-type(1){animation-delay:300ms} html:not([data-no-opening]) .sub > span:nth-of-type(2){animation-delay:360ms}
+  html:not([data-no-opening]) .sub > span:nth-of-type(3){animation-delay:420ms}
+  /* (in the order the eye reads them: on a phone the promise, then the row; on a wide screen the row, then the
+     promise) */
+  html:not([data-no-opening]) .hero-in > .promise{animation-delay:480ms} html:not([data-no-opening]) .cta > .btn{animation-delay:540ms} html:not([data-no-opening]) .cta > .try-btn{animation-delay:600ms}
+  @media (min-width:960px) and (min-height:520px){
+    html:not([data-no-opening]) .cta > .btn{animation-delay:480ms} html:not([data-no-opening]) .cta > .try-btn{animation-delay:540ms} html:not([data-no-opening]) .hero-in > .promise{animation-delay:600ms}
+  }
 }
 
 /* After Stripe's checkout (?billing=done, back or canceled): the message alone */
@@ -482,113 +787,6 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .rv-foot a{color:var(--ink-soft)}
 .rv-foot nav{margin-top:6px}
 .rv-foot nav a{display:inline-block; margin:0 8px}
-
-/* Control faces share a bevel, a moving reflection and a short press travel. */
-.hero-actions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:17px; max-width:470px}
-.hero-actions .watch{grid-area:1 / 2}
-.hero-actions > :is(button,a),.bar .btn-sm{
-  --face:linear-gradient(#fff,#f0f3f7); --edge:#c2cad4; --glint:#fff; --border:#e4e9ed; --cast:rgba(21,36,57,.22);
-  --lift:0px; --rim:3px; --spread:16px; --reflection:transparent;
-  isolation:isolate; position:relative; display:flex; align-items:center; justify-content:center; gap:10px;
-  min-width:0; min-height:58px; padding:4px 10px; border-radius:20px; border:1px solid var(--border); color:#111a25;
-  font:650 17px/1.15 var(--font); letter-spacing:-.015em; cursor:pointer; background:var(--face);
-  box-shadow:inset 0 1px 1px var(--glint),inset 0 -1px 2px #10213a10,0 var(--rim) 0 var(--edge),0 10px var(--spread) -7px var(--cast);
-  transform:perspective(630px) translateY(var(--lift)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
-  transition:transform .22s cubic-bezier(.2,.76,.3,1.3),box-shadow .2s; touch-action:manipulation;
-}
-.hero-actions .btn,.bar .btn-sm{
-  --face:linear-gradient(175deg,#3a4555 0%,#1a222f 39%,#0b1018 95%); --edge:#040810; --border:#10141e;
-  --glint:#ffffff52; --cast:#10192970; color:#fff; opacity:1;
-}
-.hero-actions .btn{font-size:18px; height:auto}
-.bar .btn-sm{min-height:44px; padding:0 16px; border-radius:99px; font-size:15px; --rim:2px}
-.hero-actions > [hidden]{display:none}
-.hero-actions > :is(button,a)::before,.bar .btn-sm::before{
-  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; border-radius:inherit;
-  background:radial-gradient(ellipse 58% 125% at var(--beam,50%) 0%,var(--reflection),transparent);
-}
-.hero-actions .watch span{color:#546275; border-left:1px solid #b9c3ce; padding-left:10px; font-size:13px; font-weight:550}
-.hero-actions i{
-  flex:none; display:flex; justify-content:center; align-items:center; width:37px; height:37px; border-radius:50%;
-  color:#fff; --shine:#929faf; --mid:#303e52; --low:#0d1421; --glow:#1024404d;
-  background:radial-gradient(ellipse 75% 78% at 36% 16%,#ffffff6b 0%,transparent 54%),
-    radial-gradient(circle at 46% 20%,var(--shine),var(--mid) 42%,var(--low) 86%);
-  box-shadow:inset 0 1px 1px #ffffff91,inset 0 -1px 2px #0002,0 1px 0 #fff,0 3px 6px var(--glow),0 0 0 2px #1019250a;
-}
-.hero-actions .watch i{width:32px; height:32px}
-.hero-actions .try-btn{justify-content:flex-start; padding-left:clamp(12px,1.6vw,23px); gap:12px; text-align:left}
-.hero-actions .try-btn span{min-width:0}
-.hero-actions .try-btn small{display:block; margin-top:2px; font-weight:480; font-size:12px; color:#4c5a6d; letter-spacing:0}
-.hero-actions [data-try] i{--shine:#72d2ff; --mid:#2581fc; --low:#134abc; --glow:#0954d64a}
-.hero-actions [data-try-mia] i{--shine:#74efd1; --mid:#0ab792; --low:#02705f; --glow:#00806d50}
-.hero-actions svg{display:block; flex:none; transition:transform .28s}
-@media (hover:hover) and (pointer:fine){
-  .hero-actions > :is(button,a):hover,.bar .btn-sm:hover{--lift:-2px; --spread:22px; --reflection:#ffffff32; --rim:4px}
-  .hero-actions .btn:hover svg,.hero-actions .watch:hover svg{transform:translateX(2px)}
-}
-.hero-actions > :is(button,a):active,.bar .btn-sm:active{--lift:2px; --rim:0px; --spread:9px; transform:translateY(2px) scale(.985); transition-duration:.07s}
-.hero-actions button:focus-visible,.cinema :focus-visible{outline:3px solid #377ffc; outline-offset:4px}
-@media(max-width:478px),(min-width:860px) and (max-width:1030px){
-  .hero-actions > :is(button,a),.hero-actions .btn{border-radius:16px; min-height:50px; font-size:15px; gap:7px; padding:4px 6px}
-  .hero-actions .try-btn{justify-content:center; gap:7px; padding:4px 5px; font-size:15px}
-  .hero-actions i{width:31px; height:31px}
-  .hero-actions .watch i{width:27px; height:27px}
-  .hero-actions .watch span{font-size:11.5px; padding-left:6px}
-  .hero-actions .try-btn small{font-size:10.5px; letter-spacing:-.01em}
-}
-@media(max-width:400px),(min-width:860px) and (max-width:915px){
-  .hero-actions .try-btn small{position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
-}
-@media(max-width:859px){
-  .hero{padding:calc(84px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 14px max(18px,env(safe-area-inset-left,0px))}
-  .hero h1{margin-top:9px}
-  .sub{font-size:17px; line-height:1.32; margin-top:10px}
-  .promise{font-size:14px; margin-top:13px}
-  .bar .btn-sm{padding:0 13px}
-}
-@media(max-width:859px) and (max-height:740px){
-  .eyebrow{font-size:11px}
-  .hero h1{font-size:min(7.55vw,31px); margin-top:5px}
-  .sub{font-size:15px; margin-top:7px}
-  .hero-actions{margin-top:12px; gap:9px}
-  .hero-actions > :is(button,a){min-height:45px}
-  .promise{margin-top:10px; font-size:13px}
-  .hint{height:34px; font-size:13px}
-}
-@media(max-width:360px){
-  .hero-actions > :is(button,a),.hero-actions .btn,.hero-actions .try-btn{font-size:13px; gap:5px}
-  .hero-actions .watch span{display:none}
-  .hero-actions .btn svg{width:16px}
-}
-/* The player is independent of the page's scroll position. */
-html:has(.cinema[open]){overflow:hidden}
-.cinema{padding:0; margin:auto; background:#111722; color:white; width:min(94vw,calc(71vh - 52px),560px); width:min(94vw,calc(71dvh - 52px),560px); border:0; border-radius:26px; box-shadow:0 30px 100px #0007; overflow:hidden}
-.cinema::backdrop{background:#07101ed6; -webkit-backdrop-filter:blur(13px); backdrop-filter:blur(13px)}
-.cinema-window{position:relative; aspect-ratio:3 / 4}
-.cinema canvas{cursor:pointer; display:block; width:100%; height:100%; position:absolute; inset:0}
-.cinema button{display:grid; place-items:center; width:44px; height:44px; flex:none; cursor:pointer; color:white; background:transparent; padding:0; border:0; border-radius:50%}
-.cinema [data-close]{position:absolute; top:9px; right:10px; background:#07142296; border:1px solid #ffffff47}
-.cinema button:hover{background:#15283c}
-.cinema .transport{display:flex; gap:10px; min-height:58px; align-items:center; padding:0 18px 0 6px}
-.cinema input{margin:0; accent-color:#fff; min-width:0; flex:1; cursor:pointer; height:44px}
-.cinema [data-time]{font:500 13px/1 var(--font); font-variant-numeric:tabular-nums; white-space:nowrap}
-@media(max-height:495px) and (orientation:landscape){
-  .cinema{width:min(88vw,calc(70vh + 61px)); width:min(88vw,calc(70dvh + 61px))}
-  .cinema[open]{display:grid; grid-template-columns:1fr 61px}
-  .cinema .transport{flex-direction:column; padding:6px 0 10px; min-height:0; gap:6px}
-  .cinema input{writing-mode:vertical-lr; direction:rtl; width:44px; min-height:0; max-height:45dvh}
-  .cinema [data-time]{font-size:10px}
-}
-.cinema .play,.cinema .replay,.cinema [data-paused] .pause,.cinema [data-ended] .pause{display:none}
-.cinema [data-paused] .play,.cinema [data-ended] .replay{display:block}
-@media(prefers-reduced-motion:no-preference){
-  .cinema[open]{animation:open-film .32s cubic-bezier(.22,.85,.26,1)}
-  @keyframes open-film{from{opacity:.4; transform:translateY(14px) scale(.965)}}
-}
-@media(prefers-reduced-motion:reduce){
-  .hero-actions > :is(button,a),.hero-actions svg,.bar .btn-sm{transform:none!important; transition:none}
-}
-
 </style>
 <script src="/_vercel/insights/script.js" defer></script>
 </head>
@@ -620,15 +818,14 @@ html:has(.cinema[open]){overflow:hidden}
 <section class="hero" data-scene="0">
 <div class="hero-in">
 <p class="eyebrow">For home inspectors</p>
-<h1>Run a fully staffed inspection business without hiring anyone.</h1>
-<p class="sub">Mia answers your phone.<br>Spex Business runs your office.<br>Spex writes your reports.</p>
-<div class="hero-actions">
-<a class="btn" href="/pricing">Start your plan<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M4 12H20M13 5L20 12L13 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></a>
-<button type="button" class="watch" data-watch aria-label="Watch film, 45 seconds" aria-haspopup="dialog" hidden>
-<i aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M6 4.7q0-2 1.8-1l9 5.35q1.6.95 0 1.9l-9 5.35q-1.8 1-1.8-1Z" fill="currentColor"/></svg></i>
-Watch film <span>45s</span></button>
-</div>
-<p class="promise" data-hero-end>Faster reports, or three months free.</p>
+<h1><span>Run</span> <span>a</span> <span>fully</span> <span>staffed</span> <span>inspection</span> <span>business</span> <span>without</span> <span>hiring</span> <span>anyone.</span></h1>
+<p class="sub"><span>Mia answers your phone.</span><br><span>Spex Business runs your office.</span><br><span>Spex writes your reports.</span></p>
+<!-- The promise stands before the buttons so that on a phone the words end with the one row of two buttons, the
+     lowest the words can end, and the film's house and the man on its roof stay clear below them. It is not a
+     control, so the keyboard's order is the same; a wide screen still shows it under the buttons (its rules), and
+     there the film's script puts it after them, so that it is read where it is seen. -->
+<p class="promise">Faster reports, or three months free.</p>
+<div class="cta" data-hero-end><a class="btn" href="/pricing">Start your plan</a><button type="button" class="try-btn" data-try><i></i><span>Try Spex now <small>Talk to the app, live</small></span></button><button type="button" class="try-btn try-btn-mia" data-try-mia><i></i><span>Try Mia now <small>Call our AI receptionist</small></span></button></div>
 </div>
 <div class="hint">
 <span>Scroll to follow one job</span>
@@ -642,19 +839,19 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
 <span>Available now</span>
 </div>
-<p class="kicker"><span class="full">Mia, your voice receptionist</span><span class="brief">Mia · Voice receptionist</span></p>
-<h2><span class="full">Keep your calendar filled without answering the phone.</span><span class="brief">You’re on the roof. Mia’s on the phone.</span></h2>
-<p class="say"><span class="full">Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.</span><span class="brief">She quotes a price and books the inspection.</span></p>
+<p class="kicker">Mia, your voice receptionist</p>
+<h2>Keep your calendar filled without answering the phone.</h2>
+<p class="say">Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.</p>
 <!-- The phone call the film shows in this scene: his phone rings on the truck's dash while he is on the
-     roof, Mia answers, and the job lands on his calendar. The captions condense the transcript below.
-     The time booked here is the first line of the calendar
+     roof, Mia answers, and the job lands on his calendar. The film draws these very words; they are also
+     here as text for anyone who can't see the film. The time booked here is the first line of the calendar
      in the next scene (data-desk). -->
-<div class="sr" data-call id="film-call" data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar" data-confirmed="Booked">
+<div class="sr" data-call data-ring="Incoming call" data-answered="Mia answered" data-booked="Tomorrow, 9:00 AM" data-booked-note="Booked on your calendar">
 <p>In the film, your phone rings while you are on the roof, and Mia answers it.</p>
-<p data-who="call" data-label="Caller" data-caption="How much for 2,000 sq ft?">The caller: <q>How much for a 2,000-square-foot house?</q></p>
-<p data-who="mia" data-label="Mia" data-caption="That’s $425." data-focus="$425.">Mia: <q>A house that size is $425.</q></p>
-<p data-who="call" data-label="Caller" data-caption="Tomorrow morning?">The caller: <q>Can you come tomorrow morning?</q></p>
-<p data-who="mia" data-label="Mia" data-caption="You’re booked for 9 AM." data-focus="9 AM.">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
+<p data-who="call" data-label="Caller">The caller: <q>How much for a 2,000-square-foot house?</q></p>
+<p data-who="mia" data-label="Mia">Mia: <q>A house that size is $425.</q></p>
+<p data-who="call" data-label="Caller">The caller: <q>Can you come tomorrow morning?</q></p>
+<p data-who="mia" data-label="Mia">Mia: <q>Yes. You're booked for 9:00 AM.</q></p>
 <p>Booked on your calendar: tomorrow at 9:00 AM.</p>
 </div>
 </div>
@@ -666,19 +863,20 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.8 V8 L10.2 9.6"></path></svg>
 <span>Available now</span>
 </div>
-<p class="kicker"><span class="full">Spex Business, your office</span><span class="brief">Spex Business</span></p>
-<h2><span class="full">Grow your inspection business and leave the office to us.</span><span class="brief">Turn requests into bookings.</span></h2>
-<p class="say"><span class="full">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</span><span class="brief">Spex replies with your price, open times and a booking link.</span></p>
+<p class="kicker">Spex Business, your office</p>
+<h2>Grow your inspection business and leave the office to us.</h2>
+<p class="say">A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.</p>
 <!-- What the film shows in this scene: two requests come in, Spex Business answers each one, and each job
-     lands on the calendar under the one Mia booked by phone. The full exchange is here as text. -->
-<div class="sr" data-desk id="film-desk" data-cal="Your calendar" data-count="booked">
+     lands on the calendar under the one Mia booked by phone. The film draws these very words; they are
+     also here as text for anyone who can't see the film. -->
+<div class="sr" data-desk data-cal="Your calendar" data-count="booked">
 <p>In the film, two requests come in and Spex Business books them both.</p>
 <p data-row data-when="Tomorrow, 9:00 AM" data-from="Phone">Already on your calendar: tomorrow at 9:00 AM, booked by Mia on the phone.</p>
-<p data-who="mail" data-label="Email from Dana, an agent" data-short-label="Dana · Email" data-caption="412 Palm Ave this Friday?">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
-<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Friday at 2 PM · $425" data-focus="$425">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
+<p data-who="mail" data-label="Email from Dana, an agent">An email from Dana, an agent: <q>Can you inspect 412 Palm Ave on Friday afternoon?</q></p>
+<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Friday at 2:00 PM is open. The inspection is $425.</q></p>
 <p data-row data-when="Friday, 2:00 PM" data-from="Email">Booked on your calendar: Friday at 2:00 PM.</p>
-<p data-who="form" data-label="Your website form, from Marcus" data-short-label="Marcus · Web" data-caption="Pre-listing next week?">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
-<p data-who="biz" data-label="Spex Business replied" data-short-label="Spex Business" data-caption="Monday at 10 AM · $375" data-focus="$375">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
+<p data-who="form" data-label="Your website form, from Marcus">The form on your website, filled out by Marcus: <q>I need a pre-listing inspection early next week.</q></p>
+<p data-who="biz" data-label="Spex Business replied">Spex Business replies: <q>Monday at 10:00 AM is open. The inspection is $375.</q></p>
 <p data-row data-when="Monday, 10:00 AM" data-from="Website">Booked on your calendar: Monday at 10:00 AM.</p>
 </div>
 </div>
@@ -690,19 +888,22 @@ Watch film <span>45s</span></button>
 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M5.2 8.2 L7.2 10.2 L10.9 6.1"></path></svg>
 <span>Working today</span>
 </div>
-<p class="kicker"><span class="full">Spex, your inspection companion</span><span class="brief">Spex</span></p>
+<p class="kicker">Spex, your inspection companion</p>
 <h2>Let your voice do the paperwork.</h2>
-<p class="say"><span class="full">Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.</span><span class="brief">Say what you see. Spex takes the photo and files it by room.</span></p>
-<!-- The conversation the film shows in this scene. The short captions keep this full transcript
+<p class="say">Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.</p>
+<!-- The conversation the film shows in this scene. The film draws these very words; they are also here
      as text for anyone who can't see the film. -->
-<div class="sr" data-talk id="film-talk" data-report-title="Home inspection report" data-filed="Filed under Attic" data-filed-note="Photo taken at 4×">
+<div class="sr" data-talk data-filed="Filed under Attic" data-filed-note="Photo taken at 4×" data-caption="Water stain at the vent pipe">
 <p>In the film, you talk and Spex answers.</p>
-<p data-who="you" data-label="You">You: <q>Spex, open the camera.</q></p>
+<p data-who="you" data-label="You">You: <q>Hey Spex, open the camera.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Camera open.</q></p>
-<p data-who="you" data-label="You" data-caption="Flash and light on. Zoom to 4×.">You: <q>Spex, put the flash on, put the light on, and zoom in 4×.</q></p>
-<p data-who="spex" data-label="Spex" data-caption="Ready at 4×." data-focus="4×.">Spex: <q>Flash on, light on, 4×.</q></p>
-<p data-who="you" data-label="You">You: <q>Take it.</q></p>
+<p data-who="you" data-label="You">You: <q>Put the flash on, put the light on, and zoom in 4×.</q></p>
+<p data-who="spex" data-label="Spex">Spex: <q>Flash on, light on, 4×.</q></p>
+<p data-who="you" data-label="You">You: <q>Okay, now take it.</q></p>
 <p data-who="spex" data-label="Spex">Spex: <q>Got it.</q></p>
+<p data-who="you" data-label="You">You: <q>Draw a circle around the pipe.</q></p>
+<p data-who="you" data-label="You">You: <q>Change it to white.</q></p>
+<p data-who="you" data-label="You">You: <q>Add a caption: water stain at the vent pipe.</q></p>
 <p>Filed under Attic. Photo taken at 4×.</p>
 </div>
 </div>
@@ -711,12 +912,14 @@ Watch film <span>45s</span></button>
 <section class="scene scene-last" data-scene="4">
 <div class="card" data-card>
 <p class="kicker">The finished report</p>
-<h2><span class="full">More inspections on your calendar, not more nights at your laptop.</span><span class="brief">Get home with less to write.</span></h2>
-<p class="say"><span class="full">Every finding Spex files goes straight into the report, so there is far less left to write when you get home.</span><span class="brief">Each finding goes straight into your report.</span></p>
+<h2>More inspections on your calendar, not more nights at your laptop.</h2>
+<p class="say">Every finding Spex files goes straight into the report, so there is far less left to write when you get home.</p>
 </div>
 </section>
 
 </div>
+<span class="sr" role="status" aria-live="polite" data-snd-said data-said="The voices could not load."></span>
+<button type="button" class="snd s-off" data-snd aria-label="Play the voices" aria-pressed="false"><i></i><i></i><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/><path class="w" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w" d="M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="k" d="M15.5 10v4"/><path class="k" d="M18.5 7.5v9"/><path class="k" d="M21.5 9.5v5"/></svg></b></button>
 <div class="film" data-film-box aria-hidden="true"><canvas data-film></canvas></div>
 </div>
 
@@ -884,21 +1087,6 @@ INSPYX LLC · Miami Gardens, FL<br>
 </div>
 </div>
 
-<dialog class="cinema" aria-label="A day with Gablewalk" data-cinema data-chapters="A day with Gablewalk|Mia · Phone calls|Spex Business · Available now|Spex · In the attic|Your inspection report">
-<div class="cinema-window">
-<canvas data-screen role="img" aria-label="A home inspection from the first call to the report" aria-describedby="film-call film-desk film-talk"></canvas>
-<button type="button" aria-label="Close film" data-close><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M5 15L15 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-</div>
-<div class="transport">
-<button type="button" aria-label="Pause" data-toggle autofocus>
-<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-<path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/><path class="play" d="M6 4q0-1 1-.5l14 8q1 .5 0 1l-14 8Q6 21 6 20Z"/>
-<path class="replay" d="M4 11a8 8 0 1 1 1.3 5M4 5v6h6" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-</svg></button>
-<input type="range" min="0" max="45" step="0.1" value="0" aria-label="Film position in seconds">
-<span data-time aria-hidden="true">0:00 / 0:45</span>
-</div>
-</dialog>
 <script src="/assets/home.js" defer></script>
 <script src="/assets/try/try.js" defer></script>
 <script src="/assets/places.js" defer></script>

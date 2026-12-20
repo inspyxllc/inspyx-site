@@ -117,12 +117,7 @@ const turnDone = { serverContent: { turnComplete: true } };
   await group('the button and the overlay', async () => {
     const r = relay(); const { ctx, page } = await open(browser, r);
     await page.waitForSelector('[data-try]');
-    ok('the two live demos follow the pricing and film buttons in the hero', await page.evaluate(() => {
-      const hero = document.querySelector('.hero-actions');
-      const [pricing, film, spex, mia] = hero.children;
-      return pricing.getAttribute('href') === '/pricing' && film.matches('[data-watch]') &&
-        spex.matches('[data-try]') && mia.matches('[data-try-mia]');
-    }));
+    ok('"Try Spex now" and "Try Mia now" sit in the hero, beside "Start your plan"', await page.evaluate(() => { const b = document.querySelector('[data-try]'), m = document.querySelector('[data-try-mia]'); return b.previousElementSibling && /pricing/.test(b.previousElementSibling.getAttribute('href')) && m && b.nextElementSibling === m; }));
     ok('the overlay\'s code waits for the click', !(await page.evaluate(() => !!window.TrySpex || !!window.TryMia)));
     await page.mouse.wheel(0, 900); await page.waitForTimeout(400);
     const y = await page.evaluate(() => window.scrollY);

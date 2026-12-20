@@ -1169,6 +1169,8 @@
   function open(opener) {
     if (window.TryMia && window.TryMia.isOpen && window.TryMia.isOpen()) window.TryMia.close();
     if (S) return;
+    // the film's voices stop as the demo opens: never two Spexes heard at once
+    if (window.__inspyxFilm && window.__inspyxFilm.sound) window.__inspyxFilm.sound(false);
     S = fresh(); S.opener = opener || null;
     screen = null; toastEl = null;
     build();
