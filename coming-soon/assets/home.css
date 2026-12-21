@@ -496,7 +496,7 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 /* Tablets held upright and narrow windows: the phone page, centred on a dark ground */
 @media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){
   html,body{background:var(--night)}
-  .foot{max-width:var(--col); margin:0 auto}
+  .foot, .guides-home{max-width:var(--col); margin:0 auto}
 }
 
 /* Wide screens: the window is the film, the words stand over it in a column on the left. --m is the side margin (the
@@ -724,8 +724,11 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .rv-foot nav{margin-top:6px}
 .rv-foot nav a{display:inline-block; margin:0 8px}
 
-/* Guides section + footer badges (moved from inline style attributes, 2026-12-20 checker fixes). */
-.guides-home{max-width:760px;margin:auto;padding:48px 24px}
+/* Guides section + footer badges (moved from inline style attributes, 2026-12-20 checker fixes). The guides list
+   draws its own white ground and stands over the film, as the sheet, the waitlist and the footer do (2026-12-21): left
+   clear, it showed the body's ground, which the film turns black for the waitlist and the dark footer, so its words
+   stood dark on black. Full width; its words keep their 760 px column. */
+.guides-home{position:relative;z-index:2;background:var(--bg);padding:48px max(24px, calc((100% - 712px) / 2))}
 .foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
 /* phones: every link in the guides list and every footer badge is a tap target of at least 44 px */
 @media (max-width:520px){

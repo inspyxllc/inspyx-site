@@ -871,6 +871,25 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
+  // The guides list draws its own white ground and stands over the film, on a phone, the tablet's column and a wide
+  // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which the film turns black for
+  // the waitlist and the dark footer, and its words stood dark on black).
+  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const seen = [];
+    for (const stop of ['guides', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
+        const y = stop === 'end' ? document.documentElement.scrollHeight : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
+        window.scrollTo(0, y); if (f) { f.settle(); await f.rest(); }
+        const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
+        return stop + ':' + getComputedStyle(g).backgroundColor + (b.bottom > 0 && b.top < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
+      }, stop));
+    }
+    ok(w + ' px: the guides list has its own white ground, over the film, at its place and at the end of the page', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && errs.length === 0, seen.join(' | '));
+    await ctx.close();
+  }
+
   // ---- a very tall window (a large monitor, or one turned upright): each sequence still plays out inside its own stretch
   for (const [w, h] of [[1600, 1900], [1200, 2300]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop: true });
