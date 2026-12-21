@@ -231,6 +231,18 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     await o.ctx.close();
   });
 
+  await group('already in the account: people named only in the inspections count; the ones this import just added do not (Codex P2 on #310)', async () => {
+    const line = async (o) => (await o.page.locator('[data-already-people]').isVisible()) ? ((await o.page.locator('[data-already-people]').textContent()) || '').trim() : '';
+    const read = async (rows) => {
+      const o = await open(browser, { sync: syncServer(rows), spx: spxServer() });
+      await paste(o.page, KEY); await o.page.locator('[data-check]').click();
+      await until(async () => await o.page.locator('[data-preview]').isVisible());
+      const l = await line(o); await o.ctx.close(); return l;
+    };
+    ok('Maria Lopez is only named in an inspection and is already in People: "1 already in your account"', (await read(seed().concat([person('seed-1', 'Maria Lopez', 'client')]))) === '1 already in your account');
+    ok('nobody there beyond the import itself: people it just added (clients, agents, inspection names) are not counted', (await read(seed())) === '');
+  });
+
   await group('an autofilled box, a refused key, a file', async () => {
     let sync = syncServer(seed()), spx = spxServer(), o = await open(browser, { sync, spx });
     // A value put in by something other than his typing or pasting (a browser's autofill): refused, nothing sent.
