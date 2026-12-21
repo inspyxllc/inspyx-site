@@ -17,11 +17,22 @@
       var v = attrs[k];
       if (k === 'text') el.textContent = v;
       else if (k === 'cls') el.className = v;
+      else if (k === 'onclick') tap(el, v);
       else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
       else if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v === true ? '' : v);
     });
     (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return el;
+  }
+  /* A tap fires once, from the click, or from a pointer that went down and up on the same control. 3D transforms can
+     make a browser send the click to the wrong element, so the pointer path is the backup. */
+  var downOn = null;
+  function tap(el, fn) {
+    var last = 0;
+    function run(e) { var t = Date.now(); if (t - last < 400) return; last = t; fn.call(el, e); }
+    el.addEventListener('click', run);
+    el.addEventListener('pointerdown', function () { downOn = el; });
+    el.addEventListener('pointerup', function (e) { if (downOn === el && e.button === 0) { downOn = null; run(e); } });
   }
   var NS = 'http://www.w3.org/2000/svg';
   function icon(d) {
