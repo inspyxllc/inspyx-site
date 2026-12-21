@@ -106,6 +106,8 @@ footer.sf .sf-base nav a:hover{color:#fff}
    tapped with a finger: its links keep the full 44 px. Width alone cannot tell a finger from a mouse. */
 @media (any-pointer: coarse){
   footer.sf .sf-col a, footer.sf .sf-contact a{min-height:44px}
+  /* The phone link's wide-footer 38 px rule is more specific than the line above; without this it stays 38 px since #308 stopped it wrapping. */
+  footer.sf .sf-contact a[href^="tel:"]{min-height:44px}
 }
 @media (prefers-reduced-motion: reduce){
   footer.sf .sf-social a, footer.sf .foot-badge a, footer.sf .sf-btn{transition:none}
