@@ -107,6 +107,10 @@
     var me = opened || STAND_IN, now = Date.now(), imp = window.inspyxImport;
     var rows = book.rows(), past = PS.keptForReader(pastBook.rows(), me);
     var people = { push: [], changes: [], plan: [] }, left = [], history = null, cuts = [];
+    /* What the planners left out because it is already in the account (their own word for it, not the repeats joined inside
+       the import: those are in [skipped]): people planned 'unchanged' against People as it stood, inspections and services the
+       readers count as already there. */
+    var already = { people: 0, past: 0, prices: 0 };
     var runPeople = function () {
       if (source.file && source.kind === 'past') return null;
       var r = source.file
@@ -123,6 +127,7 @@
       if (source.file) cols = { columns: r1.columns || [], fields: r1.fields || [], ok: !!r1.has_name, byValues: !!r1.by_values };
       var a = CI.applyPlan(rows, r1.plan || [], me, now, newId);
       people = { push: a.push, changes: a.changes, plan: r1.plan || [] };
+      already.people = (r1.plan || []).filter(function (e) { return e.action === 'unchanged'; }).length;
       left = left.concat(r1.skipped || []);
       if (r1.cut && r1.cut_message) cuts.push(r1.cut_message);
       rows = merged(rows, a.push);
@@ -141,6 +146,9 @@
         // A file past the reader's limit is read to there, and says so (Codex on #133): never cut quietly.
         if (r2.cut && r2.cut_message) cuts.push(r2.cut_message);
         if (source.file) { unread = r2.unread || []; cols = { columns: r2.columns || [], fields: r2.fields || [], ok: !!r2.can_file, byValues: !!r2.by_values }; }
+        // A past-inspections file is the only thing naming people then: the ones it names that are already there count too.
+        if (!r1) already.people = ((r2.people && r2.people.plan) || []).filter(function (e) { return e.action === 'unchanged'; }).length;
+        already.past = (r2.inspections || []).filter(function (x) { return !x.new; }).length;
         history = PS.newRows(r2.inspections || [], me, now, newId, importId);
         history.read = r2.inspections || [];
       }
@@ -150,10 +158,11 @@
       var r3 = parse(imp.spectora('prices', { records: source.services, cut: source.cuts.services }, { existing_prices: standingPrices().map(function (s) { return s.name; }) }));
       if (r3.status === 'ok') {
         prices = { push: priceRows(r3.prices || [], me, now, newId), lines: r3.prices || [] };
+        already.prices = (r3.already || []).length;
         left = left.concat(r3.skipped || []);
       }
     }
-    return { people: people, history: history, prices: prices, left: left, cuts: cuts, unread: unread, cols: cols };
+    return { people: people, history: history, prices: prices, left: left, cuts: cuts, unread: unread, cols: cols, already: already };
   }
 
   // His matches for the file's columns (the old import pages' table, 2026-11-27): field -> column, or null for none.
@@ -225,19 +234,23 @@
     // Only what was found (the lead, 2026-11-27): no "0 clients", no empty card.
     $('[data-count-people]').textContent = [roles.clients ? words('count-of', { n: roles.clients, what: words(roles.clients === 1 ? 'client-1' : 'client-n') }) : '',
       roles.agents ? words('count-of', { n: roles.agents, what: words(roles.agents === 1 ? 'agent-1' : 'agent-n') }) : ''].filter(Boolean).join(' · ');
-    $('[data-card="people"]').hidden = roles.clients + roles.agents === 0;
+    var al = p.already || { people: 0, past: 0, prices: 0 };
+    // What is already in the account is said in its own line; a card with nothing new but something already there stays.
+    var saidAlready = function (sel, n) { var e = $(sel); e.textContent = n ? words('already', { n: n }) : ''; e.hidden = !n; };
+    saidAlready('[data-already-people]', al.people); saidAlready('[data-already-past]', al.past); saidAlready('[data-already-prices]', al.prices);
+    $('[data-card="people"]').hidden = roles.clients + roles.agents === 0 && !al.people;
     var lp = $('[data-list-people]'); lp.textContent = '';
     p.people.changes.slice(0, SHOWN).forEach(function (c) { lp.appendChild(el('li', null, c.name)); });
     var pastN = p.history ? p.history.push.length : 0;
     $('[data-count-past]').textContent = pastN ? plural('past', pastN) : '';
-    $('[data-card="past"]').hidden = pastN === 0;
+    $('[data-card="past"]').hidden = pastN === 0 && !al.past;
     var lpa = $('[data-list-past]'); lpa.textContent = '';
     (p.history ? p.history.push : []).slice(0, SHOWN).forEach(function (r) {
       var d = r.data || {}; lpa.appendChild(el('li', null, [dayText(d.date) || d.dateInFile, d.address].filter(Boolean).join(' · ')));
     });
     var priceN = p.prices.push.length, pc = $('[data-card="prices"]');
     $('[data-count-prices]').textContent = priceN ? plural('prices', priceN) : '';
-    pc.hidden = priceN === 0;
+    pc.hidden = priceN === 0 && !al.prices;
     var lpr = $('[data-list-prices]'); lpr.textContent = '';
     p.prices.lines.slice(0, SHOWN).forEach(function (x) { lpr.appendChild(el('li', null, x.name + ' · ' + MONEY.format(x.fee_cents / 100))); });
     var left = p.left.concat(p.history ? p.history.problems.map(function (x) { return { line: x.line, reason: x.problem }; }) : []);
@@ -250,6 +263,9 @@
     }
     var n = p.people.push.length + pastN + priceN;
     // Nothing to bring: Bring in can't be tapped (the lead, 2026-11-27).
+    // Nothing new but something already there: no button, the page says so.
+    var everything = n === 0 && al.people + al.past + al.prices > 0;
+    $('[data-everything]').textContent = everything ? words('everything') : ''; $('[data-everything]').hidden = !everything; $('[data-nothing]').hidden = everything; $('[data-go]').hidden = everything;
     var go = $('[data-go]'); go.textContent = n ? words('bring-n', { n: n }) : words('bring-0'); go.disabled = busy || n === 0;
     go.setAttribute('data-n', String(n));
     plan = { n: n, sig: signature(p) };
