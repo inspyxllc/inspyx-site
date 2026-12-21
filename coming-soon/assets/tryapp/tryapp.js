@@ -310,6 +310,9 @@
     mount.addEventListener('pointerdown', function () { var hn = mount.querySelector('.ta-hint'); if (hn) hn.remove(); }, { once: true });
     if (fine && !still) {
       mount.addEventListener('pointermove', function (e) {
+        // Hold still while the pointer is on the screen, so taps land where they're aimed.
+        if (e.target.closest && e.target.closest('.ta-scr')) { if (!tilt.classList.contains('hold')) { tilt.classList.remove('live'); tilt.classList.add('hold'); tilt.style.removeProperty('--ry'); tilt.style.removeProperty('--rx'); } return; }
+        tilt.classList.remove('hold');
         var r = mount.getBoundingClientRect();
         var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
         tilt.classList.add('live');
@@ -317,7 +320,7 @@
         tilt.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
         var g = tilt.querySelector('.ta-gloss'); if (g) g.style.setProperty('--gx', (50 - x * 80).toFixed(1) + '%');
       });
-      mount.addEventListener('pointerleave', function () { tilt.classList.remove('live'); tilt.style.removeProperty('--ry'); tilt.style.removeProperty('--rx'); });
+      mount.addEventListener('pointerleave', function () { tilt.classList.remove('live', 'hold'); tilt.style.removeProperty('--ry'); tilt.style.removeProperty('--rx'); });
     }
   }
 
