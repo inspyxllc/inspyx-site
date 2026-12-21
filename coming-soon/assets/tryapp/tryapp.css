@@ -32,7 +32,7 @@
 .ta-seg button:focus-visible{outline:3px solid #3478F6; outline-offset:2px}
 
 /* stage: perspective, float and tilt */
-.ta-stage{position:relative; margin:34px auto 0; perspective:1600px; display:flex; justify-content:center; align-items:flex-start; touch-action:pan-y}
+.ta-stage{position:relative; margin:22px auto 0; padding-top:30px; perspective:1600px; display:flex; justify-content:center; align-items:flex-start; touch-action:pan-y}
 .ta-fit{transform-origin:top center; transition:height .5s cubic-bezier(.2,.8,.2,1)}
 .ta-float{transform-style:preserve-3d}
 @media (prefers-reduced-motion:no-preference){ .ta-float{animation:ta-float 7s ease-in-out infinite} }
@@ -72,7 +72,8 @@
 .ta-side button{appearance:none; border:0; background:transparent; text-align:left; font:inherit; font-size:14px; color:#3A3A3C; padding:9px 10px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:10px}
 .ta-side button svg, .ta-tabs button svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none}
 .ta-side button[aria-current="page"]{background:#EEF3FE; color:#1F5FD6; font-weight:600}
-.ta-main{flex:1; min-width:0; overflow:auto; scrollbar-width:thin; position:relative}
+.ta-main{flex:1; min-width:0; overflow:auto; scrollbar-width:none; position:relative}
+.ta-main::-webkit-scrollbar{display:none}
 .ta-tabs{flex:none; display:flex; justify-content:space-around; padding:8px 6px 22px; background:rgba(249,249,249,.94); border-top:1px solid #E5E5EA; backdrop-filter:blur(10px)}
 .ta-tabs button{appearance:none; border:0; background:transparent; font:inherit; font-size:10.5px; color:#8E8E93; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:52px; min-height:44px; cursor:pointer; position:relative}
 .ta-tabs button[aria-current="page"]{color:#1F5FD6}
@@ -100,6 +101,7 @@
 .ta-tag{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 7px; border-radius:6px; background:rgba(255,255,255,.16)}
 .ta-btn{appearance:none; border:0; font:inherit; font-size:14px; font-weight:600; min-height:40px; padding:0 16px; border-radius:12px; cursor:pointer; background:#0B0B0C; color:#fff; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .15s}
 .ta-btn:active{transform:scale(.97)}
+.ta-btn svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none}
 .ta-btn.light{background:#fff; color:#0B0B0C; border:1px solid #D1D1D6}
 .ta-btn.blue{background:#1F5FD6}
 .ta-btn.wide{width:100%; margin-top:12px}
@@ -184,10 +186,10 @@
 /* toast and hint */
 .ta-toast{position:absolute; left:50%; bottom:86px; transform:translate(-50%, 20px); max-width:84%; padding:10px 14px; border-radius:14px; background:rgba(20,20,22,.92); color:#fff; font-size:12.5px; line-height:1.35; text-align:center; opacity:0; transition:opacity .25s, transform .25s; z-index:60; pointer-events:none}
 .ta-toast.on{opacity:1; transform:translate(-50%, 0)}
-.ta-hint{position:absolute; z-index:5; top:-14px; left:50%; transform:translateX(-50%); font-size:13px; font-weight:600; padding:8px 12px; border-radius:999px; background:#fff; box-shadow:0 8px 24px rgba(20,40,80,.16); white-space:nowrap}
+.ta-hint{position:absolute; z-index:5; top:-6px; left:50%; transform:translateX(-50%); font-size:13px; font-weight:600; padding:8px 12px; border-radius:999px; background:#fff; box-shadow:0 8px 24px rgba(20,40,80,.16); white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){ .ta-hint{animation:ta-bob 2.4s ease-in-out infinite} }
 @keyframes ta-bob{0%,100%{transform:translate(-50%, 0)} 50%{transform:translate(-50%, -5px)}}
-.ta-note{margin:56px auto 0; max-width:640px; text-align:center; font-size:12.5px; line-height:1.5; color:var(--ink-faint, #6E6E73)}
+.ta-note{margin:18px auto 0; max-width:640px; text-align:center; font-size:12.5px; line-height:1.5; color:var(--ink-faint, #6E6E73)}
 .ta-cta{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:22px}
 .ta-cta a{display:inline-flex; align-items:center; min-height:48px; padding:0 22px; border-radius:999px; font-weight:600; text-decoration:none; background:#0B0B0C; color:#fff}
 .ta-cta a.alt{background:#fff; color:#0B0B0C; box-shadow:0 0 0 1px #D1D1D6 inset}
