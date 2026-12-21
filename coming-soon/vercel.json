@@ -1253,6 +1253,15 @@
       ]
     },
     {
+      "source": "/assets/email/sky-strip.c8ace638.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/assets/home.min.82a8e5fd.css",
       "headers": [
         {
