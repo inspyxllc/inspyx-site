@@ -269,6 +269,9 @@ async function open(browser, o) {
     await o.page.waitForTimeout(500);
     const frame2 = await copyOf('frame');
     ok('the codes follow the address when it is saved', frame2.includes('https://gablewalk.com/book/morales-two"') && (await copyOf('button')).includes('https://gablewalk.com/book/morales-two"'), frame2);
+    // The sample report link (2026-12-19, Moises's yes, marketing item 4): a link to the sample page for the same name, and the small link back.
+    const sampleCode = await copyOf('sample');
+    ok('the sample report code is the sample link for this name and a "Made with Gablewalk" link', sampleCode === '<a href="https://gablewalk.com/sample/morales-two">See a sample inspection report</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>' && (await o.page.evaluate(() => document.querySelector('[data-embed-sample]').href)) === 'https://gablewalk.com/sample/morales-two', sampleCode);
     ok('the page loads under its own rule with nothing refused', o.errs.length === 0, JSON.stringify(o.errs));
     await o.ctx.close();
 

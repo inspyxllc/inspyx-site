@@ -1522,6 +1522,8 @@
         if (!r.ok || r.json === null) throw new Error('status ' + r.status);
         return r.json;
       })
+      // A page may change what it loaded before it is drawn (the public sample puts the inspector's name in).
+      .then(function (j) { return typeof CFG.adapt === 'function' && j && j.state === 'open' ? CFG.adapt(j) : j; })
       .then(render, function () { show(message('failed', retry())); });
   }
 

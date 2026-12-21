@@ -355,3 +355,8 @@ dialog::backdrop{background:rgba(16,22,30,.55)}
 .viewer-live .ic{width:16px; height:16px; fill:currentColor; stroke:none}
 .viewer-stage{position:relative}
 
+
+/* The public sample report (sample.html, 2026-12-19): a plain note above it, and the link back below it. */
+.sample-note{margin:0; padding:10px var(--gr) 10px var(--gl); background:var(--wash); color:var(--muted); font-size:13px; text-align:center}
+.sample-made{margin:0; padding:14px var(--gr) calc(22px + env(safe-area-inset-bottom, 0px)) var(--gl); text-align:center; font-size:13px; color:var(--muted)}
+.sample-made a{color:inherit; text-decoration:underline; display:inline-block; padding:14px 10px}
