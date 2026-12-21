@@ -147,7 +147,16 @@
         if (r2.cut && r2.cut_message) cuts.push(r2.cut_message);
         if (source.file) { unread = r2.unread || []; cols = { columns: r2.columns || [], fields: r2.fields || [], ok: !!r2.can_file, byValues: !!r2.by_values }; }
         // A past-inspections file is the only thing naming people then: the ones it names that are already there count too.
-        if (!r1) already.people = ((r2.people && r2.people.plan) || []).filter(function (e) { return e.action === 'unchanged'; }).length;
+        // With clients and agents read first, the inspections also name people (Codex P2 on #310): the ones only they name who
+        // are already in People count too. r2 is planned after r1's people were merged in, so anyone r1 planned (added,
+        // filled, or already counted) comes back 'unchanged' here: those are left out, matched on the name, as the planners do.
+        var seen = {};
+        (r1 ? (r1.plan || []) : []).forEach(function (e) { seen[String((e.row && e.row.name) || e.name || '').trim().toLowerCase()] = true; });
+        ((r2.people && r2.people.plan) || []).forEach(function (e) {
+          var k = String((e.row && e.row.name) || e.name || '').trim().toLowerCase();
+          if (e.action !== 'unchanged' || seen[k]) return;
+          seen[k] = true; already.people++;
+        });
         already.past = (r2.inspections || []).filter(function (x) { return !x.new; }).length;
         history = PS.newRows(r2.inspections || [], me, now, newId, importId);
         history.read = r2.inspections || [];
