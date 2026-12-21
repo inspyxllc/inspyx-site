@@ -207,6 +207,30 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
     });
   }
 
+  await group('already in the account: a section with nothing new keeps a line; everything there: no button', async () => {
+    const sync = syncServer(seed()), spx = spxServer();
+    let o = await open(browser, { sync, spx });
+    await paste(o.page, KEY); await o.page.locator('[data-check]').click();
+    await until(async () => await o.page.locator('[data-preview]').isVisible());
+    ok('first read: nothing is already there, so no "already" line shows', (await o.page.locator('[data-already-prices]').isHidden()) && (await o.page.locator('[data-already-past]').isHidden()));
+    await o.page.locator('[data-go]').click();
+    await until(async () => await o.page.locator('[data-done]').isVisible(), 10000);
+    await o.ctx.close();
+    // Read again: all of it is now in the account.
+    o = await open(browser, { sync, spx });
+    await paste(o.page, KEY); await o.page.locator('[data-check]').click();
+    await until(async () => await o.page.locator('[data-preview]').isVisible());
+    await until(async () => await o.page.locator('[data-everything]').isVisible());
+    const t = async (sel) => ((await o.page.locator(sel).textContent()) || '').trim();
+    ok('read again: past inspections and services show only "N already in your account"; their cards stay',
+      await o.page.locator('[data-card="past"]').isVisible() && /^\d+ already in your account$/.test(await t('[data-already-past]')) && (await t('[data-count-past]')) === '' &&
+      await o.page.locator('[data-card="prices"]').isVisible() && (await t('[data-already-prices]')) === '2 already in your account' && (await t('[data-count-prices]')) === '');
+    ok('read again: people already there are counted too', await o.page.locator('[data-card="people"]').isVisible() && /^\d+ already in your account$/.test(await t('[data-already-people]')));
+    ok('nothing new: "Everything here is already in your account." instead of Bring in, and no "Nothing is saved" line',
+      (await t('[data-everything]')) === 'Everything here is already in your account.' && await o.page.locator('[data-go]').isHidden() && await o.page.locator('.br-nothing').isHidden());
+    await o.ctx.close();
+  });
+
   await group('an autofilled box, a refused key, a file', async () => {
     let sync = syncServer(seed()), spx = spxServer(), o = await open(browser, { sync, spx });
     // A value put in by something other than his typing or pasting (a browser's autofill): refused, nothing sent.
