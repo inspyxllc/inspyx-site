@@ -472,6 +472,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .plans{list-style:none; margin:4px 0 0; padding:0; border-top:1px solid rgba(255,255,255,.16)}
 .plans li{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px 16px; align-items:baseline; padding:14px 0; border-bottom:1px solid rgba(255,255,255,.16)}
 .plans li.plan-add{margin-top:22px; border-top:1px solid rgba(255,255,255,.16)}
+/* (one hairline above the add-ons, not two) */
+.plans li:has(+ .plan-add){border-bottom:0}
 .plan-n, .plan-p{font-size:17px; line-height:1.35; font-weight:600; color:#fff}
 .plan-p{font-variant-numeric:tabular-nums; white-space:nowrap}
 .plan-s{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:14.5px; line-height:1.4; color:rgba(255,255,255,.66)}
