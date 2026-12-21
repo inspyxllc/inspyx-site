@@ -71,7 +71,8 @@ async function open(browser, where, opts) {
       const r = await open(browser, where, { w });
       const label = '/' + where + ' @ ' + w;
       const posted = r.calls.length === 1 && r.calls[0].method === 'POST' && r.calls[0].body === '{"action":"places"}';
-      const allOpen = r.state.pills.length === expectCount && r.state.pills.every((p) => !p.hidden && p.open && !p.full && /Spot #1 of (10|100)/.test(p.text));
+      const allOpen = r.state.pills.length === expectCount && r.state.pills.every((p) => !p.hidden && p.open && !p.full && (where === '' ? /^(10 of 10|100 of 100) spots left$/.test(p.text) : /Spot #1 of (10|100)/.test(p.text)));
+      if (where === '') ok(label + ': home pills read exactly "10 of 10 spots left" / "100 of 100 spots left", early group visible', r.state.pills.map((p) => p.text).join(' | ') === '10 of 10 spots left | 100 of 100 spots left' && r.state.groups.length === 1 && r.state.groups[0].visible && !r.state.groups[0].hidden, JSON.stringify({ pills: r.state.pills.map((p) => p.text), groups: r.state.groups }));
       ok(label + ': fetches same-origin /api/places once, renders exact Spot #1 pills, no errors, no sideways scroll',
         posted && allOpen && r.errs.length === 0 && r.away.length === 0 && r.state.sw <= w,
         JSON.stringify({ calls: r.calls, pills: r.state.pills.map((p) => p.text), errs: r.errs, away: r.away, sw: r.state.sw }));
@@ -88,8 +89,8 @@ async function open(browser, where, opts) {
       texts.join(' | '));
     const h = await open(browser, '', { places: mid });
     const hTexts = h.state.pills.map((x) => x.text);
-    ok('/ mid-run: shows both Founding 10 (#2) and Next 100 (#13) pills',
-      hTexts[0] === 'Founding 10: Spot #2 of 10 available · 7 left' && hTexts[1] === 'Next 100: Spot #13 of 100 available · 88 left',
+    ok('/ mid-run: shows founder (7 of 10 spots left) and early (88 of 100 spots left) pills',
+      hTexts[0] === '7 of 10 spots left' && hTexts[1] === '88 of 100 spots left',
       JSON.stringify(hTexts));
   }
 
@@ -111,8 +112,8 @@ async function open(browser, where, opts) {
     const h = await open(browser, '', { places: bothFull });
     ok('/ both full: both pills switch to full text and muted state',
       h.state.pills.every((x) => x.full && !x.open && !x.hidden) &&
-      h.state.pills[0].text === 'Founding 10: All 10 spots taken' &&
-      h.state.pills[1].text === 'Next 100: All 100 spots taken',
+      h.state.pills[0].text === 'All 10 spots taken' &&
+      h.state.pills[1].text === 'All 100 spots taken',
       JSON.stringify(h.state.pills));
   }
 
