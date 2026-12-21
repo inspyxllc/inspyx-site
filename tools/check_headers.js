@@ -145,6 +145,12 @@ async function walk(page) {
       ok('/sample/<name> at ' + w + ' px: the report is drawn and nothing is refused', (await page.evaluate(() => !!document.querySelector('.tag') && !!document.querySelector('.sample-made a'))) && refused.length === 0 && said.length === 0, JSON.stringify([refused, said]));
       await ctx.close();
     }
+    // The page's own address with no name gets the same rule (a page with none would run under the site's default),
+    // and noindex without nofollow: its "Made with Gablewalk" link may pass credit to the home page.
+    const bare = await open(browser, 'sample', { w: 390 });
+    const hb = bare.res.headers();
+    ok('/sample (no name): the same rule, noindex but followed, framed by nobody', hb['content-security-policy'] === SAMPLE_CSP && hb['x-robots-tag'] === 'noindex' && hb['x-frame-options'] === 'DENY', JSON.stringify([hb['content-security-policy'], hb['x-robots-tag']]));
+    await bare.ctx.close();
   }
 
   // ---- no other site shows these pages in a frame
