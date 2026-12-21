@@ -39,8 +39,12 @@
 @keyframes ta-float{0%,100%{transform:translateY(0) rotateZ(0)} 50%{transform:translateY(-10px) rotateZ(.25deg)}}
 .ta-tilt{transform-style:preserve-3d; transform:rotateX(var(--rx, 4deg)) rotateY(var(--ry, -6deg)); transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .ta-tilt.live{transition:transform .12s linear}
-.ta-stage:hover .ta-float{animation-play-state:paused}
-.ta-tilt.hold{transform:rotateX(0) rotateY(0)}
+/* Taps need a flat device: 3D transforms can make a browser hit the wrong element. The device settles flat while
+   the pointer is over it or a control inside has focus, and is always flat on touch screens. */
+.ta-stage:hover .ta-float, .ta-stage:focus-within .ta-float{animation:none; transform:none; transform-style:flat}
+.ta-stage:hover .ta-tilt, .ta-stage:focus-within .ta-tilt, .ta-tilt.hold{transform:none; transform-style:flat}
+.ta-stage:hover .ta-dev, .ta-stage:focus-within .ta-dev{transform-style:flat}
+@media (hover:none){ .ta-float{animation:none} .ta-tilt, .ta-float, .ta-dev{transform:none; transform-style:flat} .ta-shadow{display:none} }
 .ta-shadow{position:absolute; left:10%; right:10%; bottom:-34px; height:40px; border-radius:50%; background:radial-gradient(closest-side, rgba(10,20,40,.28), rgba(10,20,40,0)); filter:blur(6px); transform:translateZ(-80px)}
 .ta-swap{animation:ta-swap .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes ta-swap{0%{opacity:0; transform:rotateY(-28deg) translateZ(-120px) scale(.9)} 100%{opacity:1; transform:none}}
