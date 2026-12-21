@@ -40,6 +40,7 @@
 .ta-tilt{transform-style:preserve-3d; transform:rotateX(var(--rx, 4deg)) rotateY(var(--ry, -6deg)); transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .ta-tilt.live{transition:transform .12s linear}
 .ta-stage:hover .ta-float{animation-play-state:paused}
+.ta-tilt.hold{transform:rotateX(0) rotateY(0)}
 .ta-shadow{position:absolute; left:10%; right:10%; bottom:-34px; height:40px; border-radius:50%; background:radial-gradient(closest-side, rgba(10,20,40,.28), rgba(10,20,40,0)); filter:blur(6px); transform:translateZ(-80px)}
 .ta-swap{animation:ta-swap .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes ta-swap{0%{opacity:0; transform:rotateY(-28deg) translateZ(-120px) scale(.9)} 100%{opacity:1; transform:none}}
