@@ -41,7 +41,7 @@ header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('
 footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
 
 PAGES = [
- dict(slug='voice-inspection-reports',
+ dict(slug='voice-inspection-reports', date='2026-12-20', published='2026-12-11',
   title='Writing a home inspection report by voice — Gablewalk',
   desc='Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
@@ -52,9 +52,10 @@ PAGES = [
        ['You: “Spex, open the camera.” Spex: “Camera open.”', 'You: “Spex, put the flash on, put the light on, and zoom in 4×.” Spex: “Flash on, light on, 4×.”', 'You: “Take it.” Spex: “Got it.”'],
        'The photo is filed under Attic, taken at 4×.']),
    ('whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
+   ('sample-findings', 'What does a spoken finding become in the report?', ['This page is about the output. The workflow — how the walk itself runs — lives on the <a href="/voice-to-report-home-inspection-software">voice-to-report workflow page</a>. Here is the part inspectors ask about most: you say it plainly, Spex asks for anything missing one question at a time, and the report language comes back for your yes before it counts. Sample wording:', ('raw', '<div class="table-wrap"><table><thead><tr><th>You say</th><th>Spex asks</th><th>Report language you approve</th></tr></thead><tbody>\n<tr><td>“Attic, duct pulled off the boot, air blowing into the attic.”</td><td>“What severity?”</td><td>“A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”</td></tr>\n<tr><td>“Water heater, TPR discharge pipe ends short, no drain pan.”</td><td>“What severity?”</td><td>“The temperature-and-pressure relief discharge pipe terminates short of a safe discharge point, and no drain pan is installed under the water heater. Recommend correction by a licensed plumber.”</td></tr>\n<tr><td>“Kitchen counter outlet, GFCI didn’t trip on the tester.”</td><td>“Which counter — sink side or island?”</td><td>“The GFCI receptacle at the kitchen sink counter did not trip when tested. Recommend evaluation and repair by a licensed electrician.”</td></tr>\n<tr><td>“Back slope, shingles curling, granules in the gutter.”</td><td>“What severity?”</td><td>“Asphalt shingles on the rear slope show curling and granule loss, consistent with advanced wear. Recommend evaluation by a licensed roofing contractor.”</td></tr>\n</tbody></table></div>', ''), 'Notice what Spex does not do: it does not pick the severity, invent a cause, or soften your call. Severity is always asked, never guessed, the wording is read back, and nothing lands in the report without your yes. The samples above are illustrations of that handoff, not a comment library you are locked into — your wording wins whenever you edit it.'], 'Here is the part inspectors ask about most: you say it plainly, Spex asks for anything missing one question at a time, and the report language comes back for your yes before it counts. Sample wording: “Attic, duct pulled off the boot, air blowing into the attic.” “What severity?” “A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”'),
    ('your-client', 'What does your client get?', ['Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.']),
    ('how-much-faster', 'How much faster are reports?', ['We don’t promise a set number of minutes. Our promise is: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. If they don’t take less time, you choose: three months free, or walk away. It covers inspection businesses Gablewalk sets up.']),
-   ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free.']),
+   ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free. Mia, the AI receptionist who answers your phone, quotes your price and books the job, is $24.95 a month, always a separate add-on.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
   close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
@@ -76,7 +77,7 @@ PAGES = [
   buttons=[('btn', '/pricing#mia', 'Get Mia ($24.95/mo)'), ('btn quiet', '/pricing#mia', 'Start plan + Mia')],
   close='Want to hear her first? Call <a href="tel:+18887722919">(888) 772-2919</a>. Mia answers our line.'),
  dict(slug='ai-home-inspection-software',
-  date='2026-12-12',
+  date='2026-12-20', published='2026-12-12',
   title='Home inspection software with AI built in — Gablewalk',
   desc='Yes. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Spex writes your reports, Mia answers your phone.',
   q='Is there home inspection software with AI built in?',
@@ -90,7 +91,7 @@ PAGES = [
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Yearly plans cost $593, $701 and $809. See every plan on the <a href="/pricing">pricing page</a>.']),
    ('faq-iphone', 'Is Gablewalk an iPhone app?', ['Yes. Gablewalk is the iPhone app that lets you run a fully staffed inspection business without hiring anyone. It is on the App Store.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
-   ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Yes. Paste the key from your old app, and Gablewalk reads your clients, agents, past inspections and prices. It shows you all of it first and brings in only what you confirm, and undo is one tap. Spreadsheet exports (CSV or Excel, up to 10 MB) can be dropped in too.']),
+   ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Export first: templates, comments, client list and past reports, and keep those exports somewhere you control. We will not claim an import feature here that you cannot verify: email support@gablewalk.com with the software you use today and ask exactly what can be brought over, in what format, and what you would rebuild by hand, before you plan a switch around it.']),
    ('faq-trial', 'Is there a free trial?', ['Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by a 30-day money-back guarantee.']),
    ('faq-new', 'Is it for new inspectors?', ['Yes. I built Gablewalk, first for myself: an app you talk to while you walk the house. It is also the tool I would hand any new inspector who feels nervous about starting.']),
    ('faq-who', 'Who makes Gablewalk?', ['Gablewalk is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.']),
@@ -98,7 +99,7 @@ PAGES = [
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
   close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
  dict(slug='home-inspection-report-writing-software',
-  date='2026-12-12',
+  date='2026-12-20', published='2026-12-12',
   title='Write home inspection reports faster — Gablewalk',
   desc='Write the report as you go. With Gablewalk, you say what you see and Spex files each finding in the right room, so the report is mostly written when you leave.',
   q='How can a home inspector write reports faster?',
@@ -108,7 +109,7 @@ PAGES = [
    ('as-you-go', 'How does the report get written as you go?', ['Every finding Spex files goes straight into the report, so there is far less left to write when you get home. Spex turns what you say into clear report wording. You read it and edit it, and you make every call. The steps are on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
    ('what-client-gets', 'What does your client get?', ['Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion. You send reports to your clients from your phone.']),
    ('promise', 'Is there a promise about time?', ['Yes: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. The clock starts when an inspection ends and stops when the finished report is ready to send. If your reports don’t take less time, you choose: three months free, or walk away. It is not a promise of a certain number of minutes or a certain percentage, and it covers inspection businesses Gablewalk sets up.']),
-   ('switching', 'What if you already use other software?', ['Paste the key from your old app, and Gablewalk reads your clients, agents, past inspections and prices. You see all of it first, bring in only what you confirm, and undo is one tap. The details are on <a href="/switch">switching to Gablewalk</a>.']),
+   ('switching', 'What if you already use other software?', ['Export everything from your current software first — templates, comments, client list and past reports — and keep those exports somewhere you control. We will not claim an import feature here that you cannot verify: email support@gablewalk.com with the software you use today and ask exactly what can be brought over, in what format, and what you would rebuild by hand. The details are on <a href="/switch">switching to Gablewalk</a>.']),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Your templates, agreements, clients and agents are kept in one place. See the <a href="/pricing">pricing page</a> for what your plan includes.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('faq-phone', 'Can you send the report from your phone?', ['Yes. Your plan includes reports you send to your clients from your phone.']),
@@ -124,13 +125,16 @@ PAGES = [
 def text_of(parts):
     out = []
     for p in parts:
-        out.append(' '.join(plain(x) for x in p) if isinstance(p, list) else plain(p))
+        if isinstance(p, tuple) and p and p[0] == 'raw': out.append(p[2])   # ('raw', html, plain words for FAQ markup)
+        elif isinstance(p, list): out.append(' '.join(plain(x) for x in p))
+        else: out.append(plain(p))
     return ' '.join(out)
 
 def body_of(parts):
     out = []
     for p in parts:
-        if isinstance(p, list): out.append('<ul>\n' + '\n'.join('<li>' + inline(x) + '</li>' for x in p) + '\n</ul>')
+        if isinstance(p, tuple) and p and p[0] == 'raw': out.append(p[1])
+        elif isinstance(p, list): out.append('<ul>\n' + '\n'.join('<li>' + inline(x) + '</li>' for x in p) + '\n</ul>')
         else: out.append('<p>' + inline(p) + '</p>')
     return '\n'.join(out)
 
@@ -142,15 +146,15 @@ for P in PAGES:
     body, pairs = P['sections'][:n], P['sections'][n:]
     faq = {'@context': 'https://schema.org', '@type': 'FAQPage',
            'author': {'@type': 'Person', 'name': 'Moises Avila', 'description': 'Licensed Florida home inspector and founder of Gablewalk'},
-           'datePublished': P.get('date', '2026-12-11'), 'dateModified': date, 'mainEntity':
+           'datePublished': P.get('published', '2026-12-11'), 'dateModified': date, 'mainEntity':
            [{'@type': 'Question', 'name': P['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': P['a']}}] +
-           [{'@type': 'Question', 'name': h, 'acceptedAnswer': {'@type': 'Answer', 'text': text_of(parts)}} for _, h, parts in P['sections']]}
+           [{'@type': 'Question', 'name': sec[1], 'acceptedAnswer': {'@type': 'Answer', 'text': sec[3] if len(sec) > 3 else text_of(sec[2])}} for sec in P['sections']]}
     e = lambda s: html.escape(s, quote=True)
-    heads = [(i_d, h) for i_d, h, _ in body] + ([('faq', 'FAQ')] if pairs else [])
+    heads = [(sec[0], sec[1]) for sec in body] + ([('faq', 'FAQ')] if pairs else [])
     toc = '\n'.join(('<a href="#%s" aria-current="true">%s</a>' if i == 0 else '<a href="#%s">%s</a>') % (i_d, html.escape(h)) for i, (i_d, h) in enumerate(heads))
-    secs = '\n\n'.join('<h2 id="%s">%s</h2>\n%s' % (i_d, html.escape(h), body_of(parts)) for i_d, h, parts in body)
+    secs = '\n\n'.join('<h2 id="%s">%s</h2>\n%s' % (sec[0], html.escape(sec[1]), body_of(sec[2])) for sec in body)
     if pairs:
-        secs += '\n\n<h2 id="faq">FAQ</h2>\n<div class="faq">\n' + '\n'.join('<h3>%s</h3>\n%s' % (html.escape(h), body_of(parts)) for _, h, parts in pairs) + '\n</div>'
+        secs += '\n\n<h2 id="faq">FAQ</h2>\n<div class="faq">\n' + '\n'.join('<h3>%s</h3>\n%s' % (html.escape(sec[1]), body_of(sec[2])) for sec in pairs) + '\n</div>'
     btns = ' '.join('<a class="%s" href="%s">%s</a>' % (c, e(href), html.escape(t)) for c, href, t in P['buttons'])
     page = f'''<!DOCTYPE html>
 <html lang="en">
