@@ -351,6 +351,36 @@
       "source": "/voice-notes-home-inspection",
       "destination": "/voice-to-report-home-inspection-software",
       "statusCode": 301
+    },
+    {
+      "source": "/try",
+      "destination": "/",
+      "statusCode": 307
+    },
+    {
+      "source": "/demo",
+      "destination": "/",
+      "statusCode": 307
+    },
+    {
+      "source": "/app",
+      "destination": "https://apps.apple.com/app/id6834978525",
+      "statusCode": 307
+    },
+    {
+      "source": "/download",
+      "destination": "https://apps.apple.com/app/id6834978525",
+      "statusCode": 307
+    },
+    {
+      "source": "/login",
+      "destination": "/signin",
+      "statusCode": 307
+    },
+    {
+      "source": "/contact",
+      "destination": "/support",
+      "statusCode": 307
     }
   ],
   "rewrites": [
@@ -1147,6 +1177,24 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)\\.(png|jpg|jpeg|webp|svg|ico|gif|avif)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.ico",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     },

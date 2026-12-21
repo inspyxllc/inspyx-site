@@ -146,7 +146,7 @@ const names = (rows) => rows.filter((r) => r.deleted_at == null && r.data.delete
       const o = await open(browser, { w, sync, spx });
       const { page } = o;
       ok(label + ': the title and purpose are the app’s, with the how-to in three steps', (await page.locator('h1').textContent()) === 'Bring your business to Gablewalk' &&
-        (await page.locator('.br-lede').textContent()).indexOf('Paste the key from Spectora or ISN.') === 0 && (await page.locator('.br-how-step').count()) === 3);
+        (await page.locator('.br-lede').textContent()).indexOf('Export everything from your old app first') === 0 && (await page.locator('.br-how-step').count()) === 3);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'br-start-' + label + '.png') });
       await page.locator('.br-where summary').click();
       ok(label + ': “Where do I find my key?” opens on Spectora (most switchers come from Spectora)', await page.locator('ol[data-tab-pane="spectora"]').isVisible() &&
