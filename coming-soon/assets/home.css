@@ -136,6 +136,12 @@ html.film-night .bar .btn-sm{background:var(--glass-btn); color:var(--glass-btn-
 @media(max-width:859px){
   .bar .btn-sm{padding:0 13px}
 }
+/* 390 to 429 px (an iPhone's width): the logo with its name, Sign in and Get started need about 343 px and the bar's inside is 336, so Safari, whose letters run a little wider, let the button hang past the bar; a few px off the paddings and gaps bring all three inside it */
+@media (min-width:390px) and (max-width:429px){
+  .bar{padding-left:12px; gap:6px}
+  .bar-in{padding:0 8px}
+  .bar .btn-sm{padding:0 11px}
+}
 @media (max-width:389px){
   .bar{padding-left:10px}
   .bar a.logo{min-width:44px; justify-content:center}
@@ -721,3 +727,8 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 /* Guides section + footer badges (moved from inline style attributes, 2026-12-20 checker fixes). */
 .guides-home{max-width:760px;margin:auto;padding:48px 24px}
 .foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+/* phones: every link in the guides list and every footer badge is a tap target of at least 44 px */
+@media (max-width:520px){
+.guides-home li a{display:flex;align-items:center;min-height:44px;min-width:44px}
+.foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+}
