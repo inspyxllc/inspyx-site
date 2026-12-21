@@ -9,3 +9,8 @@ His words: "make sure the other chats are working but in orchestration mode, lik
 - **A chore of more than 2–3 tool calls is a worker's job.** The brief gives exact paths and commands, what not to touch, when to stop, and a report cap of about 200 words.
 - **Keep your own context small:** no whole-file reads or long logs. Use grep, tail and diff --stat, and let workers read the rest.
 - **Wait with background waiters** (they wake you), never by polling turns. One worker at a time unless the pieces are truly independent. No new chats or side sessions unless he asks.
+
+## SEO publishing freeze (Moises's order 2026-12-21)
+- **Do NOT publish new SEO guide pages, city pages, or scaled comparison pages** without Moises's explicit go-ahead.
+- The sitemap was deliberately pruned from 87 → 45 high-intent product, core comparison, Florida specialty, and buyer-workflow pages to avoid Google's Scaled Content Abuse / GEO-spam filters and concentrate crawl/citation authority.
+- Never paste generic boilerplate blocks (such as copy-pasted `"How Gablewalk helps"` summaries) across pages, never add `LocalBusiness` schema to the homepage, and always verify `bash tools/check_rules.sh` when editing `coming-soon/vercel.json` or `coming-soon/sitemap.xml`.

@@ -27,6 +27,11 @@ Run a fully staffed inspection business without hiring anyone. Mia answers your 
 - [Spectora alternative](https://gablewalk.com/spectora-alternative): Gablewalk compared for solo inspectors switching from Spectora.
 - [HomeGauge alternative](https://gablewalk.com/homegauge-alternative): Gablewalk compared for inspectors switching from HomeGauge.
 - [Palm-Tech alternative](https://gablewalk.com/palm-tech-alternative): Gablewalk compared for inspectors switching from Palm-Tech.
+- [Gablewalk vs Horizon](https://gablewalk.com/gablewalk-vs-horizon): Migration comparison for solo inspectors moving after the December 15, 2026 Horizon shutdown.
+- [Gablewalk vs Home Inspector Pro](https://gablewalk.com/gablewalk-vs-home-inspector-pro): Voice-drafted reports and phone answering compared with Home Inspector Pro's template workflow.
+- [Gablewalk vs ISN](https://gablewalk.com/gablewalk-vs-isn): One app for a solo inspector compared with ISN's multi-inspector back-office platform.
+- [Gablewalk vs Tap Inspect](https://gablewalk.com/gablewalk-vs-tap-inspect): Talking through inspections and AI phone answering compared with Tap Inspect's iOS checklist app.
+- [Hiring staff vs. AI](https://gablewalk.com/hiring-vs-ai-home-inspection-business): Side-by-side cost and coverage comparison of hiring office staff versus AI for solo inspectors.
 - [Switching inspection software](https://gablewalk.com/switching-inspection-software): Step-by-step export-first checklist for switching inspection software.
 
 ## Who It Is For
@@ -40,4 +45,5 @@ Run a fully staffed inspection business without hiring anyone. Mia answers your 
 
 - [How much home inspection software costs](https://gablewalk.com/how-much-does-home-inspection-software-cost): Full-month pricing breakdown with Gablewalk plans spelled out.
 - [AI home inspection report accuracy](https://gablewalk.com/ai-home-inspection-report-accuracy): How voice capture and inspector approval verify AI-drafted report findings.
-- [Home inspection checklist](https://gablewalk.com/home-inspection-checklist): Room-by-room home inspection checklist guide.
+- [Home inspection photo documentation](https://gablewalk.com/home-inspection-photo-documentation): Photo framing, annotations, and organizing evidence during a walk.
+- [Home inspector tools & equipment checklist](https://gablewalk.com/home-inspector-tools-equipment-checklist): Field gear and software checklist for solo inspectors.

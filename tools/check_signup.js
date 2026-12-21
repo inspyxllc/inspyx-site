@@ -176,6 +176,70 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
     await ctx.close();
   });
 
+  await group('optional 3-step attribution on finish step', async () => {
+    let recorded = false;
+    const { ctx, page, calls, errs, away } = await open(browser, 'signup', (c) => {
+      if (c.path === '/auth/v1/user' && c.method === 'PUT') return { status: 200, json: { id: ID, email: WHO } };
+      if (c.path === '/functions/v1/signup') {
+        const b = JSON.parse(c.body);
+        if (b.action === 'record') { recorded = true; return { status: 200, json: { new: true, founder: false, founder_number: null, metrics: false } }; }
+        return { status: 200, json: { recorded, has_password: true, founder: false, founder_number: null, metrics: false } };
+      }
+      return { status: 500, json: {} };
+    }, kept(2));
+    ok('finish step shows optional discovery dropdown with AI and Other subfields hidden initially',
+      JSON.stringify(await step(page)) === '["finish"]' &&
+      (await page.isVisible('#signup-heard')) &&
+      !(await page.isVisible('[data-heard-ai-wrap]')) &&
+      !(await page.isVisible('[data-heard-other-wrap]')));
+    await page.selectOption('#signup-heard', 'ai');
+    const layout = await page.evaluate(() => ({
+      aiVis: !document.querySelector('[data-heard-ai-wrap]').hidden,
+      otherVis: !document.querySelector('[data-heard-other-wrap]').hidden,
+      sw: document.documentElement.scrollWidth,
+      selH: Math.round(document.querySelector('#signup-heard').getBoundingClientRect().height),
+      aiH: Math.round(document.querySelector('#signup-heard-ai').getBoundingClientRect().height),
+      promptH: Math.round(document.querySelector('#signup-heard-prompt').getBoundingClientRect().height),
+      inline: document.querySelectorAll('[style], style, script:not([src])').length,
+    }));
+    ok('choosing AI assistant reveals AI + prompt fields cleanly with >=44px tap targets, no sideways scroll, no inline styles',
+      layout.aiVis && !layout.otherVis && layout.sw <= 390 && layout.selH >= 44 && layout.aiH >= 44 && layout.promptH >= 44 && layout.inline === 0,
+      JSON.stringify(layout));
+    await page.selectOption('#signup-heard-ai', 'chatgpt');
+    await page.fill('#signup-heard-prompt', 'voice home inspection app for iPhone');
+    await page.check('[data-finish] [name=terms]');
+    await page.click('[data-finish] button');
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
+    const put = calls.find((c) => c.path === '/auth/v1/user' && c.method === 'PUT');
+    const data = put ? (JSON.parse(put.body).data || {}) : {};
+    ok('Finish saves web_heard_about, web_heard_ai, and web_heard_prompt to user_metadata with own sign-in, no third-party calls, and navigates to /plan',
+      errs.length === 0 && away.length === 0 && !!put && put.headers.authorization === 'Bearer test-access-2' &&
+      data.web_heard_about === 'ai' && data.web_heard_ai === 'chatgpt' && data.web_heard_prompt === 'voice home inspection app for iPhone' &&
+      (await page.evaluate(() => location.pathname)) === '/plan',
+      JSON.stringify({ data, away, errs }));
+    await ctx.close();
+  });
+
+  await group('optional attribution failure never blocks signup', async () => {
+    let recorded = false;
+    const { ctx, page, calls } = await open(browser, 'signup', (c) => {
+      if (c.path === '/auth/v1/user' && c.method === 'PUT') return { status: 500, json: { error: 'boom' } };
+      if (c.path === '/functions/v1/signup') {
+        const b = JSON.parse(c.body);
+        if (b.action === 'record') { recorded = true; return { status: 200, json: { new: true, founder: false, founder_number: null, metrics: false } }; }
+        return { status: 200, json: { recorded, has_password: true, founder: false, founder_number: null, metrics: false } };
+      }
+      return { status: 500, json: {} };
+    }, kept(3));
+    await page.selectOption('#signup-heard', 'google');
+    await page.check('[data-finish] [name=terms]');
+    await page.click('[data-finish] button');
+    await page.waitForURL('**/plan*', { timeout: 5000 }).catch(() => {});
+    const put = calls.find((c) => c.path === '/auth/v1/user' && c.method === 'PUT');
+    ok('even when PUT /auth/v1/user fails, signup still completes cleanly to /plan', !!put && (await page.evaluate(() => location.pathname)) === '/plan');
+    await ctx.close();
+  });
+
   await group('a link that no longer works', async () => {
     const { ctx, page, calls } = await open(browser, 'signup#error=access_denied&error_code=otp_expired');
     ok('the address is cleaned, it says so, and the first step shows', !(await page.evaluate(() => location.hash)) && JSON.stringify(await shown(page)) === '["expired"]' && JSON.stringify(await step(page)) === '["start"]' && calls.length === 0);

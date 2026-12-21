@@ -857,6 +857,33 @@
       return true;
     });
   }
+  /* Optional self-reported discovery source saved on /signup finish (2026-12-21): stored in user_metadata
+     under web_heard_* keys with allowlisted channel/AI values and bounded single-line text. */
+  var HEARD_SOURCES = ['google', 'ai', 'youtube', 'social', 'community', 'word_of_mouth', 'other'];
+  var HEARD_AIS = ['chatgpt', 'claude', 'gemini', 'google_ai_mode', 'perplexity', 'other'];
+  function cleanText(s, max) {
+    if (typeof s !== 'string') return '';
+    return s.replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
+  }
+  function saveAttribution(fields) {
+    if (!fields || typeof fields !== 'object') return Promise.resolve(false);
+    var src = typeof fields.source === 'string' ? fields.source : '';
+    if (HEARD_SOURCES.indexOf(src) < 0) return Promise.resolve(false);
+    var data = { web_heard_about: src };
+    if (src === 'ai') {
+      if (typeof fields.ai === 'string' && HEARD_AIS.indexOf(fields.ai) >= 0) data.web_heard_ai = fields.ai;
+      var prompt = cleanText(fields.prompt, 200);
+      if (prompt) data.web_heard_prompt = prompt;
+    } else if (src === 'other') {
+      var detail = cleanText(fields.detail, 120);
+      if (detail) data.web_heard_detail = detail;
+    }
+    return asUser('PUT', { data: data }).then(function (r) {
+      if (r === null) return false;
+      if (r.status !== 200) throw new Refusal('server', r.status);
+      return true;
+    });
+  }
 
   /* AI apps (docs/ai-connect.md in the app's repo), through the sign-in server's OAuth calls, as the signed-in person:
      aiRequest(id) reads what an app asks; aiDecide(id, yes) answers it; aiApps() lists the apps let in; aiDisconnect(clientId)
@@ -890,7 +917,7 @@
   // A page opened with no one signed in keeps nothing of anyone's inspections.
   if (!stored()) forgetKept();
 
-  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect, aiChanges: aiChanges, aiUndo: aiUndo };
+  root.InspyxAuth = { onHold: onHoldNow, planWant: planWant, kept: KEPT, member: member, keepMember: keepMember, landing: landing, joinKeep: joinKeep, invitation: invitation, join: join, signIn: signIn, signOut: signOut, current: current, stored: stored, ask: ask, picture: picture, templateFile: templateFile, templateRead: templateRead, convertTemplate: convertTemplate, editFinding: editFinding, listen: listen, who: who, googleStart: googleStart, googleBack: googleBack, requestReset: requestReset, resetBack: resetBack, linkRequest: linkRequest, linkKey: linkKey, linkTake: linkTake, linkVerify: linkVerify, setNewPassword: setNewPassword, signUp: signUp, signupBack: signupBack, setPassword: setPassword, choices: choices, choose: choose, saveAttribution: saveAttribution, consentKeep: consentKeep, aiRequest: aiRequest, aiDecide: aiDecide, aiApps: aiApps, aiDisconnect: aiDisconnect, aiChanges: aiChanges, aiUndo: aiUndo };
 
   /* The gate. A page for the signed-in (data-gate="in") sends a browser with no sign-in to the sign-in page; the
      sign-in page (data-gate="out") sends a browser that has one to the dashboard (/today, since 2026-11-15). It asks three times:
