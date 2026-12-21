@@ -239,17 +239,21 @@
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   // The one place a booking address is made: only a well-formed name, encoded, never the raw text of a field.
   function bookUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/book/' + encodeURIComponent(slug) : ''; }
+  // The sample report page for the same name (2026-12-19, Moises's yes, marketing item 4): its link and a small
+  // "Made with Gablewalk" link back, which is what puts Gablewalk's address on the inspector's own website.
+  function sampleUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/sample/' + encodeURIComponent(slug) : ''; }
   function embedCodes(slug, company) {
     var url = bookUrl(slug);
     var who = company ? ' with ' + esc(company) : '';
     return {
+      sample: '<a href="' + sampleUrl(slug) + '">See a sample inspection report</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>',
       button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
       frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
         '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>' +
         '<p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>'
     };
   }
-  var embedCode = { button: '', frame: '' };
+  var embedCode = { button: '', frame: '', sample: '' };
   function embedShown(s, ok) {
     var box = $('[data-embed]', main);
     box.hidden = !ok;
@@ -259,6 +263,7 @@
     var a = $('[data-embed-button]', box);
     a.href = bookUrl(s.slug);
     a.style.cssText = BUTTON_STYLE;
+    $('[data-embed-sample]', box).href = sampleUrl(s.slug);
     $('[data-embed-off]', box).hidden = s.on === true;
   }
   function copyOut(text, note) {

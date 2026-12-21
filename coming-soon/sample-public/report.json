@@ -1,0 +1,775 @@
+{
+ "state": "open",
+ "sample": true,
+ "published_at": 1796100000000,
+ "report": {
+  "view": "inspyx-report-view/1",
+  "content": "inspyx-report-content/11",
+  "report_id": "00000000-0000-4000-8000-000000000000",
+  "title": "Sample home inspection report",
+  "pdf_name": "Sample inspection report.pdf",
+  "cover": {
+   "address": "4821 Sample Oak Lane",
+   "locality": "Austin, TX 78704",
+   "prepared_for": "Sample client",
+   "inspected": "December 1, 2026, 9:00 AM",
+   "inspected_day": "December 1, 2026",
+   "updated": "",
+   "photo": "sample-exterior",
+   "logo": null,
+   "inspector": {
+    "name": "{{inspector}}",
+    "license": "",
+    "associations": [],
+    "second": "",
+    "company": "{{company}}",
+    "phone": "",
+    "email": "",
+    "photo": null
+   },
+   "clients": [
+    "Sample client"
+   ],
+   "agents": [],
+   "sections": 6
+  },
+  "legend": {
+   "intro": "Each finding in this report is marked with one of the first four categories below. The last two describe items rather than findings.",
+   "rows": [
+    {
+     "code": "SH",
+     "label": "Safety Hazard",
+     "definition": "A condition that poses a risk of injury or fire. Correct promptly using a qualified professional."
+    },
+    {
+     "code": "MD",
+     "label": "Recommendation",
+     "definition": "A system or component that needs repair, replacement or further evaluation by a qualified professional."
+    },
+    {
+     "code": "MN",
+     "label": "Maintenance",
+     "definition": "Upkeep or minor wear to address as part of normal maintenance. Not urgent."
+    },
+    {
+     "code": "NT",
+     "label": "Information",
+     "definition": "Facts for the record (age, type, functioning normally). Not a problem."
+    },
+    {
+     "code": "NI",
+     "label": "Not Inspected",
+     "definition": "Present, but not inspected. The report says why."
+    },
+    {
+     "code": "NP",
+     "label": "Not Present",
+     "definition": "Not present in this property."
+    }
+   ]
+  },
+  "counts": {
+   "findings": 6,
+   "SH": 1,
+   "MD": 2,
+   "MN": 2,
+   "NT": 1,
+   "photos": 5,
+   "not_inspected": 0
+  },
+  "glance": {
+   "lead": "Sample client · December 1, 2026, 9:00 AM · Inspector: {{inspector}} · 6 findings recorded.",
+   "groups": [
+    {
+     "code": "SH",
+     "heading": "Safety hazards — correct promptly",
+     "rows": [
+      {
+       "id": "C4.1",
+       "title": "Two wires under one breaker",
+       "crumb": "Electrical › Main panel",
+       "photo": "sample-electrical-panel"
+      }
+     ]
+    },
+    {
+     "code": "MD",
+     "heading": "Recommendations — plan the repair",
+     "rows": [
+      {
+       "id": "C2.1",
+       "title": "Worn and cracked roof tiles",
+       "crumb": "Roof › Coverings",
+       "photo": "sample-roof"
+      },
+      {
+       "id": "C3.1",
+       "title": "Rust at the base of the water heater",
+       "crumb": "Plumbing › Water heater",
+       "photo": "sample-water-heater-rust"
+      }
+     ]
+    },
+    {
+     "code": "MN",
+     "heading": "Maintenance",
+     "rows": [
+      {
+       "id": "C1.1",
+       "title": "Soil sloping toward the foundation",
+       "crumb": "Exterior › Walls and landscaping",
+       "photo": "sample-exterior"
+      },
+      {
+       "id": "C5.1",
+       "title": "Thin insulation over part of the attic",
+       "crumb": "Attic › Insulation",
+       "photo": "sample-attic"
+      }
+     ]
+    },
+    {
+     "code": "NT",
+     "heading": "Information",
+     "rows": [
+      {
+       "id": "C6.1",
+       "title": "Appliances ran normally",
+       "crumb": "Kitchen › Sink and counters",
+       "photo": null
+      }
+     ]
+    }
+   ],
+   "none": "",
+   "not_inspected": []
+  },
+  "details": {
+   "rows": [],
+   "none": "None recorded.",
+   "property": null
+  },
+  "sections": [
+   {
+    "id": "C1",
+    "number": "1",
+    "name": "Exterior",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 0,
+     "MD": 0,
+     "MN": 1,
+     "NT": 0
+    },
+    "items": [
+     {
+      "title": "Walls and landscaping",
+      "heading": "Walls and landscaping",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C1.1",
+        "number": "1.1",
+        "place": "Walls and landscaping",
+        "category": "MN",
+        "title": "Soil sloping toward the foundation",
+        "crumb": "Exterior › Walls and landscaping",
+        "observed": "Soil along the front wall slopes toward the house instead of away from it.",
+        "implication": "Rain can collect against the foundation and over time can lead to moisture and settling.",
+        "recommendation": "Regrade the soil so it slopes away from the walls, and keep it below the siding.",
+        "trade": "landscaper",
+        "photos": [
+         {
+          "file": "sample-exterior",
+          "caption": "Front of the house"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   },
+   {
+    "id": "C2",
+    "number": "2",
+    "name": "Roof",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 0,
+     "MD": 1,
+     "MN": 0,
+     "NT": 0
+    },
+    "items": [
+     {
+      "title": "Coverings",
+      "heading": "Coverings",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C2.1",
+        "number": "2.1",
+        "place": "Coverings",
+        "category": "MD",
+        "title": "Worn and cracked roof tiles",
+        "crumb": "Roof › Coverings",
+        "observed": "Several tiles near the ridge are cracked and the surface is worn through in places.",
+        "implication": "Water can get under cracked tiles and reach the roof structure.",
+        "recommendation": "Have a licensed roofer repair or replace the damaged tiles.",
+        "trade": "licensed roofer",
+        "photos": [
+         {
+          "file": "sample-roof",
+          "caption": "Cracked tiles near the ridge"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   },
+   {
+    "id": "C3",
+    "number": "3",
+    "name": "Plumbing",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 0,
+     "MD": 1,
+     "MN": 0,
+     "NT": 0
+    },
+    "items": [
+     {
+      "title": "Water heater",
+      "heading": "Water heater",
+      "lines": [
+       "Gas water heater, about 12 years old.",
+       "Temperature and pressure relief valve present."
+      ],
+      "lines2": [
+       "Gas water heater, about 12 years old.",
+       "Temperature and pressure relief valve present."
+      ],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C3.1",
+        "number": "3.1",
+        "place": "Water heater",
+        "category": "MD",
+        "title": "Rust at the base of the water heater",
+        "crumb": "Plumbing › Water heater",
+        "observed": "Rust and staining were seen at the base of the tank and around the fittings.",
+        "implication": "A leaking tank can flood the area and cannot be repaired.",
+        "recommendation": "Have a licensed plumber evaluate the tank and plan its replacement.",
+        "trade": "licensed plumber",
+        "photos": [
+         {
+          "file": "sample-water-heater-rust",
+          "caption": "Rust at the base of the tank"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   },
+   {
+    "id": "C4",
+    "number": "4",
+    "name": "Electrical",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 1,
+     "MD": 0,
+     "MN": 0,
+     "NT": 0
+    },
+    "items": [
+     {
+      "title": "Main panel",
+      "heading": "Main panel",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C4.1",
+        "number": "4.1",
+        "place": "Main panel",
+        "category": "SH",
+        "title": "Two wires under one breaker",
+        "crumb": "Electrical › Main panel",
+        "observed": "Two wires are fastened under a single breaker that is made for one.",
+        "implication": "A loose connection can overheat and start a fire.",
+        "recommendation": "Have a licensed electrician correct the connection and check the rest of the panel.",
+        "trade": "licensed electrician",
+        "photos": [
+         {
+          "file": "sample-electrical-panel",
+          "caption": "Main panel with the cover removed"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   },
+   {
+    "id": "C5",
+    "number": "5",
+    "name": "Attic",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 0,
+     "MD": 0,
+     "MN": 1,
+     "NT": 0
+    },
+    "items": [
+     {
+      "title": "Insulation",
+      "heading": "Insulation",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C5.1",
+        "number": "5.1",
+        "place": "Insulation",
+        "category": "MN",
+        "title": "Thin insulation over part of the attic",
+        "crumb": "Attic › Insulation",
+        "observed": "Insulation is thin and uneven over the hall and the back bedroom.",
+        "implication": "Heating and cooling cost more than they need to.",
+        "recommendation": "Add insulation to bring it level and to the depth recommended for the area.",
+        "trade": "insulation contractor",
+        "photos": [
+         {
+          "file": "sample-attic",
+          "caption": "Thin insulation over the hall"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   },
+   {
+    "id": "C6",
+    "number": "6",
+    "name": "Kitchen",
+    "standard": "",
+    "scope": "",
+    "not_inspected": "",
+    "description": "",
+    "counts": {
+     "SH": 0,
+     "MD": 0,
+     "MN": 0,
+     "NT": 1
+    },
+    "items": [
+     {
+      "title": "Sink and counters",
+      "heading": "Sink and counters",
+      "lines": [
+       "Sink drains freely.",
+       "Dishwasher ran through a full cycle."
+      ],
+      "lines2": [
+       "Sink drains freely.",
+       "Dishwasher ran through a full cycle."
+      ],
+      "photos": [
+       {
+        "file": "sample-kitchen",
+        "caption": ""
+       }
+      ],
+      "findings": [
+       {
+        "id": "C6.1",
+        "number": "6.1",
+        "place": "Sink and counters",
+        "category": "NT",
+        "title": "Appliances ran normally",
+        "crumb": "Kitchen › Sink and counters",
+        "observed": "The dishwasher and the sink were run and worked as expected.",
+        "implication": "",
+        "recommendation": "",
+        "trade": "",
+        "photos": []
+       }
+      ]
+     }
+    ],
+    "status": {
+     "not_inspected": [],
+     "partial": [],
+     "clean": [],
+     "not_present": []
+    },
+    "nothing_recorded": ""
+   }
+  ],
+  "who_to_call": [
+   {
+    "id": "C1.1",
+    "category": "MN",
+    "text": "Regrade the soil so it slopes away from the walls, and keep it below the siding.",
+    "trade": "landscaper"
+   },
+   {
+    "id": "C2.1",
+    "category": "MD",
+    "text": "Have a licensed roofer repair or replace the damaged tiles.",
+    "trade": "licensed roofer"
+   },
+   {
+    "id": "C3.1",
+    "category": "MD",
+    "text": "Have a licensed plumber evaluate the tank and plan its replacement.",
+    "trade": "licensed plumber"
+   },
+   {
+    "id": "C4.1",
+    "category": "SH",
+    "text": "Have a licensed electrician correct the connection and check the rest of the panel.",
+    "trade": "licensed electrician"
+   },
+   {
+    "id": "C5.1",
+    "category": "MN",
+    "text": "Add insulation to bring it level and to the depth recommended for the area.",
+    "trade": "insulation contractor"
+   }
+  ],
+  "standards": "This is a sample. Every name, address and finding in it is made up to show how a report looks. A real report is a visual inspection of readily accessible areas and is not technically exhaustive.",
+  "notices": [],
+  "signature": {
+   "image": null,
+   "name": "{{inspector}}",
+   "license": "",
+   "date": "December 1, 2026"
+  },
+  "headings": {
+   "glance": "At a glance",
+   "contents": "In this report",
+   "legend": "How findings are categorized",
+   "details": "Inspection details",
+   "who_to_call": "Who to call",
+   "standards": "Standards of practice and limitations"
+  },
+  "card_labels": {
+   "observed": "OBSERVED",
+   "why": "WHY IT MATTERS",
+   "what": "WHAT TO DO",
+   "who": "WHO TO CALL"
+  },
+  "cover_labels": {
+   "found": "WHAT WAS FOUND",
+   "inspector": "YOUR INSPECTOR",
+   "client": "CLIENT",
+   "clients": "CLIENTS",
+   "agent": "BUYER'S AGENT",
+   "agents": "BUYER'S AGENTS"
+  },
+  "status_labels": {
+   "not_inspected": "NOT INSPECTED",
+   "partial": "PARTIALLY INSPECTED",
+   "clean": "INSPECTED – NO DEFICIENCIES OBSERVED",
+   "not_present": "NOT PRESENT"
+  },
+  "glance2": {
+   "lead": "Every finding, the most urgent first.",
+   "none": "",
+   "groups": [
+    {
+     "code": "SH",
+     "head": "Safety hazards — correct promptly (1)",
+     "rows": [
+      {
+       "id": "C4.1",
+       "number": "4.1",
+       "title": "Two wires under one breaker",
+       "place": "Electrical › Main panel",
+       "category": "SH",
+       "photo": "sample-electrical-panel"
+      }
+     ]
+    },
+    {
+     "code": "MD",
+     "head": "Recommendations — plan the repair (2)",
+     "rows": [
+      {
+       "id": "C2.1",
+       "number": "2.1",
+       "title": "Worn and cracked roof tiles",
+       "place": "Roof › Coverings",
+       "category": "MD",
+       "photo": "sample-roof"
+      },
+      {
+       "id": "C3.1",
+       "number": "3.1",
+       "title": "Rust at the base of the water heater",
+       "place": "Plumbing › Water heater",
+       "category": "MD",
+       "photo": "sample-water-heater-rust"
+      }
+     ]
+    },
+    {
+     "code": "MN",
+     "head": "Maintenance (2)",
+     "rows": [
+      {
+       "id": "C1.1",
+       "number": "1.1",
+       "title": "Soil sloping toward the foundation",
+       "place": "Exterior › Walls and landscaping",
+       "category": "MN",
+       "photo": "sample-exterior"
+      },
+      {
+       "id": "C5.1",
+       "number": "5.1",
+       "title": "Thin insulation over part of the attic",
+       "place": "Attic › Insulation",
+       "category": "MN",
+       "photo": "sample-attic"
+      }
+     ]
+    },
+    {
+     "code": "NT",
+     "head": "Information (1)",
+     "rows": [
+      {
+       "id": "C6.1",
+       "number": "6.1",
+       "title": "Appliances ran normally",
+       "place": "Kitchen › Sink and counters",
+       "category": "NT",
+       "photo": null
+      }
+     ]
+    }
+   ],
+   "not_inspected": null
+  },
+  "contents": [
+   {
+    "id": "C1",
+    "number": "1",
+    "name": "Exterior"
+   },
+   {
+    "id": "C2",
+    "number": "2",
+    "name": "Roof"
+   },
+   {
+    "id": "C3",
+    "number": "3",
+    "name": "Plumbing"
+   },
+   {
+    "id": "C4",
+    "number": "4",
+    "name": "Electrical"
+   },
+   {
+    "id": "C5",
+    "number": "5",
+    "name": "Attic"
+   },
+   {
+    "id": "C6",
+    "number": "6",
+    "name": "Kitchen"
+   }
+  ],
+  "legend2": {
+   "rows": [
+    {
+     "code": "SH",
+     "label": "Safety Hazard",
+     "definition": "A condition that poses a risk of injury or fire. Correct promptly using a qualified professional."
+    },
+    {
+     "code": "MD",
+     "label": "Recommendation",
+     "definition": "A system or component that needs repair, replacement or further evaluation by a qualified professional."
+    },
+    {
+     "code": "MN",
+     "label": "Maintenance",
+     "definition": "Upkeep or minor wear to address as part of normal maintenance. Not urgent."
+    },
+    {
+     "code": "NT",
+     "label": "Information",
+     "definition": "Facts for the record (age, type, functioning normally). Not a problem."
+    }
+   ],
+   "numbers": "Finding numbers: 1.1 is the first finding in section 1."
+  },
+  "who_to_call2": [
+   {
+    "head": "landscaper",
+    "findings": [
+     {
+      "id": "C1.1",
+      "number": "1.1",
+      "text": "1.1 Soil sloping toward the foundation · Exterior"
+     }
+    ]
+   },
+   {
+    "head": "licensed roofer",
+    "findings": [
+     {
+      "id": "C2.1",
+      "number": "2.1",
+      "text": "2.1 Worn and cracked roof tiles · Roof"
+     }
+    ]
+   },
+   {
+    "head": "licensed plumber",
+    "findings": [
+     {
+      "id": "C3.1",
+      "number": "3.1",
+      "text": "3.1 Rust at the base of the water heater · Plumbing"
+     }
+    ]
+   },
+   {
+    "head": "licensed electrician",
+    "findings": [
+     {
+      "id": "C4.1",
+      "number": "4.1",
+      "text": "4.1 Two wires under one breaker · Electrical"
+     }
+    ]
+   },
+   {
+    "head": "insulation contractor",
+    "findings": [
+     {
+      "id": "C5.1",
+      "number": "5.1",
+      "text": "5.1 Thin insulation over part of the attic · Attic"
+     }
+    ]
+   }
+  ],
+  "report_number": "SAMPLE"
+ },
+ "files": {
+  "sample-exterior": {
+   "url": "/assets/try/photos/exterior.jpg",
+   "thumb": "/assets/try/photos/exterior.jpg",
+   "w": 1400,
+   "h": 1750
+  },
+  "sample-roof": {
+   "url": "/assets/try/photos/roof.jpg",
+   "thumb": "/assets/try/photos/roof.jpg",
+   "w": 1400,
+   "h": 2100
+  },
+  "sample-water-heater": {
+   "url": "/assets/try/photos/water-heater.jpg",
+   "thumb": "/assets/try/photos/water-heater.jpg",
+   "w": 1400,
+   "h": 1866
+  },
+  "sample-water-heater-rust": {
+   "url": "/assets/try/photos/water-heater-rust.jpg",
+   "thumb": "/assets/try/photos/water-heater-rust.jpg",
+   "w": 1400,
+   "h": 1866
+  },
+  "sample-electrical-panel": {
+   "url": "/assets/try/photos/electrical-panel.jpg",
+   "thumb": "/assets/try/photos/electrical-panel.jpg",
+   "w": 1400,
+   "h": 1866
+  },
+  "sample-attic": {
+   "url": "/assets/try/photos/attic.jpg",
+   "thumb": "/assets/try/photos/attic.jpg",
+   "w": 1400,
+   "h": 1868
+  },
+  "sample-kitchen": {
+   "url": "/assets/try/photos/kitchen.jpg",
+   "thumb": "/assets/try/photos/kitchen.jpg",
+   "w": 1400,
+   "h": 914
+  }
+ },
+ "media": {}
+}

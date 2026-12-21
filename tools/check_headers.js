@@ -131,6 +131,22 @@ async function walk(page) {
     await bare.ctx.close();
   }
 
+  // ---- the public sample report (/sample/<name>, 2026-12-19, Moises's yes, marketing item 4): its rule as a browser lives under it.
+  // The page opens the report file from this site and asks the booking function for the name; nothing is refused, and it is noindex.
+  {
+    const SAMPLE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+    for (const w of [390, 1280]) {
+      const { ctx, page, res, said } = await open(browser, 'sample/morales', { w });
+      const h = res.headers();
+      await page.waitForFunction(() => !document.getElementById('app').hasAttribute('aria-busy'), null, { timeout: 8000 }).catch(() => {});
+      await walk(page);
+      const refused = await page.evaluate(() => window.__refused);
+      ok('/sample/<name> at ' + w + ' px: its own rule, noindex, framed by nobody', h['content-security-policy'] === SAMPLE_CSP && /noindex/.test(h['x-robots-tag'] || '') && h['x-frame-options'] === 'DENY', JSON.stringify([h['content-security-policy'], h['x-robots-tag'], h['x-frame-options']]));
+      ok('/sample/<name> at ' + w + ' px: the report is drawn and nothing is refused', (await page.evaluate(() => !!document.querySelector('.tag') && !!document.querySelector('.sample-made a'))) && refused.length === 0 && said.length === 0, JSON.stringify([refused, said]));
+      await ctx.close();
+    }
+  }
+
   // ---- no other site shows these pages in a frame
   {
     const ctx = await browser.newContext();
