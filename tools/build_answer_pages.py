@@ -2,7 +2,8 @@
 #        python3 tools/build_answer_pages.py --selftest   (checks the link rule below)
 # Builds coming-soon/<slug>.html for the SEO/AEO answer pages from one data block, so the visible words and the
 # Rerun safety (2026-12-20 audit): template synced to the live pages (OG/Twitter image tags, skip link, compact
-# JSON-LD, TOC label/tail-paragraph/byline-date/FAQ-order overrides below) so a rerun is byte-identical to the
+# JSON-LD, TOC label/tail-paragraph/byline-date/FAQ-order overrides below; @graph added 2026-12-20 to match the
+# other pages, voice cost FAQ now carries the visible Mia sentence) so a rerun is byte-identical to the
 # committed pages. Verify before trusting a rerun: run in a scratch copy and diff all four pages; any diff is
 # either an intended words change (update the data block + dates) or new drift to sync here first.
 # FAQPage markup are always the same words. Words approved by Moises 2026-12-11: "Yes, publish both"; the shorter
@@ -63,8 +64,7 @@ PAGES = [
    ('sample-findings', 'What does a spoken finding become in the report?', ['This page is about the output. The workflow — how the walk itself runs — lives on the <a href="/voice-to-report-home-inspection-software">voice-to-report workflow page</a>. Here is the part inspectors ask about most: you say it plainly, Spex asks for anything missing one question at a time, and the report language comes back for your yes before it counts. Sample wording:', ('raw', '<div class="table-wrap"><table><thead><tr><th>You say</th><th>Spex asks</th><th>Report language you approve</th></tr></thead><tbody>\n<tr><td>“Attic, duct pulled off the boot, air blowing into the attic.”</td><td>“What severity?”</td><td>“A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”</td></tr>\n<tr><td>“Water heater, TPR discharge pipe ends short, no drain pan.”</td><td>“What severity?”</td><td>“The temperature-and-pressure relief discharge pipe terminates short of a safe discharge point, and no drain pan is installed under the water heater. Recommend correction by a licensed plumber.”</td></tr>\n<tr><td>“Kitchen counter outlet, GFCI didn’t trip on the tester.”</td><td>“Which counter — sink side or island?”</td><td>“The GFCI receptacle at the kitchen sink counter did not trip when tested. Recommend evaluation and repair by a licensed electrician.”</td></tr>\n<tr><td>“Back slope, shingles curling, granules in the gutter.”</td><td>“What severity?”</td><td>“Asphalt shingles on the rear slope show curling and granule loss, consistent with advanced wear. Recommend evaluation by a licensed roofing contractor.”</td></tr>\n</tbody></table></div>', ''), 'Notice what Spex does not do: it does not pick the severity, invent a cause, or soften your call. Severity is always asked, never guessed, the wording is read back, and nothing lands in the report without your yes. The samples above are illustrations of that handoff, not a comment library you are locked into — your wording wins whenever you edit it.'], 'Here is the part inspectors ask about most: you say it plainly, Spex asks for anything missing one question at a time, and the report language comes back for your yes before it counts. Sample wording: “Attic, duct pulled off the boot, air blowing into the attic.” “What severity?” “A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”'),
    ('your-client', 'What does your client get?', ['Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.']),
    ('how-much-faster', 'How much faster are reports?', ['We don’t promise a set number of minutes. Our promise is: faster reports, or three months free. We measure how long your reports take today, then time them again once you start. If they don’t take less time, you choose: three months free, or walk away. It covers inspection businesses Gablewalk sets up.']),
-   ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free. Mia, the AI receptionist who answers your phone, quotes your price and books the job, is $24.95 a month, always a separate add-on.'],
-   'The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free.'),
+   ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Extra inspector seats cost your company’s rate, and office staff are free. Mia, the AI receptionist who answers your phone, quotes your price and books the job, is $24.95 a month, always a separate add-on.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
   close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
@@ -162,6 +162,25 @@ for P in PAGES:
            [{'@type': 'Question', 'name': P['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': P['a']}}] +
            [{'@type': 'Question', 'name': sec[1], 'acceptedAnswer': {'@type': 'Answer', 'text': sec[3] if len(sec) > 3 else text_of(sec[2])}}
            for sec in sorted(P['sections'], key=lambda sec: P['faq_order'].index(sec[0]) if 'faq_order' in P else 0)]}
+    # The site-wide @graph (Organization/WebSite/WebPage/BreadcrumbList, PR #269 on the other pages),
+    # with this page's title/URL; breadcrumb name drops the " — Gablewalk" title suffix, as " | Gablewalk" is dropped elsewhere.
+    graph = {'@context': 'https://schema.org', '@graph': [
+        {'@type': 'Organization', '@id': 'https://gablewalk.com/#org', 'name': 'Gablewalk', 'alternateName': 'Inspyx',
+         'legalName': 'INSPYX LLC', 'url': 'https://gablewalk.com/', 'logo': 'https://gablewalk.com/assets/apple-touch-icon.png',
+         'email': 'support@gablewalk.com', 'telephone': '+1-888-772-2919',
+         'address': {'@type': 'PostalAddress', 'addressLocality': 'Miami Gardens', 'addressRegion': 'FL', 'postalCode': '33015', 'addressCountry': 'US'},
+         'founder': {'@type': 'Person', 'name': 'Moises Avila', 'jobTitle': 'Founder'},
+         'sameAs': ['https://www.linkedin.com/company/gablewalk/', 'https://www.youtube.com/@gablewalk', 'https://www.instagram.com/gablewalk/',
+                    'https://www.facebook.com/profile.php?id=61596652405827', 'https://www.crunchbase.com/organization/gablewalk',
+                    'https://www.g2.com/products/gablewalk/reviews', 'https://www.capterra.com/p/10318843/Gablewalk/']},
+        {'@type': 'WebSite', '@id': 'https://gablewalk.com/#site', 'url': 'https://gablewalk.com/', 'name': 'Gablewalk',
+         'publisher': {'@id': 'https://gablewalk.com/#org'}},
+        {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': P['title'],
+         'isPartOf': {'@id': 'https://gablewalk.com/#site'}, 'about': {'@id': 'https://gablewalk.com/#software'},
+         'author': {'@type': 'Person', 'name': 'Moises Avila'}},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://gablewalk.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': P['title'].removesuffix(' — Gablewalk'), 'item': url}]}]}
     e = lambda s: html.escape(s, quote=True)
     heads = [(sec[0], P.get('toc_labels', {}).get(sec[0], sec[1])) for sec in body] + ([('faq', 'FAQ')] if pairs else [])
     tail = ('<p>' + P['tail'] + '</p>\n') if P.get('tail') else ''
@@ -195,6 +214,7 @@ for P in PAGES:
      ("Yes, publish both", 2026-12-11; the shorter description and the author line: "Yes, publish all of it and
      turn on visit counting", the same evening); the questions below repeat the page's own words, word for word. -->
 <script type="application/ld+json">{json.dumps(faq, ensure_ascii=P.get("ascii_ld", False))}</script>
+<script type="application/ld+json">{json.dumps(graph, ensure_ascii=P.get("ascii_ld", False))}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
