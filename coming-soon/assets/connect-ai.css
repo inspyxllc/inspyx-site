@@ -1,0 +1,69 @@
+/* Styles for /connect-ai — Bring your own AI setup guide.
+   Zero inline styles; works cleanly under strict style-src 'self'. */
+.title .badge{position:relative; z-index:1; align-self:flex-start; margin-bottom:4px}
+
+.mcp-box{position:relative; margin-top:16px; padding:18px 20px; border-radius:20px; background:#0F141D; color:#fff; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 18px; box-shadow:0 20px 40px -28px rgba(10,20,45,.55)}
+.mcp-box-info{display:flex; flex-direction:column; gap:4px; min-width:0; flex:1 1 260px}
+.mcp-label{font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#9AB8DA}
+.mcp-url{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:18px; font-weight:600; color:#fff; word-break:break-all}
+.mcp-copy{height:44px; min-width:132px; padding:0 20px; border-radius:999px; background:#fff; color:#0F141D; font-size:15px; font-weight:650; box-shadow:none; flex:none}
+.mcp-copy:hover{background:#E8F0F7; color:#0F141D; opacity:1}
+.mcp-copy.is-done{background:#17924F; color:#fff}
+.mcp-copy.is-done:hover{background:#17924F; color:#fff}
+.mcp-status{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0}
+
+/* App selector tabs */
+.ai-tabs{margin-top:18px; display:flex; flex-wrap:wrap; gap:8px; padding:6px; border-radius:18px; background:var(--ground); border:1px solid var(--line)}
+.ai-tab{flex:1 1 110px; min-height:44px; padding:0 18px; border:0; border-radius:13px; background:transparent; color:var(--ink-soft); font:600 15.5px/1.2 var(--font); cursor:pointer; transition:background-color .15s ease, color .15s ease, box-shadow .15s ease}
+.ai-tab:hover{color:var(--ink); background:rgba(0,0,0,.04)}
+.ai-tab[aria-selected="true"]{background:#FFFFFF; color:var(--ink); box-shadow:0 6px 16px -8px rgba(10,30,60,.3), 0 0 0 1px rgba(0,0,0,.06)}
+
+/* Setup panel card */
+.ai-panel{margin-top:14px; padding:24px 26px 26px; border-radius:22px; background:var(--ground); border:1px solid var(--line)}
+.ai-panel + .ai-panel{margin-top:14px}
+.ai-panel-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px}
+.doc article .ai-panel-head h3{margin-top:0; font-size:20px; letter-spacing:-.015em}
+.ai-plan-pill{display:inline-flex; align-items:center; padding:4px 12px; border-radius:999px; background:#E8F0F7; color:var(--navy); font-size:13px; font-weight:600}
+.doc article .ai-panel-note{margin-top:10px; font-size:15px; color:var(--ink-faint)}
+
+.doc article ol.ai-steps{list-style:none; counter-reset:step; padding-left:0; margin-top:18px; gap:12px}
+.doc article ol.ai-steps li{position:relative; counter-increment:step; padding:14px 16px 14px 52px; border-radius:16px; background:#FFFFFF; border:1px solid rgba(0,0,0,.06); font-size:15.5px; line-height:1.5; color:var(--ink-soft)}
+.doc article ol.ai-steps li::before{content:counter(step); position:absolute; left:14px; top:14px; width:26px; height:26px; border-radius:50%; background:var(--navy); color:#fff; font-size:13.5px; font-weight:700; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums}
+.doc article ol.ai-steps code{display:inline-block; max-width:100%; padding:2px 7px; border-radius:7px; background:#EDF3FA; color:#113961; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:14px; overflow-wrap:anywhere}
+.doc article .ai-tip{margin-top:16px; padding:12px 15px; border-radius:14px; background:#FFFFFF; border-left:3px solid #1F5FB8; font-size:14.5px; line-height:1.5; color:var(--ink-soft)}
+
+/* Copyable example prompts */
+.prompt-grid{margin-top:16px; display:grid; grid-template-columns:1fr; gap:10px}
+.prompt-card{width:100%; min-height:44px; padding:16px 18px; border-radius:18px; border:1px solid var(--line); background:var(--ground); color:var(--ink); text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:border-color .15s ease, background-color .15s ease}
+.prompt-card:hover{background:#FFFFFF; border-color:rgba(31,78,121,.45)}
+.prompt-k{font-size:12.5px; font-weight:650; letter-spacing:.04em; text-transform:uppercase; color:var(--navy)}
+.prompt-q{font-size:15.5px; line-height:1.45; font-weight:500; color:var(--ink)}
+.prompt-act{align-self:flex-start; margin-top:2px; font-size:13.5px; font-weight:650; color:var(--navy)}
+.prompt-card.is-done .prompt-act{color:#17924F}
+
+/* Permissions split */
+.perm-grid{margin-top:16px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px}
+.perm-card{padding:20px 20px 22px; border-radius:20px; border:1px solid var(--line); background:var(--ground)}
+.perm-yes{background:#F1FAF5; border-color:rgba(23,146,79,.22)}
+.perm-no{background:#FDF4F3; border-color:rgba(180,35,24,.18)}
+.doc article .perm-card h3{margin-top:0; font-size:16.5px}
+.perm-yes h3{color:#0F5A30}
+.perm-no h3{color:#8A1C12}
+.doc article .perm-card ul{margin-top:10px; gap:7px}
+.doc article .perm-card li{font-size:14.5px; line-height:1.5}
+
+.doc article .note{margin-top:18px}
+.doc article .acts .btn{min-height:48px; max-width:100%; height:auto; padding:12px 22px; white-space:normal; text-align:center}
+.doc article .acts .btn.quiet{background:var(--ground); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line)}
+.doc article .acts .btn.quiet:hover{background:#EAEAEF; color:var(--ink); opacity:1}
+
+@media (max-width:720px){
+  .perm-grid{grid-template-columns:1fr}
+  .ai-panel{padding:20px 16px 20px}
+  .mcp-box{padding:16px}
+  .mcp-url{font-size:15.5px}
+  .mcp-copy{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .ai-tab, .prompt-card{transition:none}
+}

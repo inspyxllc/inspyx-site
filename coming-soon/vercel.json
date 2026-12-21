@@ -36,7 +36,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software)",
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|connect-ai|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software)",
       "has": [
         {
           "type": "host",
@@ -47,7 +47,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software)",
+      "source": "/:page(pricing|switch|about|support|refunds|terms|privacy|founders|connect-ai|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software)",
       "has": [
         {
           "type": "host",
@@ -481,7 +481,7 @@
       ]
     },
     {
-      "source": "/(about|founders|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
+      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -1253,7 +1253,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.4d5429de.css",
+      "source": "/assets/home.min.abe47e62.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1262,7 +1262,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.b9e207e0.js",
+      "source": "/assets/home.min.f3188cd3.js",
       "headers": [
         {
           "key": "Cache-Control",

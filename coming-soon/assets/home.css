@@ -420,23 +420,87 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .pages-tag{align-self:center; margin-top:14px}
 .pages-note{margin-top:12px; text-align:center; font-size:14px; color:var(--ink-faint)}
 
-.calc{margin-top:32px; display:flex; flex-direction:column; gap:18px; background:var(--alt); border-radius:28px; padding:24px 18px 22px}
-.calc h2{font-size:24px; line-height:1.14; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
-.rows{display:flex; flex-direction:column; gap:8px}
-.row{display:flex; align-items:center; justify-content:space-between; gap:10px}
-.row-l{font-size:16px}
-.stepper{display:flex; align-items:center; gap:4px}
-.step{width:44px; height:44px; padding:0; border-radius:999px; border:1px solid rgba(0,0,0,.14); background:#fff; color:var(--ink); font:22px/1 var(--font); cursor:pointer; transition:transform .12s ease, opacity .12s ease}
-.step:hover{border-color:rgba(0,0,0,.34)}
-.step:active{transform:scale(.93)}
-.step[disabled]{opacity:.35; cursor:default; transform:none}
-.val{min-width:56px; text-align:center; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums}
-.res{display:flex; flex-direction:column; gap:18px}
-.figs{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px}
-.fig{background:#fff; border-radius:20px; padding:16px 14px}
-.fig-n{font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1; font-variant-numeric:tabular-nums}
-.fig-l{margin-top:8px; font-size:14px; line-height:1.35; color:var(--ink-soft)}
-.est{font-size:13.5px; line-height:1.45; color:var(--ink-faint)}
+/* Brand-new interactive time & revenue calculator (obsidian instrument card) */
+.calc{position:relative; overflow:hidden; margin-top:36px; display:flex; flex-direction:column; gap:24px; padding:26px 18px 24px; border-radius:30px; color:#fff; background:linear-gradient(160deg, #0D111A 0%, #131B2A 54%, #0B0F17 100%); border:1px solid rgba(255,255,255,.10); box-shadow:0 34px 74px -32px rgba(8,18,40,.52)}
+.calc::before, .calc::after{content:""; position:absolute; pointer-events:none; border-radius:50%}
+.calc::before{top:-140px; right:-120px; width:420px; height:420px; background:radial-gradient(closest-side, rgba(58,134,255,.26), rgba(58,134,255,0))}
+.calc::after{bottom:-160px; left:-120px; width:380px; height:380px; background:radial-gradient(closest-side, rgba(48,209,88,.14), rgba(48,209,88,0))}
+.calc > *{position:relative; z-index:1}
+.calc-head{display:flex; flex-direction:column; gap:10px}
+.calc-eyebrow{align-self:flex-start; display:inline-flex; align-items:center; padding:5px 12px; border-radius:999px; background:rgba(94,162,255,.16); border:1px solid rgba(94,162,255,.32); color:#9CC7FF; font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase}
+.calc h2{font-size:26px; line-height:1.12; letter-spacing:-.025em; font-weight:700; color:#fff; text-wrap:balance}
+.calc-sub{font-size:15.5px; line-height:1.48; color:rgba(255,255,255,.72); max-width:58ch}
+.calc-presets{margin-top:6px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
+.calc-preset{min-height:44px; min-width:44px; padding:0 14px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05); color:rgba(255,255,255,.84); font:600 14px/1.2 var(--font); cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease}
+.calc-preset:hover{background:rgba(255,255,255,.11); border-color:rgba(255,255,255,.28); color:#fff}
+.calc-preset[aria-pressed="true"]{background:#fff; border-color:#fff; color:#0D111A; box-shadow:0 10px 24px -12px rgba(255,255,255,.45)}
+
+.calc-inputs{display:flex; flex-direction:column; gap:12px}
+.calc-ctrl{padding:14px 14px 10px; border-radius:20px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.085); display:flex; flex-direction:column; gap:6px}
+.calc-ctrl-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.calc-label{font-size:15px; font-weight:500; color:rgba(255,255,255,.88)}
+.calc-badge{padding:3px 11px; border-radius:999px; background:rgba(94,162,255,.16); color:#C6E0FF; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+.calc-rate-hint{font-size:13.5px; font-weight:600; color:#8EEBB0; white-space:nowrap}
+.calc-ctrl-track{display:grid; grid-template-columns:44px minmax(0, 1fr) 44px; align-items:center; gap:8px}
+.calc-step{width:44px; height:44px; padding:0; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#fff; font:22px/1 var(--font); cursor:pointer; transition:background-color .15s ease, border-color .15s ease, transform .12s ease, opacity .15s ease}
+.calc-step:hover{background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.36)}
+.calc-step:active{transform:scale(.93)}
+.calc-step[disabled]{opacity:.3; cursor:default; transform:none}
+
+/* Sleek 44px touch-height range slider with glowing live track */
+.calc-range{-webkit-appearance:none; appearance:none; width:100%; height:44px; margin:0; padding:0; background:transparent; cursor:pointer}
+.calc-range::-webkit-slider-runnable-track{height:6px; border-radius:999px; background:linear-gradient(90deg, #5EA2FF 0%, #7CC4FF var(--pct, 10%), rgba(255,255,255,.16) var(--pct, 10%), rgba(255,255,255,.16) 100%)}
+.calc-range::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:22px; height:22px; margin-top:-8px; border-radius:50%; background:#fff; border:2px solid #5EA2FF; box-shadow:0 4px 12px rgba(0,0,0,.45); transition:transform .12s ease}
+.calc-range:hover::-webkit-slider-thumb{transform:scale(1.08)}
+.calc-range::-moz-range-track{height:6px; border-radius:999px; background:rgba(255,255,255,.16)}
+.calc-range::-moz-range-progress{height:6px; border-radius:999px; background:linear-gradient(90deg, #5EA2FF, #7CC4FF)}
+.calc-range::-moz-range-thumb{width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid #5EA2FF; box-shadow:0 4px 12px rgba(0,0,0,.45)}
+
+.calc-rate{padding-bottom:14px; gap:10px}
+.calc-seg{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; padding:4px; border-radius:14px; background:rgba(0,0,0,.32); border:1px solid rgba(255,255,255,.08)}
+.calc-seg-btn{min-height:44px; min-width:44px; padding:0 8px; border:0; border-radius:10px; background:transparent; color:rgba(255,255,255,.74); font:600 13.5px/1.15 var(--font); cursor:pointer; transition:background-color .15s ease, color .15s ease}
+.calc-seg-btn:hover{color:#fff; background:rgba(255,255,255,.06)}
+.calc-seg-btn[aria-pressed="true"]{background:#fff; color:#0D111A; box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+
+/* Right / bottom live dashboard panel */
+.calc-board{padding:18px 16px; border-radius:24px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.11); display:flex; flex-direction:column; gap:16px}
+.calc-board-top{display:flex; flex-direction:column; gap:10px}
+.calc-board-label{font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.64)}
+.calc-kpis{display:grid; grid-template-columns:1fr; gap:10px}
+.calc-kpi{padding:16px 16px 15px; border-radius:18px; border:1px solid rgba(255,255,255,.09); display:flex; flex-direction:column; gap:6px}
+.calc-kpi-time{background:linear-gradient(145deg, rgba(58,134,255,.16) 0%, rgba(255,255,255,.03) 100%)}
+.calc-kpi-rev{background:linear-gradient(145deg, rgba(48,209,88,.15) 0%, rgba(255,255,255,.03) 100%)}
+.calc-kpi-k{font-size:13.5px; font-weight:600; color:rgba(255,255,255,.76)}
+.calc-kpi-val{display:flex; align-items:baseline; flex-wrap:nowrap; white-space:nowrap; gap:4px}
+.calc-kpi-n{font-size:32px; line-height:1.04; font-weight:700; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:#fff}
+.calc-kpi-u{font-size:19px; font-weight:650; color:rgba(255,255,255,.9)}
+.calc-kpi-per{font-size:14.5px; font-weight:500; color:rgba(255,255,255,.58)}
+.calc-kpi-sub{font-size:13.5px; line-height:1.35; color:rgba(255,255,255,.72); font-variant-numeric:tabular-nums}
+
+/* Visual week split bar */
+.calc-split{padding:14px 16px; border-radius:18px; background:rgba(0,0,0,.26); border:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:10px}
+.calc-split-top{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; font-size:13.5px; color:rgba(255,255,255,.72)}
+.calc-split-top strong{color:#FFB86C; font-weight:650; font-variant-numeric:tabular-nums}
+.calc-bar{display:flex; gap:3px; height:10px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.08)}
+.calc-bar-site{width:var(--site-pct, 71%); background:linear-gradient(90deg, #3A86FF, #6AB0FF); border-radius:999px 0 0 999px; transition:width .22s ease}
+.calc-bar-desk{width:var(--desk-pct, 29%); background:linear-gradient(90deg, #FF9F0A, #FF6B4A); border-radius:0 999px 999px 0; transition:width .22s ease}
+.calc-legend{display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 14px; font-size:13px; color:rgba(255,255,255,.68); font-variant-numeric:tabular-nums}
+.calc-legend strong{color:#fff; font-weight:600}
+.calc-dot{display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; vertical-align:middle}
+.calc-dot-site{background:#5EA2FF}
+.calc-dot-desk{background:#FF9F0A}
+
+/* Honest payback callout */
+.calc-payback{padding:13px 15px; border-radius:16px; background:rgba(48,209,88,.12); border:1px solid rgba(48,209,88,.28)}
+.calc-payback p{font-size:14px; line-height:1.45; color:#DDF8E5}
+.calc-est{font-size:13px; line-height:1.48; color:rgba(255,255,255,.58)}
+.calc-cta{width:100%; background:#fff; color:#0D111A; box-shadow:0 16px 32px -14px rgba(255,255,255,.35)}
+.calc-cta:hover{background:#EAF2FB; color:#0D111A; opacity:1}
+@media (min-width:520px){
+  .calc-kpis{grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .calc-presets{display:flex; flex-wrap:wrap}
+  .calc-preset{flex:0 1 auto; padding:0 18px}
+}
 
 /* The definition: one plain sentence under the sheet, for people and search engines to read and quote */
 .def{position:relative; z-index:2; background:var(--bg); padding:0 max(20px, env(safe-area-inset-right, 0px)) 52px max(20px, env(safe-area-inset-left, 0px))}
@@ -479,6 +543,8 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .plan-s{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:14.5px; line-height:1.4; color:rgba(255,255,255,.66)}
 .plan-s .spot-pill{padding:3px 10px; gap:7px; font-size:13px}
 .plan-s .spot-pill::before{width:7px; height:7px}
+.plan-more{display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.07); color:#fff; font-size:13.5px; font-weight:600; text-decoration:none; transition:background-color .15s ease, border-color .15s ease}
+.plan-more:hover{background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.6); color:#fff}
 /* the two other plans, as links under the two buttons (each a 44 px tap target) */
 .wait-more{display:flex; flex-wrap:wrap; gap:0 22px; margin-top:-6px}
 .wait-more a{display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#fff; text-decoration:underline; text-decoration-color:rgba(255,255,255,.4); text-underline-offset:4px}
@@ -648,14 +714,18 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .tour-t p{margin-top:14px; font-size:19px}
   .tour-v{margin-bottom:0}
   .tour-note{margin-top:56px; font-size:15px}
-  .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, .92fr); gap:32px 56px; align-items:start; padding:48px; border-radius:40px}
-  .calc h2{grid-column:1 / -1; max-width:760px; font-size:36px; line-height:1.1}
-  .rows{gap:14px}
-  .row-l{font-size:18px}
-  .fig{padding:22px 20px; border-radius:24px}
-  .fig-n{font-size:44px}
-  .fig-l{font-size:15px}
-  .est{font-size:14px}
+  .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.04fr) minmax(0, .96fr); gap:28px 36px; align-items:start; padding:44px 44px 42px; border-radius:40px}
+  .calc-head{grid-column:1 / -1}
+  .calc h2{max-width:760px; font-size:36px; line-height:1.08}
+  .calc-sub{font-size:17px}
+  .calc-ctrl{padding:16px 18px 12px}
+  .calc-label{font-size:16px}
+  .calc-board{padding:24px 24px 22px; gap:18px}
+  .calc-board-top{flex-direction:row; align-items:center; justify-content:space-between}
+  .calc-period{width:248px; flex:none}
+  .calc-kpi{padding:20px 18px 18px}
+  .calc-kpi-n{font-size:34px}
+  .calc-est{font-size:13.5px}
   /* the summary and the guides share the calculator's column (1,040 px), the plans the footer's (1,176 px), so each
      band of the page's end has one left edge */
   .def{padding:0 max(40px, calc((100% - 1040px) / 2)) 72px}
@@ -679,18 +749,17 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
    calculator's inner sheet up to 1,360 px, centred on the sheet's column, its type one step up, and the waitlist's
    column to 620 px. Widths and type only: nothing moves out of its place in the page or its order. */
 @media (min-width:1920px) and (min-height:520px){
-  .calc{--cx:min(1360px, 100vw - 160px); width:var(--cx); margin-left:calc((100% - var(--cx)) / 2); margin-right:calc((100% - var(--cx)) / 2); padding:56px}
+  .calc{--cx:min(1360px, 100vw - 160px); width:var(--cx); margin-left:calc((100% - var(--cx)) / 2); margin-right:calc((100% - var(--cx)) / 2); padding:56px; gap:34px 48px}
   .calc h2{max-width:900px; font-size:42px}
-  .row-l{font-size:20px}
-  .fig-n{font-size:52px}
-  .fig-l{font-size:17px}
-  .est{font-size:15.5px}
+  .calc-label{font-size:17.5px}
+  .calc-kpi-n{font-size:46px}
+  .calc-est{font-size:14.5px}
   .def, .guides-home{padding-left:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2)); padding-right:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2))}
 }
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .btn,.step,.pill,.bar-link{transition:none}
+  .btn,.calc-step,.calc-preset,.calc-seg-btn,.calc-bar-site,.calc-bar-desk,.calc-range::-webkit-slider-thumb,.plan-more,.pill,.bar-link{transition:none}
   .bar,.bar .btn,.bar .logo,.bar .logo path,.card,.card .tag,.card .kicker,.card .say{transition:none}
   .fl{animation:none}
   .ph,.fl{transition:none}

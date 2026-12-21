@@ -44,7 +44,7 @@
   var bothSkipButton = main.querySelector('[data-both-skip]');
   var planSkipButton = main.querySelector('[data-plan-skip]');
   var miaLines = all('[data-mia-stands]'), miaSays = all('[data-mia-say]'), miaBacks = all('[data-mia-back]'), miaButtons = all('[data-mia-do]');
-  var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), sheet = main.querySelector('[data-sheet]');
+  var unders = all('[data-under]'), moneyButton = main.querySelector('[data-money]'), ownAiGuide = main.querySelector('[data-ownai-guide]'), sheet = main.querySelector('[data-sheet]');
   var signoutButton = main.querySelector('[data-signout]');
   var asks = sheet ? [].slice.call(sheet.querySelectorAll('[data-ask]')) : [], sheetButtons = sheet ? [].slice.call(sheet.querySelectorAll('[data-sheet-do]')) : [];
   var asked = 0;      // goes up with every check started here, so an older answer never replaces a newer one
@@ -225,6 +225,7 @@
       if (!p.hidden) fill(p, 'date', what.underDate ? longDate(what.underDate) : '');
     });
     if (moneyButton) { moneyButton.hidden = !(mb && mb.eligible) || what.signout === true; moneyButton.disabled = busy; }
+    if (ownAiGuide) ownAiGuide.hidden = level !== 'ownai';
     if (signoutButton) signoutButton.hidden = what.signout !== true && !(plan && plan.closed);
     // Stripe's last word is said only when the plan agrees with it: all set with a plan running, no charge with none.
     // While Plan + Mia still awaits Step 2 (Mia), hold "You're all set." so the top Mia card leads without contradicting it.

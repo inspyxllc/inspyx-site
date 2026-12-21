@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connect Your Own AI (Claude, ChatGPT, Gemini) | Gablewalk</title>
+<meta name="description" content="Step-by-step instructions to connect Claude, ChatGPT, or Gemini to your Gablewalk inspection account using https://gablewalk.com/mcp.">
+<link rel="canonical" href="https://gablewalk.com/connect-ai">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gablewalk">
+<meta property="og:url" content="https://gablewalk.com/connect-ai">
+<meta property="og:title" content="Connect Your Own AI to Gablewalk (Claude, ChatGPT, Gemini)">
+<meta property="og:description" content="Step-by-step setup guide to connect your own Claude, ChatGPT, or Gemini account to Gablewalk using https://gablewalk.com/mcp.">
+<meta property="og:image" content="https://gablewalk.com/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A house in morning light with an inspector's truck in the driveway, beside the words: Run a fully staffed inspection business without hiring anyone.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Connect Your Own AI to Gablewalk (Claude, ChatGPT, Gemini)">
+<meta name="twitter:description" content="Step-by-step setup guide to connect Claude, ChatGPT, or Gemini to your Gablewalk inspections.">
+<meta name="twitter:image" content="https://gablewalk.com/assets/share.jpg">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/connect-ai.css">
+<link rel="stylesheet" href="/assets/footer.css">
+<script src="/assets/page.js" defer></script>
+<script src="/assets/connect-ai.js" defer></script>
+<script src="/_vercel/insights/script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
+</a>
+<nav aria-label="Pages">
+<a href="/pricing">Pricing</a>
+<a href="/refunds">Cancellation and refunds</a>
+<a href="/terms">Terms</a>
+<a href="/privacy">Privacy</a>
+</nav>
+</header>
+
+<main id="main" class="doc">
+<section class="title">
+<span class="badge">Bring your own AI</span>
+<h1>Connect your own AI to Gablewalk</h1>
+<p class="answer">Use Claude, ChatGPT, or Gemini to read your inspections, look at photos, and draft or update findings&mdash;using the AI subscription you already pay for.</p>
+</section>
+
+<div class="cols">
+<nav class="toc" aria-label="On this page">
+<a href="#connector-address" aria-current="true">Your connector address</a>
+<a href="#before-you-start">Before you start</a>
+<a href="#setup-steps">Connect your AI app</a>
+<a href="#first-prompts">What to ask first</a>
+<a href="#permissions">What it can and can&rsquo;t do</a>
+<a href="#manage">Undo changes or disconnect</a>
+<a href="#questions">Common questions</a>
+</nav>
+
+<article>
+<h2 id="connector-address">Your connector address</h2>
+<p>Every AI app connects to Gablewalk using the same address. Copy it once, then follow the steps below for your app.</p>
+
+<div class="mcp-box" data-copy-box>
+<div class="mcp-box-info">
+<span class="mcp-label">Gablewalk MCP server address</span>
+<code class="mcp-url" data-copy-text>https://gablewalk.com/mcp</code>
+</div>
+<button class="btn mcp-copy" type="button" data-copy-btn data-label-idle="Copy address" data-label-done="Copied">Copy address</button>
+<span class="mcp-status" role="status" aria-live="polite" data-copy-status></span>
+</div>
+
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><strong>An active Gablewalk account:</strong> works on the <strong>Your own AI plan</strong> ($19.99/mo or $215/yr, without Spex), and also works on any full Gablewalk plan if you want to use your own AI at your desk alongside Spex.</li>
+<li><strong>Your own AI app:</strong> a supported Claude, ChatGPT, or Gemini account.</li>
+<li><strong>Sign-in happens once:</strong> when you add the connector, your AI app sends you to a Gablewalk permission screen where you sign in and tap <strong>Allow</strong>. You never paste a password or API key into another app.</li>
+</ul>
+
+<h2 id="setup-steps">Step-by-step setup by AI app</h2>
+<p>Pick the AI app you use to see the exact clicks to get connected in under two minutes.</p>
+
+<div class="ai-tabs" role="tablist" aria-label="Choose your AI app" data-ai-tabs>
+<button class="ai-tab" type="button" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true" data-ai-tab="claude">Claude</button>
+<button class="ai-tab" type="button" role="tab" id="tab-chatgpt" aria-controls="panel-chatgpt" aria-selected="false" data-ai-tab="chatgpt">ChatGPT</button>
+<button class="ai-tab" type="button" role="tab" id="tab-gemini" aria-controls="panel-gemini" aria-selected="false" data-ai-tab="gemini">Gemini</button>
+</div>
+
+<section class="ai-panel" id="panel-claude" role="tabpanel" aria-labelledby="tab-claude" data-ai-panel="claude">
+<div class="ai-panel-head">
+<h3>Connect Claude</h3>
+<span class="ai-plan-pill">Free, Pro, Max, Ultra, Team &amp; Enterprise</span>
+</div>
+<p class="ai-panel-note">Free accounts allow one custom connector. On Team or Enterprise, an organization owner adds the connector first, then each inspector connects their own Gablewalk account.</p>
+<ol class="ai-steps">
+<li>Open <strong>claude.ai</strong> in your browser (or open the <strong>Claude Desktop</strong> app) and sign in.</li>
+<li>Go to <strong>Settings &rarr; Connectors</strong> (on some menus this appears under <strong>Customize &rarr; Connectors</strong>).</li>
+<li>Click <strong>Add custom connector</strong>.</li>
+<li>Type <strong>Gablewalk</strong> as the name and paste <code>https://gablewalk.com/mcp</code> as the remote MCP server URL, then click <strong>Add</strong>.</li>
+<li>Click <strong>Connect</strong> beside Gablewalk. You&rsquo;ll land on Gablewalk&rsquo;s permission page&mdash;sign in to your Gablewalk account, review what Claude can do, and click <strong>Allow</strong>.</li>
+</ol>
+<p class="ai-tip"><strong>Good to know:</strong> Once connected on the web, you can ask Claude about your inspections right inside any chat, and Claude can view your inspection photos directly.</p>
+</section>
+
+<section class="ai-panel" id="panel-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt" data-ai-panel="chatgpt">
+<div class="ai-panel-head">
+<h3>Connect ChatGPT</h3>
+<span class="ai-plan-pill">ChatGPT Plus &amp; paid plans (web setup)</span>
+</div>
+<p class="ai-panel-note">Add the connector from <strong>chatgpt.com</strong> on the web. ChatGPT asks for your confirmation before making any edit to an inspection.</p>
+<ol class="ai-steps">
+<li>Open <strong>chatgpt.com</strong> in your browser and sign in to your ChatGPT account.</li>
+<li>Open <strong>Plugins &rarr; Add &rarr; Add custom MCP server</strong> (if your account shows the newer menu, go to <strong>Settings &rarr; Apps &amp; Connectors &rarr; Create</strong>).</li>
+<li>Enter <strong>Gablewalk</strong> as the name and paste <code>https://gablewalk.com/mcp</code> as the MCP server URL, with OAuth sign-in enabled.</li>
+<li>Click <strong>Connect</strong> (or <strong>Create</strong>). ChatGPT opens Gablewalk&rsquo;s permission screen&mdash;sign in to your Gablewalk account, review the permissions, and click <strong>Allow</strong>.</li>
+<li>Start a new chat and ask ChatGPT to list your recent Gablewalk inspections.</li>
+</ol>
+<p class="ai-tip"><strong>Good to know:</strong> No developer-mode switch was required on ChatGPT Plus. Whenever ChatGPT wants to add or edit a finding, it shows you what it plans to write and waits for your confirmation.</p>
+</section>
+
+<section class="ai-panel" id="panel-gemini" role="tabpanel" aria-labelledby="tab-gemini" data-ai-panel="gemini">
+<div class="ai-panel-head">
+<h3>Connect Gemini</h3>
+<span class="ai-plan-pill">Personal Google account (US, 18+, English)</span>
+</div>
+<p class="ai-panel-note">Works with a personal Google account (not a work or school Google Workspace account) with <strong>Gemini Activity / History</strong> turned on. Add it once on the web, then use it in the Gemini phone app too.</p>
+<ol class="ai-steps">
+<li>Open <strong>gemini.google.com</strong> in your browser signed into your personal Google account.</li>
+<li>Make sure <strong>Gemini Apps Activity (History)</strong> is turned on in your Gemini settings.</li>
+<li>Open <strong>Settings &rarr; Apps</strong> (or <strong>Connectors</strong>) and add a custom connector with the address <code>https://gablewalk.com/mcp</code>.</li>
+<li>When Gablewalk&rsquo;s permission screen opens, it will say <strong>&ldquo;Connect Google to Gablewalk?&rdquo;</strong>&mdash;that is Gemini registering under Google&rsquo;s name. Sign in to Gablewalk and click <strong>Allow</strong>.</li>
+<li>In chat, keep Gemini in <strong>Auto</strong> mode (not <em>Deeper analysis</em>) and type <strong>@Gablewalk</strong> in your prompt so Gemini pulls in your live inspection data.</li>
+</ol>
+<p class="ai-tip"><strong>Good to know:</strong> Gemini asks before every change it makes to an inspection, and once added on the web you can use it from the Gemini phone app as well.</p>
+</section>
+
+<h2 id="first-prompts">What to ask first</h2>
+<p>Once connected, open a fresh chat in your AI app and try any of these prompts. Tap any prompt to copy it.</p>
+
+<div class="prompt-grid">
+<button class="prompt-card" type="button" data-copy-prompt="List my recent Gablewalk inspections.">
+<span class="prompt-k">Check your connection</span>
+<span class="prompt-q">&ldquo;List my recent Gablewalk inspections.&rdquo;</span>
+<span class="prompt-act" data-prompt-act>Copy prompt</span>
+</button>
+<button class="prompt-card" type="button" data-copy-prompt="Open my latest Gablewalk inspection and list any flagged items or photos that still need captions.">
+<span class="prompt-k">Review loose ends</span>
+<span class="prompt-q">&ldquo;Open my latest Gablewalk inspection and list any flagged items or photos that still need captions.&rdquo;</span>
+<span class="prompt-act" data-prompt-act>Copy prompt</span>
+</button>
+<button class="prompt-card" type="button" data-copy-prompt="In my latest Gablewalk inspection, draft a clear homeowner-friendly finding for the double-tapped breaker in the main panel and mark it as a safety hazard.">
+<span class="prompt-k">Draft a finding</span>
+<span class="prompt-q">&ldquo;In my latest Gablewalk inspection, draft a clear homeowner-friendly finding for the double-tapped breaker in the main panel and mark it as a safety hazard.&rdquo;</span>
+<span class="prompt-act" data-prompt-act>Copy prompt</span>
+</button>
+</div>
+
+<h2 id="permissions">What your AI can&mdash;and can&rsquo;t&mdash;do</h2>
+<p>Every change goes through the exact same sync rules as your iPhone and web dashboard. Updates appear on your phone within seconds, stay in the inspection&rsquo;s history, and never bypass your approval.</p>
+
+<div class="perm-grid">
+<div class="perm-card perm-yes">
+<h3>Allowed (when you ask)</h3>
+<ul>
+<li>Read your inspections: rooms, items, findings, notes, flags, photos, and templates with saved comments.</li>
+<li>Add or edit findings, ratings, and limitations, or withdraw a finding from the report.</li>
+<li>Mark items checked, not inspected, or not present, and flag items to come back to.</li>
+<li>Caption photos, move a photo to another item, update property details, and record reinspection results.</li>
+<li>Undo a change it just made.</li>
+</ul>
+</div>
+<div class="perm-card perm-no">
+<h3>Blocked by Gablewalk</h3>
+<ul>
+<li>Cannot see client or agent names, phone numbers, or email addresses.</li>
+<li>Cannot email, text, or send a report to a client.</li>
+<li>Cannot permanently delete inspections, photos, or data.</li>
+<li>Cannot change a report you have already published.</li>
+<li>Cannot access your billing, payments, plan, or account settings.</li>
+</ul>
+</div>
+</div>
+
+<p class="note"><strong>Typing vs. hands-free voice:</strong> Claude, ChatGPT, and Gemini connectors work by typing in chat&mdash;none of those apps currently allow external connectors inside live voice mode. If you want to talk hands-free while walking the house and have findings filed automatically, that is what <strong>Spex</strong> (included in the full Gablewalk plan) is built for.</p>
+
+<h2 id="manage">Undo changes or disconnect anytime</h2>
+<p>You stay in full control from your <a href="/account">Gablewalk Account page</a>:</p>
+<ul>
+<li><strong>Disconnect in one click:</strong> under <strong>AI apps</strong>, click <strong>Disconnect</strong> beside any app to end its access immediately.</li>
+<li><strong>Undo any edit:</strong> under <strong>Recent AI changes</strong>, every edit lists which AI app made it and when, with a one-click <strong>Undo</strong> button.</li>
+<li><strong>You still publish the report:</strong> your AI app can help write and polish findings, while you review the finished report and publish it from Gablewalk.</li>
+</ul>
+
+<h2 id="questions">Common questions</h2>
+<div class="faq">
+<h3>Do I need the $19.99/mo plan to connect my own AI?</h3>
+<p>No. You can connect Claude, ChatGPT, or Gemini on the <strong>Your own AI plan</strong> ($19.99/mo or $215/yr, without Spex) <em>or</em> on any full Gablewalk plan ($54.95/mo founding, $64.95/mo early, or $74.95/mo regular).</p>
+
+<h3>Does Gablewalk charge extra for AI usage when I bring my own AI?</h3>
+<p>No. Your own Claude, ChatGPT, or Gemini plan handles the AI thinking, so Gablewalk charges nothing extra beyond your Gablewalk plan.</p>
+
+<h3>Why did the permission screen say &ldquo;Google&rdquo; when I connected Gemini?</h3>
+<p>Gemini registers its connector under Google&rsquo;s name, so Gablewalk&rsquo;s permission page displays &ldquo;Connect Google to Gablewalk?&rdquo; and lists it as Gemini on your Account page afterward.</p>
+
+<h3>My AI app says it can&rsquo;t see my inspections. What should I check?</h3>
+<p>First, confirm you signed into the same email address you use in the Gablewalk app and that your plan is active on your <a href="/account">Account page</a>. In Gemini, make sure you are using <strong>Auto</strong> mode (not Deeper analysis) and mention <strong>@Gablewalk</strong>. Still stuck? Email <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.</p>
+</div>
+
+<div class="acts">
+<a class="btn" href="/signup?want=ownai">Start Your own AI plan</a>
+<a class="btn quiet" href="/account">Manage connected AI apps</a>
+<a class="btn quiet" href="/pricing">Compare all plans</a>
+</div>
+</article>
+</div>
+</main>
+
+<footer class="sf">
+<div class="sf-cta"><p class="sf-cta-h">Run your inspection business without hiring anyone.</p><div class="sf-cta-btns"><a class="sf-btn sf-btn-solid" href="/pricing">Start your plan</a><a class="sf-btn sf-btn-ghost" href="https://apps.apple.com/app/id6834978525" target="_blank" rel="noopener">Download on the App Store</a></div></div>
+<div class="sf-in">
+<div class="sf-brand">
+<a class="sf-logo" href="/" aria-label="Gablewalk, home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="currentColor" stroke="none"/></svg><span>GABLEWALK</span></a>
+<nav class="sf-social" aria-label="Gablewalk on social media"><a href="https://www.instagram.com/gablewalk/" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.25" fill="currentColor"/></svg><span class="sf-vh">Instagram</span></a><a href="https://www.youtube.com/@gablewalk" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M21.58 7.19a2.5 2.5 0 0 0-1.77-1.77C18.25 5 12 5 12 5s-6.25 0-7.81.42a2.5 2.5 0 0 0-1.77 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81a2.5 2.5 0 0 0 1.77 1.77C5.75 19 12 19 12 19s6.25 0 7.81-.42a2.5 2.5 0 0 0 1.77-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81ZM10 15.02V8.98L15.2 12 10 15.02Z"/></svg><span class="sf-vh">YouTube</span></a><a href="https://www.facebook.com/profile.php?id=61596652405827" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21.5v-8.1h2.72l.41-3.16H13.6V8.22c0-.91.26-1.54 1.57-1.54h1.67V3.86c-.29-.04-1.28-.12-2.43-.12-2.41 0-4.06 1.47-4.06 4.17v2.33H7.62v3.16h2.73v8.1h3.25Z"/></svg><span class="sf-vh">Facebook</span></a><a href="https://www.linkedin.com/company/gablewalk/" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.94 8.75H3.69V20.5h3.25V8.75ZM5.31 3.5a1.88 1.88 0 1 0 0 3.76 1.88 1.88 0 0 0 0-3.76ZM20.31 13.68c0-3.16-1.69-5.18-4.42-5.18-1.55 0-2.6.85-3.03 1.66V8.75H9.75V20.5H13v-5.81c0-1.53.58-2.69 2.07-2.69 1.47 0 2 1.16 2 2.69v5.81h3.24v-6.82Z"/></svg><span class="sf-vh">LinkedIn</span></a></nav>
+</div>
+<nav class="sf-col" aria-labelledby="sf-h-product"><p class="sf-h" id="sf-h-product">Product</p><a href="/pricing">Pricing</a><a href="/switch">Switch to Gablewalk</a><a href="/voice-inspection-reports">Inspect by voice</a><a href="/ai-receptionist-for-home-inspectors">AI receptionist</a><a href="/ai-home-inspection-software">AI inspection software</a><a href="/home-inspection-report-writing-software">Report writing software</a><a href="/home-inspection-comment-library">Comment library</a></nav>
+<nav class="sf-col" aria-labelledby="sf-h-company"><p class="sf-h" id="sf-h-company">Company</p><a href="/about">About</a><a href="/support">Support</a><a href="/signin">Sign in</a></nav>
+<div class="sf-contact"><p class="sf-h">Contact</p><address><a href="mailto:support@gablewalk.com">support@gablewalk.com</a><a href="tel:+18887722919">(888) 772-2919</a><span>INSPYX LLC · Miami Gardens, FL</span></address></div>
+</div>
+<div class="sf-feat"><p class="sf-h">Featured on</p><p class="foot-badge"><a href="https://www.gappsy.com/tools/gablewalk/?utm_source=gappsy_badge&amp;utm_medium=referral&amp;utm_campaign=listed" target="_blank" rel="noopener" title="Find Gablewalk on Gappsy"><img src="/assets/gappsy-find-us.svg" alt="Find Gablewalk on Gappsy" width="84" height="32" loading="lazy" decoding="async"></a> <a target="_blank" rel="noopener" href="https://findstack.com/products/gablewalk/reviews" title="Gablewalk on Findstack"><img alt="Gablewalk on Findstack" width="103" height="32" src="/assets/findstack-badge.svg" loading="lazy"></a> <a href="https://www.toolpilot.ai" target="_blank" rel="noopener" title="Featured on ToolPilot"><img src="/assets/toolpilot-badge.png" alt="Featured on ToolPilot" width="145" height="32" loading="lazy"></a> <a href="https://fazier.com" target="_blank" rel="noopener" title="Launched on Fazier"><img src="/assets/fazier-badge.svg" width="103" alt="Launched on Fazier" height="32" loading="lazy"></a> <a href="https://twelve.tools" target="_blank" rel="dofollow noopener" title="Twelve Tools"><img src="/assets/twelve-tools-badge.svg" alt="Twelve Tools" width="103" height="32" loading="lazy"></a> <a href="https://dang.ai" target="_blank" rel="dofollow noopener" title="Dang.ai"><img src="/assets/dang-ai-badge.svg" alt="Dang.ai" width="103" height="32" loading="lazy"></a></p></div>
+<div class="sf-base"><p>© Gablewalk (INSPYX LLC). All rights reserved.</p><nav aria-label="Policies"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Cancellation and refunds</a></nav></div>
+<svg class="sf-wm" viewBox="0 0 1000 118" aria-hidden="true" focusable="false"><defs><linearGradient id="sf-wm-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".9" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><text x="500" y="112" text-anchor="middle" textLength="996" lengthAdjust="spacing" fill="url(#sf-wm-g)" font-family="Noto Sans, Helvetica Neue, Arial, sans-serif" font-weight="300" font-size="150">GABLEWALK</text></svg>
+</footer>
+</body>
+</html>

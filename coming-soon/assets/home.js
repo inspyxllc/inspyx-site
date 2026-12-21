@@ -10628,35 +10628,185 @@ if (snd) snd.hidden = true;
 }
 
 /* ------------------------------------------------------------------
-   The time-back calculator
+   The time & revenue calculator (presets, sliders + steppers, close-rate
+   toggle, weekly/monthly/yearly switch, week-split bar, honest payback)
    ------------------------------------------------------------------ */
 (function () {
 var box = doc.querySelector('[data-calc]');
 if (!box) return;
 /* The starting numbers are low on purpose (Moises, 2026-11-12): the visitor raises them to their own. */
-var v = { insp: 3, hrs: 1, calls: 1, fee: 400 };
-var lim = { insp: [1, 20, 1], hrs: [0.5, 8, 0.5], calls: [0, 40, 1], fee: [150, 1500, 25] };
-var num = function (n) { return String(Math.round(n * 10) / 10); };
-var put = function (k, t) { var el = box.querySelector('[data-v="' + k + '"]'); if (el && el.textContent !== t) el.textContent = t; };
-var render = function () {
-var callsMonth = Math.round(v.calls * 52 / 12);
-put('insp', String(v.insp)); put('hrs', num(v.hrs)); put('calls', String(v.calls)); put('fee', '$' + v.fee);
-put('hoursWeek', num(v.insp * v.hrs)); put('hoursUnit', v.insp * v.hrs === 1 ? 'hour' : 'hours');
-put('dollars', '$' + (callsMonth * v.fee).toLocaleString('en-US'));
-var btns = box.querySelectorAll('[data-step]');
-for (var i = 0; i < btns.length; i++) {
-var k = btns[i].getAttribute('data-step'), d = parseFloat(btns[i].getAttribute('data-d'));
-btns[i].disabled = d < 0 ? v[k] <= lim[k][0] : v[k] >= lim[k][1];
-}
+var PRESETS = {
+  starter: { insp: 3, hrs: 1, calls: 1, fee: 400 },
+  solo: { insp: 6, hrs: 1.5, calls: 3, fee: 450 },
+  busy: { insp: 10, hrs: 1.5, calls: 5, fee: 500 },
+  firm: { insp: 15, hrs: 1.5, calls: 8, fee: 525 }
 };
+var v = { insp: 3, hrs: 1, calls: 1, fee: 400 };
+var rate = 0.5;
+var period = 'week';
+var lim = { insp: [1, 20, 1], hrs: [0.5, 8, 0.5], calls: [0, 40, 1], fee: [150, 1500, 25] };
+var FOUNDING_PLUS_MIA = 79.90;
+var FOUNDING_ONLY = 54.95;
+var fmtNum = function (n) {
+  var r = n >= 10 ? Math.round(n) : Math.round(n * 10) / 10;
+  return r.toLocaleString('en-US');
+};
+var fmtHrs = function (n) {
+  var r = Math.round(n * 10) / 10;
+  return String(r);
+};
+var fmtMoney = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+var put = function (k, t) { var el = box.querySelector('[data-v="' + k + '"]'); if (el && el.textContent !== t) el.textContent = t; };
+var syncPreset = function () {
+  var btns = box.querySelectorAll('[data-preset]');
+  for (var i = 0; i < btns.length; i++) {
+    var p = PRESETS[btns[i].getAttribute('data-preset')];
+    var on = !!(p && p.insp === v.insp && p.hrs === v.hrs && p.calls === v.calls && p.fee === v.fee);
+    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+};
+var render = function () {
+  var hrsW = v.insp * v.hrs;
+  var hrsM = hrsW * 52 / 12;
+  var hrsY = hrsW * 52;
+  var revW = v.calls * rate * v.fee;
+  var revM = v.calls * (52 / 12) * rate * v.fee;
+  var revY = v.calls * 52 * rate * v.fee;
+
+  put('insp', v.insp + ' / wk');
+  put('hrs', fmtHrs(v.hrs) + (v.hrs === 1 ? ' hr' : ' hrs'));
+  put('calls', v.calls + ' / wk');
+  put('fee', '$' + v.fee.toLocaleString('en-US'));
+
+  var rateWord = rate === 0.25 ? '1 in 4 (25%)' : rate === 1 ? 'Every call (100%)' : 'Half (50%)';
+  var ratePhrase = rate === 0.25 ? '1 in 4 missed calls' : rate === 1 ? 'every missed call' : 'half of missed calls';
+  put('rateLabel', rateWord);
+
+  var shownHrs = period === 'year' ? hrsY : period === 'month' ? hrsM : hrsW;
+  var shownHrsNum = shownHrs >= 10 ? Math.round(shownHrs) : Math.round(shownHrs * 10) / 10;
+  var shownRev = period === 'year' ? revY : period === 'month' ? revM : revW;
+  var slash = period === 'year' ? '/ yr' : period === 'month' ? '/ mo' : '/ wk';
+
+  put('hoursNum', fmtNum(shownHrs));
+  put('hoursUnit', shownHrsNum === 1 ? 'hr' : 'hrs');
+  put('periodSlash', slash);
+  put('periodSlash2', slash);
+
+  var workdays = Math.round(hrsY / 8);
+  var wdText = workdays === 1 ? '1 workday' : workdays.toLocaleString('en-US') + ' workdays';
+  if (period === 'year') {
+    var weeks = Math.round((hrsY / 40) * 10) / 10;
+    put('hoursSub', wdText + ' · ' + weeks + (weeks === 1 ? ' full workweek' : ' full workweeks'));
+  } else if (period === 'month') {
+    put('hoursSub', fmtNum(hrsW) + ' hrs/wk · ' + fmtNum(hrsY) + ' hrs a year');
+  } else {
+    put('hoursSub', fmtNum(hrsY) + ' hrs a year · ' + wdText);
+  }
+
+  put('revNum', fmtMoney(shownRev));
+  if (v.calls === 0) {
+    put('revSub', 'No missed calls entered');
+  } else if (period === 'year') {
+    var jobsYr = Math.round(v.calls * 52 * rate);
+    put('revSub', fmtMoney(revM) + '/mo · ~' + jobsYr.toLocaleString('en-US') + (jobsYr === 1 ? ' job/yr' : ' jobs/yr'));
+  } else if (period === 'month') {
+    put('revSub', fmtMoney(revW) + '/wk · ' + fmtMoney(revY) + '/yr');
+  } else {
+    put('revSub', fmtMoney(revM) + '/mo · ' + fmtMoney(revY) + '/yr');
+  }
+
+  var siteW = v.insp * 2.5;
+  var deskPct = Math.round((hrsW / (siteW + hrsW)) * 100);
+  var sitePct = 100 - deskPct;
+  put('deskShare', deskPct + '% writing reports');
+  put('siteHrs', fmtHrs(siteW) + ' hrs');
+  put('deskHrs', fmtHrs(hrsW) + (hrsW === 1 ? ' hr' : ' hrs'));
+  var bar = box.querySelector('[data-bar]');
+  if (bar) {
+    bar.style.setProperty('--site-pct', sitePct + '%');
+    bar.style.setProperty('--desk-pct', deskPct + '%');
+  }
+
+  if (v.calls > 0) {
+    var months = Math.round((v.fee / FOUNDING_PLUS_MIA) * 10) / 10;
+    var mLabel = months === 1 ? '1 month' : months + ' months';
+    put('payback', '1 booked call (' + fmtMoney(v.fee) + ') covers ' + mLabel + ' of Gablewalk Founding + Mia ($79.90/mo).');
+  } else {
+    var perHr = (FOUNDING_ONLY / hrsM).toFixed(2);
+    put('payback', 'At $54.95/mo (Founding), getting back ' + fmtHrs(hrsW) + (hrsW === 1 ? ' hr' : ' hrs') + '/week works out to ~$' + perHr + ' per report hour.');
+  }
+
+  put('estNote', 'Built from your own numbers, counting ' + ratePhrase + ' as booked. We\'ll measure your real report time with you once you start.');
+
+  var ranges = box.querySelectorAll('[data-range]');
+  for (var r = 0; r < ranges.length; r++) {
+    var rk = ranges[r].getAttribute('data-range');
+    if (!lim[rk]) continue;
+    ranges[r].value = String(v[rk]);
+    var pct = ((v[rk] - lim[rk][0]) / (lim[rk][1] - lim[rk][0])) * 100;
+    ranges[r].style.setProperty('--pct', pct.toFixed(1) + '%');
+  }
+  var btns = box.querySelectorAll('[data-step]');
+  for (var i = 0; i < btns.length; i++) {
+    var k = btns[i].getAttribute('data-step'), d = parseFloat(btns[i].getAttribute('data-d'));
+    btns[i].disabled = d < 0 ? v[k] <= lim[k][0] : v[k] >= lim[k][1];
+  }
+  var rBtns = box.querySelectorAll('[data-rate]');
+  for (var j = 0; j < rBtns.length; j++) {
+    rBtns[j].setAttribute('aria-pressed', parseFloat(rBtns[j].getAttribute('data-rate')) === rate ? 'true' : 'false');
+  }
+  var pBtns = box.querySelectorAll('[data-period]');
+  for (var m = 0; m < pBtns.length; m++) {
+    pBtns[m].setAttribute('aria-pressed', pBtns[m].getAttribute('data-period') === period ? 'true' : 'false');
+  }
+  syncPreset();
+};
+
 box.addEventListener('click', function (e) {
-var b = e.target && e.target.closest ? e.target.closest('[data-step]') : null;
-if (!b || b.disabled) return;
-var k = b.getAttribute('data-step'), d = parseFloat(b.getAttribute('data-d'));
-if (!lim[k]) return;
-v[k] = Math.min(lim[k][1], Math.max(lim[k][0], v[k] + d * lim[k][2]));
-render();
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var stepBtn = t.closest('[data-step]');
+  if (stepBtn && !stepBtn.disabled) {
+    var k = stepBtn.getAttribute('data-step'), d = parseFloat(stepBtn.getAttribute('data-d'));
+    if (lim[k]) {
+      v[k] = Math.round(Math.min(lim[k][1], Math.max(lim[k][0], v[k] + d * lim[k][2])) * 10) / 10;
+      render();
+    }
+    return;
+  }
+  var preBtn = t.closest('[data-preset]');
+  if (preBtn) {
+    var p = PRESETS[preBtn.getAttribute('data-preset')];
+    if (p) {
+      v.insp = p.insp; v.hrs = p.hrs; v.calls = p.calls; v.fee = p.fee;
+      render();
+    }
+    return;
+  }
+  var rateBtn = t.closest('[data-rate]');
+  if (rateBtn) {
+    var nr = parseFloat(rateBtn.getAttribute('data-rate'));
+    if (nr === 0.25 || nr === 0.5 || nr === 1) { rate = nr; render(); }
+    return;
+  }
+  var perBtn = t.closest('[data-period]');
+  if (perBtn) {
+    var np = perBtn.getAttribute('data-period');
+    if (np === 'week' || np === 'month' || np === 'year') { period = np; render(); }
+  }
 });
+
+box.addEventListener('input', function (e) {
+  var el = e.target;
+  if (!el || !el.hasAttribute('data-range')) return;
+  var k = el.getAttribute('data-range');
+  if (!lim[k]) return;
+  var val = parseFloat(el.value);
+  if (!isFinite(val)) return;
+  v[k] = Math.round(Math.min(lim[k][1], Math.max(lim[k][0], val)) * 10) / 10;
+  render();
+});
+
 render();
 })();
 
