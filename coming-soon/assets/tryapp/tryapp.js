@@ -255,7 +255,7 @@
     };
     var app = h('div', { cls: 'ta-app' });
     if (web) app.appendChild(h('div', { cls: 'ta-chrome', 'aria-hidden': 'true' }, [h('i'), h('i'), h('i'), h('span', { cls: 'ta-url', text: URLS[state.tab] })]));
-    else app.appendChild(h('div', { cls: 'ta-status', 'aria-hidden': 'true' }, [h('span', { text: '9:41' }), h('span', { text: '\u25CF\u25CF\u25CF 100%' })]));
+    else app.appendChild(h('div', { cls: 'ta-status', 'aria-hidden': 'true' }, [h('span', { text: '9:41' }), h('span', { text: '100%' })]));
     var body = h('div', { cls: 'ta-body' });
     if (dev !== 'phone') body.appendChild(h('nav', { cls: 'ta-side', 'aria-label': 'Demo app sections' }, [h('div', { cls: 'ta-brand', 'aria-hidden': 'true' }, [h('b'), 'GABLEWALK'])].concat(TABS.map(navBtn))));
     body.appendChild(main);
@@ -286,7 +286,7 @@
     var s = Math.min(1, avail / w);
     fit.style.transform = 'scale(' + s + ')';
     fit.style.height = (hgt * s) + 'px';
-    mount.style.height = (hgt * s + 30) + 'px';
+    mount.style.height = (hgt * s + 34) + 'px';
   }
 
   function build() {
