@@ -440,11 +440,52 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 
 /* The definition: one plain sentence under the sheet, for people and search engines to read and quote */
 .def{position:relative; z-index:2; background:var(--bg); padding:0 max(20px, env(safe-area-inset-right, 0px)) 52px max(20px, env(safe-area-inset-left, 0px))}
-.def p{font-size:19px; line-height:1.5; font-weight:600; letter-spacing:-.01em; color:var(--ink); text-wrap:balance}
+.def p{font-size:17px; line-height:1.55; font-weight:400; color:var(--ink-soft); text-wrap:pretty}
 
-/* The close: the waitlist */
-.wait{position:relative; z-index:2; background:#000; color:#fff; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px))}
-.wait-in{display:flex; flex-direction:column; gap:16px}
+/* The guides (2026-12-21, his "Build them": moved above the plans, after the summary). Its own white ground over
+   the film, as the sheet, the plans and the footer have. The guides are one grouped list of rows, the places round
+   buttons; every link is a tap target of at least 44 px on any screen (the iPad's were 19 px). */
+.guides-home{position:relative; z-index:2; background:var(--bg); padding:8px max(20px, env(safe-area-inset-right, 0px)) 72px max(20px, env(safe-area-inset-left, 0px))}
+.guides-in{display:flex; flex-direction:column; gap:22px}
+.guides-text{display:flex; flex-direction:column; gap:10px}
+.guides-home h2{font-size:26px; line-height:1.15; letter-spacing:-.02em; font-weight:700; color:var(--ink); text-wrap:balance}
+.guides-home h3{font-size:15px; line-height:1.35; font-weight:600; color:var(--ink-faint)}
+.guides-text p{font-size:16px; line-height:1.5; color:var(--ink-soft)}
+.guides-list{list-style:none; margin:0; padding:0; background:var(--alt); border-radius:20px; overflow:hidden}
+.guides-list li + li{border-top:1px solid rgba(0,0,0,.07)}
+.guides-list a{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 20px; font-size:17px; font-weight:500; color:var(--ink); text-decoration:none}
+.guides-list a::after{content:""; flex:none; width:7px; height:7px; margin-right:3px; border-top:2px solid var(--ink-faint); border-right:2px solid var(--ink-faint); transform:rotate(45deg)}
+.guides-list a:hover{background:rgba(0,0,0,.04)}
+.guides-list a:focus-visible{outline-offset:-3px}
+.guides-places{display:flex; flex-direction:column; gap:10px}
+.guides-places ul{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px}
+.guides-places a{display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid rgba(0,0,0,.14); font-size:15px; font-weight:500; color:var(--ink); text-decoration:none}
+.guides-places a:hover{border-color:var(--ink)}
+
+/* The close: the plans (the waitlist once; #waitlist stays its anchor). It carries the blue glow the footer opens
+   with on the other pages: here the footer follows it on the same black (2026-12-21). */
+.wait{position:relative; z-index:2; overflow:hidden; background:#000; color:#fff; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px))}
+.wait::before{content:""; position:absolute; left:50%; top:-260px; width:1100px; max-width:180%; height:520px; transform:translateX(-50%); background:radial-gradient(closest-side, rgba(52,120,246,.30), rgba(52,120,246,0)); pointer-events:none}
+.wait-in{position:relative; display:flex; flex-direction:column; gap:28px}
+.wait-main, .wait-side{display:flex; flex-direction:column; gap:16px}
+/* The prices, one row each; the live spots left sit under their tier (places.js fills them, or leaves them out) */
+.plans{list-style:none; margin:4px 0 0; padding:0; border-top:1px solid rgba(255,255,255,.16)}
+.plans li{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px 16px; align-items:baseline; padding:14px 0; border-bottom:1px solid rgba(255,255,255,.16)}
+.plans li.plan-add{margin-top:22px; border-top:1px solid rgba(255,255,255,.16)}
+/* (one hairline above the add-ons, not two) */
+.plans li:has(+ .plan-add){border-bottom:0}
+.plan-n, .plan-p{font-size:17px; line-height:1.35; font-weight:600; color:#fff}
+.plan-p{font-variant-numeric:tabular-nums; white-space:nowrap}
+.plan-s{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:14.5px; line-height:1.4; color:rgba(255,255,255,.66)}
+.plan-s .spot-pill{padding:3px 10px; gap:7px; font-size:13px}
+.plan-s .spot-pill::before{width:7px; height:7px}
+/* the two other plans, as links under the two buttons (each a 44 px tap target) */
+.wait-more{display:flex; flex-wrap:wrap; gap:0 22px; margin-top:-6px}
+.wait-more a{display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#fff; text-decoration:underline; text-decoration-color:rgba(255,255,255,.4); text-underline-offset:4px}
+.wait-more a:hover{text-decoration-color:#fff}
+/* the footer under the plans: no glow of its own (the plans carry it), a hairline where it begins */
+.foot.sf::before{display:none}
+.foot.sf .sf-in{padding-top:48px; border-top:1px solid rgba(255,255,255,.12)}
 .wait h2{font-size:32px; line-height:1.08; letter-spacing:-.02em; font-weight:700}
 .wait-sub{font-size:17px; line-height:1.45; color:rgba(255,255,255,.8)}
 .spots-row{display:flex; flex-wrap:wrap; gap:8px}
@@ -458,7 +499,7 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .wait-acts .btn{flex:1 1 170px}
 .btn-outline{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.46); box-shadow:none}
 .btn-outline:hover{opacity:1; border-color:#fff; background:rgba(255,255,255,.1)}
-.wait-or{margin-top:16px; padding-top:18px; border-top:1px solid rgba(255,255,255,.18); font-size:15px; color:rgba(255,255,255,.72)}
+.wait-or{margin-top:8px; padding-top:18px; border-top:1px solid rgba(255,255,255,.18); font-size:15px; color:rgba(255,255,255,.72)}
 .join{display:flex; flex-direction:column; gap:18px; margin-top:4px}
 .field{display:flex; flex-direction:column; gap:8px}
 .field label,.lab{font-size:14px; font-weight:600; color:rgba(255,255,255,.86)}
@@ -498,6 +539,33 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   html,body{background:var(--night)}
   .foot, .guides-home{max-width:var(--col); margin:0 auto}
 }
+
+/* Inside the app: real app screens in phone and iPad frames, one panel after another. Static: no motion. The backdrop is
+   a size container, so the frames, bezels and corner radii scale with it (cqw) and nothing runs past it. */
+.tour{margin-top:56px}
+.tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
+.tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
+.tour-p{margin-top:44px; display:flex; flex-direction:column; gap:22px}
+.tour-t h3{margin:0; font-size:26px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
+.tour-t p{margin:10px 0 0; font-size:17px; line-height:1.45; color:var(--ink-soft)}
+.tour-v{position:relative; margin-bottom:30px}
+.tour-bd{position:relative; overflow:hidden; container-type:inline-size; aspect-ratio:1 / 1.02; border-radius:28px}
+.tour-1 .tour-bd{background:linear-gradient(160deg, #DCE8F5, #F4F8FC)}
+.tour-2 .tour-bd{background:linear-gradient(160deg, #F6E7CF, #FBF5EC)}
+.tour-3 .tour-bd{background:linear-gradient(160deg, #D6F0E0, #F2FAF5)}
+.tour-4 .tour-bd{background:linear-gradient(160deg, #DDE1F7, #F4F5FC)}
+.tp{--p:50; position:absolute; box-sizing:border-box; width:calc(var(--p) * 1cqw); padding:calc(var(--p) * .0365cqw); background:#000; border-radius:calc(var(--p) * .185cqw); box-shadow:inset 0 0 0 1px rgba(255,255,255,.24), 0 34px 60px -20px rgba(10,20,45,.5), 0 12px 22px -10px rgba(10,20,45,.34)}
+.tp img{display:block; width:100%; height:auto; border-radius:calc(var(--p) * .148cqw)}
+.tp::before{content:""; position:absolute; z-index:1; left:50%; top:calc(var(--p) * .065cqw); width:calc(var(--p) * .29cqw); height:calc(var(--p) * .088cqw); margin-left:calc(var(--p) * -.145cqw); background:#000; border-radius:999px}
+.tp-nis::before{display:none}
+.tp-b{left:6%; top:9%; transform:rotate(-5deg)}
+.tp-f{left:42%; top:15%; transform:rotate(3deg)}
+.tp-solo{--p:58; left:21%; top:8%; transform:rotate(2deg)}
+.tour-chip{position:absolute; z-index:2; bottom:-24px; width:220px; max-width:calc(100% - 24px); box-sizing:border-box; padding:6px; background:#fff; border-radius:16px; box-shadow:0 16px 32px -12px rgba(10,20,45,.34), 0 0 0 1px rgba(0,0,0,.05)}
+.tour-chip img{display:block; width:100%; height:auto; border-radius:11px}
+.tour-chip.r{right:12px; transform:rotate(1.5deg)}
+.tour-chip.l{left:12px; transform:rotate(-1.5deg)}
+.tour-note{margin:12px 0 0; text-align:center; font-size:14px; color:var(--ink-faint)}
 
 /* Wide screens: the window is the film, the words stand over it in a column on the left. --m is the side margin (the
    words' left edge and the header's two ends), --cw a scene's glass card, --hw the first screen's words, --g the gap
@@ -569,6 +637,17 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .pages-say{margin-top:34px; font-size:19px}
   .pages-tag{margin-top:18px}
   .pages-note{margin-top:14px; font-size:15px}
+  .tour{margin-top:104px}
+  .tour-k{font-size:17px}
+  .tour h2{margin-top:8px; font-size:44px}
+  .tour-p{margin-top:88px; display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:0 64px; align-items:center}
+  .tour-p:nth-of-type(even){grid-template-columns:minmax(0, 1.2fr) minmax(0, .8fr)}
+  .tour-p:nth-of-type(even) .tour-v{grid-column:1; grid-row:1}
+  .tour-p:nth-of-type(even) .tour-t{grid-column:2; grid-row:1}
+  .tour-t h3{font-size:34px}
+  .tour-t p{margin-top:14px; font-size:19px}
+  .tour-v{margin-bottom:0}
+  .tour-note{margin-top:56px; font-size:15px}
   .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, .92fr); gap:32px 56px; align-items:start; padding:48px; border-radius:40px}
   .calc h2{grid-column:1 / -1; max-width:760px; font-size:36px; line-height:1.1}
   .rows{gap:14px}
@@ -577,10 +656,20 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .fig-n{font-size:44px}
   .fig-l{font-size:15px}
   .est{font-size:14px}
-  .def{padding:0 40px 96px}
-  .def p{max-width:1040px; margin:0 auto; font-size:28px; line-height:1.35; letter-spacing:-.015em}
-  .wait{padding:112px 40px 104px}
-  .wait-in{max-width:560px; margin:0 auto}
+  /* the summary and the guides share the calculator's column (1,040 px), the plans the footer's (1,176 px), so each
+     band of the page's end has one left edge */
+  .def{padding:0 max(40px, calc((100% - 1040px) / 2)) 72px}
+  .def p{max-width:760px; font-size:20px}
+  .guides-home{padding:24px max(40px, calc((100% - 1040px) / 2)) 120px}
+  .guides-in{display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1fr); gap:32px 72px; align-items:start}
+  .guides-text, .guides-places{grid-column:1}
+  .guides-list{grid-column:2; grid-row:1 / span 2}
+  .guides-home h2{font-size:34px}
+  .wait{padding:120px max(24px, calc((100% - 1176px) / 2)) 104px}
+  .wait-in{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 400px); gap:40px 96px; align-items:start}
+  .wait-side{padding-top:12px}
+  .wait-side .wait-acts{flex-direction:column}
+  .wait-side .wait-acts .btn{flex:none}
   .wait h2{font-size:48px}
   .wait-sub{font-size:19px}
   .foot{padding:48px 40px 64px}
@@ -596,7 +685,7 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .fig-n{font-size:52px}
   .fig-l{font-size:17px}
   .est{font-size:15.5px}
-  .wait-in{max-width:620px}
+  .def, .guides-home{padding-left:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2)); padding-right:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2))}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -724,19 +813,8 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .rv-foot nav{margin-top:6px}
 .rv-foot nav a{display:inline-block; margin:0 8px}
 
-/* Guides section + footer badges (moved from inline style attributes, 2026-12-20 checker fixes). The guides list
-   draws its own white ground and stands over the film, as the sheet, the waitlist and the footer do (2026-12-21): left
-   clear, it showed the body's ground, which the film turns black for the waitlist and the dark footer, so its words
-   stood dark on black. Full width; its words keep their 760 px column. */
-.guides-home{position:relative;z-index:2;background:var(--bg);padding:48px max(24px, calc((100% - 712px) / 2))}
-/* In the tablet's column and the short-window layout the list is capped to the column (above): its sides are plain,
-   since a percentage there would be of the whole window, not of the column (Codex on #300: 1440 x 500 left no room). */
-@media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){
-.guides-home{padding:48px 24px}
-}
 .foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
-/* phones: every link in the guides list and every footer badge is a tap target of at least 44 px */
+/* phones: every footer badge is a tap target of at least 44 px */
 @media (max-width:520px){
-.guides-home li a{display:flex;align-items:center;min-height:44px;min-width:44px}
 .foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
