@@ -65,7 +65,7 @@ footer.sf .sf-col a, footer.sf .sf-contact a{display:flex; align-items:center; m
 footer.sf .sf-col a:hover, footer.sf .sf-contact a:hover{color:#fff}
 .sf-contact address{font-style:normal; display:flex; flex-direction:column}
 /* The number Mia answers, large. */
-footer.sf .sf-contact a[href^="tel:"]{font-size:20px; font-weight:600; letter-spacing:-.01em; color:#fff}
+footer.sf .sf-contact a[href^="tel:"]{font-size:15px; font-weight:600; letter-spacing:-.01em; color:#fff}
 footer.sf .sf-contact address span{display:block; padding-top:6px; font-size:14px; color:#8E8E93}
 
 /* The listings that feature Gablewalk: one quiet row between two hairlines. Five of the six badges are black, so on
