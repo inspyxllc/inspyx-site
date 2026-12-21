@@ -417,6 +417,10 @@
       "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/pay/:token"
     },
     {
+      "source": "/b/:code",
+      "destination": "https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/go?c=:code"
+    },
+    {
       "source": "/mcp",
       "has": [
         {
