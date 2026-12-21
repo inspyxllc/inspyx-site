@@ -729,6 +729,11 @@ html[data-billing="canceled"] .rv-canceled{display:block}
    clear, it showed the body's ground, which the film turns black for the waitlist and the dark footer, so its words
    stood dark on black. Full width; its words keep their 760 px column. */
 .guides-home{position:relative;z-index:2;background:var(--bg);padding:48px max(24px, calc((100% - 712px) / 2))}
+/* In the tablet's column and the short-window layout the list is capped to the column (above): its sides are plain,
+   since a percentage there would be of the whole window, not of the column (Codex on #300: 1440 x 500 left no room). */
+@media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){
+.guides-home{padding:48px 24px}
+}
 .foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
 /* phones: every link in the guides list and every footer badge is a tap target of at least 44 px */
 @media (max-width:520px){

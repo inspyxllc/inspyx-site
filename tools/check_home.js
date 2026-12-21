@@ -874,8 +874,11 @@ async function open(browser, opts) {
   // The guides list draws its own white ground and stands over the film, on a phone, the tablet's column and a wide
   // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which the film turns black for
   // the waitlist and the dark footer, and its words stood dark on black).
-  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [1440, 900, true]]) {
+  // Its words keep room to read in every layout: the tablet's column and a short wide window cap it to the column, where
+  // side padding of a percentage would be of the whole window (Codex on #300: at 1440 x 500 it left no room at all).
+  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [900, 1100, false], [1440, 500, true], [1440, 900, true]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
     const seen = [];
     for (const stop of ['guides', 'end']) {
       seen.push(await page.evaluate(async (stop) => {
@@ -886,7 +889,7 @@ async function open(browser, opts) {
         return stop + ':' + getComputedStyle(g).backgroundColor + (b.bottom > 0 && b.top < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
       }, stop));
     }
-    ok(w + ' px: the guides list has its own white ground, over the film, at its place and at the end of the page', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && errs.length === 0, seen.join(' | '));
+    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
     await ctx.close();
   }
 
