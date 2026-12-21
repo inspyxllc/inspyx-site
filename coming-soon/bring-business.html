@@ -111,13 +111,14 @@
 <div class="pi-cols-wrap"><table class="pi-cols"><thead><tr><th>Column</th><th>First value</th><th>Holds</th></tr></thead><tbody data-cols></tbody></table></div>
 </details>
 <div class="br-cards">
-<article class="br-card" data-card="people"><h3>Clients and agents</h3><p class="br-count" data-count-people></p><ul class="br-list" data-list-people></ul></article>
-<article class="br-card" data-card="past"><h3>Past inspections</h3><p class="br-count" data-count-past></p><ul class="br-list" data-list-past></ul></article>
-<article class="br-card" data-card="prices"><h3>Services and prices</h3><p class="br-count" data-count-prices></p><ul class="br-list" data-list-prices></ul></article>
+<article class="br-card" data-card="people"><h3>Clients and agents</h3><p class="br-count" data-count-people></p><p class="br-count br-already" data-already-people hidden></p><ul class="br-list" data-list-people></ul></article>
+<article class="br-card" data-card="past"><h3>Past inspections</h3><p class="br-count" data-count-past></p><p class="br-count br-already" data-already-past hidden></p><ul class="br-list" data-list-past></ul></article>
+<article class="br-card" data-card="prices"><h3>Services and prices</h3><p class="br-count" data-count-prices></p><p class="br-count br-already" data-already-prices hidden></p><ul class="br-list" data-list-prices></ul></article>
 </div>
 <p class="pi-note br-cut" data-cut hidden></p>
 <details class="pi-skipped" data-left hidden><summary data-left-n></summary><ul data-left-list></ul></details>
-<p class="br-nothing">Nothing is saved until you tap Bring in.</p>
+<p class="br-everything" data-everything hidden></p>
+<p class="br-nothing" data-nothing>Nothing is saved until you tap Bring in.</p>
 <div class="pi-acts"><button type="button" class="pi-btn" data-go></button></div>
 </section>
 
@@ -167,6 +168,8 @@
 <span data-w="left-1">1 line was left out. See why</span><span data-w="left-n">{n} lines were left out. See why</span>
 <span data-w="where">{where}: {reason}</span>
 <span data-w="line">Line {line}: {reason}</span>
+<span data-w="already">{n} already in your account</span>
+<span data-w="everything">Everything here is already in your account.</span>
 <span data-w="bring-0">Bring in</span><span data-w="bring-n">Bring in {n}</span>
 <span data-w="bringing">Bringing in… {done} of {n}</span>
 <span data-w="failed">That didn’t come in, so nothing changed. Try again in a moment.</span>
