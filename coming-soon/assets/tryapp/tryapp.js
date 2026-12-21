@@ -232,7 +232,7 @@
     var cover = h('div', { cls: 'ta-cover' }, [h('div', null, [h('small', { text: 'HOME INSPECTION REPORT · SAMPLE' }), h('strong', { text: rep.cover.address }), h('span', { text: rep.cover.locality + ' · ' + rep.cover.inspected_day })])]);
     var src = img(rep.cover.photo); if (src) cover.style.backgroundImage = 'url("' + src.replace(/"/g, '') + '")';
     var counts = h('div', { cls: 'ta-counts' }, ['SH', 'MD', 'MN', 'NT'].filter(function (k) { return rep.counts[k]; }).map(function (k) {
-      return h('span', { cls: CAT[k][0], text: rep.counts[k] + ' ' + CAT[k][1].toLowerCase() + (rep.counts[k] > 1 && k !== 'NT' ? 's' : '') });
+      return h('span', { cls: CAT[k][0], text: rep.counts[k] + ' ' + CAT[k][1].toLowerCase() + (rep.counts[k] > 1 && (k === 'SH' || k === 'MD') ? 's' : '') });
     }));
     var body = [h('p', { cls: 'ta-gl', text: 'At a glance · every finding, the most urgent first' }), counts];
     var all = [];
