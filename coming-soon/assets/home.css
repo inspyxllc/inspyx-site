@@ -483,10 +483,10 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 .calc-sw{padding:18px 16px; display:grid; grid-template-columns:1fr; gap:16px; align-items:center}
 .calc-sw-pick{display:flex; flex-direction:column; gap:6px; min-width:0}
 .calc-sw-l{font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint)}
-.calc-sel-wrap{position:relative; display:flex; align-items:center; width:100%}
+.calc-sel-wrap{position:relative; display:flex; align-items:center; padding:6px; margin:-6px; overflow:clip}
 .calc-sel{-webkit-appearance:none; appearance:none; width:100%; max-width:100%; min-height:46px; padding:0 36px 0 14px; border-radius:14px; border:1px solid rgba(15,40,75,.16); background:#F6F8FB; color:var(--ink); font:600 14.5px/1.2 var(--font); cursor:pointer; text-overflow:ellipsis; transition:border-color .15s ease, background-color .15s ease}
 .calc-sel:hover{border-color:rgba(15,40,75,.36); background:#fff}
-.calc-sel-ic{position:absolute; right:13px; width:12px; height:8px; fill:none; stroke:var(--ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
+.calc-sel-ic{position:absolute; right:19px; width:12px; height:8px; fill:none; stroke:var(--ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
 
 .calc-sw-mid{display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:14px; border-top:1px solid rgba(0,0,0,.08)}
 .calc-sw-line{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px}
