@@ -540,6 +540,36 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .foot, .guides-home{max-width:var(--col); margin:0 auto}
 }
 
+/* Inside the app: real app screens in phone and iPad frames, one panel after another. Static: no motion. The backdrop is
+   a size container, so the frames, bezels and corner radii scale with it (cqw) and nothing runs past it. */
+.tour{margin-top:56px}
+.tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
+.tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
+.tour-p{margin-top:44px; display:flex; flex-direction:column; gap:22px}
+.tour-t h3{margin:0; font-size:26px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
+.tour-t p{margin:10px 0 0; font-size:17px; line-height:1.45; color:var(--ink-soft)}
+.tour-v{position:relative; margin-bottom:30px}
+.tour-bd{position:relative; overflow:hidden; container-type:inline-size; aspect-ratio:1 / 1.02; border-radius:28px}
+.tour-1 .tour-bd{background:linear-gradient(160deg, #DCE8F5, #F4F8FC)}
+.tour-2 .tour-bd{background:linear-gradient(160deg, #F6E7CF, #FBF5EC)}
+.tour-3 .tour-bd{background:linear-gradient(160deg, #D6F0E0, #F2FAF5)}
+.tour-4 .tour-bd{background:linear-gradient(160deg, #DDE1F7, #F4F5FC)}
+.tp{--p:50; position:absolute; box-sizing:border-box; width:calc(var(--p) * 1cqw); padding:calc(var(--p) * .0365cqw); background:#000; border-radius:calc(var(--p) * .185cqw); box-shadow:inset 0 0 0 1px rgba(255,255,255,.24), 0 34px 60px -20px rgba(10,20,45,.5), 0 12px 22px -10px rgba(10,20,45,.34)}
+.tp img{display:block; width:100%; height:auto; border-radius:calc(var(--p) * .148cqw)}
+.tp::before{content:""; position:absolute; z-index:1; left:50%; top:calc(var(--p) * .065cqw); width:calc(var(--p) * .29cqw); height:calc(var(--p) * .088cqw); margin-left:calc(var(--p) * -.145cqw); background:#000; border-radius:999px}
+.tp-nis::before{display:none}
+.tp-b{left:6%; top:9%; transform:rotate(-5deg)}
+.tp-f{left:42%; top:15%; transform:rotate(3deg)}
+.tp-solo{--p:58; left:21%; top:8%; transform:rotate(2deg)}
+.tpad{position:absolute; box-sizing:border-box; left:22%; top:7%; width:74cqw; padding:2.1cqw; background:#000; border-radius:5.4cqw; box-shadow:inset 0 0 0 1px rgba(255,255,255,.24), 0 34px 60px -20px rgba(10,20,45,.5), 0 12px 22px -10px rgba(10,20,45,.34)}
+.tpad img{display:block; width:100%; height:auto; border-radius:3.4cqw}
+.tp-ph{--p:36; left:4%; top:41%; transform:rotate(2deg)}
+.tour-chip{position:absolute; z-index:2; bottom:-24px; width:220px; max-width:calc(100% - 24px); box-sizing:border-box; padding:6px; background:#fff; border-radius:16px; box-shadow:0 16px 32px -12px rgba(10,20,45,.34), 0 0 0 1px rgba(0,0,0,.05)}
+.tour-chip img{display:block; width:100%; height:auto; border-radius:11px}
+.tour-chip.r{right:12px; transform:rotate(1.5deg)}
+.tour-chip.l{left:12px; transform:rotate(-1.5deg)}
+.tour-note{margin:12px 0 0; text-align:center; font-size:14px; color:var(--ink-faint)}
+
 /* Wide screens: the window is the film, the words stand over it in a column on the left. --m is the side margin (the
    words' left edge and the header's two ends), --cw a scene's glass card, --hw the first screen's words, --g the gap
    between the words and the part of the window the film composes its shots into (home.js reads it from these boxes).
@@ -610,6 +640,17 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   .pages-say{margin-top:34px; font-size:19px}
   .pages-tag{margin-top:18px}
   .pages-note{margin-top:14px; font-size:15px}
+  .tour{margin-top:104px}
+  .tour-k{font-size:17px}
+  .tour h2{margin-top:8px; font-size:44px}
+  .tour-p{margin-top:88px; display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:0 64px; align-items:center}
+  .tour-p:nth-of-type(even){grid-template-columns:minmax(0, 1.2fr) minmax(0, .8fr)}
+  .tour-p:nth-of-type(even) .tour-v{grid-column:1; grid-row:1}
+  .tour-p:nth-of-type(even) .tour-t{grid-column:2; grid-row:1}
+  .tour-t h3{font-size:34px}
+  .tour-t p{margin-top:14px; font-size:19px}
+  .tour-v{margin-bottom:0}
+  .tour-note{margin-top:56px; font-size:15px}
   .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, .92fr); gap:32px 56px; align-items:start; padding:48px; border-radius:40px}
   .calc h2{grid-column:1 / -1; max-width:760px; font-size:36px; line-height:1.1}
   .rows{gap:14px}
