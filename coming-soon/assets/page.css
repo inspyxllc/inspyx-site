@@ -243,6 +243,7 @@ footer nav a{padding:0 8px}
 .title .spot-pill.is-open{background:rgba(255,255,255,.92)}
 .hero-alt{margin-top:16px; max-width:470px; font-size:15.5px; line-height:1.45; color:#1D2B3A}
 .hero-alt a{color:#0F3457; font-weight:600}
+.foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
 .table-wrap{overflow-x:auto;margin:22px 0 28px;border:1px solid #e6e6e6;border-radius:16px;background:#fff}
 .table-wrap table{width:100%;border-collapse:collapse;min-width:560px;font-size:16px}
 .table-wrap th,.table-wrap td{text-align:left;padding:14px 16px;vertical-align:top;border-bottom:1px solid #eee}
