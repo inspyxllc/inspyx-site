@@ -1,0 +1,195 @@
+/* Try the app (draft for Ro's review, 2026-12-21): pick iPhone, iPad or computer and tap around a demo account.
+   Everything is scoped under .ta. Motion pauses for people who turn motion off. No network calls except the public
+   sample report (/sample-public/report.json) and its photos (/assets/try/photos/, credited below the stage). */
+.ta{position:relative; z-index:2; background:var(--bg, #fff); padding:72px max(20px, env(safe-area-inset-right, 0px)) 80px max(20px, env(safe-area-inset-left, 0px)); overflow:hidden; isolation:isolate}
+.ta-in{max-width:1120px; margin:0 auto; position:relative}
+.ta-k{margin:0; text-align:center; font-size:15px; font-weight:600; color:var(--ink-soft, #424245)}
+.ta h2{margin:6px auto 0; max-width:760px; text-align:center; font-size:clamp(30px, 4.4vw, 46px); line-height:1.08; letter-spacing:-.025em; font-weight:700; color:var(--ink, #1D1D1F); text-wrap:balance}
+.ta-lead{margin:14px auto 0; max-width:620px; text-align:center; font-size:18px; line-height:1.45; color:var(--ink-soft, #424245); text-wrap:pretty}
+.ta-list{max-width:620px; margin:18px auto 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
+.ta-list li{font-size:14px; line-height:1; padding:9px 13px; border-radius:999px; background:#F2F4F8; color:#2B3440}
+.ta.on .ta-list{display:none}
+
+/* moving light behind the stage */
+.ta-glow{position:absolute; inset:-20% -10% auto -10%; height:140%; z-index:-1; pointer-events:none; filter:blur(60px); opacity:.55}
+.ta-glow i{position:absolute; width:46vw; max-width:620px; aspect-ratio:1; border-radius:50%}
+.ta-glow i:nth-child(1){left:6%; top:30%; background:radial-gradient(closest-side, #8DB7FF, transparent)}
+.ta-glow i:nth-child(2){right:4%; top:22%; background:radial-gradient(closest-side, #9BE7C4, transparent)}
+.ta-glow i:nth-child(3){left:36%; top:52%; background:radial-gradient(closest-side, #FFD6A8, transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .ta-glow i:nth-child(1){animation:ta-drift 18s ease-in-out infinite alternate}
+  .ta-glow i:nth-child(2){animation:ta-drift 22s ease-in-out -6s infinite alternate-reverse}
+  .ta-glow i:nth-child(3){animation:ta-drift 26s ease-in-out -11s infinite alternate}
+}
+@keyframes ta-drift{0%{transform:translate(0,0) scale(1)} 50%{transform:translate(6%, -8%) scale(1.12)} 100%{transform:translate(-8%, 6%) scale(.94)}}
+
+/* device picker */
+.ta-pick{display:flex; justify-content:center; margin:30px auto 0}
+.ta-seg{display:inline-flex; gap:4px; padding:5px; border-radius:999px; background:rgba(255,255,255,.7); box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 8px 30px rgba(20,40,80,.12); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+.ta-seg button{appearance:none; border:0; background:transparent; font:inherit; font-size:15px; font-weight:600; color:#3A4552; min-height:44px; padding:0 18px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:background .25s, color .25s, box-shadow .25s}
+.ta-seg button svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.ta-seg button[aria-pressed="true"]{background:#0B0B0C; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.ta-seg button:focus-visible{outline:3px solid #3478F6; outline-offset:2px}
+
+/* stage: perspective, float and tilt */
+.ta-stage{position:relative; margin:34px auto 0; perspective:1600px; display:flex; justify-content:center; align-items:flex-start; touch-action:pan-y}
+.ta-fit{transform-origin:top center; transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.ta-float{transform-style:preserve-3d}
+@media (prefers-reduced-motion:no-preference){ .ta-float{animation:ta-float 7s ease-in-out infinite} }
+@keyframes ta-float{0%,100%{transform:translateY(0) rotateZ(0)} 50%{transform:translateY(-10px) rotateZ(.25deg)}}
+.ta-tilt{transform-style:preserve-3d; transform:rotateX(var(--rx, 6deg)) rotateY(var(--ry, -10deg)); transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.ta-tilt.live{transition:transform .12s linear}
+.ta-shadow{position:absolute; left:10%; right:10%; bottom:-34px; height:40px; border-radius:50%; background:radial-gradient(closest-side, rgba(10,20,40,.28), rgba(10,20,40,0)); filter:blur(6px); transform:translateZ(-80px)}
+.ta-swap{animation:ta-swap .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes ta-swap{0%{opacity:0; transform:rotateY(-28deg) translateZ(-120px) scale(.9)} 100%{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){ .ta-swap{animation:none} .ta-tilt{transform:none} }
+
+/* device frames */
+.ta-dev{position:relative; transform-style:preserve-3d}
+.ta-dev .ta-scr{position:relative; overflow:hidden; background:#F2F2F7; color:#1D1D1F; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased}
+.ta-dev .ta-gloss{position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.22) 45%, rgba(255,255,255,0) 60%); background-size:260% 100%; background-position:var(--gx, 80%) 0; mix-blend-mode:screen; z-index:40}
+
+.ta-phone{width:316px; padding:12px; border-radius:56px; background:linear-gradient(145deg, #2A2C31, #0E0F12 60%, #25272C); box-shadow:0 0 0 1.5px #4A4D55 inset, 0 40px 80px rgba(10,20,40,.35), 0 12px 24px rgba(10,20,40,.2)}
+.ta-phone .ta-scr{height:660px; border-radius:44px}
+.ta-island{position:absolute; top:11px; left:50%; width:104px; height:30px; margin-left:-52px; border-radius:20px; background:#000; z-index:50}
+.ta-pad{width:860px; padding:18px; border-radius:38px; background:linear-gradient(145deg, #34363C, #15161A 60%, #2C2E33); box-shadow:0 0 0 1.5px #55585F inset, 0 50px 90px rgba(10,20,40,.32), 0 14px 26px rgba(10,20,40,.18)}
+.ta-pad .ta-scr{height:610px; border-radius:22px}
+.ta-mac{width:980px}
+.ta-mac .ta-lid{padding:14px 14px 22px; border-radius:22px 22px 6px 6px; background:linear-gradient(180deg, #1C1D21, #0B0C0E); box-shadow:0 0 0 1.5px #3B3D44 inset, 0 40px 80px rgba(10,20,40,.3)}
+.ta-mac .ta-scr{height:580px; border-radius:8px}
+.ta-mac .ta-base{position:relative; height:22px; margin:0 -44px; border-radius:0 0 22px 22px; background:linear-gradient(180deg, #D8DBE0, #AEB2BA 70%, #8C9098); box-shadow:0 18px 30px rgba(10,20,40,.25); transform:rotateX(18deg); transform-origin:top}
+.ta-mac .ta-base::before{content:""; position:absolute; left:50%; top:0; width:160px; height:9px; margin-left:-80px; border-radius:0 0 10px 10px; background:#9EA2AA}
+
+/* app shell */
+.ta-app{position:absolute; inset:0; display:flex; flex-direction:column}
+.ta-status{flex:none; height:50px; padding:16px 30px 0; display:flex; justify-content:space-between; font-size:15px; font-weight:600; letter-spacing:-.01em}
+.ta-pad .ta-status{height:28px; padding:6px 20px 0; font-size:13px}
+.ta-body{flex:1; display:flex; min-height:0}
+.ta-side{flex:none; width:190px; padding:14px 10px; background:#fff; border-right:1px solid #E5E5EA; display:flex; flex-direction:column; gap:2px}
+.ta-pad .ta-side{width:176px}
+.ta-side .ta-brand{display:flex; align-items:center; gap:8px; padding:6px 10px 14px; font-size:13px; letter-spacing:.18em; font-weight:500}
+.ta-side .ta-brand b{width:22px; height:22px; border-radius:7px; background:#0B0B0C; display:inline-block}
+.ta-side button{appearance:none; border:0; background:transparent; text-align:left; font:inherit; font-size:14px; color:#3A3A3C; padding:9px 10px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:10px}
+.ta-side button svg, .ta-tabs button svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none}
+.ta-side button[aria-current="page"]{background:#EEF3FE; color:#1F5FD6; font-weight:600}
+.ta-main{flex:1; min-width:0; overflow:auto; scrollbar-width:thin; position:relative}
+.ta-tabs{flex:none; display:flex; justify-content:space-around; padding:8px 6px 22px; background:rgba(249,249,249,.94); border-top:1px solid #E5E5EA; backdrop-filter:blur(10px)}
+.ta-tabs button{appearance:none; border:0; background:transparent; font:inherit; font-size:10.5px; color:#8E8E93; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:52px; min-height:44px; cursor:pointer; position:relative}
+.ta-tabs button[aria-current="page"]{color:#1F5FD6}
+.ta-dot{position:absolute; top:-2px; right:6px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#FF3B30; color:#fff; font-size:10px; font-weight:700; line-height:16px; text-align:center}
+.ta-chrome{flex:none; height:40px; display:flex; align-items:center; gap:12px; padding:0 14px; background:#E9EAEE; border-bottom:1px solid #D4D6DC}
+.ta-chrome i{width:11px; height:11px; border-radius:50%; background:#FF5F57; display:inline-block}
+.ta-chrome i:nth-child(2){background:#FEBC2E} .ta-chrome i:nth-child(3){background:#28C840}
+.ta-url{flex:1; max-width:420px; margin:0 auto; height:26px; border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:12.5px; color:#4A4A50}
+
+/* screens */
+.ta-pane{padding:16px 18px 28px; animation:ta-in .45s cubic-bezier(.2,.8,.2,1)}
+.ta-dev:not(.ta-phone) .ta-pane{padding:22px 26px 32px}
+@keyframes ta-in{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){ .ta-pane{animation:none} }
+.ta-eyebrow{margin:0; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#6E6E73}
+.ta-h{margin:4px 0 12px; font-size:25px; line-height:1.15; font-weight:700; letter-spacing:-.02em}
+.ta-pills{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px}
+.ta-pills span{font-size:12px; padding:6px 10px; border-radius:999px; background:#fff; border:1px solid #E5E5EA}
+.ta-card{background:#fff; border-radius:16px; padding:14px; box-shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 20px rgba(20,40,80,.06); margin:0 0 12px}
+.ta-card h4{margin:0; font-size:16px; font-weight:650}
+.ta-card p{margin:4px 0 0; font-size:13px; line-height:1.4; color:#55555A}
+.ta-up{background:linear-gradient(160deg, #0F1F3D, #1C3D78); color:#fff}
+.ta-up p{color:rgba(255,255,255,.75)}
+.ta-up .ta-time{font-size:32px; font-weight:800; letter-spacing:-.02em; margin:6px 0 2px}
+.ta-tag{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 7px; border-radius:6px; background:rgba(255,255,255,.16)}
+.ta-btn{appearance:none; border:0; font:inherit; font-size:14px; font-weight:600; min-height:40px; padding:0 16px; border-radius:12px; cursor:pointer; background:#0B0B0C; color:#fff; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .15s}
+.ta-btn:active{transform:scale(.97)}
+.ta-btn.light{background:#fff; color:#0B0B0C; border:1px solid #D1D1D6}
+.ta-btn.blue{background:#1F5FD6}
+.ta-btn.wide{width:100%; margin-top:12px}
+.ta-btn.link{background:transparent; color:#1F5FD6; padding:0 8px}
+.ta-btn.red{background:transparent; color:#D70015; padding:0 8px}
+.ta-row{display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid #EFEFF4}
+.ta-row:first-child{border-top:0}
+.ta-row b{font-size:14px; min-width:66px}
+.ta-row span{font-size:13.5px; color:#3A3A3C}
+.ta-row button{all:unset; flex:1; cursor:pointer; display:flex; gap:12px; align-items:center}
+.ta-grid2{display:grid; grid-template-columns:1fr; gap:12px}
+.ta-dev:not(.ta-phone) .ta-grid2{grid-template-columns:1.1fr 1fr}
+
+/* calendar */
+.ta-cal{display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; text-align:center}
+.ta-cal .wd{font-size:11px; font-weight:600; color:#8E8E93; padding:4px 0}
+.ta-cal button{all:unset; cursor:pointer; height:38px; border-radius:50%; font-size:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative}
+.ta-cal button.mute{color:#C7C7CC}
+.ta-cal button i{position:absolute; bottom:4px; width:5px; height:5px; border-radius:50%; background:#1F5FD6}
+.ta-cal button[aria-pressed="true"]{background:#0B0B0C; color:#fff}
+.ta-cal button[aria-pressed="true"] i{background:#fff}
+
+/* inspect + Spex */
+.ta-item{display:flex; gap:8px; margin:0 0 12px}
+.ta-item span{font-size:12.5px; padding:7px 11px; border-radius:999px; background:#fff; border:1px solid #E5E5EA}
+.ta-find{border-left:3px solid #FF9F0A}
+.ta-find.sh{border-left-color:#FF3B30} .ta-find.mn{border-left-color:#30B0C7} .ta-find.nt{border-left-color:#8E8E93}
+.ta-sev{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#6E6E73; margin-top:4px}
+.ta-sev::before{content:""; width:8px; height:8px; border-radius:50%; background:#FF9F0A}
+.ta-sev.sh::before{background:#FF3B30} .ta-sev.mn::before{background:#30B0C7} .ta-sev.nt::before{background:#8E8E93}
+.ta-new{background:#EEF3FE; border:1px solid #CFE0FF; animation:ta-pop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ta-pop{from{opacity:0; transform:translateY(16px) scale(.96)} to{opacity:1; transform:none}}
+.ta-from{font-size:11.5px; font-weight:600; color:#1F5FD6}
+.ta-acts{display:flex; gap:4px; margin-top:10px; align-items:center}
+.ta-thumb{width:100%; height:120px; object-fit:cover; border-radius:10px; margin-top:10px; display:block}
+.ta-mic{display:flex; align-items:center; gap:12px; padding:12px; border-radius:18px; background:#0B0B0C; color:#fff; margin:0 0 14px}
+.ta-mic button{all:unset; cursor:pointer; flex:none; width:46px; height:46px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #7FB2FF, #1F5FD6 60%, #0D3C99); box-shadow:0 0 0 6px rgba(52,120,246,.25); display:flex; align-items:center; justify-content:center}
+.ta-mic button svg{width:22px; height:22px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round}
+.ta-mic.live button{animation:ta-pulse 1.2s ease-in-out infinite}
+@keyframes ta-pulse{0%,100%{box-shadow:0 0 0 6px rgba(52,120,246,.25)} 50%{box-shadow:0 0 0 14px rgba(52,120,246,.12)}}
+.ta-mic p{margin:0; font-size:13px; line-height:1.35; color:rgba(255,255,255,.86); min-height:36px}
+.ta-wave{display:flex; gap:3px; align-items:center; height:22px; margin-left:auto}
+.ta-wave i{width:3px; height:6px; border-radius:2px; background:rgba(255,255,255,.7)}
+.ta-mic.live .ta-wave i{animation:ta-bar .9s ease-in-out infinite}
+.ta-wave i:nth-child(2){animation-delay:-.2s} .ta-wave i:nth-child(3){animation-delay:-.45s} .ta-wave i:nth-child(4){animation-delay:-.1s} .ta-wave i:nth-child(5){animation-delay:-.6s}
+@keyframes ta-bar{0%,100%{height:5px} 50%{height:22px}}
+
+/* messages */
+.ta-msg{display:flex; gap:12px; align-items:flex-start}
+.ta-av{flex:none; width:38px; height:38px; border-radius:50%; background:linear-gradient(140deg, #34C759, #0A8F3C); color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center}
+.ta-av.b{background:linear-gradient(140deg, #5E9BFF, #1F5FD6)}
+.ta-kv{display:grid; grid-template-columns:96px 1fr; gap:6px 10px; font-size:13px; margin-top:10px}
+.ta-kv dt{color:#6E6E73} .ta-kv dd{margin:0}
+.ta-quote{margin-top:12px; padding:12px; border-radius:12px; background:#F4F7FD; font-size:13px; line-height:1.45; white-space:pre-line}
+
+/* report viewer (client's view) */
+.ta-rep{background:#fff}
+.ta-rep .ta-pane{padding:0 0 28px}
+.ta-cover{position:relative; height:200px; background:#ccd center/cover no-repeat}
+.ta-cover::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55))}
+.ta-cover div{position:absolute; left:18px; right:18px; bottom:14px; color:#fff; z-index:1}
+.ta-cover small{font-size:10.5px; font-weight:700; letter-spacing:.1em}
+.ta-cover strong{display:block; font-size:22px; line-height:1.15; margin-top:4px; font-family:Georgia, "Times New Roman", serif}
+.ta-rep-in{padding:16px 18px}
+.ta-dev:not(.ta-phone) .ta-cover{height:240px}
+.ta-dev:not(.ta-phone) .ta-rep-in{padding:20px 28px}
+.ta-counts{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px}
+.ta-counts span{font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; background:#F2F2F7}
+.ta-counts .sh{background:#FFE5E3; color:#B3170E} .ta-counts .md{background:#FFF1DC; color:#8A4B00} .ta-counts .mn{background:#DFF4F8; color:#0B6475} .ta-counts .nt{background:#EFEFF4; color:#55555A}
+.ta-gl{margin:0 0 6px; font-size:13px; font-weight:700}
+.ta-fr{all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:flex; gap:10px; align-items:center; padding:10px; border-radius:12px; border:1px solid #EFEFF4; margin:0 0 8px; background:#fff; transition:box-shadow .2s, transform .2s}
+.ta-fr:hover{box-shadow:0 6px 18px rgba(20,40,80,.1); transform:translateY(-1px)}
+.ta-fr img{width:48px; height:48px; object-fit:cover; border-radius:8px; flex:none}
+.ta-fr strong{display:block; font-size:14px} .ta-fr small{font-size:12px; color:#6E6E73}
+.ta-det{margin:-2px 0 12px; padding:12px; border-radius:12px; background:#FAFAFC; border:1px solid #EFEFF4; animation:ta-pop .4s ease-out}
+.ta-det h5{margin:10px 0 2px; font-size:10.5px; letter-spacing:.08em; color:#6E6E73}
+.ta-det h5:first-child{margin-top:0}
+.ta-det p{margin:0; font-size:13px; line-height:1.45}
+.ta-det img{width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin-top:10px; display:block}
+.ta-pdf{position:sticky; bottom:12px; margin:8px 18px 0; display:flex; justify-content:center}
+
+/* toast and hint */
+.ta-toast{position:absolute; left:50%; bottom:86px; transform:translate(-50%, 20px); max-width:84%; padding:10px 14px; border-radius:14px; background:rgba(20,20,22,.92); color:#fff; font-size:12.5px; line-height:1.35; text-align:center; opacity:0; transition:opacity .25s, transform .25s; z-index:60; pointer-events:none}
+.ta-toast.on{opacity:1; transform:translate(-50%, 0)}
+.ta-hint{position:absolute; z-index:5; top:-14px; left:50%; transform:translateX(-50%); font-size:13px; font-weight:600; padding:8px 12px; border-radius:999px; background:#fff; box-shadow:0 8px 24px rgba(20,40,80,.16); white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){ .ta-hint{animation:ta-bob 2.4s ease-in-out infinite} }
+@keyframes ta-bob{0%,100%{transform:translate(-50%, 0)} 50%{transform:translate(-50%, -5px)}}
+.ta-note{margin:56px auto 0; max-width:640px; text-align:center; font-size:12.5px; line-height:1.5; color:var(--ink-faint, #6E6E73)}
+.ta-cta{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:22px}
+.ta-cta a{display:inline-flex; align-items:center; min-height:48px; padding:0 22px; border-radius:999px; font-weight:600; text-decoration:none; background:#0B0B0C; color:#fff}
+.ta-cta a.alt{background:#fff; color:#0B0B0C; box-shadow:0 0 0 1px #D1D1D6 inset}
+.sheet .ta{padding-left:0; padding-right:0; background:transparent; overflow:visible}
+.sheet .ta-glow{overflow:hidden}
