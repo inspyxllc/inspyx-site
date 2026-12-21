@@ -170,6 +170,21 @@
     kids.push(h('div', { cls: 'ta-card ta-find mn' }, [h('h4', { text: 'Debris in the valleys' }), h('span', { cls: 'ta-sev mn', text: 'Maintenance' }), h('p', { text: 'Leaves collected in two valleys. Clear them to keep water moving.' })]));
     return h('div', { cls: 'ta-pane' }, kids);
   }
+  /* On a computer, Gablewalk's web dashboard lists the inspections; Spex itself runs in the iPhone and iPad app. */
+  function scrList() {
+    var rows = [
+      { a: '907 Coral Way', s: 'In progress · Spex filed 2 findings from the iPhone app', go: null },
+      { a: '4821 Sample Oak Lane', s: 'Report ready · open it the way your client sees it', go: 'rep' },
+      { a: '285 Aragon Ave', s: 'Booked · today at 2:00 PM', go: 'cal' },
+      { a: '61 Sunrise Ct', s: 'Booked · today at 4:30 PM', go: 'cal' }
+    ];
+    return h('div', { cls: 'ta-pane' }, [
+      h('p', { cls: 'ta-eyebrow', text: 'Your inspections' }), h('h3', { cls: 'ta-h', text: 'Inspections' }),
+      h('div', { cls: 'ta-card' }, rows.map(function (r) {
+        return h('div', { cls: 'ta-row' }, [h('button', { type: 'button', onclick: function () { if (r.go) go(r.go); else toast('Spex works in the iPhone and iPad app. Switch to iPhone above to watch it file a finding.'); } }, [h('b', { text: r.a }), h('span', { text: r.s })])]);
+      }))
+    ]);
+  }
   function runSpex() {
     if (state.spex === 1) return;
     state.spex = 1; state.spexDone = false; render();
@@ -247,7 +262,7 @@
   var loading = false;
   function loadReport() {
     if (loading) return; loading = true;
-    fetch('/sample-public/report.json', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetch('/sample-public/report.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.report) throw new Error('no report');
       var t = JSON.stringify(j).split('{{company}}').join(D.company).split('{{inspector}}').join('Sample inspector');
       state.report = JSON.parse(t); if (state.tab === 'rep') render();
@@ -257,7 +272,7 @@
   /* ---------- device and shell ---------- */
   function shell() {
     var dev = state.dev, web = dev === 'mac';
-    var screens = { today: scrToday, cal: scrCal, insp: scrInsp, msg: scrMsg, rep: scrRep };
+    var screens = { today: scrToday, cal: scrCal, insp: web ? scrList : scrInsp, msg: scrMsg, rep: scrRep };
     var main = h('div', { cls: 'ta-main' + (state.tab === 'rep' ? ' ta-rep' : ''), role: 'region', 'aria-label': 'Demo screen' }, [screens[state.tab]()]);
     var navBtn = function (t) {
       var b = h('button', { type: 'button', 'aria-current': state.tab === t.id ? 'page' : null, onclick: function () { go(t.id); } }, [icon(I[t.ic]), web || dev === 'pad' ? (web ? t.web : t.label) : t.label]);
