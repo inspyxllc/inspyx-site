@@ -52,7 +52,7 @@ PAGES = [
   faq_order=['how-it-works', 'what-you-say', 'whole-report', 'your-client', 'sample-findings', 'how-much-faster', 'cost'],
   tail='That is the idea behind <a href="/voice-to-report-home-inspection-software">voice-to-report home inspection software</a>: the walk is the writing.',
   title='Writing a home inspection report by voice — Gablewalk',
-  desc='Yes. With Gablewalk, you say what you see during the inspection, and Spex takes the photo, files the finding in the right room and writes it into your report.',
+  desc='Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.',
   q='Can you write a home inspection report by voice?',
   a='Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   sections=[
@@ -71,7 +71,7 @@ PAGES = [
  dict(slug='ai-receptionist-for-home-inspectors',
   tail='Mia also sits inside <a href="/home-inspection-software-with-ai-receptionist">home inspection software with an AI receptionist</a>, so the call, the booking, and the report live in one system.',
   title='AI phone receptionist for home inspectors — Gablewalk',
-  desc='Yes. Mia, the AI receptionist from Gablewalk, answers your calls in your business’s name and books inspections on your calendar, for $24.95 a month.',
+  desc='Mia, Gablewalk’s AI receptionist, answers your calls in your business’s name and books inspections on your calendar while you work. $24.95 a month.',
   q='Is there an AI receptionist for home inspectors?',
   a='Yes. Mia, the AI phone receptionist from Gablewalk, picks up every call in your business’s name, answers pricing and availability questions, takes messages and books jobs on your calendar while you inspect. She costs $24.95 a month with 100 minutes included, and you can get her with a Gablewalk plan or on her own. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.',
   sections=[
@@ -91,7 +91,7 @@ PAGES = [
  dict(slug='ai-home-inspection-software',
   date='2026-12-20', published='2026-12-12', byline='2026-12-12',
   title='Home inspection software with AI built in — Gablewalk',
-  desc='Yes. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Spex writes your reports, Mia answers your phone.',
+  desc='Gablewalk is home inspection software with AI built in: Spex writes your reports from your voice and Mia answers your phone, with no staff to hire.',
   q='Is there home inspection software with AI built in?',
   a='Yes. Gablewalk lets you run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Business runs your office and Spex writes your reports: you walk the house and say what you see, and Spex takes the photo, files the finding in the right room and builds your report as you go. You read it, edit it and make every call.',
   body_count=5,
