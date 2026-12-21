@@ -327,7 +327,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Start your plan', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -841,7 +841,7 @@ async function open(browser, opts) {
         return stop + ':' + (body === story ? 'film' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body);
       }, stop));
     }
-    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the white footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
+    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the black footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
     await ctx.close();
   }
   for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(148, 178, 203)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
@@ -855,7 +855,7 @@ async function open(browser, opts) {
 
   {
     // on a wide screen the body's ground is the sky's blue under the film, and below it follows what lies at the
-    // bottom of the window: the white sheet, the black waitlist, the white footer
+    // bottom of the window: the white sheet, the black waitlist, the black footer (black since 2026-12-21: the dark footer)
     const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
     const seen = [];
     for (const stop of ['top', 'talk', 'sheet', 'wait', 'end']) {
@@ -867,7 +867,29 @@ async function open(browser, opts) {
         return stop + ':' + (body === 'rgb(148, 178, 203)' && html === body ? 'sky' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body + '/' + html);
       }, stop));
     }
-    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the white footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
+    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the black footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
+    await ctx.close();
+  }
+
+  // The guides list draws its own white ground and stands over the film, on a phone, the tablet's column and a wide
+  // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which the film turns black for
+  // the waitlist and the dark footer, and its words stood dark on black).
+  // Its words keep room to read in every layout: the tablet's column and a short wide window cap it to the column, where
+  // side padding of a percentage would be of the whole window (Codex on #300: at 1440 x 500 it left no room at all).
+  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [900, 1100, false], [1440, 500, true], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
+    const seen = [];
+    for (const stop of ['guides', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
+        const y = stop === 'end' ? document.documentElement.scrollHeight : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
+        window.scrollTo(0, y); if (f) { f.settle(); await f.rest(); }
+        const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
+        return stop + ':' + getComputedStyle(g).backgroundColor + (b.bottom > 0 && b.top < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
+      }, stop));
+    }
+    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
     await ctx.close();
   }
 
