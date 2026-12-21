@@ -230,36 +230,68 @@ async function open(browser, opts) {
     ok('on a phone that is not an iPhone there is no strip (no browser there reads it)', off === 'none false', off);
   }
 
-  // ---- calculator
+  // ---- calculator (Concept A · Idea 2: Morning Sky + Sleek Bottom Switch Bar)
   {
     const { ctx, page } = await open(browser);
     const val = (k) => page.textContent('[data-v="' + k + '"]');
-    // what the page itself carries, before any script has run: the same starting numbers
     const html = await (await page.request.get(url)).text();
     const inPage = (k) => { const m = html.match(new RegExp('data-v="' + k + '"[^>]*>([^<]*)<')); return m ? m[1] : null; };
-    ok('calculator starts at 3 inspections, 1 hour, 1 call, $400: 3 hours and $1,600', (await val('insp')) === '3' && (await val('hrs')) === '1' && (await val('calls')) === '1' && (await val('fee')) === '$400' && (await val('hoursWeek')) === '3' && (await val('dollars')) === '$1,600');
-    ok('the page carries the same starting numbers before its script runs', ['insp', 'hrs', 'calls', 'fee', 'hoursWeek', 'dollars'].map(inPage).join(' ') === '3 1 1 $400 3 $1,600', ['insp', 'hrs', 'calls', 'fee', 'hoursWeek', 'dollars'].map(inPage).join(' '));
-    await page.click('[data-step="insp"][data-d="1"]');
-    await page.click('[data-step="hrs"][data-d="1"]');
-    ok('more inspections and longer reports: 4 x 1.5 = 6 hours', (await val('insp')) === '4' && (await val('hrs')) === '1.5' && (await val('hoursWeek')) === '6');
-    await page.click('[data-step="fee"][data-d="-1"]');
-    ok('fee steps by $25: 4 calls a month x $375 = $1,500', (await val('fee')) === '$375' && (await val('dollars')) === '$1,500');
-    for (let i = 0; i < 6; i++) await page.click('[data-step="calls"][data-d="-1"]', { force: true }).catch(() => {});
-    const minusOff = await page.isDisabled('[data-step="calls"][data-d="-1"]');
-    ok('calls stop at 0, the minus button switches off, and the dollars read $0', (await val('calls')) === '0' && minusOff && (await val('dollars')) === '$0');
-    for (let i = 0; i < 20; i++) await page.click('[data-step="insp"][data-d="1"]', { force: true }).catch(() => {});
-    ok('inspections stop at 20 and the plus button switches off', (await val('insp')) === '20' && (await page.isDisabled('[data-step="insp"][data-d="1"]')));
-    // one hour is "1 hour", not "1 hours": 1 inspection x 1 hour
-    for (let i = 0; i < 22; i++) await page.click('[data-step="insp"][data-d="-1"]', { force: true }).catch(() => {});
-    await page.click('[data-step="hrs"][data-d="-1"]');
-    const one = (await val('hoursWeek')) + ' ' + (await page.textContent('.fig-l'));
-    await page.click('[data-step="hrs"][data-d="-1"]');
-    const half = (await val('hoursWeek')) + ' ' + (await page.textContent('.fig-l'));
-    ok('one inspection of one hour reads "1 hour a week", and half an hour "0.5 hours a week"', one === '1 hour a week writing reports' && half === '0.5 hours a week writing reports', one + ' | ' + half);
+    ok('calculator starts at Spectora ($109/mo): 3 hrs/wk, $200/wk, Save $54/mo ($649/yr)',
+      (await val('insp')) === '3 / wk' && (await val('hrs')) === '1 hr' && (await val('calls')) === '1 / wk' && (await val('fee')) === '$400' && (await val('hoursNum')) === '3' && (await val('revNum')) === '$200' && (await val('savNum')) === 'Save $54/mo' && (await val('savYr')) === '($649/yr on Founding $54.95/mo)',
+      [await val('hoursNum'), await val('revNum'), await val('savNum'), await val('savYr')].join(' | '));
+    ok('the page carries the same starting numbers before its script runs', ['insp', 'hrs', 'calls', 'fee', 'hoursNum', 'revNum', 'savNum'].map(inPage).join(' | ') === '3 / wk | 1 hr | 1 / wk | $400 | 3 | $200 | Save $54/mo', ['insp', 'hrs', 'calls', 'fee', 'hoursNum', 'revNum', 'savNum'].map(inPage).join(' | '));
+    // vendor dropdown + Mia toggle
+    await page.selectOption('[data-vendor-sel]', 'homegauge');
+    ok('HomeGauge ($89/mo) saves $34/mo on Founding', (await val('savNum')) === 'Save $34/mo' && (await val('savYr')) === '($409/yr on Founding $54.95/mo)', (await val('savNum')) + ' ' + (await val('savYr')));
+    await page.click('[data-mia]');
+    ok('Add Mia toggle updates savings to $9/mo vs HomeGauge and surfaces Mia perk', (await val('savNum')) === 'Save $9/mo' && (await val('tag0')) === 'Mia 24/7 receptionist', (await val('savNum')) + ' | ' + (await val('tag0')));
+    await page.selectOption('[data-vendor-sel]', 'fresh');
+    ok('Starting fresh ($0/mo) with Mia shows $79.90/mo cleanly (no negative savings)', (await val('savNum')) === '$79.90/mo', await val('savNum'));
+    await page.click('[data-mia]');
+    ok('Starting fresh ($0/mo) without Mia shows $54.95/mo cleanly', (await val('savNum')) === '$54.95/mo', await val('savNum'));
+    await page.selectOption('[data-vendor-sel]', 'palmtech');
+    ok('PalmTech ($50/mo) shows honest +$5/mo difference', (await val('savNum')) === '+$5/mo', await val('savNum'));
+    // sliders + Year + All close rate
+    await page.selectOption('[data-vendor-sel]', 'spectora');
+    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '6'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '1.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="calls"]').evaluate((el) => { el.value = '3'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="fee"]').evaluate((el) => { el.value = '450'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.click('[data-period="year"]');
+    await page.click('[data-rate="1"]');
+    ok('6 insp x 1.5 hrs + 3 calls x $450 (Year + All): 468 hrs/yr, $70,200/yr',
+      (await val('hoursNum')) === '468' && (await val('revNum')) === '$70,200',
+      [await val('hoursNum'), await val('revNum')].join(' | '));
+    // singular grammar: 1 inspection x 1 hr -> "1 hr / wk", 0.5 -> "0.5 hrs / wk"
+    await page.click('[data-period="week"]');
+    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    const one = (await val('hoursNum')) + ' ' + (await val('hoursUnit'));
+    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '0.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    const half = (await val('hoursNum')) + ' ' + (await val('hoursUnit'));
+    ok('one hour reads "1 hr / wk" and half an hour reads "0.5 hrs / wk"', one === '1 hr / wk' && half === '0.5 hrs / wk', one + ' | ' + half);
+    await ctx.close();
+  }
+  // ---- narrow desktop (960px) and mobile (320px): max Yearly values + switch bar never overflow their cards
+  for (const w of [320, 960, 1024, 1440]) {
+    const { ctx, page } = await open(browser, { w, h: 900, desktop: w >= 960 });
+    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '20'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="calls"]').evaluate((el) => { el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('[data-range="fee"]').evaluate((el) => { el.value = '1500'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.click('[data-period="year"]');
+    await page.click('[data-rate="1"]');
+    await page.selectOption('[data-vendor-sel]', 'stack');
+    const fit = await page.evaluate(() => {
+      const out = document.querySelector('.calc-out');
+      const sw = document.querySelector('.calc-sw');
+      return { sw: document.documentElement.scrollWidth, outOver: out.scrollWidth > out.clientWidth + 1, barOver: sw.scrollWidth > sw.clientWidth + 1 };
+    });
+    ok('calculator @ ' + w + ' px: max Yearly results & switch bar stay inside their cards with no sideways scroll', fit.sw <= w && !fit.outOver && !fit.barOver, JSON.stringify(fit));
     await ctx.close();
   }
 
-  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons and the App Store link stay
+  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons, BYO AI learn more, and App Store link stay
   {
     const { ctx, page, calls } = await open(browser);
     const s = await page.evaluate(() => {
@@ -268,8 +300,8 @@ async function open(browser, opts) {
       return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
         text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
     });
-    ok('the last section keeps its #waitlist anchor, its two plan buttons and two plan links (including Your own AI), and the App Store link', s.sec && s.labelled === 'wait-h' &&
-      s.links === '/signup?want=plan /signup?want=both /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the last section keeps its #waitlist anchor, BYO AI Learn more link, its two plan buttons and two plan links, and the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links === '/connect-ai /signup?want=plan /signup?want=both /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
     ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
     ok('the promise and its terms sit under the buttons', /Faster reports, or three months free\./.test(s.text) && /you choose: three months free, or walk away\./.test(s.text));
     await ctx.close();
@@ -298,7 +330,7 @@ async function open(browser, opts) {
     const { ctx, page } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const small = [];
-      for (const e of document.querySelectorAll('.site a, .site button, .site input')) {
+      for (const e of document.querySelectorAll('.site a, .site button, .site input, .site select')) {
         if (e.closest('.hp') || e.classList.contains('skip')) continue;
         const b = e.getBoundingClientRect();
         if (b.width === 0 && b.height === 0) continue;
@@ -319,7 +351,7 @@ async function open(browser, opts) {
     // Safari's Tab key stops at the boxes only, and Option+Tab stops at everything (its own long-standing way), as in
     // check_signin.js: the full round is walked with the key that makes it.
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 95; i++) {
       await page.keyboard.press(tab);
       const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
       if (!a) break;
@@ -327,7 +359,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Miami', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'calc-r-insp', 'calc-r-hrs', 'calc-r-calls', 'calc-r-fee', '1 in 4', 'Half', 'All', 'Week', 'Month', 'Year', 'Start your plan', 'Switching from', 'Add Mia +$24.95/mo', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Miami', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
