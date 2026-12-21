@@ -43,7 +43,7 @@ MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Augus
 def said(d): y, m, dd = d.split('-'); return '%s %d, %s' % (MONTHS[int(m) - 1], int(dd), y)
 LOGO = open(ROOT + '/coming-soon/switch.html').read()
 header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('</header>')]
-footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
+footer = LOGO[LOGO.index('<footer'):LOGO.index('</footer>') + len('</footer>')]
 
 PAGES = [
  dict(slug='voice-inspection-reports', date='2026-12-20', published='2026-12-11',
@@ -208,6 +208,7 @@ for P in PAGES:
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/footer.css">
 <script src="/assets/page.js" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
 <!-- An answer page for search and AI answers (SEO/AEO, 2026-12-11). Its words are Moises's approved ones

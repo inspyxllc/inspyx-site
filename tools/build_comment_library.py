@@ -29,7 +29,7 @@ if __name__ == '__main__':
     assert len(data) == 446 and all(x['system'] in SYSTEMS for x in data), 'unexpected data'
     LOGO = open(ROOT + '/coming-soon/switch.html').read()
     header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('</header>')]
-    footer = LOGO[LOGO.index('<footer>'):LOGO.index('</footer>') + len('</footer>')]
+    footer = LOGO[LOGO.index('<footer'):LOGO.index('</footer>') + len('</footer>')]
     e = lambda s: html.escape(s, quote=True)
     t = lambda s: html.escape(s, quote=False)
     url = 'https://gablewalk.com/' + SLUG
@@ -63,6 +63,7 @@ if __name__ == '__main__':
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/footer.css">
 <script src="/_vercel/insights/script.js" defer></script>
 <script type="application/ld+json">
 {json.dumps(ld, ensure_ascii=False, indent=2)}
