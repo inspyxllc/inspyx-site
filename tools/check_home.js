@@ -319,7 +319,7 @@ async function open(browser, opts) {
     // Safari's Tab key stops at the boxes only, and Option+Tab stops at everything (its own long-standing way), as in
     // check_signin.js: the full round is walked with the key that makes it.
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-    for (let i = 0; i < 62; i++) {
+    for (let i = 0; i < 72; i++) {
       await page.keyboard.press(tab);
       const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
       if (!a) break;
@@ -327,7 +327,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Pricing', 'About', 'Support', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'Sign in', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Terms', 'Privacy', 'Cancellation and refunds', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
