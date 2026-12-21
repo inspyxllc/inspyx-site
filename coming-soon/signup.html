@@ -98,6 +98,37 @@
 <p data-sum="ownai" hidden>Selected: <strong>Your own AI plan</strong> &mdash; $19.99 a month or $215 a year, paid up front, backed by our 30-day money-back guarantee. No free days. Spex is not part of this plan. <a href="/connect-ai" target="_blank" rel="noopener">Learn more</a></p>
 <p data-sum="mia" hidden>Selected: <strong>Mia receptionist only</strong> &mdash; $24.95/mo (100 min included, $0.15/min after), billed from day one. No Gablewalk plan needed.</p>
 </div>
+<fieldset class="heard-group" data-paid-only data-heard>
+<label for="signup-heard">How did you hear about Gablewalk? <span class="heard-opt">(optional)</span></label>
+<select id="signup-heard" name="heard_about">
+<option value="">Choose one (optional)</option>
+<option value="google">Google search</option>
+<option value="ai">AI assistant (ChatGPT, Claude, Gemini)</option>
+<option value="youtube">YouTube</option>
+<option value="social">Facebook or Instagram</option>
+<option value="community">Reddit or inspector forum</option>
+<option value="word_of_mouth">Another inspector / word of mouth</option>
+<option value="other">Other</option>
+</select>
+<div class="heard-sub" data-heard-ai-wrap hidden>
+<label for="signup-heard-ai">Which AI assistant? <span class="heard-opt">(optional)</span></label>
+<select id="signup-heard-ai" name="heard_ai">
+<option value="">Choose one (optional)</option>
+<option value="chatgpt">ChatGPT</option>
+<option value="claude">Claude</option>
+<option value="gemini">Gemini</option>
+<option value="google_ai_mode">Google AI Mode</option>
+<option value="perplexity">Perplexity</option>
+<option value="other">Other AI assistant</option>
+</select>
+<label for="signup-heard-prompt">What did you ask it? <span class="heard-opt">(optional)</span></label>
+<input id="signup-heard-prompt" name="heard_prompt" type="text" maxlength="200" autocomplete="off" placeholder="e.g. voice home inspection app for iPhone">
+</div>
+<div class="heard-sub" data-heard-other-wrap hidden>
+<label for="signup-heard-detail">Where did you hear about us? <span class="heard-opt">(optional)</span></label>
+<input id="signup-heard-detail" name="heard_detail" type="text" maxlength="120" autocomplete="off" placeholder="e.g. InterNACHI forum, podcast, friend">
+</div>
+</fieldset>
 <div class="say" role="alert">
 <p data-say="network" hidden>Gablewalk could not reach the sign-in server. Check your connection and try again.</p>
 <p data-say="server" hidden>Gablewalk could not save this. Try again later.</p>

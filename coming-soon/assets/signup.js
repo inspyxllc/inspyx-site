@@ -104,6 +104,26 @@
     var key = w === 'mia' ? 'mia' : w === 'ownai' ? 'ownai' : (w === 'both' ? (founder ? 'both-founder' : 'both-early') : (founder ? 'plan-founder' : 'plan-early'));
     [].slice.call(box.querySelectorAll('[data-sum]')).forEach(function (p) { p.hidden = p.getAttribute('data-sum') !== key; });
   }
+  function syncHeard(form) {
+    if (!form) return;
+    var sel = form.querySelector('[name="heard_about"]');
+    if (!sel) return;
+    var v = sel.value || '';
+    var aiWrap = form.querySelector('[data-heard-ai-wrap]');
+    var otherWrap = form.querySelector('[data-heard-other-wrap]');
+    if (aiWrap) aiWrap.hidden = v !== 'ai';
+    if (otherWrap) otherWrap.hidden = v !== 'other';
+    if (v !== 'ai') {
+      var aiSel = form.querySelector('[name="heard_ai"]');
+      var aiPrompt = form.querySelector('[name="heard_prompt"]');
+      if (aiSel) aiSel.value = '';
+      if (aiPrompt) aiPrompt.value = '';
+    }
+    if (v !== 'other') {
+      var detail = form.querySelector('[name="heard_detail"]');
+      if (detail) detail.value = '';
+    }
+  }
   // Pre-select the plan / Mia choice from the link that brought the visitor here (e.g. /pricing).
   if (urlFounder && urlWant !== 'mia') {
     var m0 = create && create.querySelector('[name="metrics"]');
@@ -124,9 +144,12 @@
         syncSummary(form);
       } else if (e.target && e.target.name === 'metrics') {
         syncSummary(form);
+      } else if (e.target && e.target.name === 'heard_about') {
+        syncHeard(form);
       }
     });
   });
+  syncHeard(finish);
 
   function only(el) { [start, check, finish, pass].forEach(function (x) { x.hidden = x !== el; }); }
   function say(box, kind) { [].slice.call(box.querySelectorAll('[data-say]')).forEach(function (p) { p.hidden = p.getAttribute('data-say') !== kind; }); if (box === trouble) trouble.hidden = !kind; }
@@ -195,14 +218,34 @@
     explicitUrlWant = null;
     if (A.planWant && !joiningInvite) A.planWant(want);
     var metrics = (joiningInvite || want === 'mia' || want === 'ownai') ? false : finish.querySelector('[name="metrics"]').checked;
+    var heardFields = null;
+    if (!joiningInvite) {
+      var hSrc = (finish.querySelector('[name="heard_about"]') || {}).value || '';
+      if (hSrc) {
+        heardFields = { source: hSrc };
+        if (hSrc === 'ai') {
+          heardFields.ai = (finish.querySelector('[name="heard_ai"]') || {}).value || '';
+          heardFields.prompt = (finish.querySelector('[name="heard_prompt"]') || {}).value || '';
+        } else if (hSrc === 'other') {
+          heardFields.detail = (finish.querySelector('[name="heard_detail"]') || {}).value || '';
+        }
+      }
+    }
     var me = A.who();
     if (me) remember(me.email, metrics, want);
     working(finish, true);
     A.ask('signup', { action: 'record', terms: true, terms_version: TERMS_VERSION, metrics: metrics }).then(function (r) {
-      working(finish, false);
-      if (!r) { only(start); return; }
-      if (r.status !== 200) { say(finish, 'server'); return; }
-      next();
+      if (!r) { working(finish, false); only(start); return; }
+      if (r.status !== 200) { working(finish, false); say(finish, 'server'); return; }
+      var finishNext = function () { working(finish, false); next(); };
+      if (heardFields && A.saveAttribution) {
+        var done = false;
+        var proceed = function () { if (done) return; done = true; finishNext(); };
+        var timer = setTimeout(proceed, 2000);
+        A.saveAttribution(heardFields).then(function () { clearTimeout(timer); proceed(); }, function () { clearTimeout(timer); proceed(); });
+        return;
+      }
+      finishNext();
     }, function () { working(finish, false); say(finish, 'network'); });
   });
 
