@@ -73,6 +73,11 @@ footer.sf .sf-base nav a:hover{color:#000}
   .sf-feat{flex-direction:row; align-items:center; gap:20px; margin-top:52px}
   footer.sf .sf-base p{padding:12px 0}
 }
+/* A wide footer on a touch screen (an iPad wider than about 808 px, upright or sideways; a touch laptop) is still
+   tapped with a finger: its links keep the full 44 px. Width alone cannot tell a finger from a mouse. */
+@media (any-pointer: coarse){
+  footer.sf .sf-col a, footer.sf .sf-contact a{min-height:44px}
+}
 @media (prefers-reduced-motion: reduce){
   footer.sf .sf-social a, footer.sf .foot-badge a{transition:none}
   footer.sf .sf-social a:hover, footer.sf .foot-badge a:hover{transform:none}

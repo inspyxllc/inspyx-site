@@ -145,6 +145,19 @@ async function open(browser, name, opts) {
     });
   }
 
+  // ---- a touch iPad (820 by 1180, upright): the footer is laid out wide, but a finger taps it, so every footer link
+  //      keeps 44 px (2026-12-21, the Lead's note on #295: wide footers had 34 px links on touch iPads).
+  for (const name of ['pricing', 'about']) {
+    await group(name + ', touch iPad', async () => {
+      const { ctx, page } = await open(browser, name, { w: 820, h: 1180 });
+      const r = await page.evaluate(() => ({ coarse: matchMedia('(any-pointer: coarse)').matches,
+        cols: getComputedStyle(document.querySelector('footer .sf-in')).gridTemplateColumns.split(' ').length,
+        foot: [...document.querySelectorAll('footer a')].map((a) => Math.round(a.getBoundingClientRect().height)) }));
+      ok(name + ', touch iPad: the footer is laid out wide, and every footer link is big enough to tap', r.coarse && r.cols === 4 && r.foot.length >= 20 && r.foot.every((h) => h >= 44), JSON.stringify(r));
+      await ctx.close();
+    });
+  }
+
   // ---- the pricing page: the plan, and its card
   await group('pricing, phone', async () => {
     const { ctx, page } = await open(browser, 'pricing');
