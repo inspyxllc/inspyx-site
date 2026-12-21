@@ -4089,9 +4089,10 @@ return cols;
      That strip is the lid (see the end of this function, and .lid in index.html).
    Left alone, the bottom was a white strip under the street. So on phones the story's ground takes the colour
    of the film's last row, and the body the colour of whatever lies at the bottom of the screen: the film's
-   last row, the white sheet, the black waitlist, the white footer.
+   last row, the white sheet, the black waitlist, the black footer (black since 2026-12-21, the dark footer; the
+   white guides list between them keeps the waitlist's black, as it did before).
    In the wide layout the film is the whole window and the root's ground is the sky's blue (the stylesheet's); below
-   the film the body's ground follows the white sheet, the black waitlist and the white footer as on a phone. On a
+   the film the body's ground follows the white sheet, the black waitlist and the black footer as on a phone. On a
    tablet's column nothing is set: the page keeps its own dark ground there. */
 _bars(st) {
 const phone = !this._isWide && window.innerWidth <= 520 && !!this._groundCol;
@@ -4100,17 +4101,17 @@ if (this._story && ground !== this._groundOn) { this._groundOn = ground; this._s
 let under = '';
 if (phone) {
 const m = this._marks, b = st + (window.innerHeight || 0);
-under = !m || b < m.sheet ? ground : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+under = !m || b < m.sheet ? ground : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(0, 0, 0)';
 }
 else if (this._isWide) {
 const m = this._marks, b = st + (window.innerHeight || 0);
-under = !m || b < m.sheet ? '' : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+under = !m || b < m.sheet ? '' : b < m.wait ? 'rgb(255, 255, 255)' : b < m.foot ? 'rgb(0, 0, 0)' : 'rgb(0, 0, 0)';
 }
 if (under !== this._underOn) { this._underOn = under; doc.body.style.backgroundColor = under; }
 /* The top of the screen: the lid takes the colour of what lies under it there. */
 if (this._lidUse) {
 let over = '';
-if (phone && this._topCol) { const m = this._marks; over = !m || st < m.sheet ? this._topCol : st < m.wait ? 'rgb(255, 255, 255)' : st < m.foot ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)'; }
+if (phone && this._topCol) { const m = this._marks; over = !m || st < m.sheet ? this._topCol : st < m.wait ? 'rgb(255, 255, 255)' : st < m.foot ? 'rgb(0, 0, 0)' : 'rgb(0, 0, 0)'; }
 if (over !== this._lidOn) { this._lidOn = over; this._lid.style.backgroundColor = over; }
 }
 }

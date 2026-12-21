@@ -327,7 +327,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Get started', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the voices', 'Fewer inspections a week', 'More inspections a week', 'Fewer hours per report', 'More hours per report', 'Fewer calls to voicemail', 'More calls to voicemail', 'Lower average fee', 'Higher average fee', 'Start your plan', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Gablewalk vs Spectora', 'Best AI home inspection softwa', 'AI answering service', 'Florida', 'Texas', 'California', 'Miami', 'home inspection software by st', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Start your plan', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -841,7 +841,7 @@ async function open(browser, opts) {
         return stop + ':' + (body === story ? 'film' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body);
       }, stop));
     }
-    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the white footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
+    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the black footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
     await ctx.close();
   }
   for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(148, 178, 203)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
@@ -855,7 +855,7 @@ async function open(browser, opts) {
 
   {
     // on a wide screen the body's ground is the sky's blue under the film, and below it follows what lies at the
-    // bottom of the window: the white sheet, the black waitlist, the white footer
+    // bottom of the window: the white sheet, the black waitlist, the black footer (black since 2026-12-21: the dark footer)
     const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
     const seen = [];
     for (const stop of ['top', 'talk', 'sheet', 'wait', 'end']) {
@@ -867,7 +867,7 @@ async function open(browser, opts) {
         return stop + ':' + (body === 'rgb(148, 178, 203)' && html === body ? 'sky' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body + '/' + html);
       }, stop));
     }
-    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the white footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:white' && errs.length === 0, seen.join(' '));
+    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the black footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
     await ctx.close();
   }
 
