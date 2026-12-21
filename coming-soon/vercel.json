@@ -351,6 +351,11 @@
       "source": "/voice-notes-home-inspection",
       "destination": "/voice-to-report-home-inspection-software",
       "statusCode": 301
+    },
+    {
+      "source": "/try",
+      "destination": "/",
+      "statusCode": 307
     }
   ],
   "rewrites": [
