@@ -94,11 +94,15 @@ const onlyOurs = (c) => !/'unsafe-eval'|\*|'unsafe-hashes'|'strict-dynamic'|\bht
 // Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
 // site itself, so the public pages may send to it (connect-src 'self'), and only to it.
 const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const POLICY = ['/about', '/founders', '/connect-ai', '/pricing', '/privacy', '/refunds', '/support', '/terms', '/switch', '/voice-inspection-reports', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library', '/forwarding'];
-const PUBLIC = ['/'].concat(POLICY);
+const POLICY = ['/about', '/founders', '/connect-ai', '/pricing', '/privacy', '/refunds', '/support', '/terms', '/switch', '/ai-receptionist-for-home-inspectors', '/ai-home-inspection-software', '/home-inspection-report-writing-software', '/home-inspection-comment-library', '/forwarding'];
+// The voice reports page shows Spex working (2026-12-21): it plays a recording of the app, so its own rule is the
+// public pages' rule plus media from this site.
+const VOICE_CSP = PAGE_CSP.replace("connect-src 'self';", "connect-src 'self'; media-src 'self';");
+const PUBLIC = ['/', '/voice-inspection-reports'].concat(POLICY);
 const PRIVATE = ['/signin', '/account', '/plan', '/reset', '/signup', '/today', '/numbers', '/reports', '/inspections', '/calendar', '/people', '/r', '/r/' + key, '/report', '/a', '/agent'];
 ok('the home page: scripts from this site only; its own inline styles; it may send only to this site (the visit counter), Inspyx\'s server (the waitlist) and the Spex relay (Try Spex)', got('/')['Content-Security-Policy'] === HOME_CSP, got('/')['Content-Security-Policy']);
 ok('the policy pages, About, Founders, Support, Switch and the answer pages: this site\'s own scripts and style sheets only, and they send only to this site (the visit counter)', POLICY.every((p) => got(p)['Content-Security-Policy'] === PAGE_CSP), POLICY.filter((p) => got(p)['Content-Security-Policy'] !== PAGE_CSP).join(' '));
+ok('the voice reports page: that rule, plus its recording, and nothing more', got('/voice-inspection-reports')['Content-Security-Policy'] === VOICE_CSP, got('/voice-inspection-reports')['Content-Security-Policy']);
 ok('every public page: nosniff, never in a frame, and the address alone (no path) sent to other sites', PUBLIC.every((p) => { const h = got(p); return h['X-Content-Type-Options'] === 'nosniff' && h['X-Frame-Options'] === 'DENY' && h['Referrer-Policy'] === 'strict-origin-when-cross-origin'; }), PUBLIC.filter((p) => { const h = got(p); return h['X-Content-Type-Options'] !== 'nosniff' || h['X-Frame-Options'] !== 'DENY' || h['Referrer-Policy'] !== 'strict-origin-when-cross-origin'; }).join(' '));
 ok('the public pages stay public: no noindex, and no no-store', PUBLIC.every((p) => !got(p)['X-Robots-Tag'] && !got(p)['Cache-Control']));
 ok('no public rule allows inline script, eval, or any site but Inspyx\'s own (its server, its Spex relay)', PUBLIC.every((p) => onlyOurs(got(p)['Content-Security-Policy'])), PUBLIC.filter((p) => !onlyOurs(got(p)['Content-Security-Policy'])).join(' '));
@@ -147,7 +151,7 @@ ok('only the booking rule names a frame-ancestors wider than none or self', cfg.
   const read2 = (n) => fs.readFileSync(path.join(dir, n + '.html'), 'utf8');
   // Tags in any case (HTML doesn't care: <SCRIPT> runs too; CodeQL js/bad-tag-filter on #58).
   const inlineScript = (h) => (h.match(/<script\b[^>]*>/gi) || []).filter((t) => !/\ssrc=/i.test(t) && !/type="application\/ld\+json"/i.test(t));
-  const names = ['index'].concat(POLICY.map((p) => p.slice(1)), ['404']);
+  const names = ['index'].concat(PUBLIC.slice(1).map((p) => p.slice(1)), ['404']);
   // Vercel's visit counter: every public page (these, and the wrong-address page) loads its script from this site,
   // once. No other page does: nothing signed in, and never a client's report, an agent's page or a pay page.
   const COUNTER = '<script src="/_vercel/insights/script.js" defer></script>';

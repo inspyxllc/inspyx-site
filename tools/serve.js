@@ -9,7 +9,7 @@ const port = parseInt(process.argv[2] || '4173', 10);
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/vnd.microsoft.icon', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
+  '.json': 'application/json', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
 };
 
 // The headers vercel.json asks for (the sign-in pages' rule about what may run and load), sent here too, so that a

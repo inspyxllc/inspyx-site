@@ -1,5 +1,5 @@
 {
- "note": "The approved words, links and head of the pricing and policy pages. Written by: node tools/check_pages.js --keep. Change it only with a change of words Moises approved. 2026-12-21: the closing line in the footer of the About, Support, answer and comment library pages is the owner's own lead line (Moises, 2026-12-19). 2026-12-21: re-recorded from the pages as served, on Moises's approval (\"Approve and merge\").",
+ "note": "The approved words, links and head of the pricing and policy pages. Written by: node tools/check_pages.js --keep. Change it only with a change of words Moises approved. 2026-12-21: the closing line in the footer of the About, Support, answer and comment library pages is the owner's own lead line (Moises, 2026-12-19). 2026-12-21: re-recorded from the pages as served, on Moises's approval (\"Approve and merge\"). 2026-12-21: voice-inspection-reports re-recorded with the scene card and the Try Spex button, held for Moises's yes.",
  "pricing": {
   "words": [
    "h1: Pricing",
@@ -686,6 +686,12 @@
    "h1: Can you write a home inspection report by voice?",
    "p: Yes. With Gablewalk, an iPhone app for home inspectors, you say what you see as you walk the house, and Spex takes the photo, marks it and files the finding in the right room. Every finding goes straight into the report, so there is far less left to write when you get home. Gablewalk lets you run a fully staffed inspection business without hiring anyone: Mia answers your phone, Spex Business runs your office and Spex writes your reports.",
    "p: Written by Moises Avila, licensed Florida home inspector and founder of Gablewalk. Updated December 20, 2026.",
+   "p: You say",
+   "p: “Attic, duct pulled off the boot, air blowing into the attic.”",
+   "p: Spex asks",
+   "p: “What severity?”",
+   "p: Report language you approve",
+   "p: “A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”",
    "h2: How does it work during the inspection?",
    "p: You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving. Spex turns what you say into clear report wording, so by the time you leave, the report is mostly written.",
    "h2: What do you say to Spex?",

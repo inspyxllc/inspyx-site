@@ -52,6 +52,10 @@ PAGES = [
  dict(slug='voice-inspection-reports', date='2026-12-20', published='2026-12-11',
   ascii_ld=True,  # live voice JSON-LD escapes non-ASCII; the other three pages carry literal UTF-8
   faq_order=['how-it-works', 'what-you-say', 'whole-report', 'your-client', 'sample-findings', 'how-much-faster', 'cost'],
+  # Optional fields, set by this page alone (2026-12-21): the 3D stage built from that section's table, that
+  # section's "You: … Spex: …" list as chat bubbles, and the style sheet and script both use. No new words.
+  scene='sample-findings', chat='what-you-say', styles=['/assets/show.css'],
+  scripts=['/assets/show.js'],
   tail='That is the idea behind <a href="/voice-to-report-home-inspection-software">voice-to-report home inspection software</a>: the walk is the writing.',
   title='Writing a home inspection report by voice — Gablewalk',
   desc='Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.',
@@ -152,6 +156,52 @@ def body_of(parts):
         else: out.append('<p>' + inline(p) + '</p>')
     return '\n'.join(out)
 
+# The stage: a phone and three glass cards in 3D (assets/show.css; assets/show.js moves them and adds a chip for each
+# row of the table). The HTML carries the FIRST row of the section's sample table alone, its cells word for word, each
+# under the table's own header. The cells are already HTML, so they go in as they stand.
+def cards_of(part):
+    table = next(p[1] for p in part if isinstance(p, tuple) and p[0] == 'raw')
+    heads = re.findall(r'<th>(.*?)</th>', table)
+    cells = re.findall(r'<td>(.*?)</td>', table)[:3]
+    assert len(heads) == 3 and len(cells) == 3, 'the stage needs a three-column table'
+    wave = '<span class="sh-wave" aria-hidden="true">' + '<i></i>' * 9 + '</span>'
+    before = [wave, '<span class="sh-orb" aria-hidden="true"></span>', '']
+    return '\n'.join('\n'.join([
+        '<div class="sh-pos sh-%s">' % k,
+        '<div class="sh-glass">',
+        '<p class="sh-label">%s</p>' % heads[i],
+        '<div class="sh-row">%s<div class="sh-text"><p class="sh-words" aria-live="polite">%s</p></div></div>' % (before[i], cells[i]),
+        '</div>',
+        '</div>']) for i, k in enumerate(['say', 'ask', 'report']))
+
+# The whole block above the article: the stage, and the chips' place.
+def show_of(P):
+    part = next(sec[2] for sec in P['sections'] if sec[0] == P['scene'])
+    lines = [
+        '<div class="sh">',
+        '<div class="sh-stage">',
+        '<div class="sh-tilt">',
+        '<div class="sh-float">',
+        '<div class="sh-phone">',
+        '<span class="sh-edge" aria-hidden="true"></span><span class="sh-edge sh-mid" aria-hidden="true"></span>',
+        # A screen recording of the app; assets/show.js pauses it, plays it and adds its button.
+        '<div class="sh-face"><video width="540" height="1170" poster="/assets/show/voice-spex-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Screen recording of the Gablewalk app: the inspector says &quot;The dishwasher leaks at the door.&quot;, Spex files a finding, and the inspector confirms it."><source src="/assets/show/voice-spex.mp4" type="video/mp4"></video></div>',
+        '</div>',
+        cards_of(part),
+        '</div>',
+        '</div>',
+        '</div>',
+        '<div class="sh-chips" role="group" aria-labelledby="sample-findings"></div>']
+    return '\n'.join(lines + ['</div>']) + '\n\n'
+
+# A list of "You: … Spex: …" lines as a chat: the two parts of each line in their own bubbles, the same words.
+def chat_of(body):
+    def bubbles(m):
+        return re.sub(r'<li>(You: .*?) (Spex: .*?)</li>', r'<li><span class="sh-you">\1</span> <span class="sh-spex">\2</span></li>', m.group(0))
+    out, n = re.subn(r'<ul>(\n<li>You: .*?</li>)+\n</ul>', lambda m: bubbles(m).replace('<ul>', '<ul class="sh-chat">', 1), body)
+    assert n == 1, 'the chat needs one list of You and Spex lines'
+    return out
+
 # Words added to the live pages by hand on 2026-12-21 (#319, #320), copied here so a rerun keeps them.
 # EXTRA: raw HTML set before a section; PRE_ACTS: before the buttons; FAQ_EXTRA: (position, question, answer) in the FAQ markup.
 MODIFIED = {'voice-inspection-reports': '2026-12-20'}   # the WebPage markup's dateModified, else 2026-12-21
@@ -194,13 +244,16 @@ for P in PAGES:
             {'@type': 'ListItem', 'position': 2, 'name': P['title'].removesuffix(' — Gablewalk'), 'item': url}]}]}
     e = lambda s: html.escape(s, quote=True)
     tail = ('<p>' + P['tail'] + '</p>\n') if P.get('tail') else ''
-    secs = '\n\n'.join(EXTRA.get(P['slug'], {}).get(sec[0], '') + '<h2 id="%s">%s</h2>\n%s' % (sec[0], html.escape(sec[1]), body_of(sec[2])) for sec in body)
+    secs = '\n\n'.join(EXTRA.get(P['slug'], {}).get(sec[0], '') + '<h2 id="%s">%s</h2>\n%s' % (sec[0], html.escape(sec[1]), chat_of(body_of(sec[2])) if sec[0] == P.get('chat') else body_of(sec[2])) for sec in body)
     if pairs:
         secs += '\n\n<h2 id="faq">FAQ</h2>\n<div class="faq">\n' + '\n'.join('<h3>%s</h3>\n%s' % (html.escape(sec[1]), body_of(sec[2])) for sec in pairs) + '\n</div>'
     # The list of headings is read from the finished article: every section heading, in its own words.
     heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', secs + PRE_ACTS.get(P['slug'], ''))
     toc = '\n'.join(('<a href="#%s" aria-current="true">%s</a>' if i == 0 else '<a href="#%s">%s</a>') % h for i, h in enumerate(heads))
     btns = ' '.join('<a class="%s" href="%s">%s</a>' % (c, e(href), html.escape(t)) for c, href, t in P['buttons'])
+    styles = ''.join('\n<link rel="stylesheet" href="%s">' % h for h in P.get('styles', []))
+    show = show_of(P) if P.get('scene') else ''
+    scripts = ''.join('\n<script src="%s" defer></script>' % h for h in P.get('scripts', []))
     page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -222,8 +275,8 @@ for P in PAGES:
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
 <link rel="stylesheet" href="/assets/marketing.css">
-<link rel="stylesheet" href="/assets/footer.css">
-<script src="/assets/page.js" defer></script>
+<link rel="stylesheet" href="/assets/footer.css">{styles}
+<script src="/assets/page.js" defer></script>{scripts}
 <script src="/_vercel/insights/script.js" defer></script>
 <!-- An answer page for search and AI answers (SEO/AEO, 2026-12-11). Its words are Moises's approved ones
      ("Yes, publish both", 2026-12-11; the shorter description and the author line: "Yes, publish all of it and
@@ -242,7 +295,7 @@ for P in PAGES:
 <p class="updated">{html.escape(BYLINE % said(P.get('byline', date)), quote=False)}</p>
 </section>
 
-<div class="cols">
+{show}<div class="cols">
 <nav class="toc" aria-label="On this page">
 {toc}
 </nav>
