@@ -34,7 +34,7 @@
 /* stage: perspective, float and tilt */
 .ta-stage{position:relative; margin:22px auto 0; padding-top:30px; perspective:1600px; display:flex; justify-content:center; align-items:flex-start; touch-action:pan-y}
 .ta-fit{transform-origin:top center; transition:height .5s cubic-bezier(.2,.8,.2,1)}
-.ta-float{transform-style:preserve-3d}
+.ta-float{position:relative; transform-style:preserve-3d}
 @media (prefers-reduced-motion:no-preference){ .ta-float{animation:ta-float 7s ease-in-out infinite} }
 @keyframes ta-float{0%,100%{transform:translateY(0) rotateZ(0)} 50%{transform:translateY(-10px) rotateZ(.25deg)}}
 .ta-tilt{transform-style:preserve-3d; transform:rotateX(var(--rx, 4deg)) rotateY(var(--ry, -6deg)); transition:transform .6s cubic-bezier(.2,.8,.2,1)}
