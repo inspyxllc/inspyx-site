@@ -1,5 +1,5 @@
 // Self-checks for every page in tools/show_pages.json (2026-12-22): its stage (the 3D phone), chips and buttons, at 320,
-// 375 and 1280 px; and, from a made-up definition served only to this test, the "recordings" kind.
+// 375 and 1280 px; and that the stage's script never writes text back as markup.
 // NOTHING REAL IS ASKED HERE (as in tools/check_voice-inspection-reports.js): the relay is a stand-in this test plays
 // itself, a tone stands in for the microphone, every other address is stopped and counted, and no number is dialled.
 // usage: node tools/serve.js &   then   node tools/check_show.js     (URL=... for another port)
@@ -20,12 +20,8 @@ const CHALLENGE = { algorithm: 'SHA-256', challenge: crypto.createHash('sha256')
 const PCM = Buffer.alloc(4800 * 2).toString('base64');
 
 const py = (input) => spawnSync('python3', ['-I', path.join(__dirname, 'build_show.py'), '--render'], { input: JSON.stringify(input), encoding: 'utf8' });
-// The made-up "recordings" page: the voice page's one recording under two keys.
-const FIXTURE = { kind: 'recordings', try: 'spex', recordings: [{ key: 'voice-spex', title: 'First test recording', lines: ['A test line.', 'A second test line.'] }, { key: 'test-second', title: 'Second test recording' }] };
-const fixturePage = () => '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>test</title>' +
-  ['page', 'marketing', 'show', 'show-more'].map((n) => '<link rel="stylesheet" href="/assets/' + n + '.css">').join('') +
-  '<script src="/assets/show-set.js" defer></script><script src="/assets/try/try.js" defer></script></head><body><main id="main" class="doc">' + py(FIXTURE).stdout + '</main></body></html>';
-const CSP = JSON.parse(fs.readFileSync(path.join(ROOT, 'coming-soon', 'vercel.json'), 'utf8')).headers.find((h) => h.source.includes('voice-inspection-reports')).headers.find((h) => h.key === 'Content-Security-Policy').value;
+const HEADERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'coming-soon', 'vercel.json'), 'utf8')).headers;
+const cspOf = (slug) => HEADERS.filter((h) => new RegExp('^' + h.source + '$').test('/' + slug)).flatMap((h) => h.headers).filter((h) => h.key === 'Content-Security-Policy').map((h) => h.value).join(' + ');
 
 async function open(browser, slug, o) {
   const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h || 812 }, reducedMotion: o.still ? 'reduce' : 'no-preference', javaScriptEnabled: !o.noScript, permissions: ['microphone'] });
@@ -46,11 +42,6 @@ async function open(browser, slug, o) {
   page.on('request', (r) => { if (/\.mp4$/.test(r.url())) page.media.push(new URL(r.url()).pathname); });
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
-    if (u.origin === HOME && u.pathname === '/__show-fixture') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'Content-Security-Policy': CSP }, body: fixturePage() });
-    if (u.origin === HOME && /^\/assets\/show\/test-second(\.mp4|-poster\.jpg)$/.test(u.pathname)) {
-      const video = u.pathname.endsWith('.mp4');
-      return route.fulfill({ status: 200, contentType: video ? 'video/mp4' : 'image/jpeg', body: fs.readFileSync(path.join(ROOT, 'coming-soon/assets/show', video ? 'voice-spex.mp4' : 'voice-spex-poster.jpg')) });
-    }
     if (u.origin === HOME) return route.continue();
     if (u.origin === 'https://' + RELAY && u.pathname === '/demo-challenge') {
       page.relay.challenges++;
@@ -89,7 +80,7 @@ const shown = (page) => page.evaluate(() => {
   const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).visibility === 'visible' && b.left >= st.left - 1 && b.right <= st.right + 1 && b.bottom <= st.bottom + 1 && e.scrollWidth <= e.clientWidth + 1; };
   const v = document.querySelector('.sh-face video'), b = document.querySelector('.sc-talk');
   return { cards: [...document.querySelectorAll('.sh-glass')].map((c) => { const one = [...c.querySelectorAll('.sh-v')].filter((e) => getComputedStyle(e).visibility === 'visible'); return { n: one.length, seen: one.every(seen), text: f(one.map((e) => [...e.querySelectorAll('p')].map((p) => p.textContent).join(' ')).join(' ')), label: (c.querySelector(':scope > .sh-label') || {}).textContent || '' }; }),
-    talk: b ? [...b.children].map((e) => f(e.textContent)) : null, src: v ? v.querySelector('source').getAttribute('src') : null, poster: v ? v.getAttribute('poster') : null };
+    talk: b ? [...b.children].map((e) => f(e.textContent)) : null, label: v ? v.getAttribute('aria-label') : null, src: v ? v.querySelector('source').getAttribute('src') : null, poster: v ? v.getAttribute('poster') : null };
 });
 const moving = (page) => page.evaluate(async () => {
   const v = document.querySelector('.sh-face video');
@@ -117,18 +108,21 @@ async function stageChecks(browser, slug, d, w) {
   const call = d.kind === 'call', items = call ? d.exchanges : d.recordings;
   const labels = items.map((x) => (call ? x.ask : x.title));
   const want = (n) => (call ? [items[n].ask, items[n].answer] : [[items[n].title].concat(items[n].lines || []).join(' ')]);
+  const chipped = items.length > 1;   // one recording has no chips
   const is = (s, n) => s.cards.length === want(n).length && s.cards.every((c, i) => c.n === 1 && c.seen && c.text === want(n)[i] && c.label === (call ? ['Caller asks', 'Mia answers'][i] : '')) &&
-    (call ? s.talk[0] === items[n].ask && s.talk[1] === items[n].answer : s.src === '/assets/show/' + items[n].key + '.mp4' && s.poster === '/assets/show/' + items[n].key + '-poster.jpg');
+    (call ? s.talk[0] === items[n].ask && s.talk[1] === items[n].answer : s.label === 'Screen recording of the Gablewalk app: ' + items[n].shows && s.src === '/assets/show/' + items[n].key + '.mp4' && s.poster === '/assets/show/' + items[n].key + '-poster.jpg');
   for (const still of [false, true]) {
     const at = slug + ' at ' + w + (still ? ', motion turned off: ' : ': ');
     const { ctx, page, res } = await open(browser, slug, { w, h: w >= 900 ? 800 : 812, still });
     ok(at + 'the page loads, and there is one stage', res.status() === 200 && (await page.locator('.sh-stage').count()) === 1 && (await page.locator('.sh').count()) === 1);
     ok(at + 'no element carries a style attribute', (await page.locator('main [style]').count()) === 0);
-    if (!call) ok(at + 'no recording is fetched before the stage is seen or a chip pressed', !(await page.evaluate(() => document.querySelector('.sh-stage').getBoundingClientRect().top > innerHeight)) || page.media.length === 0, page.media.join(' '));
+    const firstFile = call ? '' : '/assets/show/' + items[0].key + '.mp4';
+    if (!call) ok(at + 'no other recording is fetched as the page opens', page.media.every((m) => m === firstFile), page.media.join(' '));
     await intoView(page);
     await page.waitForTimeout(2300);
     const chips = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => ({ tag: c.tagName, text: c.textContent, on: c.getAttribute('aria-pressed'), h: c.getBoundingClientRect().height })));
-    ok(at + 'the chips: real buttons, 44 px or more, their exact words, the first pressed', chips.length === labels.length && chips.every((c, i) => c.tag === 'BUTTON' && c.h >= 44 && c.text === labels[i] && c.on === String(i === 0)), JSON.stringify(chips));
+    if (chipped) ok(at + 'the chips: real buttons, 44 px or more, their exact words, the first pressed', chips.length === labels.length && chips.every((c, i) => c.tag === 'BUTTON' && c.h >= 44 && c.text === labels[i] && c.on === String(i === 0)), JSON.stringify(chips));
+    else ok(at + 'one recording: no chip row, and its caption card is there', chips.length === 0 && (await page.locator('.sh-chips').count()) === 0 && (await page.locator('.sh-glass').count()) === 1);
     ok(at + 'the first one is on the phone and the cards', is(await shown(page), 0), JSON.stringify(await shown(page)));
     if (still) {
       const q = await page.evaluate(() => ({ anim: document.getAnimations().filter((a) => a.playState === 'running').length, name: document.querySelector('.sh-pp').getAttribute('aria-label'), pp: getComputedStyle(document.querySelector('.sh-pp')).opacity }));
@@ -138,10 +132,10 @@ async function stageChecks(browser, slug, d, w) {
       ok(at + 'the mouse passing over does not tilt it', (await page.evaluate(() => !document.querySelector('.sh-tilt').getAttribute('style'))));
     } else {
       ok(at + 'it plays once the stage is seen', await moving(page));
-      if (!call) ok(at + 'only the first recording was fetched', page.media.every((m) => m === '/assets/show/' + items[0].key + '.mp4') && page.media.length > 0, page.media.join(' '));
+      if (!call) ok(at + 'only the first recording was fetched', page.media.every((m) => m === firstFile) && page.media.length > 0, page.media.join(' '));
     }
     const tall = await page.evaluate(() => document.querySelector('.sh').offsetHeight);
-    for (let n = 1; n <= items.length; n++) {
+    for (let n = 1; chipped && n <= items.length; n++) {
       const i = n % items.length;
       if (n === 1) await page.locator('.sh-chip').nth(i).click();
       else { await page.locator('.sh-chip').nth(i).focus(); await page.keyboard.press('Enter'); }
@@ -168,12 +162,47 @@ async function stageChecks(browser, slug, d, w) {
     const size = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, block: document.querySelector('.sh').offsetHeight }));
     ok(at + 'nothing scrolls sideways', size.sw <= 0, String(size.sw));
     if (!still) console.log('      ' + at + 'the stage with its chips and buttons is ' + size.block + ' px tall');
+    if (!call) ok(at + 'the caption card never lies over the recording', await page.evaluate(() => { const a = document.querySelector('.sh-face').getBoundingClientRect(), b = document.querySelector('.sh-glass').getBoundingClientRect(); return b.top >= a.bottom - 4 || b.left >= a.right - 16; }));
     if (w === 375) ok(at + 'the whole block is 760 px tall or less', size.block <= 760, String(size.block));
     if (d.tel) ok(at + 'tap-to-call: the exact link and words (not pressed)', (await page.locator('.sh-acts a[href="tel:+18887722919"]').count()) === 1 && flat(await page.locator('.sh-tel').textContent()) === 'Call (888) 772-2919');
     const refused = await page.evaluate(() => window.__refused);
     ok(at + 'no console or CSP errors, and nothing left the site', page.errors.length === 0 && refused.length === 0 && page.outside.length === 0, page.errors.concat(refused, page.outside).join(' | '));
     await ctx.close();
   }
+}
+
+// The recordings' files, the header rule, and (at 375 px) 14 s of the first one across its loop.
+async function recordingChecks(browser, slug, d) {
+  const at = slug + ': ';
+  const { ctx, page, res } = await open(browser, slug, { w: 375 });
+  const files = await page.evaluate(async (keys) => Promise.all(keys.map(async (k) => {
+    const v = await fetch('/assets/show/' + k + '.mp4'), p = await fetch('/assets/show/' + k + '-poster.jpg');
+    return [k, v.status, v.headers.get('content-type'), p.status, p.headers.get('content-type')];
+  })), d.recordings.map((r) => r.key));
+  ok(at + 'each recording is served as video/mp4, with its poster', files.every((f) => f[1] === 200 && f[2] === 'video/mp4' && f[3] === 200 && f[4] === 'image/jpeg'), JSON.stringify(files));
+  await intoView(page);
+  const run = await page.evaluate(() => new Promise((done) => {
+    const v = document.querySelector('.sh-face video');
+    const watch = () => {
+      // A recording longer than the watch is started near its end, so that the watch holds its loop.
+      if (v.duration > 13) v.currentTime = v.duration - 6;
+      setTimeout(() => {
+        const from = performance.now();
+        let was = v.currentTime, moved = from, still = 0, wraps = 0;
+        const each = setInterval(() => {
+          const now = performance.now(), t = v.currentTime;
+          if (t !== was) { if (t < was - 1) wraps++; was = t; moved = now; } else still = Math.max(still, now - moved);
+          if (now - from >= 14000) { clearInterval(each); done({ seconds: v.duration, still: Math.round(still), wraps }); }
+        }, 50);
+      }, 700);
+    };
+    if (!v.paused && v.duration) watch(); else v.addEventListener('playing', watch, { once: true });
+  }));
+  console.log('      ' + at + 'loop: ' + run.seconds + ' s recording, longest stop ' + run.still + ' ms, ' + run.wraps + ' wrap(s) in 14 s');
+  ok(at + 'the first recording never stops for more than 400 ms in 14 s of play, and goes round to the start', run.still <= 400 && run.wraps >= 1, JSON.stringify(run));
+  if (!d.try) ok(at + 'no demo button: the rule reaches no other site, and no demo code is linked', !/https?:|wss:|unsafe/.test(res.headers()['content-security-policy']) && (await page.locator('[data-try], [data-try-mia], script[src*="/try/"]').count()) === 0, res.headers()['content-security-policy']);
+  ok(at + 'the page is served with a rule', !!res.headers()['content-security-policy'] && res.headers()['content-security-policy'] === cspOf(slug));
+  await ctx.close();
 }
 
 async function demoChecks(browser, slug, d, w) {
@@ -202,27 +231,24 @@ async function demoChecks(browser, slug, d, w) {
 }
 
 (async () => {
-  const r = py(FIXTURE);
-  ok('the recordings kind renders', r.status === 0 && /sh-recordings/.test(r.stdout), r.stderr.slice(-200));
+  const script = fs.readFileSync(path.join(ROOT, 'coming-soon', 'assets', 'show-set.js'), 'utf8');
+  ok('the stage\'s script never writes markup from text (innerHTML, insertAdjacentHTML, outerHTML, document.write)', !/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(script));
   const browser = await chromium.launch();
-  const pages = Object.entries(DEFS).concat([['__show-fixture', FIXTURE]]);
-  for (const [slug, d] of pages) {
-    if (slug !== '__show-fixture') {
-      const html = fs.readFileSync(path.join(ROOT, 'coming-soon', slug + '.html'), 'utf8');
-      ok(slug + ': the file holds its definition\'s block, once, with no style attribute', html.split('<!-- show:stage -->').length === 2 && html.includes(py(d).stdout.trim()) && !/<[^>]+\sstyle=/.test(py(d).stdout));
-      if (d.kind === 'call') {
-        const article = html.slice(html.indexOf('<article>'), html.indexOf('</article>'));
-        ok(slug + ': every line on the stage is the page\'s own', d.exchanges.every((x) => article.includes(x.ask) && article.includes(x.answer)) && (!d.note || article.includes(d.note)));
-      }
+  for (const [slug, d] of Object.entries(DEFS)) {
+    const html = fs.readFileSync(path.join(ROOT, 'coming-soon', slug + '.html'), 'utf8');
+    ok(slug + ': the file holds its definition\'s block, once, with no style attribute', html.split('<!-- show:stage -->').length === 2 && html.includes(py(d).stdout.trim()) && !/<[^>]+\sstyle=/.test(py(d).stdout));
+    ok(slug + ': the stage stands after the lead or the answer, before the next words', /(<p class="lead">(?:(?!<\/p>).)*<\/p>|<p class="updated">(?:(?!<\/p>).)*<\/p>\s*<\/section>)\s*<!-- show:stage -->/s.test(html));
+    if (d.kind === 'call') {
+      const article = html.slice(html.indexOf('<article>'), html.indexOf('</article>'));
+      ok(slug + ': every line on the stage is the page\'s own', d.exchanges.every((x) => article.includes(x.ask) && article.includes(x.answer)) && (!d.note || article.includes(d.note)));
     }
     for (const w of [320, 375, 1280]) await stageChecks(browser, slug, d, w);
+    if (d.kind === 'recordings') await recordingChecks(browser, slug, d);
     if (d.try) for (const w of [320, 375, 1280]) await demoChecks(browser, slug, d, w);
-    if (slug !== '__show-fixture') {
-      const bare = await open(browser, slug, { w: 375, noScript: true });
-      const s = await shown(bare.page);
-      ok(slug + ': with script off the first one is there, with no dead chips', s.cards.every((c) => c.n === 1 && c.seen) && (await bare.page.locator('.sh-chips').evaluate((e) => e.getBoundingClientRect().height)) === 0);
-      await bare.ctx.close();
-    }
+    const bare = await open(browser, slug, { w: 375, noScript: true });
+    const s = await shown(bare.page);
+    ok(slug + ': with script off the first one is there, with no dead chips', s.cards.every((c) => c.n === 1 && c.seen) && (await bare.page.evaluate(() => [...document.querySelectorAll('.sh-chips')].every((e) => e.getBoundingClientRect().height === 0))));
+    await bare.ctx.close();
   }
   await browser.close();
   console.log(failed ? '\n' + failed + ' CHECK(S) FAILED' : '\nall checks passed');

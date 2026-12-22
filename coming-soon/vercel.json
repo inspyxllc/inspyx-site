@@ -715,7 +715,7 @@
       ]
     },
     {
-      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|iphone-home-inspection-app|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
+      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|how-to-start-a-home-inspection-business|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -728,11 +728,24 @@
       ]
     },
     {
-      "source": "/(voice-inspection-reports|ai-receptionist-for-home-inspectors)",
+      "source": "/(voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|iphone-home-inspection-app|home-inspection-scheduling-software)",
       "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://chat---spex-relay-yu5bdad2fa-uc.a.run.app wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/(home-inspection-report-templates|inspection-software-online-booking-payments)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",

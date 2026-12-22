@@ -10,6 +10,7 @@
   var stage = root.querySelector('.sh-stage'), tilt = root.querySelector('.sh-tilt'), chips = root.querySelector('.sh-chips');
   var face = root.querySelector('.sh-face'), video = face.querySelector('video');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var buttons = chips ? [].slice.call(chips.children) : [];   // one recording has no chips
   var stopped = still.matches, onScreen = !('IntersectionObserver' in window), loaded = false, shownAt = 0, moved = false, pressed = null;
 
   var pp = document.createElement('button');
@@ -27,10 +28,11 @@
       go: start,
       halt: function () { video.pause(); },
       pick: function (n) {
-        var key = chips.children[n].getAttribute('data-key');
+        // The name comes from the page, so it is encoded: it can only ever be a file's name in this folder.
+        var key = encodeURIComponent(buttons[n].getAttribute('data-key'));
         video.pause();
         video.poster = '/assets/show/' + key + '-poster.jpg';
-        video.setAttribute('aria-label', 'Screen recording of the Gablewalk app: ' + chips.children[n].textContent);
+        video.setAttribute('aria-label', 'Screen recording of the Gablewalk app: ' + buttons[n].getAttribute('data-shows'));
         source.src = '/assets/show/' + key + '.mp4';
         video.load();
         mark();
@@ -104,7 +106,6 @@
     if (still.matches) return;
     stage.classList.remove('sh-play'); void stage.offsetWidth; stage.classList.add('sh-play');
   }
-  var buttons = [].slice.call(chips.children);
   buttons.forEach(function (b, n) {
     b.addEventListener('click', function () {
       if (n === shownAt) { play(); return; }
@@ -120,7 +121,7 @@
       play();
     });
   });
-  chips.hidden = false;
+  if (chips) chips.hidden = false;
 
   // ---- turning the stage: ±28 degrees sideways, ±12 up and down
   var from = null, turning = false;
