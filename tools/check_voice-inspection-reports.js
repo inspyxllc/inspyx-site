@@ -1,5 +1,5 @@
 // Self-checks for /voice-inspection-reports, the page that shows Spex working (2026-12-21): the 3D stage (the phone
-// playing a recording of the app, and three cards), its chips, the chat bubbles. At 320, 390 and 1280 px.
+// playing a recording of the app, and three cards), its chips, the chat bubbles, and "Try Spex now" opening the live demo. At 320, 390 and 1280 px.
 // NOTHING REAL IS ASKED HERE (as in tools/check_try.js): the Spex relay is a stand-in this test plays itself, a
 // tone made by the page stands in for the microphone, and every other address is stopped and counted.
 // usage: node tools/serve.js &   then   node tools/check_voice-inspection-reports.js     (URL=... for another port)
@@ -224,6 +224,41 @@ async function recording(page, at, w) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(1300);
     ok('a finger moving sideways turns the stage, the page stays, and letting go brings it back', turned !== rest && (await tilt(page)) === rest && (await page.evaluate(() => scrollY)) === y2, turned.slice(0, 40));
+    await ctx.close();
+  }
+
+  // ---- "Try Spex now": the homepage's live demo, on this page under its own rule
+  for (const [w, h] of [[320, 640], [390, 844], [1280, 800]]) {
+    const at = 'at ' + w + ': ';
+    const { ctx, page, res } = await open(browser, { w, h });
+    ok(at + 'the page\'s rule lets it reach the Spex relay (both ways) and no other site',
+      (res.headers()['content-security-policy'] || '').includes("connect-src 'self' https://" + RELAY + ' wss://' + RELAY + ';') && (res.headers()['content-security-policy'].match(/(https?|wss?):\/\/[^\s;]+/g) || []).every((x) => x.endsWith(RELAY)), res.headers()['content-security-policy']);
+    const b = await page.locator('[data-try]').evaluate((e) => ({ h: e.getBoundingClientRect().height, l: e.getBoundingClientRect().left, r: e.getBoundingClientRect().right, text: e.textContent.replace(/\s+/g, ' ').trim(), under: e.getBoundingClientRect().top >= document.querySelector('.sh-stage').getBoundingClientRect().bottom }));
+    ok(at + '"Try Spex now" is under the stage, whole, and at least 44 px high', b.h >= 44 && b.l >= 0 && b.r <= w && b.under && b.text === 'Try Spex now Talk to the app, live', JSON.stringify(b));
+    ok(at + 'the demo\'s code waits for the click', !(await page.evaluate(() => !!window.TrySpex)) && page.relay.challenges === 0);
+    await page.locator('[data-try]').scrollIntoViewIfNeeded();
+    await page.locator('[data-try]').click({ force: true });   // its ring never rests
+    await page.waitForSelector('.ty-try-veil');
+    await page.waitForTimeout(900);
+    ok(at + 'a click opens the demo, and the microphone is not asked for', await page.locator('.ty-iph').isVisible() && (await page.evaluate(() => window.__micAsked)) === 0);
+    await page.keyboard.press('Escape');
+    ok(at + 'Esc closes it', (await page.locator('.ty-try-veil').count()) === 0);
+    // A whole visit by voice, so that everything the demo needs is loaded and run under this page's rule.
+    await page.locator('[data-try]').click({ force: true });
+    await page.waitForSelector('[data-ty-talk]');
+    await page.click('[data-ty-talk]');
+    await page.waitForSelector('[data-ty-done].ty-show', { timeout: 20000 });
+    ok(at + 'with the stand-in relay a visit by voice runs to its end', page.relay.hellos.length === 1 && page.relay.audio > 0, page.relay.hellos.length + ' hello, ' + page.relay.audio + ' audio');
+    // The overlay's "Mia" switch is the same demo's other half.
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.InspyxDemos.openMia(document.querySelector('[data-try]')));
+    await page.waitForSelector('[data-mia-veil]');
+    await page.click('[data-mia-start]');
+    await page.waitForSelector('[data-mia-done].ty-show', { timeout: 20000 });
+    ok(at + 'and so does the Mia visit its switch leads to', page.relay.hellos.length === 2);
+    const refused = await page.evaluate(() => window.__refused);
+    ok(at + 'the demo: no console or CSP errors', page.errors.length === 0 && refused.length === 0, page.errors.concat(refused).join(' | '));
+    ok(at + 'the demo: nothing but the stand-in left the site', page.outside.length === 0, page.outside.join(' '));
     await ctx.close();
   }
 

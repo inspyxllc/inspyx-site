@@ -55,7 +55,9 @@ PAGES = [
   # Optional fields, set by this page alone (2026-12-21): the 3D stage built from that section's table, that
   # section's "You: … Spex: …" list as chat bubbles, and the style sheet and script both use. No new words.
   scene='sample-findings', chat='what-you-say', styles=['/assets/show.css'],
-  scripts=['/assets/show.js'],
+  # "Try Spex now" under the stage, the homepage button's words: assets/try/try.js opens the same live demo for any
+  # [data-try]. This page has its own rule in vercel.json for it (the relay).
+  try_btn=('Try Spex now', 'Talk to the app, live'), scripts=['/assets/show.js', '/assets/try/try.js'],
   tail='That is the idea behind <a href="/voice-to-report-home-inspection-software">voice-to-report home inspection software</a>: the walk is the writing.',
   title='Writing a home inspection report by voice — Gablewalk',
   desc='Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.',
@@ -174,7 +176,7 @@ def cards_of(part):
         '</div>',
         '</div>']) for i, k in enumerate(['say', 'ask', 'report']))
 
-# The whole block above the article: the stage, and the chips' place.
+# The whole block above the article: the stage, the chips' place and, where a page asks for it, "Try Spex now".
 def show_of(P):
     part = next(sec[2] for sec in P['sections'] if sec[0] == P['scene'])
     lines = [
@@ -192,6 +194,9 @@ def show_of(P):
         '</div>',
         '</div>',
         '<div class="sh-chips" role="group" aria-labelledby="sample-findings"></div>']
+    if P.get('try_btn'):
+        lines.append('<p class="sh-try"><button type="button" class="sh-btn" data-try><i aria-hidden="true"></i><span>%s <small>%s</small></span></button></p>'
+                     % tuple(html.escape(w) for w in P['try_btn']))
     return '\n'.join(lines + ['</div>']) + '\n\n'
 
 # A list of "You: … Spex: …" lines as a chat: the two parts of each line in their own bubbles, the same words.
