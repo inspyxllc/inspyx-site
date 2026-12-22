@@ -155,12 +155,15 @@ ok('only the booking rule names a frame-ancestors wider than none or self', cfg.
   // Vercel's visit counter: every public page (these, and the wrong-address page) loads its script from this site,
   // once. No other page does: nothing signed in, and never a client's report, an agent's page or a pay page.
   const COUNTER = '<script src="/_vercel/insights/script.js" defer></script>';
-  ok('every public page loads Vercel\'s visit counter, once, from this site', names.every((n) => read2(n).split(COUNTER).length === 2), names.filter((n) => read2(n).split(COUNTER).length !== 2).join(' '));
-  const uncounted = fs.readdirSync(dir).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).filter((n) => !names.includes(n));
+  // The sitemap's pages are public too (the bare domain is the home page).
+  const listed = (fs.readFileSync(path.join(dir, 'sitemap.xml'), 'utf8').match(/<loc>[^<]*<\/loc>/g) || []).map((l) => new URL(l.slice(5, -6).trim()).pathname.replace(/^\/|\.html$/g, '') || 'index');
+  const pub = Array.from(new Set(names.concat(listed)));
+  ok('every public page (' + pub.length + ') loads Vercel\'s visit counter, once, from this site', pub.every((n) => read2(n).split(COUNTER).length === 2), pub.filter((n) => read2(n).split(COUNTER).length !== 2).join(' '));
+  const uncounted = fs.readdirSync(dir).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).filter((n) => !pub.includes(n));
   ok('no other page loads it (' + uncounted.length + ' pages)', uncounted.length > 20 && uncounted.every((n) => !read2(n).includes('/_vercel/insights')), uncounted.filter((n) => read2(n).includes('/_vercel/insights')).join(' '));
   ok('no public page has a script written into it, or an on...= handler', names.every((n) => inlineScript(read2(n)).length === 0 && !/\son[a-z]+=/i.test(read2(n))), names.filter((n) => inlineScript(read2(n)).length || /\son[a-z]+=/i.test(read2(n))).join(' '));
   ok('no policy page (nor About, Founders, Support, the wrong-address page) has a style written into it', names.slice(1).every((n) => !/<style\b/i.test(read2(n)) && !/\sstyle=/i.test(read2(n))), names.slice(1).filter((n) => /<style\b/i.test(read2(n)) || /\sstyle=/i.test(read2(n))).join(' '));
-  ok('the home page runs its early script from this site, in its head, before its style', /<head>[\s\S]*<script src="\/assets\/home-early\.js"><\/script>[\s\S]*<style>[\s\S]*<\/head>/.test(read2('index')));
+  ok('the home page runs its early script from this site, in its head, before its style', ((head) => { const early = head.indexOf('<script src="/assets/home-early.js"></script>'), sheet = head.indexOf('<link rel="stylesheet"'); return early >= 0 && sheet > early; })((/<head>[\s\S]*?<\/head>/.exec(read2('index')) || [''])[0]));
 }
 
 // The reader must be able to say no, or its yes means nothing: a pattern that is wrong on purpose.
