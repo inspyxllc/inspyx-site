@@ -119,13 +119,25 @@ async function recording(page, at, w) {
   const v = await page.evaluate(async () => {
     const v = document.querySelector('.sh-face video'), src = v.querySelectorAll('source');
     const r = await fetch(src[0].src), p = await fetch(v.poster);
-    return { sources: src.length, type: src[0].type, status: r.status, served: r.headers.get('content-type'), poster: p.status, muted: v.muted && v.hasAttribute('muted'), loop: v.loop, inline: v.playsInline,
+    return { sources: src.length, type: src[0].type, status: r.status, served: r.headers.get('content-type'), poster: p.status, muted: v.muted && v.hasAttribute('muted'), loop: v.loop, inline: v.playsInline, auto: v.hasAttribute('autoplay'),
       preload: v.getAttribute('preload'), size: v.getAttribute('width') + 'x' + v.getAttribute('height'), label: v.getAttribute('aria-label'), phone: document.querySelector('.sh-phone').offsetWidth, tilted: /matrix3d/.test(getComputedStyle(document.querySelector('.sh-phone')).transform) };
   });
-  ok(at + 'the phone holds the app\'s recording: one mp4 source answering 200 as video, muted, looping, inline, with its poster', v.sources === 1 && v.type === 'video/mp4' && v.status === 200 && v.served === 'video/mp4' && v.poster === 200 && v.muted && v.loop && v.inline && v.preload === 'metadata' && v.size === '540x1170' && /^Screen recording of the Gablewalk app/.test(v.label), JSON.stringify(v));
+  ok(at + 'the phone holds the app\'s recording: one mp4 source answering 200 as video, muted, looping, inline, with its poster, fetched only by the script', v.sources === 1 && v.type === 'video/mp4' && v.status === 200 && v.served === 'video/mp4' && v.poster === 200 && v.muted && v.loop && v.inline && v.preload === 'none' && !v.auto && v.size === '540x1170' && /^Screen recording of the Gablewalk app/.test(v.label), JSON.stringify(v));
   ok(at + 'the phone is tilted in 3D and at least 260 px wide', v.tilted && v.phone >= 260, String(v.phone));
   await page.evaluate(() => document.querySelector('.sh-face').scrollIntoView({ block: 'center', behavior: 'instant' }));
   ok(at + 'it plays as the page opens', await playing(page));
+  // 14 s of play, over the loop: the longest the position stood still, and how often it went back to the start.
+  const run = await page.evaluate(() => new Promise((done) => {
+    const v = document.querySelector('.sh-face video'), from = performance.now();
+    let was = v.currentTime, moved = from, still = 0, wraps = 0;
+    const each = setInterval(() => {
+      const now = performance.now(), t = v.currentTime;
+      if (t !== was) { if (t < was - 1) wraps++; was = t; moved = now; } else still = Math.max(still, now - moved);
+      if (now - from >= 14000) { clearInterval(each); done({ still: Math.round(still), wraps }); }
+    }, 50);
+  }));
+  console.log('      ' + at + 'loop: longest stop ' + run.still + ' ms, ' + run.wraps + ' wrap(s) in 14 s');
+  ok(at + 'it never stops for more than 400 ms in 14 s of play, and goes round to the start', run.still <= 400 && run.wraps >= 1, JSON.stringify(run));
   const b = await page.locator('.sh-pp').evaluate((e) => ({ w: e.offsetWidth, h: e.offsetHeight, name: e.getAttribute('aria-label') }));
   await page.locator('.sh-pp').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
   const one = { paused: await paused(page), name: await page.locator('.sh-pp').getAttribute('aria-label') };

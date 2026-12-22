@@ -58,10 +58,20 @@
   video.addEventListener('click', toggle);
   pp.addEventListener('click', toggle);
   video.muted = true;
-  if (still.matches) {   // less motion asked for: the first picture, until the visitor presses play
-    stopped = true; video.autoplay = false; video.removeAttribute('autoplay'); video.pause(); video.load();
-  } else start();
+  stopped = still.matches;   // less motion asked for: the poster, and nothing loaded, until the visitor presses play
   shown();
+  // A loop that sticks at its end is started over: at once if it ended, or after half a second of waiting there.
+  var stuck = 0;
+  var atEnd = function () { return video.duration && video.currentTime > video.duration - 0.6; };
+  var over = function () { if (!stopped) { video.currentTime = 0; start(); } };
+  var wait = function () {
+    if (stuck || video.paused || !atEnd()) return;
+    var at = video.currentTime;
+    stuck = setTimeout(function () { stuck = 0; if (!video.paused && video.currentTime === at) over(); }, 500);
+  };
+  video.addEventListener('ended', over);
+  video.addEventListener('waiting', wait);
+  video.addEventListener('stalled', wait);
   stage.addEventListener('pointerdown', function (e) { pressed = { x: e.clientX, y: e.clientY }; moved = false; });
   stage.addEventListener('pointermove', function (e) { if (pressed && Math.abs(e.clientX - pressed.x) + Math.abs(e.clientY - pressed.y) > 8) moved = true; });
   ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { pressed = null; }); });
@@ -106,13 +116,19 @@
   // Safari shows a press (:active) on a touch screen only where something listens for the touch.
   document.addEventListener('touchstart', function () {}, { passive: true });
 
-  if (!('IntersectionObserver' in window)) return;
+  if (!('IntersectionObserver' in window)) { if (!stopped) start(); return; }
+  // ---- the recording is fetched and started only as the stage comes within 300 px of the screen
+  new IntersectionObserver(function (es, o) {
+    if (!es[es.length - 1].isIntersecting) return;
+    o.disconnect(); if (!stopped) start();
+  }, { rootMargin: '300px 0px' }).observe(stage);
   // ---- the float rests while the stage is off the screen; the first row plays as the stage is first seen
-  var played = false;
+  var played = false, seen = false;
   new IntersectionObserver(function (es) {
     var on = es[es.length - 1].isIntersecting;
     stage.classList.toggle('sh-off', !on);
-    if (!on) video.pause(); else if (!stopped && video.paused) start();
+    if (on) { if (!stopped && video.paused) start(); } else if (seen) video.pause();   // not before it was ever on screen
+    seen = on;
   }).observe(stage);
   new IntersectionObserver(function (es, o) {
     if (played || !es[es.length - 1].isIntersecting) return;
