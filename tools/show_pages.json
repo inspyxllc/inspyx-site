@@ -1,0 +1,18 @@
+{
+ "ai-receptionist-for-home-inspectors": {
+  "kind": "call",
+  "exchanges": [
+   {
+    "ask": "“How much for a 2,000-square-foot house?”",
+    "answer": "“A house that size is $425.”"
+   },
+   {
+    "ask": "“Can you come tomorrow morning?”",
+    "answer": "“Yes. You’re booked for 9:00 AM.”"
+   }
+  ],
+  "note": "(The house and price are an example.)",
+  "try": "mia",
+  "tel": true
+ }
+}
