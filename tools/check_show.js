@@ -122,7 +122,7 @@ async function stageChecks(browser, slug, d, w) {
   const call = d.kind === 'call', items = call ? d.exchanges : d.recordings;
   const labels = items.map((x) => (call ? x.ask : x.title));
   // What the cards should hold: for a recording, one card for each label, its lines in curly quotes.
-  const want = (n) => (call ? [['Caller asks', items[n].ask], ['Mia answers', items[n].answer]] : SPEECH[items[n].key].map((label) => [label, items[n].lines.filter((l) => l.label.replace("'", '’') === label).map((l) => '“' + l.text + '”').join(' ')]));
+  const want = (n) => (call ? [['Caller asks', items[n].ask], ['Mia answers', items[n].answer]] : SPEECH[items[n].key].map((label) => [label, items[n].lines.filter((l) => l.label.replace(/'/g, '’') === label).map((l) => '“' + l.text + '”').join(' ')]));
   const chipped = items.length > 1;   // one recording has no chips
   const is = (s, n) => s.cards.length === want(n).length && s.cards.every((c, i) => c.seen && c.label === want(n)[i][0] && c.text === want(n)[i][1] && (call ? c.n === 1 : c.px >= 14)) &&
     (call ? s.talk[0] === items[n].ask && s.talk[1] === items[n].answer : s.label === 'Screen recording of the Gablewalk app: ' + items[n].shows && s.src === '/assets/show/' + items[n].key + '.mp4' && s.poster === '/assets/show/' + items[n].key + '-poster.jpg');
@@ -253,7 +253,7 @@ async function demoChecks(browser, slug, d, w) {
   const browser = await chromium.launch();
   for (const [slug, d] of Object.entries(DEFS)) {
     const html = fs.readFileSync(path.join(ROOT, 'coming-soon', slug + '.html'), 'utf8');
-    if (d.kind === 'recordings') ok(slug + ': each recording\'s cards carry the labels expected of it', d.recordings.every((r) => JSON.stringify([...new Set((r.lines || []).map((l) => l.label.replace("'", '’')))]) === JSON.stringify(SPEECH[r.key])), JSON.stringify(d.recordings.map((r) => (r.lines || []).map((l) => l.label))));
+    if (d.kind === 'recordings') ok(slug + ': each recording\'s cards carry the labels expected of it', d.recordings.every((r) => JSON.stringify([...new Set((r.lines || []).map((l) => l.label.replace(/'/g, '’')))]) === JSON.stringify(SPEECH[r.key])), JSON.stringify(d.recordings.map((r) => (r.lines || []).map((l) => l.label))));
     ok(slug + ': the file holds its definition\'s block, once, with no style attribute', html.split('<!-- show:stage -->').length === 2 && html.includes(py(d).stdout.trim()) && !/<[^>]+\sstyle=/.test(py(d).stdout));
     ok(slug + ': the stage stands after the lead or the answer, before the next words', /(<p class="lead">(?:(?!<\/p>).)*<\/p>|<p class="updated">(?:(?!<\/p>).)*<\/p>\s*<\/section>)\s*<!-- show:stage -->/s.test(html));
     if (d.kind === 'call') {
