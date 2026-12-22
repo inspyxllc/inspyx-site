@@ -117,6 +117,13 @@
           if (i === n) v.removeAttribute('aria-hidden'); else v.setAttribute('aria-hidden', 'true');
         });
       });
+      // The recordings' cards: this one's are seen; one with none leaves the phone alone on the stage.
+      var groups = root.querySelectorAll('.sh-group');
+      [].forEach.call(groups, function (g, i) {
+        g.classList.toggle('sh-other', i !== n);
+        if (i === n) g.removeAttribute('aria-hidden'); else g.setAttribute('aria-hidden', 'true');
+      });
+      if (groups.length) root.classList.toggle('sh-bare', !groups[n].children.length);
       screen.pick(n);
       play();
     });

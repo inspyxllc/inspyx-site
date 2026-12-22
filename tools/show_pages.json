@@ -22,9 +22,18 @@
     "key": "spex-hey",
     "title": "Starting Spex by voice",
     "lines": [
-     "Hey Spex",
-     "The dishwasher leaks at the door.",
-     "Got it. A leak at the dishwasher door."
+     {
+      "label": "You say",
+      "text": "Hey Spex"
+     },
+     {
+      "label": "You say",
+      "text": "The dishwasher leaks at the door."
+     },
+     {
+      "label": "Spex says",
+      "text": "Got it. A leak at the dishwasher door."
+     }
     ],
     "shows": "The Dishwasher page with a Spex button; a \"You say\" bubble says Hey Spex, the Spex bar opens and listens, the spoken sentence appears, Spex answers, and a touch dot taps the X to stop it."
    },
@@ -32,8 +41,14 @@
     "key": "spex-photo",
     "title": "Asking Spex about a photo",
     "lines": [
-     "What is wrong here?",
-     "The upper socket is scorched: a sign of overheating at a loose connection. I would call it a safety hazard and have an electrician replace the outlet and check its wiring."
+     {
+      "label": "You ask",
+      "text": "What is wrong here?"
+     },
+     {
+      "label": "Spex says",
+      "text": "The upper socket is scorched: a sign of overheating at a loose connection. I would call it a safety hazard and have an electrician replace the outlet and check its wiring."
+     }
     ],
     "shows": "The Spex chat; a touch dot taps the paperclip and Photos, a question is typed and sent, and the answer appears."
    }
@@ -47,9 +62,14 @@
     "key": "spex-polish",
     "title": "Let Spex polish a finding",
     "lines": [
-     "outlet by kitchen sink not gfci protected",
-     "The electrical outlet by the kitchen sink does not have ground fault circuit interrupter (GFCI) protection.",
-     "Missing GFCI protection"
+     {
+      "label": "You wrote",
+      "text": "outlet by kitchen sink not gfci protected"
+     },
+     {
+      "label": "Spex's version",
+      "text": "The electrical outlet by the kitchen sink does not have ground fault circuit interrupter (GFCI) protection."
+     }
     ],
     "shows": "The Outlets page; a touch dot opens the finding, picks Edit with AI and Make it clearer, Spex's version shows beside the original, and Keep is tapped."
    },
@@ -73,8 +93,14 @@
     "key": "spex-go",
     "title": "Spex takes you there",
     "lines": [
-     "Take me to the water heater.",
-     "Opening Utility room › Water heater."
+     {
+      "label": "You say",
+      "text": "Take me to the water heater."
+     },
+     {
+      "label": "Spex says",
+      "text": "Opening Utility room › Water heater."
+     }
     ],
     "shows": "The Sink page with Spex listening; a \"You say\" bubble asks for the water heater, Spex says it is opening it, and the Water heater page appears."
    }
@@ -88,7 +114,10 @@
     "key": "template-bring",
     "title": "Bringing in your template",
     "lines": [
-     "This looks like an inspection template: 3 sections and 6 items, starting with Roof. I can convert it into a Gablewalk template for you to check."
+     {
+      "label": "Spex says",
+      "text": "This looks like an inspection template: 3 sections and 6 items, starting with Roof. I can convert it into a Gablewalk template for you to check."
+     }
     ],
     "shows": "The Spex chat; a touch dot taps the paperclip and Files, the file is sent, and Spex answers with a button to convert it."
    }

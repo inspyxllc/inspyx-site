@@ -7,7 +7,8 @@
 # and its style sheets and scripts between <!-- show:head --> and <!-- /show:head --> (first run: before </head>).
 # Two kinds. "call": the phone's screen is a call drawn in the page; "exchanges" are {"ask", "answer"}, the page's own
 # words. "recordings": one to three {"key", "title", "lines" (may be left out), "shows" (the screen reader's sentence)};
-# one recording gets no chips. The files are /assets/show/<key>.mp4 and /assets/show/<key>-poster.jpg. "try" is "mia", "spex" or left out; "tel": true adds the tap-to-call link.
+# "lines" are {"label", "text"}, each label a card (lines of one label in a row share it), the label one of LABELS.
+# One recording gets no chips; its title stands in a pill on the stage. The files are /assets/show/<key>.mp4 and /assets/show/<key>-poster.jpg. "try" is "mia", "spex" or left out; "tel": true adds the tap-to-call link.
 import html, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +54,29 @@ def _call_face(d):
         '</div>',
         '</div>'])
 
+# The recordings' speech cards: who says it decides the card's glass (assets/show.css's three).
+LABELS = {'You say': 'say', 'You ask': 'say', 'You wrote': 'say', 'Spex says': 'ask', 'Spex’s version': 'report'}
+WAVE = '<span class="sh-wave" aria-hidden="true">' + '<i></i>' * 9 + '</span>'
+ORB = '<span class="sh-orb" aria-hidden="true"></span>'
+
+def _speech(r):
+    cards = []
+    for line in r.get('lines', []):
+        label = line['label'].replace("'", '’')
+        assert label in LABELS, 'unknown label: %s' % label
+        if not cards or cards[-1][0] != label:
+            cards.append((label, []))
+        cards[-1][1].append(line['text'])
+    return cards
+
+def _group(r, i):
+    out = []
+    for label, texts in _speech(r):
+        before = WAVE if label == 'You say' else ORB if label == 'Spex says' else ''
+        out.append('<div class="sh-pos sh-%s"><div class="sh-glass"><p class="sh-label">%s</p><div class="sh-row">%s<div class="sh-said">%s</div></div></div></div>'
+                   % (LABELS[label], _t(label), before, ''.join('<p class="sh-quote">“%s”</p>' % _t(t) for t in texts)))
+    return '<div class="sh-group%s"%s>%s</div>' % (' sh-other' if i else '', ' aria-hidden="true"' if i else '', ''.join(out))
+
 def _video_face(d):
     r = d['recordings'][0]
     return ('<div class="sh-face"><video width="540" height="1170" poster="/assets/show/%s-poster.jpg" muted loop playsinline preload="none" '
@@ -69,20 +93,27 @@ def block(d):
                  _card('say', 'Mia answers', ['<p>%s</p>' % _t(x['answer']) for x in items])]
         chips = ['<button type="button" class="sh-chip" aria-pressed="%s">%s</button>' % ('false' if i else 'true', _t(x['ask'])) for i, x in enumerate(items)]
         group = 'Caller’s questions'
+        kind, before = 'sh-call', []
+        cards = ['<div class="sh-cards">'] + cards + ['</div>']
     else:
-        cards = [_card('caption', None, ['<p class="sh-label">%s</p>%s' % (_t(r['title']), ''.join('<p class="sh-line">%s</p>' % _t(s) for s in r.get('lines', []))) for r in items])]
+        # The phone's size on a narrow screen goes by how much its longest cards hold (assets/show-more.css).
+        most = max(sum(len(line['text']) for line in r.get('lines', [])) for r in items)
+        kind = 'sh-recordings ' + ('sh-nocards' if not most else 'sh-long' if most > 130 else 'sh-short')
+        if most and not items[0].get('lines'):
+            kind += ' sh-bare'
+        before = ['<p class="sh-pill">%s</p>' % _t(items[0]['title'])] if len(items) == 1 else []
+        cards = ['<div class="sh-cards" aria-live="polite">'] + [_group(r, i) for i, r in enumerate(items)] + ['</div>'] if most else []
         chips = ['<button type="button" class="sh-chip" aria-pressed="%s" data-key="%s" data-shows="%s">%s</button>' % ('false' if i else 'true', _a(r['key']), _a(r['shows']), _t(r['title'])) for i, r in enumerate(items)]
         group = 'Recordings'
     acts = ([TRY[d['try']]] if d.get('try') else []) + ([TEL] if d.get('tel') else [])
-    lines = ['<div class="sh sh-set sh-%s">' % d['kind'],
+    lines = ['<div class="sh sh-set %s">' % kind,
              '<div class="sh-stage">',
              '<div class="sh-tilt">',
-             '<div class="sh-float">',
+             '<div class="sh-float">'] + before + [
              '<div class="sh-phone">',
              '<span class="sh-edge" aria-hidden="true"></span><span class="sh-edge sh-mid" aria-hidden="true"></span>',
              _call_face(d) if call else _video_face(d),
-             '</div>',
-             '<div class="sh-cards">'] + cards + ['</div>']
+             '</div>'] + cards
     if d.get('note'):
         lines.append('<p class="sh-note">%s</p>' % _t(d['note']))
     lines += ['</div>', '</div>', '</div>']

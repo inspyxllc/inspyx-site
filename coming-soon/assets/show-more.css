@@ -85,30 +85,68 @@
   .sh-call .sh-note{position:absolute; left:calc(50% + var(--pw) / 2 + 28px); right:24px; bottom:64px; margin:0; text-align:left}
 }
 
-/* The recordings. The caption card never lies over the phone's screen, where the recording shows what happens: under it
-   in a narrow column, beside it where there is room. The room is the stage's own column's (a container), since the
-   hand-written pages keep their text narrow on a wide screen too. */
+/* The recordings: the phone and the voice page's glass cards (assets/show.css), with a title's pill where there are no
+   chips. No card ever lies over the phone, where the recording shows what happens: under it in a narrow column, beside
+   it where there is room. The room is the stage's own column's (a container), since the hand-written pages keep their
+   text narrow on a wide screen too. */
 .sh-recordings{container-type:inline-size}
-.sh-recordings .sh-stage{--pw:200px; height:auto; padding:14px 10px}
-.sh-recordings .sh-tilt, .sh-recordings .sh-float{height:auto}
-.sh-recordings .sh-phone{transform:translateZ(-30px) rotateY(-8deg) rotateX(2deg)}
-.sh-recordings .sh-cards{grid-template-columns:1fr; margin:10px 0 0; padding:0}
+.sh-recordings .sh-stage{--pw:204px; height:auto; padding:12px 10px 14px}
+.sh-recordings.sh-long .sh-stage{--pw:170px}
+.sh-recordings.sh-nocards .sh-stage{--pw:246px}
+.sh-recordings .sh-tilt{height:auto}
+.sh-recordings .sh-float{display:grid; grid-template-columns:minmax(0, 1fr); height:auto}
+/* The phone's own room, kept while it stands elsewhere: a recording with no cards puts the phone in the middle of
+   both rooms, and nothing under the stage moves. */
+.sh-recordings .sh-float::before{content:""; grid-area:2 / 1; height:calc((var(--pw) - 14px) * 2.1667 + 14px)}
+.sh-recordings .sh-phone{grid-area:2 / 1; align-self:start; justify-self:center; margin:0; transform:translateZ(-30px) rotateY(-10deg) rotateX(2deg)}
+.sh-recordings.sh-bare .sh-phone{grid-area:2 / 1 / span 2 / span 1; align-self:center}
+.sh-recordings .sh-pill{grid-area:1 / 1; justify-self:center; margin:14px 0 8px}
+.sh-pill{position:relative; max-width:100%; padding:8px 18px; border:1px solid rgba(160,190,255,.35); border-radius:999px; background:rgba(18,26,54,.93); color:#fff; font-size:14px; font-weight:700; line-height:1.35; text-align:center; transform:translateZ(40px); box-shadow:0 18px 30px -18px rgba(5,8,28,.8), inset 0 1px 0 rgba(255,255,255,.3)}
+.sh-recordings .sh-cards{grid-area:3 / 1; display:grid; grid-template-columns:minmax(0, 1fr); margin:10px 0 0; padding:0}
+.sh-group{grid-area:1 / 1; align-self:center; display:flex; flex-direction:column; gap:12px; min-width:0; transform-style:preserve-3d}
 .sh-recordings .sh-pos{position:relative; top:auto; right:auto; left:auto; width:auto; margin:0}
+/* Stacked, the cards turn alike: planes that lean different ways cut through each other's shadows. */
+.sh-recordings .sh-say{--z:42px; --turn:2deg}
+.sh-recordings .sh-ask, .sh-recordings .sh-report{--z:34px; --turn:2deg}
+.sh-recordings .sh-glass{height:auto; padding:8px 12px 9px; border-radius:18px}
+.sh-recordings .sh-label{margin-bottom:1px; font-size:13px}
+.sh-said{flex:1; min-width:0}
+.sh-quote{font-size:14px; line-height:1.3; overflow-wrap:break-word}
+.sh-recordings .sh-wave, .sh-recordings .sh-orb{display:none}
 .sh-recordings .sh-pp{top:57%}
-.sh-recordings .sh-caption{--z:30px; --turn:3deg}
-.sh-recordings .sh-caption .sh-glass{height:100%; padding:10px 14px 11px; color:#0E1420; background:rgba(255,255,255,.96); border:1px solid #fff; border-top:4px solid var(--sh-blue2)}
-.sh-recordings .sh-caption .sh-label{margin-bottom:4px; color:var(--sh-blue); font-size:14px}
-.sh-recordings .sh-text > .sh-v{font-size:13.5px; line-height:1.4}
-.sh-line + .sh-line{margin-top:3px}
 @container (min-width:600px){
-  .sh-recordings .sh-stage{--pw:270px; padding:24px 20px}
-  .sh-recordings .sh-float{display:grid; grid-template-columns:var(--pw) minmax(0, 340px); justify-content:center; align-items:center; gap:28px}
-  .sh-recordings .sh-phone{margin:0}
-  .sh-recordings .sh-cards{margin:0}
-  .sh-recordings .sh-caption{--z:70px; --turn:-9deg}
-  .sh-recordings .sh-caption .sh-glass{padding:18px 20px}
-  .sh-recordings .sh-caption .sh-label{margin-bottom:8px; font-size:16px}
-  .sh-recordings .sh-text > .sh-v{font-size:17px; line-height:1.45}
+  .sh-recordings .sh-stage, .sh-recordings.sh-long .sh-stage, .sh-recordings.sh-nocards .sh-stage{--pw:262px; padding:28px 18px}
+  .sh-recordings .sh-float{grid-template-columns:var(--pw) minmax(0, 340px); grid-template-rows:1fr auto auto 1fr; justify-content:center; column-gap:34px}
+  .sh-recordings.sh-nocards .sh-float:not(:has(.sh-pill)){grid-template-columns:var(--pw)}
+  .sh-recordings .sh-float::before{content:none}
+  .sh-recordings .sh-phone, .sh-recordings.sh-bare .sh-phone{grid-area:1 / 1 / -1 / 2; align-self:center; transform:translateZ(-60px) rotateY(-14deg) rotateX(3deg)}
+  .sh-recordings.sh-bare .sh-phone{grid-area:1 / 1 / -1 / -1}
+  .sh-recordings .sh-pill{grid-area:2 / 2; justify-self:start; margin-bottom:18px; transform:translateZ(90px) rotateY(-11deg)}
+  .sh-recordings .sh-cards{grid-area:3 / 2; margin:0}
+  .sh-group{gap:22px}
+  .sh-recordings .sh-say{--z:96px; --turn:-11deg}
+  .sh-recordings .sh-ask, .sh-recordings .sh-report{--z:64px; --turn:-11deg; margin-left:20px}
+  .sh-recordings .sh-glass{padding:16px 18px; border-radius:22px}
+  .sh-recordings .sh-label{margin-bottom:6px; font-size:15px}
+  .sh-quote{font-size:17px; line-height:1.45}
+  .sh-recordings .sh-orb{display:block; width:32px; height:32px}
+}
+/* Wide: as the voice page's stage: the phone in the middle, the "You" card on one side, Spex's on the other. */
+@container (min-width:900px){
+  .sh-recordings .sh-stage, .sh-recordings.sh-long .sh-stage, .sh-recordings.sh-nocards .sh-stage{--pw:300px; height:712px; padding:34px 0 0}
+  .sh-recordings .sh-tilt{height:100%}
+  .sh-recordings .sh-float{display:block; height:100%}
+  .sh-recordings .sh-phone, .sh-recordings.sh-bare .sh-phone{margin:0 auto}
+  .sh-recordings .sh-cards, .sh-recordings .sh-group{display:contents}
+  .sh-recordings .sh-pos{position:absolute; margin:0}
+  .sh-recordings .sh-say{--z:80px; --turn:12deg; top:130px; right:calc(50% + var(--pw) / 2 + 22px); width:min(340px, calc(50% - var(--pw) / 2 - 48px))}
+  .sh-recordings .sh-ask, .sh-recordings .sh-report{--z:96px; --turn:-11deg; top:300px; left:calc(50% + var(--pw) / 2 + 22px); width:min(360px, calc(50% - var(--pw) / 2 - 48px))}
+  .sh-recordings .sh-pill{position:absolute; top:220px; right:calc(50% + var(--pw) / 2 + 40px); margin:0; font-size:17px; transform:translateZ(90px) rotateY(12deg)}
+  .sh-recordings .sh-glass{padding:18px 20px}
+  .sh-recordings .sh-label{font-size:16px}
+  .sh-quote{font-size:19px}
+  .sh-recordings .sh-wave{display:flex}
+  .sh-recordings .sh-orb{width:40px; height:40px}
 }
 
 /* A page of plain text (not a .doc one): its own paragraph rules stay out of the stage. */
@@ -126,5 +164,7 @@ main:not(.doc) > .sh-set{margin:8px 0 30px}
   /* A chip pressed: the caller's card turns in, then Mia's rises. */
   .sh-set .sh-play .sh-ask .sh-glass{animation:sh-flip .7s cubic-bezier(.2,.8,.3,1.2) backwards}
   .sh-set .sh-play .sh-say .sh-glass{animation:sh-rise .55s cubic-bezier(.2,.8,.2,1) .7s backwards}
-  .sh-set .sh-play .sh-caption .sh-glass{animation:sh-rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+  /* The recordings': what is said first rises, then Spex's card turns or slides in. */
+  .sh-recordings .sh-play .sh-say .sh-glass{animation-delay:0s}
+  .sh-recordings .sh-play .sh-ask .sh-glass, .sh-recordings .sh-play .sh-report .sh-glass{animation-delay:.7s}
 }

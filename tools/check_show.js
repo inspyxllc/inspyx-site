@@ -79,8 +79,22 @@ const shown = (page) => page.evaluate(() => {
   const st = document.querySelector('.sh-stage').getBoundingClientRect();
   const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).visibility === 'visible' && b.left >= st.left - 1 && b.right <= st.right + 1 && b.bottom <= st.bottom + 1 && e.scrollWidth <= e.clientWidth + 1; };
   const v = document.querySelector('.sh-face video'), b = document.querySelector('.sc-talk');
-  return { cards: [...document.querySelectorAll('.sh-glass')].map((c) => { const one = [...c.querySelectorAll('.sh-v')].filter((e) => getComputedStyle(e).visibility === 'visible'); return { n: one.length, seen: one.every(seen), text: f(one.map((e) => [...e.querySelectorAll('p')].map((p) => p.textContent).join(' ')).join(' ')), label: (c.querySelector(':scope > .sh-label') || {}).textContent || '' }; }),
+  // A call's cards hold every exchange in one cell, one seen; a recording's cards are its own, the others unseen.
+  return { cards: [...document.querySelectorAll('.sh-glass')].filter((c) => getComputedStyle(c).visibility === 'visible').map((c) => {
+    const one = [...c.querySelectorAll('.sh-v, .sh-quote')].filter((e) => getComputedStyle(e).visibility === 'visible');
+    const fits = (e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1;
+    return { n: one.length, seen: one.length > 0 && one.every(seen) && fits(c), px: parseFloat(getComputedStyle(one[0] || c).fontSize), text: f(one.map((e) => (e.querySelector('p') ? [...e.querySelectorAll('p')].map((p) => p.textContent).join(' ') : e.textContent)).join(' ')), label: (c.querySelector('.sh-label') || {}).textContent || '' };
+  }),
     talk: b ? [...b.children].map((e) => f(e.textContent)) : null, label: v ? v.getAttribute('aria-label') : null, src: v ? v.querySelector('source').getAttribute('src') : null, poster: v ? v.getAttribute('poster') : null };
+});
+// The labels each recording's cards must carry, written here too so that a slip in the definitions is caught.
+const SPEECH = { 'spex-hey': ['You say', 'Spex says'], 'spex-photo': ['You ask', 'Spex says'], 'spex-polish': ['You wrote', 'Spex’s version'], 'spex-go': ['You say', 'Spex says'], 'template-bring': ['Spex says'],
+  'report-send': [], 'photo-mark': [], 'booking-hours': [], 'service-price': [], 'agreement-sign': [] };
+// Every card and pill that is seen keeps clear of the phone, where the recording shows what happens.
+const covered = (page) => page.evaluate(() => {
+  const a = document.querySelector('.sh-face').getBoundingClientRect();
+  return [...document.querySelectorAll('.sh-glass, .sh-pill')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => e.getBoundingClientRect())
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1).length;
 });
 const moving = (page) => page.evaluate(async () => {
   const v = document.querySelector('.sh-face video');
@@ -107,9 +121,10 @@ async function drag(page, at) {
 async function stageChecks(browser, slug, d, w) {
   const call = d.kind === 'call', items = call ? d.exchanges : d.recordings;
   const labels = items.map((x) => (call ? x.ask : x.title));
-  const want = (n) => (call ? [items[n].ask, items[n].answer] : [[items[n].title].concat(items[n].lines || []).join(' ')]);
+  // What the cards should hold: for a recording, one card for each label, its lines in curly quotes.
+  const want = (n) => (call ? [['Caller asks', items[n].ask], ['Mia answers', items[n].answer]] : SPEECH[items[n].key].map((label) => [label, items[n].lines.filter((l) => l.label.replace("'", '’') === label).map((l) => '“' + l.text + '”').join(' ')]));
   const chipped = items.length > 1;   // one recording has no chips
-  const is = (s, n) => s.cards.length === want(n).length && s.cards.every((c, i) => c.n === 1 && c.seen && c.text === want(n)[i] && c.label === (call ? ['Caller asks', 'Mia answers'][i] : '')) &&
+  const is = (s, n) => s.cards.length === want(n).length && s.cards.every((c, i) => c.seen && c.label === want(n)[i][0] && c.text === want(n)[i][1] && (call ? c.n === 1 : c.px >= 14)) &&
     (call ? s.talk[0] === items[n].ask && s.talk[1] === items[n].answer : s.label === 'Screen recording of the Gablewalk app: ' + items[n].shows && s.src === '/assets/show/' + items[n].key + '.mp4' && s.poster === '/assets/show/' + items[n].key + '-poster.jpg');
   for (const still of [false, true]) {
     const at = slug + ' at ' + w + (still ? ', motion turned off: ' : ': ');
@@ -122,7 +137,9 @@ async function stageChecks(browser, slug, d, w) {
     await page.waitForTimeout(2300);
     const chips = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => ({ tag: c.tagName, text: c.textContent, on: c.getAttribute('aria-pressed'), h: c.getBoundingClientRect().height })));
     if (chipped) ok(at + 'the chips: real buttons, 44 px or more, their exact words, the first pressed', chips.length === labels.length && chips.every((c, i) => c.tag === 'BUTTON' && c.h >= 44 && c.text === labels[i] && c.on === String(i === 0)), JSON.stringify(chips));
-    else ok(at + 'one recording: no chip row, and its caption card is there', chips.length === 0 && (await page.locator('.sh-chips').count()) === 0 && (await page.locator('.sh-glass').count()) === 1);
+    else ok(at + 'one recording: no chip row, and its title in a pill on the stage', chips.length === 0 && (await page.locator('.sh-chips').count()) === 0 && flat(await page.locator('.sh-stage .sh-pill').textContent()) === labels[0]);
+    if (!call) ok(at + 'no caption card, no title outside its chip or pill, and no card at all where no recording speaks', (await page.locator('.sh-caption, .sh-line').count()) === 0 && (await page.locator('.sh-pill').count()) === (chipped ? 0 : 1) && (items.some((r) => SPEECH[r.key].length) || (await page.locator('.sh-cards, .sh-glass').count()) === 0));
+    if (!call) ok(at + 'no card lies over the recording', (await covered(page)) === 0, String(await covered(page)));
     ok(at + 'the first one is on the phone and the cards', is(await shown(page), 0), JSON.stringify(await shown(page)));
     if (still) {
       const q = await page.evaluate(() => ({ anim: document.getAnimations().filter((a) => a.playState === 'running').length, name: document.querySelector('.sh-pp').getAttribute('aria-label'), pp: getComputedStyle(document.querySelector('.sh-pp')).opacity }));
@@ -142,6 +159,7 @@ async function stageChecks(browser, slug, d, w) {
       await page.waitForTimeout(2200);
       const s = await shown(page);
       const pressed = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => c.getAttribute('aria-pressed')));
+      if (!call) ok(at + 'chip ' + (i + 1) + ': no card lies over the recording', (await covered(page)) === 0, String(await covered(page)));
       ok(at + 'chip ' + (i + 1) + ' changes what is shown and is the one pressed; nothing below moves', is(s, i) && pressed.every((v, k) => v === String(k === i)) && (await page.evaluate(() => document.querySelector('.sh').offsetHeight)) === tall, JSON.stringify([s, pressed]));
     }
     // The pause button, by keyboard; and a tap on the phone's screen.
@@ -162,7 +180,6 @@ async function stageChecks(browser, slug, d, w) {
     const size = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, block: document.querySelector('.sh').offsetHeight }));
     ok(at + 'nothing scrolls sideways', size.sw <= 0, String(size.sw));
     if (!still) console.log('      ' + at + 'the stage with its chips and buttons is ' + size.block + ' px tall');
-    if (!call) ok(at + 'the caption card never lies over the recording', await page.evaluate(() => { const a = document.querySelector('.sh-face').getBoundingClientRect(), b = document.querySelector('.sh-glass').getBoundingClientRect(); return b.top >= a.bottom - 4 || b.left >= a.right - 16; }));
     if (w === 375) ok(at + 'the whole block is 760 px tall or less', size.block <= 760, String(size.block));
     if (d.tel) ok(at + 'tap-to-call: the exact link and words (not pressed)', (await page.locator('.sh-acts a[href="tel:+18887722919"]').count()) === 1 && flat(await page.locator('.sh-tel').textContent()) === 'Call (888) 772-2919');
     const refused = await page.evaluate(() => window.__refused);
@@ -236,6 +253,7 @@ async function demoChecks(browser, slug, d, w) {
   const browser = await chromium.launch();
   for (const [slug, d] of Object.entries(DEFS)) {
     const html = fs.readFileSync(path.join(ROOT, 'coming-soon', slug + '.html'), 'utf8');
+    if (d.kind === 'recordings') ok(slug + ': each recording\'s cards carry the labels expected of it', d.recordings.every((r) => JSON.stringify([...new Set((r.lines || []).map((l) => l.label.replace("'", '’')))]) === JSON.stringify(SPEECH[r.key])), JSON.stringify(d.recordings.map((r) => (r.lines || []).map((l) => l.label))));
     ok(slug + ': the file holds its definition\'s block, once, with no style attribute', html.split('<!-- show:stage -->').length === 2 && html.includes(py(d).stdout.trim()) && !/<[^>]+\sstyle=/.test(py(d).stdout));
     ok(slug + ': the stage stands after the lead or the answer, before the next words', /(<p class="lead">(?:(?!<\/p>).)*<\/p>|<p class="updated">(?:(?!<\/p>).)*<\/p>\s*<\/section>)\s*<!-- show:stage -->/s.test(html));
     if (d.kind === 'call') {
@@ -247,7 +265,7 @@ async function demoChecks(browser, slug, d, w) {
     if (d.try) for (const w of [320, 375, 1280]) await demoChecks(browser, slug, d, w);
     const bare = await open(browser, slug, { w: 375, noScript: true });
     const s = await shown(bare.page);
-    ok(slug + ': with script off the first one is there, with no dead chips', s.cards.every((c) => c.n === 1 && c.seen) && (await bare.page.evaluate(() => [...document.querySelectorAll('.sh-chips')].every((e) => e.getBoundingClientRect().height === 0))));
+    ok(slug + ': with script off the first one is there, with no dead chips', s.cards.every((c) => c.seen) && (await bare.page.evaluate(() => [...document.querySelectorAll('.sh-chips')].every((e) => e.getBoundingClientRect().height === 0))));
     await bare.ctx.close();
   }
   await browser.close();
