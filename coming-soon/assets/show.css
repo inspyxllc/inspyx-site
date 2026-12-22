@@ -1,0 +1,152 @@
+/* A page that shows Spex working (2026-12-21): the 3D stage (a phone and three glass cards), the chips under it, the
+   chat bubbles and the "Try Spex now" button. Only the pages that use them link this file. This file never says a word.
+   The app's colours are those assets/try/try.css names (--a-blue, --a-blueT, --a-ink) and the navy bar and blue orb
+   of the app's own screen (the recording in assets/show/). The sky behind them is the home page's blue hour (assets/home.js).
+   Only transform and opacity are animated. assets/show.js moves the stage; without it the stage still floats. */
+.sh{--sh-blue:#1D62D8; --sh-blue2:#5B8CFF; --sh-blueT:#E8F0FD; --sh-ink:#0E1420; --sh-hair:#D9DEE5;
+  --sh-top:#121A36; --sh-mid:#2A2E58; --sh-hor:#4E4470; --sh-ember:#C86E6A;
+  display:flex; flex-direction:column; gap:16px; min-width:0}
+
+/* The stage */
+.sh-stage{position:relative; overflow:hidden; border-radius:32px; perspective:2200px; touch-action:pan-y; cursor:grab; -webkit-user-select:none; user-select:none;
+  background:radial-gradient(70% 40% at 82% 104%, rgba(200,110,106,.75), transparent 70%), linear-gradient(180deg, var(--sh-top) 0%, var(--sh-mid) 52%, var(--sh-hor) 100%);
+  box-shadow:0 34px 60px -38px rgba(12,16,40,.85)}
+.sh-stage.sh-drag{cursor:grabbing}
+.sh-stage::before{content:""; position:absolute; left:0; top:0; width:2px; height:2px; border-radius:50%; background:transparent;
+  box-shadow:38px 46px #fff, 130px 112px rgba(255,255,255,.5), 214px 30px rgba(255,255,255,.8), 66px 250px rgba(255,255,255,.4), 300px 80px rgba(255,255,255,.55), 420px 34px #fff, 540px 96px rgba(255,255,255,.45), 700px 40px rgba(255,255,255,.7), 830px 150px rgba(255,255,255,.4), 920px 60px #fff, 1040px 110px rgba(255,255,255,.55), 1100px 36px rgba(255,255,255,.8), 90px 420px rgba(255,255,255,.35), 1010px 300px rgba(255,255,255,.4)}
+/* rotateX and rotateY come from the finger or the mouse (assets/show.js). */
+.sh-tilt{position:relative; pointer-events:none; transform-style:preserve-3d; transform:rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))}
+.sh-float{position:relative; pointer-events:none; transform-style:preserve-3d}
+.sh-phone, .sh-pos{pointer-events:auto}
+/* Narrow: the further it turns, the further back it steps, so that no card leaves the stage. */
+@media (max-width:899px){ .sh-tilt{transform:scale(var(--sc, 1)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))} }
+
+/* The phone: its front, and two dark layers behind it that give it an edge when it turns. */
+.sh-phone{position:relative; width:var(--pw); margin:0 auto; transform-style:preserve-3d; transform:translateZ(-70px) rotateY(-14deg) rotateX(3deg)}
+.sh-face{position:relative; padding:8px; border-radius:42px; background:linear-gradient(145deg, #6A6E78 0%, #15161B 26%, #23252C 74%, #5A5D66 100%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.sh-face video{display:block; width:100%; height:auto; aspect-ratio:540 / 1170; border-radius:34px; background:#F2F3F5; cursor:pointer}
+.sh-face::before{content:""; position:absolute; z-index:1; top:17px; left:50%; width:30%; height:23px; margin-left:-15%; border-radius:999px; background:#07080B; pointer-events:none}
+/* Play and pause, frosted, to the side of the screen: there on a hover or the keyboard's focus, and while paused. */
+.sh-pp{position:absolute; z-index:2; right:20px; top:57%; width:52px; height:52px; border:1px solid rgba(255,255,255,.45); border-radius:50%; cursor:pointer; opacity:0; transition:opacity .2s, transform .12s;
+  background:rgba(14,20,32,.66); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 10px 22px -10px rgba(5,8,28,.7)}
+.sh-face:hover .sh-pp, .sh-pp:focus-visible, .sh-paused .sh-pp{opacity:1}
+.sh-pp:active{transform:scale(.92)}
+.sh-pp::before{content:""; position:absolute; left:18px; top:17px; width:4px; height:16px; border-left:5px solid #fff; border-right:5px solid #fff}
+.sh-paused .sh-pp::before{left:20px; top:15px; width:0; height:0; border-top:10px solid transparent; border-bottom:10px solid transparent; border-left:16px solid #fff; border-right:0}
+.sh-face::after{content:""; position:absolute; inset:8px; border-radius:34px; pointer-events:none; background:linear-gradient(118deg, rgba(255,255,255,.2), transparent 30%)}
+.sh-edge{position:absolute; inset:0; border-radius:42px; background:#2B2D35; transform:translateZ(-16px); box-shadow:0 40px 60px rgba(5,8,24,.6)}
+.sh-mid{transform:translateZ(-8px); background:#454851; box-shadow:none}
+
+/* The three cards, each at its own depth. A press brings one toward you. */
+.sh-pos{transform:translateZ(var(--z)) rotateY(var(--turn, 0deg)); transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.sh-pos:active{transform:translateZ(calc(var(--z) + 46px)) rotateY(0deg) scale(1.03)}
+.sh-glass{padding:14px 16px; border-radius:22px; box-shadow:0 26px 40px -20px rgba(5,8,28,.75), inset 0 1px 0 rgba(255,255,255,.35)}
+.sh-say .sh-glass{color:#fff; background:rgba(27,92,204,.95); border:1px solid rgba(255,255,255,.3)}
+.sh-ask .sh-glass{color:#fff; background:rgba(18,26,54,.93); border:1px solid rgba(160,190,255,.35)}
+.sh-report .sh-glass{color:var(--sh-ink); background:rgba(255,255,255,.96); border:1px solid #fff; border-top:4px solid var(--sh-blue2); box-shadow:0 -8px 24px -8px rgba(5,8,28,.5), 0 26px 40px -20px rgba(5,8,28,.75)}
+.sh-label{margin-bottom:8px; font-size:15px; font-weight:700; line-height:1.3; letter-spacing:.02em}
+.sh-say .sh-label{color:#E3EEFF}
+.sh-ask .sh-label{color:#A9C8F5}
+.sh-report .sh-label{color:var(--sh-blue)}
+.sh-row{display:flex; align-items:center; gap:14px}
+/* Every row's words take the same cell, so a card keeps one height whichever row plays. */
+.sh-text{display:grid; flex:1; min-width:0}
+.sh-text > p{grid-area:1 / 1; font-size:16px; line-height:1.45; overflow-wrap:break-word}
+.sh-text > .sh-size{visibility:hidden}
+.sh-wave{display:flex; flex:none; align-items:center; gap:2px; height:28px}
+.sh-wave i{width:3px; height:10px; border-radius:3px; background:#fff}
+.sh-wave i:nth-child(2), .sh-wave i:nth-child(8){height:17px}
+.sh-wave i:nth-child(3), .sh-wave i:nth-child(6){height:24px}
+.sh-wave i:nth-child(4){height:14px}
+.sh-wave i:nth-child(5){height:28px}
+.sh-wave i:nth-child(7){height:12px}
+.sh-orb{flex:none; width:40px; height:40px; border-radius:50%; background:radial-gradient(circle at 34% 28%, #FFFFFF 0%, #BFE9FF 22%, #62B4FF 55%, var(--sh-blue) 100%); box-shadow:0 0 0 5px rgba(98,180,255,.14), 0 0 26px 6px rgba(98,180,255,.6)}
+
+/* Narrow: the phone stands at the top, whole and wide enough to read, and the cards are stacked in depth under it. */
+.sh-stage{--pw:276px; padding:22px 14px 24px}
+.sh-phone{transform:translateZ(-30px) rotateY(-8deg) rotateX(2deg)}
+.sh-pos{position:relative}
+.sh-say{--z:60px; --turn:4deg; margin:-28px 20px 0 0}
+.sh-ask{--z:36px; --turn:-4deg; margin:14px 0 0 28px}
+.sh-report{--z:52px; --turn:2deg; margin:14px 6px 0}
+.sh-wave i:nth-child(n+6){display:none}
+
+@media (min-width:641px) and (max-width:899px){
+  .sh-stage{--pw:310px}
+  .sh-say{margin:-30px 100px 0 0}
+  .sh-ask{margin:16px 20px 0 130px}
+  .sh-report{margin:16px 40px 0}
+}
+/* Wide: the phone in the middle, the cards beside it, lapping its edges. */
+@media (min-width:900px){
+  .sh-stage{--pw:300px; height:712px; padding:34px 0 0}
+  .sh-tilt, .sh-float{height:100%}
+  .sh-phone{transform:translateZ(-60px) rotateY(-14deg) rotateX(3deg)}
+  .sh-pos{position:absolute; margin:0}
+  .sh-say{--z:80px; --turn:12deg; top:60px; right:calc(50% + var(--pw) / 2 - 16px); width:min(344px, calc(50% - var(--pw) / 2 - 24px))}
+  .sh-ask{--z:112px; --turn:9deg; top:370px; right:calc(50% + var(--pw) / 2 - 26px); width:min(292px, calc(50% - var(--pw) / 2 - 36px))}
+  .sh-report{--z:88px; --turn:-11deg; top:200px; left:calc(50% + var(--pw) / 2 - 16px); width:min(376px, calc(50% - var(--pw) / 2 - 24px))}
+  .sh-glass{padding:18px 20px}
+  .sh-text > p{font-size:18px; line-height:1.5}
+  .sh-label{font-size:16px}
+  .sh-wave i:nth-child(n+6){display:block}
+}
+@media (min-width:900px) and (max-width:1060px){ .sh-say .sh-wave{display:none} .sh-text > p{font-size:16px} }
+
+/* The chips: one for each row of the table (built by assets/show.js). */
+.sh-chips{display:grid; grid-template-columns:1fr; gap:10px}
+@media (min-width:700px){ .sh-chips{grid-template-columns:1fr 1fr} }
+.sh-chips:empty{display:none}
+.sh-chip{min-height:52px; padding:10px 18px; border:1px solid var(--sh-hair); border-radius:18px; background:#fff; color:var(--sh-ink); font:500 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; text-align:left; cursor:pointer; box-shadow:0 8px 18px -14px rgba(10,30,60,.55); transition:transform .15s}
+.sh-chip[aria-pressed="true"]{border-color:var(--sh-blue); background:var(--sh-blue); color:#fff; box-shadow:0 14px 24px -14px rgba(29,98,216,.9)}
+.sh-chip:hover{transform:translateY(-2px)}
+.sh-chip:active{transform:translateY(1px) scale(.97)}
+
+/* "Try Spex now": the homepage button's look (assets/home.css, .try-btn), under the stage. */
+.sh-try{align-self:center; padding:6px}
+.sh-btn{position:relative; display:inline-flex; align-items:center; gap:12px; min-height:60px; padding:0 30px 0 22px; border:0; border-radius:999px; text-align:left; cursor:pointer; color:#fff; font:700 19px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; transition:transform .12s;
+  background:linear-gradient(135deg,var(--sh-blue),var(--sh-blue2)); box-shadow:0 14px 36px -12px rgba(29,98,216,.75), inset 0 1px 0 rgba(255,255,255,.35)}
+.sh-btn:active{transform:translateY(2px) scale(.95)}
+.sh-btn::after{content:""; position:absolute; inset:-6px; border-radius:999px; border:2px solid rgba(91,140,255,.45); pointer-events:none}
+.sh-btn i{display:grid; flex:none; place-items:center; width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.2)}
+.sh-btn i::before{content:""; width:9px; height:15px; border-radius:6px; background:#fff}
+.sh-btn small{display:block; font-weight:500; font-size:12.5px; opacity:.9; margin-top:-2px}
+
+/* The "You: … Spex: …" lines as a chat. */
+html body main#main.doc article ul.sh-chat{list-style:none; padding-left:0; gap:20px}
+.sh-chat li{display:flex; flex-direction:column; gap:8px; perspective:700px}
+.sh-chat span{max-width:86%; padding:11px 17px; border-radius:20px; line-height:1.5; cursor:pointer; transition:transform .12s; -webkit-tap-highlight-color:transparent}
+.sh-chat span:active{transform:scale(.95)}
+.sh-chat .sh-you{align-self:flex-end; border-bottom-right-radius:6px; background:linear-gradient(135deg,#1D62D8,#2F6FE0); color:#fff; box-shadow:0 12px 20px -14px rgba(29,98,216,.9)}
+.sh-chat .sh-spex{align-self:flex-start; border-bottom-left-radius:6px; background:#E8F0FD; color:#0E1420; box-shadow:0 12px 20px -16px rgba(10,30,60,.6)}
+
+/* Motion: off altogether for a reader who asked for less. */
+@media (prefers-reduced-motion:no-preference){
+  .sh-float{animation:sh-float 7s ease-in-out infinite}
+  .sh-off .sh-float, .sh-drag .sh-float{animation-play-state:paused}
+  .sh-back .sh-tilt{transition:transform .9s cubic-bezier(.3,1.7,.4,1)}
+  .sh-near .sh-tilt{transition:transform .25s ease-out}
+  .sh-btn::after{animation:sh-ring 2.4s ease-out infinite}
+  /* A row playing: the voice, then Spex's question, then the report's words. */
+  .sh-play .sh-say .sh-glass{animation:sh-rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+  .sh-play .sh-ask .sh-glass{animation:sh-flip .7s cubic-bezier(.2,.8,.3,1.2) .7s backwards}
+  .sh-play .sh-report .sh-glass{animation:sh-slide .7s cubic-bezier(.2,.8,.2,1) 1.5s backwards}
+  .sh-play .sh-wave i{animation:sh-level .55s ease-in-out 4}
+  .sh-play .sh-wave i:nth-child(even){animation-delay:.18s}
+  .sh-play .sh-orb{animation:sh-orb 1s ease-in-out .9s 2}
+  .sh-wait span{opacity:0}
+  .sh-go span{animation:sh-pop .6s cubic-bezier(.2,.8,.3,1.3) backwards}
+  .sh-go li:nth-child(1) .sh-spex{animation-delay:.3s}
+  .sh-go li:nth-child(2) .sh-you{animation-delay:.7s}
+  .sh-go li:nth-child(2) .sh-spex{animation-delay:1s}
+  .sh-go li:nth-child(3) .sh-you{animation-delay:1.4s}
+  .sh-go li:nth-child(3) .sh-spex{animation-delay:1.7s}
+}
+@keyframes sh-float{0%,100%{transform:translateY(0) rotateY(-4deg)} 50%{transform:translateY(-10px) rotateY(4deg) rotateX(1.5deg)}}
+@keyframes sh-rise{from{opacity:0; transform:translateY(22px) scale(.94)}}
+@keyframes sh-flip{from{opacity:0; transform:perspective(800px) rotateY(-95deg)}}
+@keyframes sh-slide{from{opacity:0; transform:translateX(48px)}}
+@keyframes sh-level{50%{transform:scaleY(.3)}}
+@keyframes sh-orb{50%{transform:scale(1.18)}}
+@keyframes sh-ring{0%{opacity:.9; transform:scale(.96)} 100%{opacity:0; transform:scale(1.12)}}
+@keyframes sh-pop{from{opacity:0; transform:translateY(16px) rotateX(-28deg) rotateY(14deg) scale(.9)}}

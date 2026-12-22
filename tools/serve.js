@@ -9,7 +9,7 @@ const port = parseInt(process.argv[2] || '4173', 10);
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/vnd.microsoft.icon', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
+  '.json': 'application/json', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
 };
 
 // The headers vercel.json asks for (the sign-in pages' rule about what may run and load), sent here too, so that a
@@ -93,6 +93,18 @@ http.createServer((req, res) => {
     res.end(fs.existsSync(missing) ? fs.readFileSync(missing) : 'Not found');
     return;
   }
-  res.writeHead(200, Object.assign({ 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }, extra(asked)));
-  res.end(fs.readFileSync(file));
+  const head = Object.assign({ 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' }, extra(asked));
+  const body = fs.readFileSync(file);
+  // A video player asks for part of a file (Range: bytes=a-b, a- or -n), and Vercel answers 206 with that part.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range && (range[1] || range[2])) {
+    const first = range[1] ? Number(range[1]) : Math.max(0, body.length - Number(range[2]));
+    const last = range[1] && range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    if (first > last) { res.writeHead(416, { 'Content-Range': 'bytes */' + body.length }); res.end(); return; }
+    res.writeHead(206, Object.assign(head, { 'Content-Range': 'bytes ' + first + '-' + last + '/' + body.length, 'Content-Length': last - first + 1 }));
+    res.end(body.subarray(first, last + 1));
+    return;
+  }
+  res.writeHead(200, head);
+  res.end(body);
 }).listen(port, () => console.log('serving ' + root + ' at http://localhost:' + port + '/'));
