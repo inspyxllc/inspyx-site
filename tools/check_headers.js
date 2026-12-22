@@ -24,9 +24,13 @@ const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsaf
 // site itself, so the public pages may send to it (connect-src 'self'), and only to it.
 const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // The voice reports page shows Spex working (2026-12-21): its "Try Spex now" is the home page's live demo, so its
-// own rule is the public pages' rule plus this site's recordings (media-src) and the Spex relay to connect to.
+// own rule (shared by every page whose stage has a demo button, 2026-12-22) is the public pages' rule plus this site's
+// recordings (media-src) and the Spex relay to connect to. A stage with no button gets the recordings alone.
 const VOICE_CSP = PAGE_CSP.replace("connect-src 'self';", "connect-src 'self' https://" + TRY_RELAY + ' wss://' + TRY_RELAY + "; media-src 'self';");
-const POLICY = ['about', 'founders', 'connect-ai', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software', 'home-inspection-comment-library', 'forwarding'];
+const MEDIA_CSP = PAGE_CSP.replace("connect-src 'self';", "connect-src 'self'; media-src 'self';");
+const RELAY_PAGES = ['voice-inspection-reports', 'ai-receptionist-for-home-inspectors', 'ai-home-inspection-software', 'home-inspection-report-writing-software', 'iphone-home-inspection-app', 'home-inspection-scheduling-software'];
+const MEDIA_PAGES = ['home-inspection-report-templates', 'inspection-software-online-booking-payments'];
+const POLICY = ['about', 'founders', 'connect-ai', 'pricing', 'privacy', 'refunds', 'support', 'terms', 'switch', 'home-inspection-comment-library', 'forwarding'];
 
 // Every refusal the page reports, kept from before its first script runs.
 const LISTEN = () => {
@@ -66,7 +70,7 @@ async function walk(page) {
   console.log('browser: ' + engine.name() + ' ' + browser.version());
 
   // ---- each public page: its headers, and nothing refused while it loads and is scrolled through, phone and wide
-  for (const [path, csp] of [['', HOME_CSP], ['voice-inspection-reports', VOICE_CSP]].concat(POLICY.map((p) => [p, PAGE_CSP]))) {
+  for (const [path, csp] of [['', HOME_CSP]].concat(RELAY_PAGES.map((p) => [p, VOICE_CSP]), MEDIA_PAGES.map((p) => [p, MEDIA_CSP]), POLICY.map((p) => [p, PAGE_CSP]))) {
     const name = '/' + path;
     for (const w of [390, 1280]) {
       const { ctx, page, res, said } = await open(browser, path, { w });

@@ -12,6 +12,7 @@ import json, html, re, sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # also under python3 -I
 from stack_tables import stack   # tables as cards on a phone
+import build_show   # the stage of a page named in tools/show_pages.json
 # The only link a page's words may carry: <a href="/some-path">plain text</a>, an address on this site (starts with a
 # single "/", no quote, space, angle bracket or backslash in it) and text without any markup. Every other "<" or "&"
 # stays escaped text, so a stray tag can never reach a page.
@@ -37,6 +38,7 @@ if sys.argv[1] == '--selftest':
     assert inline('a & b <b>') == 'a &amp; b &lt;b&gt;'
     print('selftest ok'); sys.exit(0)
 ROOT = sys.argv[1]
+SHOWS = build_show.load()
 APP = 'https://apps.apple.com/app/id6834978525'
 # Who wrote the page, shown under its answer and given in its markup (Google's guide on AI search puts first-hand
 # expertise first). Update the date, here and in DATE, when a page's words change.
@@ -266,9 +268,12 @@ for P in PAGES:
     heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', secs + PRE_ACTS.get(P['slug'], ''))
     toc = '\n'.join(('<a href="#%s" aria-current="true">%s</a>' if i == 0 else '<a href="#%s">%s</a>') % h for i, h in enumerate(heads))
     btns = ' '.join('<a class="%s" href="%s">%s</a>' % (c, e(href), html.escape(t)) for c, href, t in P['buttons'])
-    styles = ''.join('\n<link rel="stylesheet" href="%s">' % h for h in P.get('styles', []))
-    show = show_of(P) if P.get('scene') else ''
-    scripts = ''.join('\n<script src="%s" defer></script>' % h for h in P.get('scripts', []))
+    # A stage from tools/show_pages.json (tools/build_show.py writes the same block): its block and its files.
+    stage = SHOWS.get(P['slug'])
+    css, js = build_show.assets(stage) if stage else (P.get('styles', []), P.get('scripts', []))
+    styles = ''.join('\n<link rel="stylesheet" href="%s">' % h for h in css)
+    show = build_show.block(stage) if stage else show_of(P) if P.get('scene') else ''
+    scripts = ''.join('\n<script src="%s" defer></script>' % h for h in js)
     page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
