@@ -48,7 +48,6 @@ footer = LOGO[LOGO.index('<footer'):LOGO.index('</footer>') + len('</footer>')]
 PAGES = [
  dict(slug='voice-inspection-reports', date='2026-12-21', published='2026-12-11',
   ascii_ld=True,  # live voice JSON-LD escapes non-ASCII; the other three pages carry literal UTF-8
-  toc_labels={'sample-findings': 'What does a spoken finding become?'},
   faq_order=['how-it-works', 'what-you-say', 'what-it-sounds-like', 'whole-report', 'review', 'your-client', 'sample-findings', 'how-much-faster', 'judge', 'cost'],
   tail='That is the idea behind voice-to-report home inspection software: the walk is the writing.',
   title='Writing a home inspection report by voice — Gablewalk',
