@@ -36,7 +36,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|cut-home-inspection-report-writing-time|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspection-software-that-answers-your-phone|home-inspection-software-with-ai-receptionist|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|voice-to-report-home-inspection-software|wind-mitigation-inspection-florida)",
+      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|wind-mitigation-inspection-florida)",
       "has": [
         {
           "type": "host",
@@ -47,7 +47,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|cut-home-inspection-report-writing-time|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspection-software-that-answers-your-phone|home-inspection-software-with-ai-receptionist|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|voice-to-report-home-inspection-software|wind-mitigation-inspection-florida)",
+      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|wind-mitigation-inspection-florida)",
       "has": [
         {
           "type": "host",
@@ -119,7 +119,7 @@
     },
     {
       "source": "/home-inspection-report-delivery",
-      "destination": "/cut-home-inspection-report-writing-time",
+      "destination": "/home-inspection-report-writing-software",
       "statusCode": 301
     },
     {
@@ -339,7 +339,7 @@
     },
     {
       "source": "/photo-defect-documentation-home-inspection",
-      "destination": "/voice-to-report-home-inspection-software",
+      "destination": "/voice-inspection-reports",
       "statusCode": 301
     },
     {
@@ -349,7 +349,27 @@
     },
     {
       "source": "/voice-notes-home-inspection",
-      "destination": "/voice-to-report-home-inspection-software",
+      "destination": "/voice-inspection-reports",
+      "statusCode": 301
+    },
+    {
+      "source": "/voice-to-report-home-inspection-software",
+      "destination": "/voice-inspection-reports",
+      "statusCode": 301
+    },
+    {
+      "source": "/cut-home-inspection-report-writing-time",
+      "destination": "/home-inspection-report-writing-software",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-with-ai-receptionist",
+      "destination": "/ai-receptionist-for-home-inspectors",
+      "statusCode": 301
+    },
+    {
+      "source": "/home-inspection-software-that-answers-your-phone",
+      "destination": "/ai-receptionist-for-home-inspectors",
       "statusCode": 301
     },
     {
@@ -479,7 +499,7 @@
     },
     {
       "source": "/how-long-does-home-inspection-report-take",
-      "destination": "/cut-home-inspection-report-writing-time",
+      "destination": "/home-inspection-report-writing-software",
       "statusCode": 301
     },
     {
@@ -695,7 +715,7 @@
       ]
     },
     {
-      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|home-inspection-software-with-ai-receptionist|voice-to-report-home-inspection-software|iphone-home-inspection-app|home-inspection-software-that-answers-your-phone|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|cut-home-inspection-report-writing-time|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
+      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|voice-inspection-reports|ai-receptionist-for-home-inspectors|ai-home-inspection-software|home-inspection-report-writing-software|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|iphone-home-inspection-app|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|inspection-software-online-booking-payments|how-to-start-a-home-inspection-business|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
       "headers": [
         {
           "key": "Content-Security-Policy",
