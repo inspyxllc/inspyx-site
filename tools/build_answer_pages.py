@@ -9,6 +9,9 @@
 # FAQPage markup are always the same words. Words approved by Moises 2026-12-11: "Yes, publish both"; the shorter
 # descriptions and the author line, the same evening: "Yes, publish all of it and turn on visit counting".
 import json, html, re, sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # also under python3 -I
+from stack_tables import stack   # tables as cards on a phone
 # The only link a page's words may carry: <a href="/some-path">plain text</a>, an address on this site (starts with a
 # single "/", no quote, space, angle bracket or backslash in it) and text without any markup. Every other "<" or "&"
 # stays escaped text, so a stray tag can never reach a page.
@@ -42,13 +45,12 @@ DATE = '2026-12-11'   # the default; a page may carry its own date='YYYY-MM-DD' 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 def said(d): y, m, dd = d.split('-'); return '%s %d, %s' % (MONTHS[int(m) - 1], int(dd), y)
 LOGO = open(ROOT + '/coming-soon/switch.html').read()
-header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('</header>')]
+header = LOGO[LOGO.index('<header class="gw-head">'):LOGO.index('</header>') + len('</header>')]
 footer = LOGO[LOGO.index('<footer'):LOGO.index('</footer>') + len('</footer>')]
 
 PAGES = [
  dict(slug='voice-inspection-reports', date='2026-12-20', published='2026-12-11',
   ascii_ld=True,  # live voice JSON-LD escapes non-ASCII; the other three pages carry literal UTF-8
-  toc_labels={'sample-findings': 'What does a spoken finding become?'},
   faq_order=['how-it-works', 'what-you-say', 'whole-report', 'your-client', 'sample-findings', 'how-much-faster', 'cost'],
   tail='That is the idea behind <a href="/voice-to-report-home-inspection-software">voice-to-report home inspection software</a>: the walk is the writing.',
   title='Writing a home inspection report by voice — Gablewalk',
@@ -99,14 +101,14 @@ PAGES = [
    ('on-the-job', 'What does the AI do during the inspection?', ['You don’t type your way through the house. You say what you see, and Spex takes the photo, marks it and files the finding in the right room while you keep moving.', ['You: “Spex, put the flash on, put the light on, and zoom in 4×.” Spex: “Flash on, light on, 4×.”', 'You: “Take it.” Spex: “Got it.”'], 'The photo is filed under Attic, taken at 4×. See more on <a href="/voice-inspection-reports">writing a home inspection report by voice</a>.']),
    ('your-judgment', 'Who makes the calls?', ['You do. Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('the-office', 'Is there AI for the office side too?', ['Yes. Mia is a voice receptionist. She answers your phone, answers the usual questions and books the job on your calendar. She costs $24.95 a month, with 100 minutes included every month, then $0.15 a minute. Spex Business reads new clients\' requests that arrive by email or through the form on your booking page and writes back with your open times, your price and your booking link. More on Mia: <a href="/ai-receptionist-for-home-inspectors">an AI receptionist for home inspectors</a>.']),
-   ('your-own-ai', 'Can you use your own AI app?', ['Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year.']),
+   ('your-own-ai', 'Can you use your own AI app?', ['Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year. <a href="/connect-ai">Learn more about connecting your own AI</a>.'], 'Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year.'),
    ('cost', 'What does it cost?', ['The first 10 founding inspectors pay $54.95 a month, with 30 days free. The next 100 pay $64.95 a month, and everyone after pays $74.95 a month. Yearly plans cost $593, $701 and $809. See every plan on the <a href="/pricing">pricing page</a>.']),
    ('faq-iphone', 'Is Gablewalk an iPhone app?', ['Yes. Gablewalk is the iPhone app that lets you run a fully staffed inspection business without hiring anyone. It is on the App Store.']),
    ('faq-whole-report', 'Does Spex write the whole report?', ['Spex turns what you say into clear report wording, and files each finding as you go. You read it and edit it, and you make every call.']),
    ('faq-switch', 'Can you bring your clients and past inspections from your current app?', ['Export first: templates, comments, client list and past reports, and keep those exports somewhere you control. We will not claim an import feature here that you cannot verify: email support@gablewalk.com with the software you use today and ask exactly what can be brought over, in what format, and what you would rebuild by hand, before you plan a switch around it.']),
    ('faq-trial', 'Is there a free trial?', ['Founding inspectors start with 30 days free, once per inspector. Other plans are paid up front and backed by a 30-day money-back guarantee.']),
    ('faq-new', 'Is it for new inspectors?', ['Yes. I built Gablewalk, first for myself: an app you talk to while you walk the house. It is also the tool I would hand any new inspector who feels nervous about starting.']),
-   ('faq-who', 'Who makes Gablewalk?', ['Gablewalk is made by INSPYX LLC, a Florida company in Miami Gardens. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.']),
+   ('faq-who', 'Who makes Gablewalk?', ['Gablewalk is made in Miami Gardens, Florida. It was founded in 2026 by Moises Avila, a licensed Florida home inspector.']),
   ],
   buttons=[('btn', '/pricing', 'Start your plan'), ('btn quiet', APP, 'Download on the App Store')],
   close='Questions? Write to <a href="mailto:support@gablewalk.com">support@gablewalk.com</a> or call <a href="tel:+18887722919">(888) 772-2919</a>.'),
@@ -150,6 +152,13 @@ def body_of(parts):
         else: out.append('<p>' + inline(p) + '</p>')
     return '\n'.join(out)
 
+# Words added to the live pages by hand on 2026-12-21 (#319, #320), copied here so a rerun keeps them.
+# EXTRA: raw HTML set before a section; PRE_ACTS: before the buttons; FAQ_EXTRA: (position, question, answer) in the FAQ markup.
+MODIFIED = {'voice-inspection-reports': '2026-12-20'}   # the WebPage markup's dateModified, else 2026-12-21
+EXTRA = {'home-inspection-report-writing-software': {'as-you-go': '<h2 id="one-metric">Judge report software by one metric</h2>\n<p>Report writing software should be judged on one metric: minutes between leaving the house and a report you are proud to send. Template libraries and comment banks help, but if you still type every finding at night, the software moved your paperwork, not removed it. The best tools capture findings during the inspection, in your words, with location and severity attached.</p>\n<p>Spex captures findings as you talk through the house — what you see, where it is, how severe it is — and drafts report language read back for your yes before you leave. Mia and Spex Business handle the phone and booking meanwhile. Faster reports, or three months free: that is the standard to judge us by.</p>\n<ul><li>Findings captured during the inspection.</li><li>Severity asked, never guessed.</li><li>Language approved by you on site.</li><li>Report substantially done at departure.</li></ul>\n<h3>Does Spex write the report for me?</h3>\n<p>Spex drafts from your voice and observations; you approve the wording. Your license and judgment stay in charge.</p>\n'}, 'ai-home-inspection-software': {'cost': "<h2 id=\"kinds-of-ai\">AI in inspection software: three useful kinds, and the decoration</h2>\n<p>AI in home inspection software comes in three useful flavors and a lot of decoration. Useful: answering and booking callers you would otherwise miss, turning requests into scheduled jobs, and drafting report language from your spoken findings. Decoration: chatbots that cannot book, photo labels you must redo, and summaries that invent confidence. Judge AI by whether it removes work without removing your judgment.</p>\n<p>Gablewalk's AI is scoped to the office and the draft — that is how you run your home inspection office without hiring anyone. Mia answers, quotes, and books. Spex Business runs requests into jobs. Spex captures findings from your voice, asks severity, and reads drafted language back for your yes. Nothing sends, books, or publishes outside rules you set and approvals you give.</p>\n<ul><li>AI that answers and books.</li><li>AI that drafts, you approve.</li><li>Severity asked, never guessed.</li><li>No invented findings, ever.</li></ul>\n<h3>Will AI replace the inspector?</h3>\n<p>No. AI handles phone, booking, and first drafts. Observation, judgment, and the signed report remain yours.</p>\n"}}
+PRE_ACTS = {'ai-home-inspection-software': '<h2 id="keep-reading">Keep reading</h2><ul class="gw-links"><li><a href="/ai-home-inspection-report-accuracy">Verifying AI-written findings before you sign</a></li></ul> ', 'ai-receptionist-for-home-inspectors': '<h2 id="keep-reading">Keep reading</h2><ul class="gw-links"><li><a href="/hiring-vs-ai-home-inspection-business">Hiring help vs. using AI in your inspection business</a></li></ul> '}
+FAQ_EXTRA = {'home-inspection-report-writing-software': [(12, 'Does Spex write the report for me?', 'Spex drafts from your voice and observations; you approve the wording. Your license and judgment stay in charge.')], 'ai-home-inspection-software': [(12, 'Will AI replace the inspector?', 'No. AI handles phone, booking, and first drafts. Observation, judgment, and the signed report remain yours.')]}
+
 for P in PAGES:
     url = 'https://gablewalk.com/' + P['slug']
     date = P.get('date', DATE)
@@ -162,6 +171,8 @@ for P in PAGES:
            [{'@type': 'Question', 'name': P['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': P['a']}}] +
            [{'@type': 'Question', 'name': sec[1], 'acceptedAnswer': {'@type': 'Answer', 'text': sec[3] if len(sec) > 3 else text_of(sec[2])}}
            for sec in sorted(P['sections'], key=lambda sec: P['faq_order'].index(sec[0]) if 'faq_order' in P else 0)]}
+    for pos, q, a in FAQ_EXTRA.get(P['slug'], []):
+        faq['mainEntity'].insert(pos, {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}})
     # The site-wide @graph (Organization/WebSite/WebPage/BreadcrumbList, PR #269 on the other pages),
     # with this page's title/URL; breadcrumb name drops the " — Gablewalk" title suffix, as " | Gablewalk" is dropped elsewhere.
     graph = {'@context': 'https://schema.org', '@graph': [
@@ -170,30 +181,32 @@ for P in PAGES:
          'email': 'support@gablewalk.com', 'telephone': '+1-888-772-2919',
          'address': {'@type': 'PostalAddress', 'addressLocality': 'Miami Gardens', 'addressRegion': 'FL', 'postalCode': '33015', 'addressCountry': 'US'},
          'founder': {'@type': 'Person', 'name': 'Moises Avila', 'jobTitle': 'Founder'},
-         'sameAs': ['https://www.linkedin.com/company/gablewalk/', 'https://www.youtube.com/@gablewalk', 'https://www.instagram.com/gablewalk/',
-                    'https://www.facebook.com/profile.php?id=61596652405827', 'https://www.crunchbase.com/organization/gablewalk',
+         'sameAs': ['https://apps.apple.com/app/id6834978525', 'https://www.instagram.com/gablewalk/', 'https://www.youtube.com/@gablewalk',
+                    'https://www.facebook.com/profile.php?id=61596652405827', 'https://www.linkedin.com/company/gablewalk/', 'https://www.crunchbase.com/organization/gablewalk',
                     'https://www.g2.com/products/gablewalk/reviews', 'https://www.capterra.com/p/10318843/Gablewalk/']},
         {'@type': 'WebSite', '@id': 'https://gablewalk.com/#site', 'url': 'https://gablewalk.com/', 'name': 'Gablewalk',
          'publisher': {'@id': 'https://gablewalk.com/#org'}},
         {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': P['title'],
          'isPartOf': {'@id': 'https://gablewalk.com/#site'}, 'about': {'@id': 'https://gablewalk.com/#software'},
-         'author': {'@type': 'Person', 'name': 'Moises Avila'}},
+         'author': {'@type': 'Person', 'name': 'Moises Avila'}, 'dateModified': MODIFIED.get(P['slug'], '2026-12-21')},
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://gablewalk.com/'},
             {'@type': 'ListItem', 'position': 2, 'name': P['title'].removesuffix(' — Gablewalk'), 'item': url}]}]}
     e = lambda s: html.escape(s, quote=True)
-    heads = [(sec[0], P.get('toc_labels', {}).get(sec[0], sec[1])) for sec in body] + ([('faq', 'FAQ')] if pairs else [])
     tail = ('<p>' + P['tail'] + '</p>\n') if P.get('tail') else ''
-    toc = '\n'.join(('<a href="#%s" aria-current="true">%s</a>' if i == 0 else '<a href="#%s">%s</a>') % (i_d, html.escape(h)) for i, (i_d, h) in enumerate(heads))
-    secs = '\n\n'.join('<h2 id="%s">%s</h2>\n%s' % (sec[0], html.escape(sec[1]), body_of(sec[2])) for sec in body)
+    secs = '\n\n'.join(EXTRA.get(P['slug'], {}).get(sec[0], '') + '<h2 id="%s">%s</h2>\n%s' % (sec[0], html.escape(sec[1]), body_of(sec[2])) for sec in body)
     if pairs:
         secs += '\n\n<h2 id="faq">FAQ</h2>\n<div class="faq">\n' + '\n'.join('<h3>%s</h3>\n%s' % (html.escape(sec[1]), body_of(sec[2])) for sec in pairs) + '\n</div>'
+    # The list of headings is read from the finished article: every section heading, in its own words.
+    heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', secs + PRE_ACTS.get(P['slug'], ''))
+    toc = '\n'.join(('<a href="#%s" aria-current="true">%s</a>' if i == 0 else '<a href="#%s">%s</a>') % h for i, h in enumerate(heads))
     btns = ' '.join('<a class="%s" href="%s">%s</a>' % (c, e(href), html.escape(t)) for c, href, t in P['buttons'])
     page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-itunes-app" content="app-id=6834978525">
 <title>{html.escape(P['title'])}</title>
 <meta name="description" content="{e(P['desc'])}">
 <link rel="canonical" href="{url}">
@@ -208,6 +221,7 @@ for P in PAGES:
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/marketing.css">
 <link rel="stylesheet" href="/assets/footer.css">
 <script src="/assets/page.js" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
@@ -215,7 +229,7 @@ for P in PAGES:
      ("Yes, publish both", 2026-12-11; the shorter description and the author line: "Yes, publish all of it and
      turn on visit counting", the same evening); the questions below repeat the page's own words, word for word. -->
 <script type="application/ld+json">{json.dumps(faq, ensure_ascii=P.get("ascii_ld", False))}</script>
-<script type="application/ld+json">{json.dumps(graph, ensure_ascii=P.get("ascii_ld", False))}</script>
+<script type="application/ld+json">{json.dumps(graph, ensure_ascii=False)}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -235,7 +249,7 @@ for P in PAGES:
 <article>
 {secs}
 
-{tail}<p class="acts">{btns}</p>
+{tail}{PRE_ACTS.get(P["slug"], "")}<p class="acts">{btns}</p>
 <p>{P['close']}</p>
 </article>
 </div>
@@ -245,5 +259,6 @@ for P in PAGES:
 </body>
 </html>
 '''
+    page = stack(page)
     open(f"{ROOT}/coming-soon/{P['slug']}.html", 'w').write(page)
     print('wrote', P['slug'], len(page), 'bytes')

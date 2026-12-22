@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-itunes-app" content="app-id=6834978525">
 <title>Writing a home inspection report by voice — Gablewalk</title>
 <meta name="description" content="Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.">
 <link rel="canonical" href="https://gablewalk.com/voice-inspection-reports">
@@ -17,6 +18,7 @@
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/marketing.css">
 <link rel="stylesheet" href="/assets/footer.css">
 <script src="/assets/page.js" defer></script>
 <script src="/_vercel/insights/script.js" defer></script>
@@ -28,8 +30,8 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
-<a class="logo" href="/" aria-label="Gablewalk, home">
+<header class="gw-head">
+<a class="gw-logo" href="/" aria-label="Gablewalk, home">
 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
 <span>GABLEWALK</span>
 </a>
@@ -39,6 +41,7 @@
 <a href="/terms">Terms</a>
 <a href="/privacy">Privacy</a>
 </nav>
+<a class="gw-cta" href="/pricing">Start your plan</a>
 </header>
 
 <main id="main" class="doc">
@@ -53,7 +56,7 @@
 <a href="#how-it-works" aria-current="true">How does it work during the inspection?</a>
 <a href="#what-you-say">What do you say to Spex?</a>
 <a href="#whole-report">Does Spex write the whole report?</a>
-<a href="#sample-findings">What does a spoken finding become?</a>
+<a href="#sample-findings">What does a spoken finding become in the report?</a>
 <a href="#your-client">What does your client get?</a>
 <a href="#how-much-faster">How much faster are reports?</a>
 <a href="#cost">What does it cost?</a>
@@ -76,11 +79,11 @@
 
 <h2 id="sample-findings">What does a spoken finding become in the report?</h2>
 <p>This page is about the output. The workflow — how the walk itself runs — lives on the <a href="/voice-to-report-home-inspection-software">voice-to-report workflow page</a>. Here is the part inspectors ask about most: you say it plainly, Spex asks for anything missing one question at a time, and the report language comes back for your yes before it counts. Sample wording:</p>
-<div class="table-wrap"><table><thead><tr><th>You say</th><th>Spex asks</th><th>Report language you approve</th></tr></thead><tbody>
-<tr><td>“Attic, duct pulled off the boot, air blowing into the attic.”</td><td>“What severity?”</td><td>“A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”</td></tr>
-<tr><td>“Water heater, TPR discharge pipe ends short, no drain pan.”</td><td>“What severity?”</td><td>“The temperature-and-pressure relief discharge pipe terminates short of a safe discharge point, and no drain pan is installed under the water heater. Recommend correction by a licensed plumber.”</td></tr>
-<tr><td>“Kitchen counter outlet, GFCI didn’t trip on the tester.”</td><td>“Which counter — sink side or island?”</td><td>“The GFCI receptacle at the kitchen sink counter did not trip when tested. Recommend evaluation and repair by a licensed electrician.”</td></tr>
-<tr><td>“Back slope, shingles curling, granules in the gutter.”</td><td>“What severity?”</td><td>“Asphalt shingles on the rear slope show curling and granule loss, consistent with advanced wear. Recommend evaluation by a licensed roofing contractor.”</td></tr>
+<div class="table-wrap"><table class="stack"><thead><tr><th>You say</th><th>Spex asks</th><th>Report language you approve</th></tr></thead><tbody>
+<tr><td data-label="You say">“Attic, duct pulled off the boot, air blowing into the attic.”</td><td data-label="Spex asks">“What severity?”</td><td data-label="Report language you approve">“A supply duct is disconnected at the boot in the attic, discharging conditioned air into the attic space. Recommend repair by an HVAC contractor.”</td></tr>
+<tr><td data-label="You say">“Water heater, TPR discharge pipe ends short, no drain pan.”</td><td data-label="Spex asks">“What severity?”</td><td data-label="Report language you approve">“The temperature-and-pressure relief discharge pipe terminates short of a safe discharge point, and no drain pan is installed under the water heater. Recommend correction by a licensed plumber.”</td></tr>
+<tr><td data-label="You say">“Kitchen counter outlet, GFCI didn’t trip on the tester.”</td><td data-label="Spex asks">“Which counter — sink side or island?”</td><td data-label="Report language you approve">“The GFCI receptacle at the kitchen sink counter did not trip when tested. Recommend evaluation and repair by a licensed electrician.”</td></tr>
+<tr><td data-label="You say">“Back slope, shingles curling, granules in the gutter.”</td><td data-label="Spex asks">“What severity?”</td><td data-label="Report language you approve">“Asphalt shingles on the rear slope show curling and granule loss, consistent with advanced wear. Recommend evaluation by a licensed roofing contractor.”</td></tr>
 </tbody></table></div>
 <p>Notice what Spex does not do: it does not pick the severity, invent a cause, or soften your call. Severity is always asked, never guessed, the wording is read back, and nothing lands in the report without your yes. The samples above are illustrations of that handoff, not a comment library you are locked into — your wording wins whenever you edit it.</p>
 
@@ -101,7 +104,7 @@
 </main>
 
 <footer class="sf">
-<div class="sf-cta"><p class="sf-cta-h">Run your inspection business without hiring anyone.</p><div class="sf-cta-btns"><a class="sf-btn sf-btn-solid" href="/pricing">Start your plan</a><a class="sf-btn sf-btn-ghost" href="https://apps.apple.com/app/id6834978525" target="_blank" rel="noopener">Download on the App Store</a></div></div>
+<div class="sf-cta"><p class="sf-cta-h">Run a fully staffed inspection business without hiring anyone.</p><div class="sf-cta-btns"><a class="sf-btn sf-btn-solid" href="/pricing">Start your plan</a><a class="sf-btn sf-btn-ghost" href="https://apps.apple.com/app/id6834978525" target="_blank" rel="noopener">Download on the App Store</a></div></div>
 <div class="sf-in">
 <div class="sf-brand">
 <a class="sf-logo" href="/" aria-label="Gablewalk, home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="currentColor" stroke="none"/></svg><span>GABLEWALK</span></a>

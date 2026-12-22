@@ -37,6 +37,8 @@ async function open(browser, where, opts) {
   console.log('browser: ' + engine.name() + ' ' + browser.version());
 
   // 1. /connect-ai loads cleanly, zero errors, zero inline styles, responsive at 320/390/1280
+  // The page's one inline data block (search markup, not script or style): exactly these, in this order.
+  const LD = [['Organization', 'WebSite', 'TechArticle', 'SoftwareApplication', 'FAQPage', 'BreadcrumbList']];
   for (const w of [320, 390, 1280]) {
     const { ctx, page, res, errs, away } = await open(browser, 'connect-ai', { w });
     const r = await page.evaluate(() => {
@@ -49,15 +51,16 @@ async function open(browser, where, opts) {
       return {
         h1: document.querySelector('h1') && document.querySelector('h1').textContent.trim(),
         mcp: document.querySelector('[data-copy-text]') && document.querySelector('[data-copy-text]').textContent.trim(),
-        inline: document.querySelectorAll('[style], style, script:not([src])').length,
+        inline: document.querySelectorAll('[style], style, script:not([src]):not([type="application/ld+json"])').length,
+        ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => (JSON.parse(s.textContent)['@graph'] || []).map((n) => n['@type'])),
         sw: document.documentElement.scrollWidth,
         iw: window.innerWidth,
         small,
       };
     });
-    ok('/connect-ai @ ' + w + ': loads 200, zero errors/inline styles, no sideways scroll, buttons >= 44px',
-      res.status() === 200 && errs.length === 0 && away.length === 0 && r.inline === 0 && r.sw <= w && r.small.length === 0 && r.mcp === 'https://gablewalk.com/mcp',
-      JSON.stringify({ status: res.status(), errs, away, inline: r.inline, sw: r.sw, w, small: r.small }));
+    ok('/connect-ai @ ' + w + ': loads 200, zero errors/inline styles, the one markup block, no sideways scroll, buttons >= 44px',
+      res.status() === 200 && errs.length === 0 && away.length === 0 && r.inline === 0 && JSON.stringify(r.ld) === JSON.stringify(LD) && r.sw <= w && r.small.length === 0 && r.mcp === 'https://gablewalk.com/mcp',
+      JSON.stringify({ status: res.status(), errs, away, inline: r.inline, ld: r.ld, sw: r.sw, w, small: r.small }));
     await ctx.close();
   }
 

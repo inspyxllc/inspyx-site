@@ -4,7 +4,7 @@
 import json, html, sys
 ROOT = sys.argv[1]
 SLUG = 'home-inspection-comment-library'
-TITLE = 'Home Inspection Report Comments: 446 Free Examples — Gablewalk'
+TITLE = 'Home Inspection Comments: 446 Free Examples | Gablewalk'
 DESC = '446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports.'
 H1 = 'Home inspection report comments, free to use'
 INTRO = '446 report comments, grouped by house system. Copy any line into your own reports and change it to fit what you actually find. Each one carries a rating: Safety Hazard, Recommendation, Maintenance, Information, or Limitation (something that could not be inspected).'
@@ -12,6 +12,10 @@ NOTE = "These are example comments from one inspector's report template. They ar
 JUMP = 'Jump to'
 CLOSE_TEXT = 'Want comments like these to land in your report while you walk the house? '
 CLOSE_LINK = ('/home-inspection-report-writing-software', 'See how that works')
+# Added to the live page by hand on 2026-12-21 (#319, #320), copied here so a rerun keeps them.
+IMAGE_TAGS = '<meta property="og:image" content="https://gablewalk.com/assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A house in morning light with an inspector&#x27;s truck in the driveway, beside the words: Run a fully staffed inspection business without hiring anyone.">\n<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Home Inspection Comments: 446 Free Examples | Gablewalk"><meta name="twitter:description" content="446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports."><meta name="twitter:image" content="https://gablewalk.com/assets/share.jpg">\n'
+LD = '<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://gablewalk.com/#org", "name": "Gablewalk", "alternateName": "Inspyx", "legalName": "INSPYX LLC", "url": "https://gablewalk.com/", "logo": "https://gablewalk.com/assets/apple-touch-icon.png", "email": "support@gablewalk.com", "telephone": "+1-888-772-2919", "address": {"@type": "PostalAddress", "addressLocality": "Miami Gardens", "addressRegion": "FL", "postalCode": "33015", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Moises Avila", "jobTitle": "Founder"}, "sameAs": ["https://apps.apple.com/app/id6834978525", "https://www.instagram.com/gablewalk/", "https://www.youtube.com/@gablewalk", "https://www.facebook.com/profile.php?id=61596652405827", "https://www.linkedin.com/company/gablewalk/", "https://www.crunchbase.com/organization/gablewalk", "https://www.g2.com/products/gablewalk/reviews", "https://www.capterra.com/p/10318843/Gablewalk/"]}, {"@type": "WebSite", "@id": "https://gablewalk.com/#site", "url": "https://gablewalk.com/", "name": "Gablewalk", "publisher": {"@id": "https://gablewalk.com/#org"}}, {"@type": "WebPage", "@id": "https://gablewalk.com/home-inspection-comment-library#webpage", "url": "https://gablewalk.com/home-inspection-comment-library", "name": "Home Inspection Comments: 446 Free Examples | Gablewalk", "description": "446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations. Copy any line into your own reports.", "isPartOf": {"@id": "https://gablewalk.com/#site"}, "publisher": {"@id": "https://gablewalk.com/#org"}, "author": {"@type": "Person", "name": "Moises Avila"}, "dateModified": "2026-12-21"}]}</script>\n'
+AFTER = '<h2>Use this library inside Gablewalk</h2>\n<p>Spex files findings like these as you talk through the house, so the report is mostly written by the time you leave. Pricing is spelled out in full: the first 10 founding inspectors pay $54.95/mo (30 days free), the next 100 inspectors pay $64.95/mo, and everyone after that pays $74.95/mo. Mia, the AI receptionist, is $24.95/mo. Faster reports, or three months free.</p>\n<p><a class="btn" href="/pricing">Start your plan</a></p>\n'
 SYSTEMS = ['Exterior & Grounds', 'Roof & Gutters', 'Foundation & Structure', 'Heating System', 'Air Conditioning', 'Plumbing & Water Heater',
            'Electrical System', 'Fireplace & Chimney', 'Attic & Ventilation', 'Interior', 'Kitchen Appliances', 'Garage & Carport']
 RATINGS = {'safety': 'Safety Hazard', 'recommendation': 'Recommendation', 'maintenance': 'Maintenance', 'information': 'Information', 'limitation': 'Limitation'}
@@ -28,12 +32,11 @@ if __name__ == '__main__':
     data = json.load(open(ROOT + '/tools/comment_library.json'))
     assert len(data) == 446 and all(x['system'] in SYSTEMS for x in data), 'unexpected data'
     LOGO = open(ROOT + '/coming-soon/switch.html').read()
-    header = LOGO[LOGO.index('<header class="bar">'):LOGO.index('</header>') + len('</header>')]
+    header = LOGO[LOGO.index('<header class="gw-head">'):LOGO.index('</header>') + len('</header>')]
     footer = LOGO[LOGO.index('<footer'):LOGO.index('</footer>') + len('</footer>')]
     e = lambda s: html.escape(s, quote=True)
     t = lambda s: html.escape(s, quote=False)
     url = 'https://gablewalk.com/' + SLUG
-    ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': TITLE, 'description': DESC, 'url': url}
     G = grouped(data)
     jump = '\n'.join('<li><a href="#%s">%s</a></li>' % (slug(s), t(s)) for s, _ in G)
     secs = []
@@ -49,6 +52,7 @@ if __name__ == '__main__':
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-itunes-app" content="app-id=6834978525">
 <title>{t(TITLE)}</title>
 <meta name="description" content="{e(DESC)}">
 <link rel="canonical" href="{url}">
@@ -57,22 +61,19 @@ if __name__ == '__main__':
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(TITLE)}">
 <meta property="og:description" content="{e(DESC)}">
-<meta property="og:image" content="https://gablewalk.com/assets/share.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+{IMAGE_TAGS}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/marketing.css">
 <link rel="stylesheet" href="/assets/footer.css">
 <script src="/_vercel/insights/script.js" defer></script>
-<script type="application/ld+json">
-{json.dumps(ld, ensure_ascii=False, indent=2)}
-</script>
-</head>
+{LD}</head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 {header}
 
-<main class="doc">
+<main id="main" class="doc">
 <section class="title">
 <h1>{t(H1)}</h1>
 <p class="answer">{t(INTRO)}</p>
@@ -90,7 +91,7 @@ if __name__ == '__main__':
 {chr(10).join(chr(10) + x for x in secs).lstrip(chr(10))}
 
 <p class="close">{t(CLOSE_TEXT)}<a href="{e(CLOSE_LINK[0])}">{t(CLOSE_LINK[1])}</a>.</p>
-</article>
+{AFTER}</article>
 </main>
 
 {footer}

@@ -1,0 +1,52 @@
+/* The article pages and the nine pages beside them (2026-12-21): the home page's header pill, tables as cards on a
+   phone, and reading sizes. Linked after each page's main stylesheet. This file never says a word. */
+
+/* The header: the home page's pill, kept at the top. */
+header.gw-head{position:sticky; top:calc(8px + env(safe-area-inset-top, 0px)); z-index:10; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-start; gap:12px; width:calc(100% - 16px); max-width:980px; min-height:56px; margin:8px auto; padding:5px 6px 5px 16px; border:1px solid rgba(0,0,0,.08); border-radius:999px; background:rgba(255,255,255,.95); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); box-shadow:0 12px 28px -12px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.04); line-height:1.25}
+header.gw-head a.gw-logo{display:inline-flex; flex:none; align-items:center; gap:9px; min-height:44px; margin-right:auto; color:#000; text-decoration:none}
+.gw-logo svg{display:block; width:22px; height:22px}
+.gw-logo span{font-family:"Noto Sans","Helvetica Neue",Arial,sans-serif; font-weight:300; font-size:17px; letter-spacing:.17em; line-height:1; white-space:nowrap}
+header.gw-head nav{display:flex; flex:0 1 auto; flex-wrap:nowrap; align-items:center; justify-content:flex-end; gap:2px; min-width:0; margin:0}
+header.gw-head nav a{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 12px; border-radius:999px; color:#1D1D1F; font-size:16px; font-weight:600; line-height:1.2; text-align:center; text-decoration:none}
+header.gw-head nav a:hover{background:rgba(0,0,0,.06); text-decoration:none}
+header.gw-head nav a[aria-current="page"]{background:rgba(0,0,0,.06)}
+header.gw-head a.gw-cta{display:inline-flex; flex:none; align-items:center; justify-content:center; min-height:44px; padding:0 18px; border-radius:999px; background:#000; color:#fff; font-size:16px; font-weight:600; line-height:1.2; white-space:nowrap; text-decoration:none; box-shadow:0 10px 22px -10px rgba(0,0,0,.5)}
+header.gw-head a:focus-visible{outline:3px solid #1F5FB8; outline-offset:1px; border-radius:999px}
+/* A jump within the page stops below the header. */
+html body main[id], html body main [id]{scroll-margin-top:84px}
+@media (min-width:821px){
+  html body main.doc nav.toc{top:80px; max-height:calc(100vh - 100px)}
+}
+@media (max-width:860px){
+  header.gw-head nav a{padding:0 7px}
+}
+@media (max-width:640px){
+  header.gw-head nav{display:none}
+}
+@media (max-width:360px){
+  header.gw-head{gap:8px; padding-left:12px}
+  .gw-logo span{font-size:15px; letter-spacing:.13em}
+  header.gw-head a.gw-cta{padding:0 14px}
+}
+
+/* Sizes: nothing to read in a byline, a contents list or a list of links is under 16 px. */
+main .author, main .founder figcaption, html body main.doc nav.toc a, html body main.doc article .jump a{font-size:16px}
+main .updated{font-size:16px}
+main ul.gw-links a{display:flex; align-items:center; min-height:44px}
+main ul.gw-links li{margin:0}
+/* The pages with the sky title (main.doc): paragraphs and list items at 17 px. */
+main#main.doc article p, main#main.doc article li{font-size:17px}
+
+/* Tables on a phone: each row a card, its first cell the title, every other cell under its column's name. */
+@media (max-width:640px){
+  main .table-wrap{overflow:visible; border:0; border-radius:0; background:transparent}
+  main table.stack, main table.stack tbody, main table.stack tr, main table.stack td, main table.stack tbody th{display:block; width:auto}
+  main table.stack{width:100%; min-width:0}
+  main table.stack thead{position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+  main table.stack tr{margin:0 0 12px; padding:14px 16px; border:1px solid #E3E3E8; border-radius:14px; background:#fff}
+  main table.stack tr.stack-labels{display:none}
+  main table.stack td, main table.stack tbody th{padding:0; border:0; color:#1D1D1F; font-size:17px; line-height:1.45; text-align:left; white-space:normal; overflow-wrap:anywhere}
+  main table.stack tr > * + *{margin-top:12px}
+  main table.stack td:first-child, main table.stack tbody th:first-child{color:#000; font-weight:700}
+  main table.stack td[data-label]:not(:first-child)::before{content:attr(data-label); display:block; color:#6E6E73; font-size:13px; font-weight:600; line-height:1.4}
+}
