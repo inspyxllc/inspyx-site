@@ -38,7 +38,7 @@
     left: '{t} left',
     no_mic: 'Microphone is off \u2014 open Prompts & Desk to watch Mia run every automation live.',
     busy_title: 'Mia\u2019s demo line is busy',
-    busy_text: 'A lot of inspectors are calling Mia right now. Try again in a few minutes, or click the caller prompts on the right for an instant walkthrough.',
+    busy_text: 'A lot of inspectors are calling Mia right now. Try again in a few minutes, or open the caller prompts for an instant walkthrough.',
     busy_again: 'Try again',
     done_title: 'That\u2019s Mia.',
     done_text: 'Every call answered on the first ring. Quotes, calendar, agreements, payment links, and texts \u2014 handled automatically.',
