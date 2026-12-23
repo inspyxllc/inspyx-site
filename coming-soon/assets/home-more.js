@@ -1,6 +1,7 @@
 /* Home page additions (2026-12-22): "Skip the story" lands at the tour at once, the tour's phones turn under a finger
-   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and one phone plays a recording of
-   the app when asked. It says no word of its own: every label is in the page. */
+   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), one phone plays a recording of
+   the app when asked, and the wall of recordings under the tour plays the one that is pressed, in its own phone.
+   It says no word of its own: every label is in the page. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -21,8 +22,9 @@
 
   // ---- turning: ±18 degrees sideways, ±8 up and down
   var clamp = function (v, m) { return Math.max(-m, Math.min(m, v)); };
-  [].forEach.call(document.querySelectorAll('.tour-bd'), function (stage) {
+  [].forEach.call(document.querySelectorAll('.tour-bd, .fw-bd'), function (stage) {
     var tilt = stage.querySelector('.tm-tilt'), from = null, turning = false;
+    var wall = stage.classList.contains('fw-bd');   // the wall's phone does not turn at all with motion off
     if (!tilt) return;
     var turn = function (x, y) {
       tilt.style.setProperty('--ry', clamp(x, 18).toFixed(2) + 'deg');
@@ -34,7 +36,7 @@
       tilt.removeAttribute('style');
     };
     stage.addEventListener('pointerdown', function (e) {
-      if (e.button || e.target.closest('button')) return;
+      if (e.button || e.target.closest('button') || (wall && still.matches)) return;
       from = { x: e.clientX, y: e.clientY, id: e.pointerId };
       stage.classList.remove('tm-near');
     });
@@ -59,35 +61,84 @@
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
   });
 
-  // ---- the recording: nothing is fetched before the press, and the still returns when it ends or is paused
-  var play = document.querySelector('.tm-play');
-  if (!play) return;
-  var bd = play.parentNode, phone = bd.querySelector('.tp'), video = null;
-  var back = function () {
-    if (!video) return;
-    var v = video; video = null;
-    v.pause(); v.remove();
-    bd.classList.remove('tm-on');
-    play.setAttribute('aria-label', 'Play the recording');
-  };
-  play.addEventListener('click', function () {
-    if (video) { back(); return; }
-    var v = video = document.createElement('video');
+  // ---- a recording on a phone: the video is made at the press, so nothing is fetched before it. `over` is told when
+  // it ends, is paused or cannot play.
+  var recording = function (phone, name, label, over) {
+    var v = document.createElement('video');
     v.muted = true; v.playsInline = true; v.preload = 'none';
     v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-    v.setAttribute('aria-label', play.getAttribute('data-shows'));
-    v.poster = '/assets/show/spex-hey-poster.jpg';
-    v.src = '/assets/show/spex-hey.mp4';
-    ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { if (video === v) back(); }); });
+    v.setAttribute('aria-label', label);
+    v.poster = '/assets/show/' + name + '-poster.jpg';
+    v.src = '/assets/show/' + name + '.mp4';
+    ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { over(v); }); });
     phone.appendChild(v);
-    bd.classList.add('tm-on');
-    play.setAttribute('aria-label', 'Pause the recording');
     var p = v.play();
-    if (p) p.catch(function () { if (video === v) back(); });
+    if (p) p.catch(function () { over(v); });
+    return v;
+  };
+  // A player: the still returns when the recording ends or is paused, and off the screen it stops.
+  var player = function (box, phone, play) {
+    var video = null;
+    var back = function () {
+      if (!video) return;
+      var v = video; video = null;
+      v.pause(); v.remove();
+      box.classList.remove('tm-on');
+      play.setAttribute('aria-label', 'Play the recording');
+    };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      if (!es[es.length - 1].isIntersecting) back();
+    }).observe(box);
+    return {
+      playing: function () { return !!video; },
+      stop: back,
+      start: function (name, label) {
+        back();
+        box.classList.add('tm-on');
+        play.setAttribute('aria-label', 'Pause the recording');
+        video = recording(phone, name, label, function (v) { if (video === v) back(); });
+      }
+    };
+  };
+
+  // ---- the tour's recording
+  var play = document.querySelector('.tour .tm-play');
+  if (play) (function () {
+    var bd = play.parentNode, one = player(bd, bd.querySelector('.tp'), play);
+    play.addEventListener('click', function () {
+      if (one.playing()) one.stop(); else one.start('spex-hey', play.getAttribute('data-shows'));
+    });
+    play.hidden = false;
+  })();
+
+  // ---- the wall: each row is a link to the page that carries its recording; here a press plays it in place
+  var show = document.querySelector('.fw-show');
+  if (!show) return;
+  var rows = [].slice.call(document.querySelectorAll('.fw-row')), phone = show.querySelector('.tp'), img = phone.querySelector('img');
+  var button = show.querySelector('.fw-play'), one = player(show, phone, button), current = null;
+  var says = function (row) { return row.querySelector('b').textContent + '. ' + row.querySelector('span').textContent; };
+  var select = function (row) {
+    if (current === row) return;
+    one.stop();
+    if (current) current.removeAttribute('aria-current');
+    current = row;
+    row.setAttribute('aria-current', 'true');
+    var poster = '/assets/show/' + row.getAttribute('data-rec') + '-poster.jpg';
+    if (img.getAttribute('src') !== poster) img.setAttribute('src', poster);
+    img.alt = says(row);
+  };
+  var start = function () { one.start(current.getAttribute('data-rec'), says(current)); };
+  rows.forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      select(row);
+      // On a narrow screen the phone stands above the rows: bring it into view.
+      show.scrollIntoView({ behavior: still.matches ? 'instant' : 'smooth', block: 'nearest' });
+      start();
+    });
   });
-  play.hidden = false;
-  // Off the screen it stops.
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
-    if (!es[es.length - 1].isIntersecting) back();
-  }).observe(bd);
+  button.addEventListener('click', function () { if (one.playing()) one.stop(); else start(); });
+  select(rows[0]);
+  button.hidden = false;
 })();
