@@ -158,6 +158,17 @@ async function open(browser, name, opts) {
     });
   }
 
+  // ---- the signed-in pages carry no directory badges (2026-12-23, Moises: "Remove them"; the plan page may link out only to Apple)
+  await group('signed-in pages', async () => {
+    const SIGNED_IN = ['account', 'today', 'signin', 'signup', 'reset', 'plan', 'numbers', 'reports', 'team'];
+    const badged = [];
+    for (const name of SIGNED_IN) {
+      const res = await fetch(url + name);
+      if (!res.ok || /foot-badge/.test(await res.text())) badged.push(name + ' ' + res.status);
+    }
+    ok('signed-in pages: none of the nine carries the directory badge row', badged.length === 0, badged.join(', '));
+  });
+
   // ---- the pricing page: the plan, and its card
   await group('pricing, phone', async () => {
     const { ctx, page } = await open(browser, 'pricing');
