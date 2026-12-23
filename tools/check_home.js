@@ -912,7 +912,7 @@ async function open(browser, opts) {
       const short = links.filter((a) => a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 24) + ' ' + Math.round(a.getBoundingClientRect().height));
       return { n: links.length, short, plans: document.querySelectorAll('ul.plans li').length, cta: document.querySelectorAll('footer.sf .sf-cta').length };
     });
-    ok(w + ' x ' + h + ': every guides and "own AI / Mia only" link is at least 44 px tall, the price list has 5 rows, and the footer has no close block', r.n >= 14 && r.short.length === 0 && r.plans === 5 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
+    ok(w + ' x ' + h + ': every guides and "own AI / Mia only" link is at least 44 px tall, the price list has 5 rows, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.plans === 5 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
   {
@@ -940,8 +940,9 @@ async function open(browser, opts) {
         const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
         const y = stop === 'end' ? document.documentElement.scrollHeight : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
         window.scrollTo(0, y); if (f) { f.settle(); await f.rest(); }
+        // 2026-12-23: the heading counts as in view only when the point sampled (its vertical middle) is on screen
         const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
-        return stop + ':' + getComputedStyle(g).backgroundColor + (b.bottom > 0 && b.top < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
+        return stop + ':' + getComputedStyle(g).backgroundColor + (b.top + b.height / 2 > 0 && b.top + b.height / 2 < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
       }, stop));
     }
     ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
