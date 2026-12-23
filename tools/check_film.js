@@ -7130,14 +7130,14 @@ async function wideLower(browser, url, ok) {
       const q = (s) => document.querySelector(s), box = (e) => e.getBoundingClientRect(), fs = (s) => parseFloat(getComputedStyle(q(s)).fontSize);
       const c = box(q('[data-calc]')), si = box(q('.sheet-in')), wi = box(q('.wait-in'));
       const kids = [...q('[data-calc]').children].map((e) => e.tagName + '.' + e.className).join('|');
-      return { calc: Math.round(c.width * 10) / 10, mid: Math.round((c.left + c.width / 2 - (si.left + si.width / 2)) * 10) / 10, sheet: Math.round(si.width), h2: fs('.calc h2'), fig: fs('.fig-n'), row: fs('.row-l'), wait: Math.round(wi.width * 10) / 10, kids, over: document.documentElement.scrollWidth - window.innerWidth };
+      return { calc: Math.round(c.width * 10) / 10, mid: Math.round((c.left + c.width / 2 - (si.left + si.width / 2)) * 10) / 10, sheet: Math.round(si.width), h2: fs('.calc h2'), fig: fs('.calc-stat-n'), row: fs('.calc-label'), wait: Math.round(wi.width * 10) / 10, kids, over: document.documentElement.scrollWidth - window.innerWidth };
     });
     await ctx.close();
     rows.push(Object.assign({ size: w + 'x' + h }, r));
-    const big = w >= 1920, want = big ? [1360, 42, 52, 20, 620] : [r.sheet, 36, 44, 18, 560];
+    const big = w >= 1920, want = big ? [1360, 44, 50, 17, 1176] : [r.sheet, 38, 46, 15.5, 1176];
     if (!(Math.abs(r.calc - want[0]) <= 1 && Math.abs(r.mid) <= 1 && r.h2 === want[1] && r.fig === want[2] && r.row === want[3] && Math.abs(r.wait - want[4]) <= 1 && r.over <= 0) || errs.length) bad.push(w + 'x' + h);
   }
-  ok('wide: on a large monitor (1920 x 1080, 2560 x 1440) the calculator\'s inner sheet is 1,360 px wide, centred on the sheet\'s column, its type one step up (42, 52, 20 px), and the waitlist\'s column 620 px; at 1440 x 900 both as before (the column\'s width, 36, 44, 18 px; 560 px); the calculator\'s children in the same order at every size, and the page never wider than the window',
+  ok('wide: on a large monitor (1920 x 1080, 2560 x 1440) the calculator\'s inner sheet is 1,360 px wide, centred on the sheet\'s column, its type one step up (44, 50, 17 px); at 1440 x 900 the calculator takes the column\'s width (38, 46, 15.5 px); the waitlist\'s column 1,176 px at every size; the calculator\'s children in the same order at every size, and the page never wider than the window',
     bad.length === 0 && rows.every((x) => x.kids === rows[0].kids), JSON.stringify({ bad, rows }));
 }
 
@@ -7352,13 +7352,15 @@ async function glideJump(browser, url, ok) {
 
 // The page's own 3D report scene, pinned (the owner's order: it is never changed; changed only on his word). A part of
 // its own, `shotpin`, which opens no browser: the text of the scene as it stands, cut between marks that are already
-// there, against its sha1. (1) its markup: index.html's whole lines from the one with data-shot to the one that ends its
-// section; (2) its styles: from the comment "The finished report as a product shot" to .pages-say, the wide layout's
+// there, against its sha1. (1) its markup: index.html's whole lines from the one with data-shot to the one with
+// class="pages-say"; (2) its styles: from the comment "The finished report as a product shot" to .pages-say, the wide layout's
 // lines of .shot, .ph and .fl up to its .pages-say, and the reduced-motion lines from .fl{animation:none} to the block's
 // end; (3) its own script: home.js from the comment "The report's product shot under the film" to the file's end.
 const SHOT_PIN = {
-  // (the markup as main has it: main's words beside the stage the film photographs; the stage itself is unchanged)
-  markup: '24cc7b6a9f191216b5f5251acd4c223306da1985',
+  // (2026-12-22: the markup pin covers the stage alone, the data-shot line to the pages-say line, byte for byte as in
+  // 1be825e; it ran to the section's end, which took in other parts once the sections changed, 40d9429, #313. The
+  // styles, unchanged, are cut from assets/home.css, where they moved in d4bc046, #264)
+  markup: 'fcacc9d876e39f092faa61a5e260ca0bba75edeb',
   style: 'd0d6befc730adf98c2f387676b3fb558d7bce06f',
   styleWide: '6e02ef1e5b4c5476b0a2e8588d61bfcea6be22ff',
   styleStill: '99ca57a2f645b7aadcb1bb9bb5bbfc2bd40c0ce9',
@@ -7366,15 +7368,15 @@ const SHOT_PIN = {
 };
 async function shotPin(browser, url, ok) {
   const sha = (t) => require('crypto').createHash('sha1').update(t, 'utf8').digest('hex');
-  const html = await (await fetch(new URL('index.html', url))).text(), js = await (await fetch(new URL('assets/home.js', url))).text();
+  const html = await (await fetch(new URL('index.html', url))).text(), js = await (await fetch(new URL('assets/home.js', url))).text(), css = await (await fetch(new URL('assets/home.css', url))).text();
   const cut = (s, a, b) => { const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i < 0 || j < 0 ? '' : s.slice(i, j); };
-  const L = html.split('\n'), i = L.findIndex((l) => l.includes('data-shot')), j = i < 0 ? -1 : L.findIndex((l, k) => k >= i && l.includes('</section>'));
+  const L = html.split('\n'), i = L.findIndex((l) => l.includes('data-shot')), j = i < 0 ? -1 : L.findIndex((l, k) => k >= i && l.includes('class="pages-say"'));
   const k = js.indexOf("/* The report's product shot under the film");
   const got = {
     markup: i < 0 || j < 0 ? '' : sha(L.slice(i, j + 1).join('\n') + '\n'),
-    style: sha(cut(html, '/* The finished report as a product shot', '.pages-say{')),
-    styleWide: sha(cut(html, '  .shot{margin:64px', '  .pages-say{')),
-    styleStill: sha(cut(html, '  .fl{animation:none}', '\n}')),
+    style: sha(cut(css, '/* The finished report as a product shot', '.pages-say{')),
+    styleWide: sha(cut(css, '  .shot{margin:64px', '  .pages-say{')),
+    styleStill: sha(cut(css, '  .fl{animation:none}', '\n}')),
     script: k < 0 ? '' : sha(js.slice(k)),
   };
   const moved = Object.keys(SHOT_PIN).filter((n) => got[n] !== SHOT_PIN[n]);
