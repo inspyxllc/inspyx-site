@@ -112,6 +112,17 @@ async function open(browser, w, h, more) {
     ok(w + ' px: the scroll hint stands where it did (' + (wide ? "at the words' left edge" : 'centred') + ') and the skip pill is clear of it, 8 px or more from the edge', (wide ? r.col === 0 : Math.abs(r.off) <= 1) && r.clear >= 0 && r.edge >= 8 && r.skipH >= 44, JSON.stringify(r));
     await ctx.close();
   }
+  // the commonest iPhone widths: the header's button keeps its side padding, in one row, inside the bar
+  for (const w of [390, 393, 398, 402]) {
+    const { ctx, page } = await open(browser, w, 844);
+    const r = await page.evaluate(() => {
+      const bar = document.querySelector('.bar').getBoundingClientRect(), btn = document.querySelector('.bar .btn'), b = btn.getBoundingClientRect(), cs = getComputedStyle(btn);
+      const parts = [...document.querySelectorAll('.bar a')].filter((a) => a.getClientRects().length).map((a) => a.getBoundingClientRect());
+      return { pad: Math.min(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)), links: parts.length, row: parts.every((p) => Math.abs(p.top + p.bottom - parts[0].top - parts[0].bottom) < 4), inside: Math.round(10 * (bar.right - b.right)) / 10, clip: btn.scrollWidth > btn.clientWidth };
+    });
+    ok(w + ' px: the header button has 8 px or more at each side and stands inside the bar, in one row with the logo and "Sign in"', r.pad >= 7.99 && r.links === 3 && r.row && r.inside >= 3 && !r.clip, JSON.stringify(r));
+    await ctx.close();
+  }
   {
     const { ctx, page } = await open(browser, 1280, 800, { reducedMotion: 'reduce' });
     await page.$eval('.tour-1 .tour-bd', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));

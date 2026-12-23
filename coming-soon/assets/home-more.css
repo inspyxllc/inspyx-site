@@ -33,5 +33,11 @@
 @media (prefers-reduced-motion:reduce){ .tm-tilt{transition:none} }
 /* "Start your plan" is a longer button: beside the logo's name it gives up some side padding to stay in the bar. */
 @media (min-width:390px) and (max-width:429px){
-  .bar .btn-sm{padding:0 clamp(4px, calc(50vw - 191px), 11px)}
+  .bar .btn-sm{padding:0 clamp(8px, calc(50vw - 191px), 11px)}
+}
+@media (min-width:390px) and (max-width:397px){
+  .bar .btn-sm{font-size:14px}
+}
+@media (min-width:390px) and (max-width:409px){
+  .bar{padding-left:8px}
 }
