@@ -160,13 +160,24 @@ async function open(browser, name, opts) {
 
   // ---- the signed-in pages carry no directory badges (2026-12-23, Moises: "Remove them"; the plan page may link out only to Apple)
   await group('signed-in pages', async () => {
-    const SIGNED_IN = ['account', 'today', 'signin', 'signup', 'reset', 'plan', 'numbers', 'reports', 'team'];
+    const SIGNED_IN = ['account', 'today', 'signin', 'signup', 'reset', 'plan', 'numbers', 'reports', 'team', 'join', 'signin-link'];
     const badged = [];
     for (const name of SIGNED_IN) {
       const res = await fetch(url + name);
       if (!res.ok || /foot-badge/.test(await res.text())) badged.push(name + ' ' + res.status);
     }
-    ok('signed-in pages: none of the nine carries the directory badge row', badged.length === 0, badged.join(', '));
+    ok('signed-in pages: none of the eleven carries the directory badge row', badged.length === 0, badged.join(', '));
+  });
+
+  // ---- "Featured on" (the directory badges) is on the home page and on no other page (2026-12-23)
+  await group('featured on', async () => {
+    const all = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5));
+    const badged = [];
+    for (const name of all) {
+      const res = await fetch(url + (name === 'index' ? '' : name === '404' ? 'no-such-page' : name));
+      if (/foot-badge|>Featured on</.test(await res.text())) badged.push(name);
+    }
+    ok('featured on: on the home page and on no other page', same(badged, ['index']), all.length + ' pages looked at, carried by: ' + badged.join(', '));
   });
 
   // ---- the pricing page: the plan, and its card
