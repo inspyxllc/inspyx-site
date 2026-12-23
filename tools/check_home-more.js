@@ -157,11 +157,13 @@ async function open(browser, w, h, more) {
     ok(at + 'the count word is the number of rows', wall.sub === COUNT[n] + ' things, each one recorded in the app. Press one to watch.', n + ' rows: ' + wall.sub);
     ok(at + 'the groups stand in their order', wall.groups.join(' | ') === 'Before you arrive | On site | The report and the paperwork | Moving in', wall.groups.join(' | '));
     const missing = [];
+    // Four recordings stand on no other page yet: their row links to the closest feature page.
+    const HOME_ONLY = ['new-inspection', 'front-facts', 'report-lock', 'bring-business'];
     for (const r of wall.rows) {
       for (const f of ['assets/show/' + r.rec + '.mp4', 'assets/show/' + r.rec + '-poster.jpg', r.href.slice(1) + '.html']) if (!fs.existsSync(path.join(site, f))) missing.push(f);
-      if (fs.existsSync(path.join(site, r.href.slice(1) + '.html')) && !fs.readFileSync(path.join(site, r.href.slice(1) + '.html'), 'utf8').includes(r.rec)) missing.push(r.href + ' does not carry ' + r.rec);
+      if (!HOME_ONLY.includes(r.rec) && fs.existsSync(path.join(site, r.href.slice(1) + '.html')) && !fs.readFileSync(path.join(site, r.href.slice(1) + '.html'), 'utf8').includes(r.rec)) missing.push(r.href + ' does not carry ' + r.rec);
     }
-    ok(at + "every row's recording and poster exist, and its page carries that recording", n > 0 && missing.length === 0, missing.join(', '));
+    ok(at + "every row's recording, poster and page exist, and a page that had the recording still carries it", n > 0 && missing.length === 0, missing.join(', '));
     ok(at + 'no row repeats a recording, the tour\'s included, and each is at least 44 px tall', new Set(wall.rows.map((r) => r.rec)).size === n && !wall.rows.some((r) => r.rec === 'spex-hey') && wall.rows.every((r) => r.h >= 44), JSON.stringify(wall.rows));
 
     await page.$eval('.fw-show', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -212,7 +214,7 @@ async function open(browser, w, h, more) {
     const href = await page.$eval('.fw-row', (a) => a.getAttribute('href'));
     const plain = await page.evaluate(() => ({ button: document.querySelector('.fw-play').getClientRects().length, video: !!document.querySelector('.fw video'), sw: document.documentElement.scrollWidth }));
     await Promise.all([page.waitForURL('**' + href), page.click('.fw-row')]);
-    ok('wall without JavaScript: no play button, and a row opens the page that carries its recording', plain.button === 0 && !plain.video && plain.sw <= 390, JSON.stringify([plain, href]));
+    ok('wall without JavaScript: no play button, and a row opens its feature page', plain.button === 0 && !plain.video && plain.sw <= 390, JSON.stringify([plain, href]));
     await ctx.close();
   }
   await browser.close();
