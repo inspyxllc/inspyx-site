@@ -935,17 +935,18 @@ async function open(browser, opts) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop });
     const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
     const seen = [];
-    for (const stop of ['guides', 'end']) {
+    // 2026-12-23: `head` brings the heading to mid-screen, so "on top" is checked at every size
+    for (const stop of ['guides', 'head', 'end']) {
       seen.push(await page.evaluate(async (stop) => {
         const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
-        const y = stop === 'end' ? document.documentElement.scrollHeight : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
+        const y = stop === 'end' ? document.documentElement.scrollHeight : stop === 'head' ? (() => { const r = g.querySelector('h2').getBoundingClientRect(); return r.top + r.height / 2 + window.pageYOffset - window.innerHeight / 2; })() : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
         window.scrollTo(0, y); if (f) { f.settle(); await f.rest(); }
         // 2026-12-23: the heading counts as in view only when the point sampled (its vertical middle) is on screen
         const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
         return stop + ':' + getComputedStyle(g).backgroundColor + (b.top + b.height / 2 > 0 && b.top + b.height / 2 < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
       }, stop));
     }
-    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
+    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && /^head:rgb\(255, 255, 255\) on top$/.test(seen[1]) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
     await ctx.close();
   }
 
