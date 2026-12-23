@@ -350,8 +350,15 @@
     }
   }
 
+  // When the reader is already below the demo (a jump link, a page opened at an anchor), building it makes the
+  // section taller above them; move the page by the same amount so what they jumped to stays where it is.
+  function buildKeep() {
+    var r = root.getBoundingClientRect(), above = r.top < 0 && r.bottom <= window.innerHeight, before = r.height;
+    build();
+    if (above) window.scrollBy({ top: root.getBoundingClientRect().height - before, behavior: 'instant' });
+  }
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { io.disconnect(); build(); } }, { rootMargin: '400px 0px' });
+    var io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { io.disconnect(); buildKeep(); } }, { rootMargin: '400px 0px' });
     io.observe(root);
   } else build();
 })();
