@@ -54,6 +54,8 @@ const EDITS = [
   [1, 'var took = goLive();', "var took = goLive();\n      if (host) top.classList.add('touched');"],
   [1, "$('[data-replay]').addEventListener('click', replay);", "$('[data-replay]', box).addEventListener('click', replay);"],
   [1, 'var api = {\n      L: L,', 'var api = {\n      root: box, L: L,'],
+  /* (a pointer moving before this scene has been laid out must not leave it a lean that is not a number) */
+  [1, 'function lean(x, y) { ', 'function lean(x, y) { if (!isFinite(x + y)) return; '],
   [1, 'def.build(api);\n    layout();',
     'def.build(api);\n    if (host) return host.control({\n      api: api, L: L, layout: layout, place: place, film: film, liveSeg: liveSeg, replay: replay,\n      state: function () { return { pose: pose, out: lastOut }; }, setFrom: function (v) { from = v; }\n    });\n    layout();']
 ];

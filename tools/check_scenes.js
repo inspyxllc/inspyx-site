@@ -99,6 +99,8 @@ async function size(browser, name) {
   i = await info(page);
   ok('before its first mark nothing of the layer is seen or reached', i.state === 'off' && i.visible === 0, i);
 
+  // (a mouse that moves about before the scene has ever been placed, as a visitor's does)
+  if (wide) { await page.mouse.move(w * 0.8, h * 0.6); await page.mouse.move(w * 0.7, h * 0.5, { steps: 5 }); }
   await watch(page);
   // (long tasks: only Chromium reports them)
   await page.evaluate(() => { window.__long = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { const x = window.__inspyxFilm._lv.of(window.__n); if (x.state === 'up') window.__long.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) { /* not here */ } });
