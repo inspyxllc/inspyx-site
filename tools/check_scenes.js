@@ -9,9 +9,13 @@ const URL_ = process.env.URL || 'http://localhost:4173/';
 const ENGINE = process.env.BROWSER || 'chromium';
 const SIZES = process.argv.slice(2).length ? process.argv.slice(2) : ['1440x900', '1211x908', '1024x768', '390x844', '375x667'];
 // what a press does in each live scene: what is pressed, and what the device then says
-const PRESS = { business: { button: '[data-day="22"]', says: /Jan 22/ } };
+const LIVE = {
+  business: { n: 2, shot: 'desk', button: '[data-day="22"]', says: /Jan 22/, mark2: 'booked' },
+  mia: { n: 1, shot: 'cab', button: '[data-act="done"]', says: /Mark as not done/, mark2: 'price' }
+};
+const NAMES = (process.env.SCENES || 'mia,business').split(',');
 
-let failed = 0;
+let failed = 0, S = null;
 const ok = (name, good, note) => { if (!good) failed++; console.log((good ? '  ok   ' : '  FAIL ') + name + (good || note === undefined ? '' : ' -> ' + JSON.stringify(note))); };
 
 async function open(browser, w, h, opts, before) {
@@ -22,6 +26,7 @@ async function open(browser, w, h, opts, before) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.route('**/_vercel/**', (r) => r.fulfill({ body: '', contentType: 'application/javascript' }));
+  await page.addInitScript((n) => { window.__n = n; }, S.n);
   if (before) await before(page);
   await page.goto(URL_, { waitUntil: 'load' });
   await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' }).catch(() => {});
@@ -31,8 +36,8 @@ async function open(browser, w, h, opts, before) {
 
 // the state of the first live scene and where the scroll is in its stretch
 const info = (page) => page.evaluate(() => {
-  const f = window.__inspyxFilm, x = f._lv && f._lv.all[0], q = f._scn.find((s) => s.n === 2), at = f._shotAt(f._lastFs);
-  const marks = f._lvMarks(2, q.h), e = scrollY + f._V - q.top;
+  const f = window.__inspyxFilm, x = f._lv && f._lv.of(window.__n), q = f._scn.find((s) => s.n === window.__n), at = f._shotAt(f._lastFs);
+  const marks = f._lvMarks(window.__n, q.h), e = scrollY + f._V - q.top;
   const seen = x ? [...x.root.querySelectorAll('*')].filter((n) => { const c = getComputedStyle(n), r = n.getBoundingClientRect(); return c.visibility === 'visible' && c.display !== 'none' && r.width > 0 && r.height > 0; }).length : 0;
   return {
     y: scrollY, e: Math.round(e), h: q.h, marks, top0: q.top - f._V, shot: at && at.shot.id, ready: !!x && x.ready,
@@ -51,7 +56,7 @@ async function scrollTo(page, e, step = 40, gap = 100) {
 }
 
 const until = async (page, test, ms = 4000) => { const t0 = Date.now(); let i = await info(page); while (!test(i) && Date.now() - t0 < ms) { await page.waitForTimeout(100); i = await info(page); } return i; };
-const centre = (page, sel) => page.evaluate((sel) => { const n = window.__inspyxFilm._lv.all[0].root.querySelector(sel); if (!n) return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+const centre = (page, sel) => page.evaluate((sel) => { const n = window.__inspyxFilm._lv.of(window.__n).root.querySelector(sel); if (!n) return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
 
 // every frame from here on: where the device is, where the picture's own device is drawn, and whether anything is blank
 const watch = (page) => page.evaluate(() => {
@@ -60,7 +65,7 @@ const watch = (page) => page.evaluate(() => {
   const gx = g.getContext('2d', { willReadFrequently: true });
   (function one() {
     if (window.__watch !== S) return;
-    const x = f._lv && f._lv.all[0];
+    const x = f._lv && f._lv.of(window.__n);
     gx.clearRect(0, 0, 8, 8); gx.drawImage(cv, 0, 0, 8, 8);
     const d = gx.getImageData(0, 0, 8, 8).data;
     let empty = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) empty++;
@@ -91,7 +96,7 @@ async function size(browser, name) {
 
   await watch(page);
   // (long tasks: only Chromium reports them)
-  await page.evaluate(() => { window.__long = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { const x = window.__inspyxFilm._lv.all[0]; if (x.state === 'up') window.__long.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) { /* not here */ } });
+  await page.evaluate(() => { window.__long = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { const x = window.__inspyxFilm._lv.of(window.__n); if (x.state === 'up') window.__long.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) { /* not here */ } });
   await scrollTo(page, i.marks[0] + 30);
   i = await until(page, (i) => i.state === 'up');
   ok('it starts at its first mark', i.state === 'up' && i.seg === 'main' && i.t < 2, i);
@@ -114,16 +119,16 @@ async function size(browser, name) {
   await scrollTo(page, i.marks[1] + 20);
   await page.waitForTimeout(1500);
   i = await info(page);
-  const booked = await page.evaluate(() => window.__inspyxFilm._lv.all[0].def.beats.find((b) => b.name === 'booked').at);
+  const booked = await page.evaluate((m) => window.__inspyxFilm._lv.of(window.__n).def.beats.find((b) => b.name === m).at, S.mark2);
   const wall = (Date.now() - at1) / 1000;
   ok('scrolled past the next mark it catches up', i.t >= Math.min(booked, t1 + 1.3 * wall), { from: t1, to: i.t, wall, booked });
 
   await scrollTo(page, i.marks[2] + 20);
   i = await until(page, (i) => i.done, 25000);
-  const live = await page.evaluate(() => { const x = window.__inspyxFilm._lv.all[0]; return x.p.api.isLive === true && x.director.time() >= x.director.seg.dur; });
+  const live = await page.evaluate(() => { const x = window.__inspyxFilm._lv.of(window.__n); return x.p.api.isLive === true && x.director.time() >= x.director.seg.dur; });
   ok('it plays to its end and rests, live', i.state === 'up' && i.done && i.seen && live, i);
   const clear = await page.evaluate(() => {
-    const x = window.__inspyxFilm._lv.all[0], r = x.root.querySelector('.device').getBoundingClientRect(), c = x.card.getBoundingClientRect();
+    const x = window.__inspyxFilm._lv.of(window.__n), r = x.root.querySelector('.device').getBoundingClientRect(), c = x.card.getBoundingClientRect();
     return { device: [r.left, r.top, r.right, r.bottom].map(Math.round), card: [c.left, c.top, c.right, c.bottom].map(Math.round), head: x.card.classList.contains('lv-head') };
   });
   ok('at rest the device keeps clear of the page\'s card and stays in the window', (wide ? clear.device[0] >= clear.card[2] : clear.head && clear.device[1] >= clear.card[3] - 2) && clear.device[2] <= w && clear.device[3] <= h, clear);
@@ -140,17 +145,21 @@ async function size(browser, name) {
   await page.waitForTimeout(500);
   i = await info(page);
   ok('scrolling over the device moves the page', i.y > y0 + 30, { from: y0, to: i.y });
-  const styles = await page.evaluate(() => { const r = window.__inspyxFilm._lv.all[0].root; return { touch: getComputedStyle(r.querySelector('.device')).touchAction, inner: [...r.querySelectorAll('.scroll')].map((n) => getComputedStyle(n).overflowY) }; });
+  const styles = await page.evaluate(() => { const r = window.__inspyxFilm._lv.of(window.__n).root; return { touch: getComputedStyle(r.querySelector('.device')).touchAction, inner: [...r.querySelectorAll('.scroll')].map((n) => getComputedStyle(n).overflowY) }; });
   ok('until pressed, nothing in the device scrolls or takes the finger', styles.touch === 'pan-y' && styles.inner.every((v) => v === 'hidden'), styles);
 
   // a press: the visitor's own turn
-  const P = PRESS[await page.evaluate(() => window.__inspyxFilm._lv.all[0].cfg.name)];
+  const P = S;
   const at = await centre(page, P.button);
-  if (wide) await page.mouse.click(at[0], at[1]); else await page.touchscreen.tap(at[0], at[1]);
+  // (the pointer arrives, then presses, as a hand does: WebKit can miss a click made in the same instant as the move)
+  if (wide) { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(250); await page.mouse.click(at[0], at[1]); } else await page.touchscreen.tap(at[0], at[1]);
+  // (up to 3 s: a busy machine can be slow to hand a click over)
+  const screen = () => page.evaluate(() => window.__inspyxFilm._lv.of(window.__n).root.querySelector('.screen').innerText);
+  let said = await screen();
+  for (let n = 0; n < 30 && !P.says.test(said); n++) { await page.waitForTimeout(100); said = await screen(); }
   await page.waitForTimeout(700);
-  const said = await page.evaluate(() => window.__inspyxFilm._lv.all[0].root.querySelector('.screen').innerText);
   ok('a press in the device does its thing', P.says.test(said), said.slice(0, 80));
-  const under = await page.evaluate(() => getComputedStyle(window.__inspyxFilm._lv.all[0].root.querySelector('.scroll') || document.body).overscrollBehaviorY);
+  const under = await page.evaluate(() => getComputedStyle(window.__inspyxFilm._lv.of(window.__n).root.querySelector('.scroll') || document.body).overscrollBehaviorY);
   ok('a screen that scrolls hands back to the page at its ends', under === 'auto', under);
   const y1 = (await info(page)).y;
   await page.keyboard.press('PageDown'); await page.waitForTimeout(700);
@@ -168,7 +177,7 @@ async function size(browser, name) {
   await scrollTo(page, i.h + 900);
   await page.waitForTimeout(600);
   i = await info(page);
-  ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && i.shot !== 'desk', i);
+  ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && i.shot !== S.shot, i);
 
   // back again: finished and live, with Replay
   await scrollTo(page, i.marks[2]);
@@ -232,8 +241,13 @@ async function pictures(browser) {
 
 (async () => {
   const browser = await pw[ENGINE].launch();
-  for (const s of SIZES) await size(browser, s);
-  await pictures(browser);
+  for (const name of NAMES) {
+    S = LIVE[name];
+    console.log('\n-- ' + name);
+    for (const s of SIZES) await size(browser, s);
+  }
+  S = LIVE.business;
+  if (NAMES.includes('business')) await pictures(browser);
   await browser.close();
   console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');
   process.exit(failed ? 1 : 0);

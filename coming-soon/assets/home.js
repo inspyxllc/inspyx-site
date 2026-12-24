@@ -78,6 +78,9 @@ var DESK_MOMENTS = [0.06, 0.43, 0.84], DESK_AWAY = 60, DESK_FROM = 715;
    place where, at every size of screen, the page's card has stopped covering the pill's place (measured: 475 px on a
    320 x 568 phone, 470 on the others), so the phone rings as soon as the stage is set. */
 var CALL_MOMENTS = [0.056, 0.51, 0.776], CALL_AWAY = 60;
+/* the live scenes (tools/scenes): which shot's picture holds each one's device. Mia's marks are px into her stretch:
+   the camera arrives at the cab's phone by the first and holds there */
+var LIVE_SHOT = { 1: 'cab', 2: 'desk' }, CALL_LIVE = [1000, 1250, 1500];
 /* where the call's part of its stretch starts, px into it (it ends 150 px before the stretch does); the call is drawn
    from 40 px before it (CALL_ON, in film time) */
 var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
@@ -2266,12 +2269,12 @@ g.addColorStop(0, 'rgba(148,178,203,' + head.toFixed(3) + ')'); g.addColorStop(0
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, 90);
 }
 this._sizes(W, H);
-this._covered = {}; this._booked = false; this._tabletN = this._lv ? this._lv.of(2).tablet() : 1; this._markNow = 0;
+this._covered = {}; this._booked = !!this._lv && this._lv.of(1).tablet() === 2; this._tabletN = this._lv ? this._lv.of(2).tablet() : 1; this._markNow = 0;
 if (inAttic || now.shot.id === 'vent') this._spex(ctx, W, H, t, T, inAttic);
 this._screen(ctx);
 if (!inAttic) {
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
-if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
+if (!this._lvOwns(1) && T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (!this._lvOwns(2) && T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.fill(0); this._pagesShown = false; }
 }
@@ -2279,7 +2282,9 @@ if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.
 /* (the next scene's card waits while a live device is up, as it does for the office's cards) */
 if (this._lv && this._lv.of(2).state !== 'off' && !this._isWide && !still) this._spexWait = true;
 if (inAttic || this._lvOwns(2) || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
-if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
+/* (and the office's card waits while Mia's live phone is up) */
+if (this._lv && this._lv.of(1).state !== 'off' && !this._isWide && !still) this._deskWait = true;
+if (inAttic || this._lvOwns(1) || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
 if (!inAttic) this._talkLive = [];
 this._layScreen(T, now.shot, shotIn, 1 - 0.3 * q5);
 }
@@ -4113,13 +4118,16 @@ if (!this._lvSrc) return;
 doc.documentElement.classList.add('lv-scenes');
 /* the camera arrives at the tailgate as the scene's first mark is reached and holds the last picture from there, the
    one the device rises out of (motion off and data saving: that one too) */
-const desk = this._film.shots.find((s) => s.id === 'desk');
-this._deskWas = [desk.to, desk.still];
-desk.to = [2, 'LV']; desk.still = 1;
+this._lvWas = [];
+for (const n in LIVE_SHOT) {
+const shot = this._film.shots.find((s) => s.id === LIVE_SHOT[n]);
+this._lvWas.push([shot, shot.to, shot.still]);
+shot.to = [+n, 'LV']; shot.still = 1;
+}
 window.addEventListener('load', () => (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => this._lvLoad(), { timeout: 1500 }));
 }
 
-_lvOwns(n) { return n === 2 && !!this._lvSrc; }
+_lvOwns(n) { return n in LIVE_SHOT && !!this._lvSrc; }
 
 _lvLoad() {
 if (!this._lvSrc || this._lvAsked) return;
@@ -4137,24 +4145,44 @@ this._lvSrc = null;
 doc.documentElement.classList.remove('lv-scenes');
 if (this._lv) for (const x of this._lv.all) { x.ready = false; x.off(); x.host.remove(); }
 this._lv = null;
-const desk = this._film.shots.find((s) => s.id === 'desk');
-desk.to = this._deskWas[0]; desk.still = this._deskWas[1];
+for (const w of this._lvWas) { w[0].to = w[1]; w[0].still = w[2]; }
 this._picsNew = true; this.wake();
 }
 
 /* a live scene's marks, px into its stretch: the same places the film's own moments start at */
 _lvMarks(n, h) {
+if (n === 1) return CALL_LIVE;
 const sp = this._seqSpan(n, this._V, h);
 return DESK_MOMENTS.map((m) => sp[0] + m * (sp[1] - sp[0]));
 }
+
+/* A live scene's spoken line, under the voice's own rules: it waits for no one (false: say it again next frame), it
+   is not said on a hurried page, and it is the voice's line like any other (a newer one makes it give way, the sheet
+   or a hidden tab ends it). */
+_lvSay(sc, i) {
+const V = this._vo, pl = V && V.pl;
+if (!V || !V.on || !pl || V.mode[sc] !== 'voice' || !pl.has(sc + i) || this._held || doc.hidden || this._isOff) return false;
+if (Math.abs(this._speed || 0) >= VOICE.fast) return false;
+if (pl.busy() || (V.free && pl.t() < V.free)) { if (V.now && !V.now.fate) this._vYield(V.now); return false; }
+V.free = 0;
+const id = sc + i, when = pl.t(), L = pl.lines[id], n = (this._now || 0) / 1000;
+if (!pl.say(id, when)) return false;
+const log = { line: id, scene: sc, moment: -1, start: Math.round(n * 1000) / 1000, due: Math.round(n * 1000) / 1000, fc: this._fc, speed: Math.round(this._speed || 0), ended: null, how: null, left: null };
+V.log.push(log);
+if (V.log.length > 200) V.log.shift();
+V.now = { id: id, sc: sc, k: -1, i: i, t0: when, len: L.len, log: log, fate: null, still: true };
+return true;
+}
+
+_lvHush(sc) { const V = this._vo, c = V && V.now; if (c && c.still && c.sc === sc && !c.fate) this._vYield(c); }
 
 _lvStep(fs, gapMs, gone, settle) {
 if (!this._lv) return;
 for (const x of this._lv.all) {
 const n = x.cfg.n, q = (this._scn || []).find((s) => s.n === n);
 if (!q) continue;
-const tab = x.tablet(), was = x.state;
-x.step({ e: fs + this._V - q.top, h: q.h, away: DESK_AWAY, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
+const tab = x.tablet(), was = x.state, away = n === 1 ? CALL_AWAY : DESK_AWAY;
+x.step({ e: fs + this._V - q.top, h: q.h, away: away, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
 settle: !!settle, held: !!this._held, still: this._still(), speed: this._speed || 0, dt: this._held ? 0 : this._mode === 'step' ? Math.max(0, gapMs) / 1000 : Math.min(Math.max(0, gapMs), 50) / 1000 });
 /* (the canvas is painted again only when what lies on it or around it changes: the picture's own screen, a card) */
 if (x.state !== was || x.tablet() !== tab) this._picsNew = true;

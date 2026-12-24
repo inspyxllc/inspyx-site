@@ -318,6 +318,7 @@ html .snd.s-load,html .snd.s-on,html .snd.s-speak{--sb:var(--glass-btn); --se:tr
 .scene-desk{min-height:1300px}
 /* (the office, when its scene is live: long enough that the device is up for about a screen and a half of scrolling) */
 html.lv-scenes .scene-desk{min-height:1800px}
+html.lv-scenes .scene-call{min-height:2000px}
 /* While a live device is up (tools/scenes): the words' empty sections let a press through to it, and on a phone the
    scene's card is its heading only, where the device leaves it room (clear of the sound button on the right). */
 html.lv-up .story-text{pointer-events:none}

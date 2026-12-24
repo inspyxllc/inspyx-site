@@ -11,11 +11,16 @@
      mark asks to have been reached (a beat of the scene by name; its end for null or a name it does not have).
      tablet(at): the screen the picture's own tablet shows after the scene was left, where at(name) says whether that
      beat had been passed. Nothing here depends on how long a scene is or how many beats it has.
-     A later scene may add: from: 'below' (the device rises from under the frame: the picture has none);
-     heard(film, was, t, hurried) for its spoken lines; a def.leave(api) is called as the device goes down. */
+     A later scene may add: from: 'below' (the device rises from under the frame: the picture has none); pack, lines()
+     and again for its spoken lines (as Mia's); a def.leave(api) is called as the device goes down. */
   var SCENES = [
+    /* Mia's words are the call's recordings; the scene says when each starts (its own window.__mia). Sound switched on
+       once she has answered: the call is told again from there. */
+    { n: 1, name: 'mia', shot: 'cab', beats: ['price', null], tablet: function (at) { return at('message') ? 2 : 1; }, pack: 'call', again: 'answered',
+      lines: function () { return window.__mia.lines; } },
     { n: 2, name: 'business', shot: 'desk', beats: ['booked', null], tablet: function (at) { return at('marcus') ? 3 : at('booked') ? 2 : 1; } }
   ];
+  var LEAD = 0.06, LATE = 0.3;
   /* a rise or a descent the page makes by itself, s (the scene's first rise is its own); and how far above the
      window's foot the device ends, px */
   var MOVE_S = 0.35, FAST = 900, CATCH = 3;
@@ -28,14 +33,14 @@
   function Live(film, cfg, css) {
     var S = this;
     this.film = film; this.cfg = cfg; this.def = Shell.page.defs[cfg.name];
-    this.state = 'off'; this.seen = false; this.k = 0; this.ready = false; this.sheet = false; this.key = ''; this.up = false;
+    this.state = 'off'; this.said = {}; this.seen = false; this.k = 0; this.ready = false; this.sheet = false; this.key = ''; this.up = false;
     this.section = doc.querySelector('[data-scene="' + cfg.n + '"]');
     this.card = this.section.querySelector('[data-card]');
     var host = this.host = el('div', 'lv-host', this.section);
     host.setAttribute('data-live', cfg.name);
     host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:-1;visibility:hidden;pointer-events:none';
     var sr = host.attachShadow({ mode: 'open' }), link = el('link', '', sr);
-    var root = this.root = el('div', 'lv gone', sr);
+    var root = this.root = el('div', 'lv gone s-' + cfg.name, sr);
     root.innerHTML = '<div class="stage" data-stage><div class="scenery" data-scenery aria-hidden="true"></div><div class="glow" aria-hidden="true"></div><div class="hero" data-hero></div></div>' +
       '<button class="replay" type="button" data-replay aria-label="Replay the scene">&#8635; Replay</button>';
     var D = this.director = {
@@ -63,6 +68,45 @@
     root.addEventListener('click', function () { S.wake(); });
   }
 
+  /* the scene's spoken lines, each at its own start on the scene's clock: said once, dropped if the voice cannot take
+     it within LATE of then, or if the scene is catching up */
+  Live.prototype.heard = function (t, hurried) {
+    var cfg = this.cfg, film = this.film, said = this.said;
+    if (!cfg.lines) return;
+    cfg.lines().forEach(function (l, i) {
+      var from = l.start - LEAD;
+      if (said[i] || t < from) return;
+      if (hurried || t > from + LATE) said[i] = 'dropped';
+      else if (film._lvSay(cfg.pack, i)) said[i] = 'said';
+    });
+  };
+  /* the lines from `t` on are still to be said */
+  Live.prototype.unsay = function (t) {
+    var said = this.said = {};
+    if (this.cfg.lines && t > 0) this.cfg.lines().forEach(function (l, i) { if (l.start - LEAD < t) said[i] = 'past'; });
+  };
+  Live.prototype.hush = function () { if (this.cfg.pack) this.film._lvHush(this.cfg.pack); };
+  /* motion off: the still's lines, once each, in order */
+  Live.prototype.stillSaid = function () {
+    var cfg = this.cfg;
+    if (!cfg.lines || !this.film._still()) return;
+    var n = cfg.lines().length;
+    for (var i = 0; i < n; i++) if (!this.said[i]) { if (this.film._lvSay(cfg.pack, i)) this.said[i] = 'said'; return; }
+  };
+  /* sound switched on while the scene is up */
+  Live.prototype.asked = function () {
+    var V = this.film._vo, on = !!(this.cfg.pack && V && V.on && V.mode[this.cfg.pack] === 'voice');
+    var turned = on && this.soundWas === false;
+    this.soundWas = on;
+    if (!turned || this.state !== 'up' || this.film._still()) return;
+    var from = beat(this.def, this.cfg.again), p = this.p, D = this.director;
+    if (from == null || (D.seg === p.film && D.t < from)) return;
+    this.unsay(from);
+    p.api.isLive = false; p.setFrom(null); this.k = 1;
+    D.play(p.film, from);
+    this.wake();
+  };
+
   Live.prototype.wake = function () { this.film._picsNew = true; this.film.wake(); };
 
   /* ---- where things stand, in the layer's px (the canvas's) ---- */
@@ -76,7 +120,8 @@
     if (wide) g.left = Math.round(pageLeft(card) + card.offsetWidth - r.left + 24);
     else {
       card.classList.add('lv-head');
-      g.top = Math.max(140, Math.ceil(parseFloat(window.getComputedStyle(card).top) + card.offsetHeight) + 3);
+      /* (with room to spare: the card's height, read before it is stuck, can come out a few px short) */
+      g.top = Math.max(140, Math.ceil(parseFloat(window.getComputedStyle(card).top) + card.offsetHeight) + 9);
       if (!had) card.classList.remove('lv-head');
     }
     g.quad = this.quad(g);
@@ -138,7 +183,7 @@
   /* ---- up and down ---- */
   Live.prototype.start = function (finished, atOnce) {
     var p = this.p, api = p.api;
-    this.state = 'up'; this.t0 = null;
+    this.state = 'up'; this.unsay(0);
     this.root.querySelector('[data-replay]').hidden = !!this.film._still();
     if (finished) {
       this.k = atOnce ? 1 : 0.001;
@@ -154,6 +199,7 @@
   Live.prototype.finish = function () {
     var p = this.p, api = p.api, D = this.director;
     this.k = 1;
+    this.hush();
     if (D.seg === p.film) {
       D.t = D.seg.dur; D.tick();
       api.isLive = true; D.play(p.liveSeg(), 0.45);
@@ -193,14 +239,15 @@
     var head = this.g && this.g.phone && ((this.state === 'up' && (this.up || out > 0.001)) || (this.state === 'down' && out > 0.3));
     this.up = !!head;
     if (this.card.classList.contains('lv-head') !== this.up) this.card.classList.toggle('lv-head', this.up);
-    var cl = doc.documentElement.classList;
-    if (cl.contains('lv-up') !== (this.state === 'up')) cl.toggle('lv-up', this.state === 'up');
+    var cl = doc.documentElement.classList, any = this.all.some(function (x) { return x.state === 'up'; });
+    if (cl.contains('lv-up') !== any) cl.toggle('lv-up', any);
   };
 
   Live.prototype.down = function (atOnce) {
     var st = this.p.state();
     this.from = { pose: st.pose || this.p.L.home, out: this.out() };
     this.state = 'down'; this.k = atOnce ? 0 : 1;
+    this.hush();
     if (this.def.leave) this.def.leave(this.p.api);
   };
 
@@ -240,6 +287,8 @@
       if (this.k <= 0) { this.off(); this.wake(); return; }
       this.after();
     } else if (this.state === 'up') {
+      this.asked();
+      this.stillSaid();
       var D = this.director, film = D.seg === this.p.film;
       if (o.settle || o.held) { if (this.k < 1 || !D.done) { this.finish(); this.after(); } return; }
       if (this.k < 1) {
@@ -259,10 +308,11 @@
           if (D.t < to) rate = CATCH;
         }
         var was = D.t;
+        if (rate > 1) this.hush();
         D.t += o.dt * rate;
         if (film && rate > 1) D.t = Math.min(D.t, Math.max(to, was + o.dt));
         D.tick();
-        if (film && this.cfg.heard) this.cfg.heard(this.film, was, D.t, rate > 1);
+        if (film) this.heard(D.t, rate > 1);
       }
       if (film && D.t >= D.seg.dur) this.seen = true;
     }
@@ -281,6 +331,7 @@
     list: SCENES,
     mount: function (film, css) {
       var all = SCENES.filter(function (c) { return Shell.page.defs[c.name]; }).map(function (c) { return new Live(film, c, css); });
+      all.forEach(function (x) { x.all = all; });
       return { all: all, of: function (n) { return all.filter(function (s) { return s.cfg.n === n; })[0]; } };
     }
   };

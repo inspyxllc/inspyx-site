@@ -366,9 +366,13 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
+  // (Mia's call and the office are live now: tools/scenes, checked by tools/check_scenes.js. Their scroll-told stories
+  // are what stands in where the scenes' script cannot be had, so the checks of those stories switch the scenes off.)
+  const NOLIVE = () => { window.__gwNoScenes = true; };
+
   // ---- motion turned off
   {
-    const { ctx, page, errs } = await open(browser, { still: true });
+    const { ctx, page, errs } = await open(browser, { still: true, init: NOLIVE });
     const T = [];
     // (Mia's stretch is 1,300 px: the places in the scenes after it lie 1,000 px higher than they did; her first mark
     // is 480 px into it, so its start is looked at 420 px in)
@@ -404,6 +408,7 @@ async function open(browser, opts) {
   const Q2 = '“Can you come tomorrow morning?”', A2 = '“Yes. You’re booked for 9:00 AM.”';
   const CALL_AT = [[0, 0.5], [0, null], [1, 1.0], [1, null], [2, 0.5], [2, 1.5], [2, null]];
   const HELD = () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; };
+  const TOLD = '(' + NOLIVE + ')();(' + HELD + ')()';
   const callAt = async (page, k, x) => page.evaluate(async ([k, x]) => {
     const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     window.__inspyxClock.pose = x == null ? null : { moment: x };
@@ -411,7 +416,7 @@ async function open(browser, opts) {
     return f._callLive.join(' | ');
   }, [k, x]);
   {
-    const { ctx, page, errs } = await open(browser, { init: HELD });
+    const { ctx, page, errs } = await open(browser, { init: TOLD });
     const w = await page.evaluate(() => { const f = window.__inspyxFilm, c = f._call; return { say: c.say.map((l) => l.who + ' / ' + l.label + ': ' + l.text), small: [c.ring, c.answered, c.booked[0], c.booked[1]].join(' / '), booked: document.querySelector('[data-call]').getAttribute('data-booked'), when: document.querySelector('[data-desk] [data-row]').getAttribute('data-when'), from: f._desk.rows[0].from, text: document.querySelector('[data-call]').textContent.replace(/\s+/g, ' ').trim() }; });
     ok('Mia\'s scene: two questions, two answers and the small cards, read from the page\'s own words',
       w.say.length === 4 && w.say[0] === 'call / Caller: How much for a 2,000-square-foot house?' && w.say[1] === 'mia / Mia: A house that size is $425.'
@@ -432,7 +437,7 @@ async function open(browser, opts) {
     // the caller's words on a white card and Mia's on a black one: the page's own pixels, 12 px inside each card's
     // right edge, half way down, summed over the three channels (paper above 600, glass under 150), at the rests of
     // the price and of the booking (the result is paper)
-    const { ctx, page } = await open(browser, { init: HELD });
+    const { ctx, page } = await open(browser, { init: TOLD });
     const px = async (x, y) => { const b = await page.screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } }); const zlib = require('zlib'); let o = 8, idat = []; while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8); if (t === 'IDAT') idat.push(b.slice(o + 8, o + 8 + n)); o += 12 + n; } const raw = zlib.inflateSync(Buffer.concat(idat)); return raw[1] + raw[2] + raw[3]; };
     const ink = [];
     for (const k of [1, 2]) {
@@ -447,7 +452,7 @@ async function open(browser, opts) {
   }
   {
     // motion off: each of the three moments is a still, its rest (and nothing before the first)
-    const { ctx, page, errs } = await open(browser, { still: true });
+    const { ctx, page, errs } = await open(browser, { still: true, init: NOLIVE });
     const seen = [];
     for (const u of [0.03, 0.2, 0.6, 0.9]) {
       await page.evaluate((v) => window.scrollTo(0, window.__inspyxFilm.callScroll(v)), u);
@@ -475,7 +480,6 @@ async function open(browser, opts) {
   //      at three sizes (on 375 x 667 the reply takes the request's place)
   //      The office is live now (tools/scenes, checked by tools/check_scenes.js); this scroll-told story is what stands
   //      in where its script cannot be had, so these checks switch the live scene off.
-  const NOLIVE = () => { window.__gwNoScenes = true; };
   {
     const RQ1 = '“Can you inspect 412 Palm Ave on Friday afternoon?”', RR1 = '“Friday at 2:00 PM is open. The inspection is $425.”';
     const RQ2 = '“I need a pre-listing inspection early next week.”', RR2 = '“Monday at 10:00 AM is open. The inspection is $375.”';

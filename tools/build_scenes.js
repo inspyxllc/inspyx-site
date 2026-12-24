@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..'), SRC = path.join(__dirname, 'scenes'), OUT = path.join(ROOT, 'coming-soon', 'assets');
-const SCENES = ['business'];                       // one name for each scene-<name>.js / .css in the page
+const SCENES = ['mia', 'business'];                       // one name for each scene-<name>.js / .css in the page
 const FILES = ['edit.js', 'shell.js', 'shell.css'].concat(...SCENES.map((n) => ['scene-' + n + '.js', 'scene-' + n + '.css']));
 
 const lab = process.argv[2];
@@ -61,14 +61,14 @@ function shell(text) {
 
 // Every selector goes under the layer's class; the classes the shell puts on <html> go on the layer itself. The lab's
 // own header and page card are not used (the page's real ones are), so their rules are left out.
-function scoped(css) {
+function scoped(css, at = '.lv') {
   css = css.replace(/\/\*[\s\S]*?\*\//g, '');
   if (/@/.test(css)) throw new Error('an at-rule in a scene stylesheet: teach tools/build_scenes.js about it');
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => {
     const list = sel.split(/,(?![^(]*\))/).map((s) => s.trim()).filter((s) => !/^(html|body)$/.test(s) && !/\.(bar|bar-r|logo|card|tag|kicker)(?![\w-])/.test(s)).map((s) => {
-      if (/^html/.test(s)) return s.replace(/^html/, '.lv');
-      if (/^\.(phone|short|slim|playing|zoomed)(?![\w-])/.test(s)) return '.lv' + s;
-      return '.lv ' + s;
+      if (/^html/.test(s)) return s.replace(/^html/, at);
+      if (/^\.(phone|short|slim|playing|zoomed)(?![\w-])/.test(s)) return at + s;
+      return at + ' ' + s;
     });
     return list.length ? list.join(',') + '{' + body + '}' : '';
   }).join('\n');
@@ -80,7 +80,7 @@ const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
 const pictures = (t) => t.replace(/(["'(])assets\/(?=[\w.-]+\.\w+)/g, '$1/assets/scenes/');
 
 const js = [read('edit.js'), shell(read('shell.js')), read('page.js')].concat(SCENES.map((n) => pictures(read('scene-' + n + '.js')))).join('\n;\n');
-const css = [scoped(read('shell.css'))].concat(SCENES.map((n) => scoped(pictures(read('scene-' + n + '.css'))))).concat(read('page.css')).join('\n');
+const css = [scoped(read('shell.css'))].concat(SCENES.map((n) => scoped(pictures(read('scene-' + n + '.css')), '.lv:where(.s-' + n + ')'))).concat(read('page.css')).join('\n');
 
 const names = {};
 for (const [ext, text] of [['js', min(js, 'js')], ['css', min(css, 'css')]]) {
