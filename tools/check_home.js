@@ -473,6 +473,9 @@ async function open(browser, opts) {
   //      booked; the form and its reply, booked). What the checks read is the latest moment's rest, or, with the
   //      clock held and a pose of `moment` seconds into it, what that picture shows: three rests and four mid-states
   //      at three sizes (on 375 x 667 the reply takes the request's place)
+  //      The office is live now (tools/scenes, checked by tools/check_scenes.js); this scroll-told story is what stands
+  //      in where its script cannot be had, so these checks switch the live scene off.
+  const NOLIVE = () => { window.__gwNoScenes = true; };
   {
     const RQ1 = '“Can you inspect 412 Palm Ave on Friday afternoon?”', RR1 = '“Friday at 2:00 PM is open. The inspection is $425.”';
     const RQ2 = '“I need a pre-listing inspection early next week.”', RR2 = '“Monday at 10:00 AM is open. The inspection is $375.”';
@@ -483,7 +486,7 @@ async function open(browser, opts) {
     const F = 'Friday, 2:00 PM', Mo = 'Monday, 10:00 AM';
     const solo = [J1, RQ1, RQ1 + ' | ' + RR1, F, RQ2, RQ2 + ' | ' + RR2, Mo, ''];
     for (const [w, h, desktop, isPhone] of [[393, 852, false, true], [375, 667, false, true], [1440, 900, true, false]]) {
-      const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
+      const { ctx, page, errs } = await open(browser, { w, h, desktop, init: '(' + NOLIVE + ')();(' + HELD + ')()' });
       const seen = [], bad = [];
       for (const [k, x] of DESK_AT) {
         const r = await page.evaluate(async ([k, x]) => {
@@ -507,14 +510,14 @@ async function open(browser, opts) {
         JSON.stringify(seen) === JSON.stringify(want) && bad.length === 0 && errs.length === 0, bad.join(' ; ') + ' || ' + seen.join(' || '));
       if (w === 393) {
         const T = await page.evaluate(async () => { const f = window.__inspyxFilm, s = f._scn, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); window.scrollTo(0, f.deskMoment(2)); await fr(); return [Math.round(f._lastT * 1000) / 1000, f._talkU, s[1].h, s[2].top - s[1].top]; });
-        ok('the office\'s stretch of page is 1,300 px and the film\'s clock runs straight through it: resting on the last booking it is short of the next scene', T[0] > 2.75 && T[0] < 3 && T[1] === 0 && T[2] === 1300 && T[3] === 1300, T.join(', '));
+        ok('the office\'s stretch of page is 1,800 px and the film\'s clock runs straight through it: resting on the last booking it is short of the next scene', T[0] > 2.75 && T[0] < 3 && T[1] === 0 && T[2] === 1800 && T[3] === 1800, T.join(', '));
       }
       await ctx.close();
     }
   }
   {
     // motion off: each of the three moments is a still, its rest (and nothing before the first)
-    const { ctx, page, errs } = await open(browser, { still: true, w: 393, h: 852 });
+    const { ctx, page, errs } = await open(browser, { still: true, w: 393, h: 852, init: NOLIVE });
     const seen = [];
     for (const y of ['before', 0, 1, 2]) {
       await page.evaluate((y) => { const f = window.__inspyxFilm; window.scrollTo(0, y === 'before' ? f.deskMoment(0) - 150 : f.deskMoment(y)); }, y);
@@ -870,7 +873,7 @@ async function open(browser, opts) {
 
   // ---- a very tall window (a large monitor, or one turned upright): each sequence still plays out inside its own stretch
   for (const [w, h] of [[1600, 1900], [1200, 2300]]) {
-    const { ctx, page, errs } = await open(browser, { w, h, desktop: true });
+    const { ctx, page, errs } = await open(browser, { w, h, desktop: true, init: () => { window.__gwNoScenes = true; } });
     const seen = [];
     for (const [n, live] of [[1, '_callLive'], [2, '_deskLive'], [3, '_talkLive']]) {
       seen.push(await page.evaluate(async ([n, live]) => {

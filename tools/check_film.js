@@ -264,7 +264,9 @@ async function words(browser, url, ok) {
       }
       return { bad, n: Object.keys(seen).length };
     });
-    ok(w + 'x' + h + ': at rest wherever a speech or booking card is up, the page\'s card is whole', r.bad.length === 0 && r.n === 3, r.bad.slice(0, 8).join(' ; ') || r.n + ' scenes');
+    // (two scenes, the call and the conversation: the office is live, tools/scenes, and puts up no cards of the film's;
+    // its own card is checked by tools/check_scenes.js)
+    ok(w + 'x' + h + ': at rest wherever a speech or booking card is up, the page\'s card is whole', r.bad.length === 0 && r.n === 2, r.bad.slice(0, 8).join(' ; ') || r.n + ' scenes');
     await ctx.close();
   }
 }
