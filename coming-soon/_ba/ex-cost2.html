@@ -71,9 +71,9 @@ button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
 .after .note{font-size:15px;color:#5A5A5F}
 
 @media(max-width:1100px){.world{--s:1.05}.stage{height:420px}h1{font-size:38px}}
-@media(max-width:860px){.nav{display:none}.top{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px;margin:0 auto}.stage{height:400px}}
-@media(max-width:640px){main{padding:4px 14px 28px}.top{padding:28px 18px 8px;border-radius:26px}h1{font-size:32px}.lead{font-size:17px}.total{font-size:42px}.stage{height:330px}.world{--s:.86;bottom:70px}.names{bottom:14px}.after h2{font-size:24px}}
-@media(max-width:380px){.logo span{font-size:15px;letter-spacing:.13em}.cta{padding:0 14px}.world{--s:.76}.stage{height:300px}}
+@media(max-width:860px){.nav{display:none}.top{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px;margin:0 auto}.stage{height:380px}}
+@media(max-width:640px){main{padding:4px 14px 28px}.top{padding:28px 18px 8px;border-radius:26px}h1{font-size:32px}.lead{font-size:17px}.total{font-size:42px}.stage{height:268px;margin-top:6px}.world{--s:.9;bottom:56px}.names{bottom:12px}.after h2{font-size:24px}}
+@media(max-width:380px){.logo span{font-size:15px;letter-spacing:.13em}.cta{padding:0 14px}.world{--s:.78}.stage{height:248px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
@@ -139,7 +139,7 @@ button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
   $('top').classList.toggle('off',!mia);
   $('planp').textContent=usd(p);
   $('sum').textContent=usd(sum);
-  $('vs').textContent=usd(SPEC-sum)+' a month less than Spectora'+(mia?'':', before adding Mia');
+  $('vs').textContent=usd(SPEC-sum)+' a month less than Spectora';
   $('fine').textContent=(tier===0?(mia?"First 30 days: only Mia's $24.95.":'First 30 days free.'):'Paid up front, with a 30-day money-back guarantee.')+(mia?` The plan alone is also $${y} a year.`:` Or $${y} a year.`);
  }
  picks.forEach((b,i)=>b.addEventListener('click',()=>{tier=i;draw()}));
