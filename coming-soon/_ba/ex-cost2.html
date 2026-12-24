@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software cost page: price towers, second version</title>
+<meta name="claude:search" content="Second design example for the top of Gablewalk's software cost page: two to-scale price columns, a Gablewalk plan with Mia on top beside Spectora's $109 a month, with a plan picker and a Mia switch. A mock-up, not the live page.">
+<style>
+:root{color-scheme:light;--ink:#1D1D1F;--soft:#45454A;--mute:#6E6E73}
+*{margin:0;padding:0;box-sizing:border-box;min-width:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.55;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.tip{padding:10px 16px;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;text-align:center}
+.head{display:flex;align-items:center;gap:12px;width:calc(100% - 16px);max-width:980px;min-height:56px;margin:8px auto;padding:5px 6px 5px 16px;border:1px solid rgba(0,0,0,.08);border-radius:999px;background:#fff;box-shadow:0 12px 28px -12px rgba(0,0,0,.22)}
+.logo{display:flex;align-items:center;gap:9px;margin-right:auto}
+.logo svg{width:22px;height:22px;flex:none}
+.logo span{font-family:"Noto Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;letter-spacing:.17em;line-height:1}
+.nav{display:flex;gap:24px;font-weight:600;padding-right:12px;white-space:nowrap}
+.cta{flex:none;display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#000;color:#fff;font-weight:600;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:6px 32px 40px}
+
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;border-radius:32px;background:linear-gradient(180deg,#EEF3F9 0%,#F6F8FB 60%,#FBFAF8 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);padding:44px 48px}
+.by{margin-top:12px;font-size:14px;color:var(--mute)}
+h1{font-size:44px;line-height:1.08;letter-spacing:-.035em;font-weight:760}
+.lead{margin-top:14px;font-size:19px;color:var(--soft)}
+
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:26px;padding:4px;border-radius:14px;background:#E3E8EF}
+button{border:0;font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
+.pick button{min-height:46px;padding:6px;border-radius:11px;background:none;font-size:15px;font-weight:600;line-height:1.2;color:#3A3A3E;transition:background .25s,box-shadow .25s,color .25s}
+.pick button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px -4px rgba(0,0,0,.14)}
+.mia{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:10px 14px 10px 16px;min-height:60px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07);text-align:left;font-size:16px;line-height:1.35}
+.mia span{flex:1}
+.mia small{font-size:14px;color:var(--mute)}
+.mia i{position:relative;flex:none;width:51px;height:31px;border-radius:99px;background:#D1D5DB;transition:background .25s}
+.mia i::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s ease}
+.mia[aria-checked=true] i{background:#2E9E62}
+.mia[aria-checked=true] i::after{transform:translateX(20px)}
+.total{margin-top:22px;font-size:48px;line-height:1.05;letter-spacing:-.035em;font-weight:740;font-variant-numeric:tabular-nums}
+.total small{font-size:19px;letter-spacing:-.01em;font-weight:600;color:var(--soft)}
+.vs{margin-top:8px;font-size:17px;font-weight:600;color:#1E7A4B}
+.fine{margin-top:4px;min-height:3.1em;font-size:15px;color:var(--mute)}
+
+/* Columns: real CSS boxes, drawn to scale at 1.8 px per dollar. Light from the top left. */
+.stage{position:relative;height:470px;perspective:2200px;perspective-origin:40% 20%}
+.world{--s:1.25;position:absolute;left:50%;bottom:92px;width:330px;margin-left:-165px;height:0;transform-style:preserve-3d;transform:scale3d(var(--s),var(--s),var(--s)) rotateX(-14deg) rotateY(-24deg)}
+.wall{position:absolute;left:-30px;bottom:0;width:390px;height:230px;transform:translateZ(-95px);border-left:1px solid rgba(60,72,90,.14)}
+.wall i{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(60,72,90,.14);font-style:normal}
+.wall i::before{content:attr(data-v);position:absolute;left:-44px;top:-9px;font-size:12px;color:#7A828E;font-variant-numeric:tabular-nums}
+.floor{position:absolute;left:-60px;top:-130px;width:450px;height:260px;transform:rotateX(90deg);background:radial-gradient(closest-side,rgba(40,52,72,.16),rgba(40,52,72,0))}
+.col{position:absolute;left:var(--x);bottom:0;width:116px;height:0;transform-style:preserve-3d}
+.cast{position:absolute;left:-14px;top:-60px;width:150px;height:120px;transform:rotateX(90deg) translateZ(1px);background:radial-gradient(closest-side,rgba(20,28,40,.34),rgba(20,28,40,0));filter:blur(2px)}
+.blk{--d:84px;position:absolute;left:0;width:116px;bottom:var(--y,0px);height:var(--h);transform-style:preserve-3d;transition:height .55s cubic-bezier(.25,.8,.3,1),bottom .55s cubic-bezier(.25,.8,.3,1)}
+.blk>*{position:absolute;display:block;transition:opacity .4s}
+.blk .f{inset:0;transform:translateZ(calc(var(--d)/2));background:linear-gradient(180deg,var(--f1),var(--f2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.08);display:flex;flex-direction:column;justify-content:flex-start;padding:10px 11px;color:var(--tx);font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;border-radius:2px}
+.blk .f em{font-style:normal;font-size:22px;letter-spacing:-.03em;font-weight:720;font-variant-numeric:tabular-nums;margin-top:2px}
+.blk .r{top:0;bottom:0;left:calc(100% - var(--d)/2);width:var(--d);transform:rotateY(90deg);background:linear-gradient(180deg,var(--r1),var(--r2))}
+.blk .t{left:0;right:0;top:calc(var(--d)/-2);height:var(--d);transform:rotateX(90deg);background:linear-gradient(135deg,var(--t1),var(--t2))}
+.g{--f1:#3D7FD6;--f2:#2D67B8;--r1:#24569B;--r2:#1D4882;--t1:#8DBAF0;--t2:#6EA2E4;--tx:#fff}
+.m{--f1:#3FA874;--f2:#2F8F5F;--r1:#24744B;--r2:#1E6340;--t1:#9ADDB8;--t2:#79CC9E;--tx:#fff}
+.m .f{flex-direction:row;align-items:center;justify-content:space-between;padding:0 11px}
+.m .f em{font-size:17px;margin:0}
+.m.off .f,.m.off .r,.m.off .t{opacity:0}
+.sp{--f1:#C9CDD3;--f2:#B4B9C1;--r1:#9AA0A9;--r2:#8B919A;--t1:#E6E8EB;--t2:#D7DADF;--tx:#2B2E33}
+.sp .f small{margin-top:auto;font-size:11.5px;font-weight:500;color:#4A4E55}
+.names{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;gap:30px;font-size:13px;color:var(--mute)}
+.names b{font-weight:600;color:var(--ink)}
+
+.after{padding:34px 6px 0;max-width:780px}
+.after h2{font-size:28px;line-height:1.2;letter-spacing:-.025em;font-weight:720}
+.after p{margin-top:12px;font-size:17px;color:#2b2b2b}
+.after .note{font-size:15px;color:#5A5A5F}
+
+@media(max-width:1100px){.world{--s:1.05}.stage{height:420px}h1{font-size:38px}}
+@media(max-width:860px){.nav{display:none}.top{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px;margin:0 auto}.stage{height:400px}}
+@media(max-width:640px){main{padding:4px 14px 28px}.top{padding:28px 18px 8px;border-radius:26px}h1{font-size:32px}.lead{font-size:17px}.total{font-size:42px}.stage{height:330px}.world{--s:.86;bottom:70px}.names{bottom:14px}.after h2{font-size:24px}}
+@media(max-width:380px){.logo span{font-size:15px;letter-spacing:.13em}.cta{padding:0 14px}.world{--s:.76}.stage{height:300px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<p class="tip">Design example. The live cost page hasn't changed.</p>
+<div class="head">
+ <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10"/></svg><span>GABLEWALK</span></div>
+ <div class="nav"><span>Pricing</span><span>Watch demo</span></div>
+ <span class="cta">Start your plan</span>
+</div>
+
+<main>
+<section class="top">
+ <div>
+  <h1>How much does home inspection software cost in 2027?</h1>
+  <p class="lead">Here's what an easier inspection costs, every number spelled out.</p>
+  <p class="by">By Moises Avila, licensed Florida home inspector (HI18352), founder of Gablewalk. Updated December 2026.</p>
+  <div class="pick" id="pick" role="group" aria-label="Which plan?">
+   <button type="button" aria-pressed="true">First 10</button>
+   <button type="button" aria-pressed="false">Next 100</button>
+   <button type="button" aria-pressed="false">Everyone after</button>
+  </div>
+  <button class="mia" id="mia" type="button" role="switch" aria-checked="true"><span><strong>Mia answers your calls</strong><br><small>$24.95 a month, billed from day one</small></span><i></i></button>
+  <div id="out" aria-live="polite"><p class="total"><span id="sum">$79.90</span> <small>a month</small></p>
+  <p class="vs" id="vs">$29.10 a month less than Spectora</p>
+  <p class="fine" id="fine">First 30 days: only Mia's $24.95. The plan alone is also $593 a year.</p></div>
+ </div>
+ <div class="stage" role="img" aria-label="Two columns drawn to scale: Gablewalk's plan with Mia on top, beside Spectora at $109 a month, where a receptionist is not part of the price.">
+  <div class="world">
+   <div class="floor"></div>
+   <div class="wall"><i data-v="$0" style="bottom:0"></i><i data-v="$50" style="bottom:90px"></i><i data-v="$100" style="bottom:180px"></i></div>
+   <div class="col" style="--x:0px"><div class="cast"></div>
+    <div class="blk sp" style="--h:196px"><b class="r"></b><b class="t"></b><b class="f">Spectora<em>$109</em><small>Receptionist not included</small></b></div>
+   </div>
+   <div class="col" style="--x:196px"><div class="cast"></div>
+    <div class="blk g" id="plan" style="--h:99px"><b class="r"></b><b class="t"></b><b class="f">Gablewalk plan<em id="planp">$54.95</em></b></div>
+    <div class="blk m" id="top" style="--h:45px;--y:101px"><b class="r"></b><b class="t"></b><b class="f">Mia<em>$24.95</em></b></div>
+   </div>
+  </div>
+  <p class="names"><span>Columns to scale, a month</span></p>
+ </div>
+</section>
+
+<section class="after">
+ <h2>The cheapest software is the one with the lowest total cost</h2>
+ <p>The rest of the page carries on below, as it does today.</p>
+ <p class="note">Every price here is on the live pricing and cost pages today. The columns are drawn to scale, dollar for dollar.</p>
+</section>
+</main>
+
+<script>
+{
+ const $=i=>document.getElementById(i), tiers=[[54.95,593],[64.95,701],[74.95,809]], MIA=24.95, SPEC=109, K=1.8;
+ const picks=[...$('pick').children];
+ let tier=0, mia=true;
+ const usd=n=>'$'+n.toFixed(2);
+ function draw(){
+  const [p,y]=tiers[tier], ph=Math.round(p*K), sum=mia?p+MIA:p;
+  picks.forEach((b,i)=>b.setAttribute('aria-pressed',i===tier));
+  $('mia').setAttribute('aria-checked',mia);
+  $('plan').style.setProperty('--h',ph+'px');
+  $('top').style.setProperty('--y',(ph+2)+'px');
+  $('top').style.setProperty('--h',mia?Math.round(MIA*K)+'px':'0px');
+  $('top').classList.toggle('off',!mia);
+  $('planp').textContent=usd(p);
+  $('sum').textContent=usd(sum);
+  $('vs').textContent=usd(SPEC-sum)+' a month less than Spectora'+(mia?'':', before adding Mia');
+  $('fine').textContent=(tier===0?(mia?"First 30 days: only Mia's $24.95.":'First 30 days free.'):'Paid up front, with a 30-day money-back guarantee.')+(mia?` The plan alone is also $${y} a year.`:` Or $${y} a year.`);
+ }
+ picks.forEach((b,i)=>b.addEventListener('click',()=>{tier=i;draw()}));
+ $('mia').addEventListener('click',()=>{mia=!mia;draw()});
+ draw();
+}
+</script>
+</body>
+</html>
