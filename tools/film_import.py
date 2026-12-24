@@ -89,6 +89,14 @@ def luma(path, quad=None):
     return total / n if n else 255
 
 
+def edges(path):
+    """The mean colour of a picture's top rows and of its last rows: what the page puts beyond its edges."""
+    def mean(crop):
+        return list(run('ffmpeg', '-v', 'error', '-i', path, '-vf', 'crop=iw:trunc(ih/50):0:%s,scale=1:1:flags=area' % crop,
+                        '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'))[:3]
+    return {'top': mean('0'), 'ground': mean('ih-oh')}
+
+
 def flat(v):
     return [n for item in v for n in flat(item)] if isinstance(v, (list, tuple)) else [round(float(v), 4)]
 
@@ -182,6 +190,8 @@ def import_shot(side, shot, subjects, device, frames):
         if quad:
             key['quad'] = flat(quad)
             key['_png'] = png
+        if side == 'phone':
+            key.update(edges(frames[pics[k]][1]))
         if pics[k] != k:
             key['pic'] = pics[k]
         keys.append(key)
@@ -262,6 +272,8 @@ def import_clip(seq, side, shot):
         warn('%s/%s is over its budget even at q %d' % (side, shot, q))
     drop_old(out, shot, [first] + paths)
     key = dict(points_of(shot, frames[-1]), at=0, focus=[0.5, 0.5, 1])
+    if side == 'phone':
+        key.update(edges(plate))
     print('  %s/%s: a clip of %d pictures in %d sheets, %d kB at q %d' % (side, shot, len(band), len(paths), total // 1000, q))
     return [key], {'band': data['band'], 'fps': data.get('fps', 20), 'n': len(band), 'per': PER_SHEET,
                    'sheets': len(paths), 'px': list(px)}
@@ -361,7 +373,8 @@ HEADER = """/* The home page film's pictures, read by assets/home.js (the player
    run it again rather than editing this. Under `keys`, per layout and frame: `at` 0 to 1 along the shot; `focus` [x, y,
    size] the camera's subject (it lines neighbouring frames up); `quad` the lit screen's corners (top left, top right,
    bottom right, bottom left) and `lum` its brightness; the other names are points the live cards hang from. All as
-   fractions of the picture. `from`/`to` are [scene, px into its stretch]; `still` the one picture for motion off or
+   fractions of the picture. On phones `top` and `ground` are the colours of the picture's top and last rows, which the
+   page puts beyond its edges. `from`/`to` are [scene, px into its stretch]; `still` the one picture for motion off or
    data saving; `device` whose app screens (`screens`) go on the glass. */
 """
 

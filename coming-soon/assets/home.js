@@ -2224,7 +2224,16 @@ const q5 = T >= 5 ? this._underSheet() : 0;
 if (q5 > 0) { ctx.fillStyle = 'rgba(6,9,28,' + (0.3 * q5).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
 this._nightWant = !!now.shot.night;
 this._eveWait = !still && !this._isWide && inAttic;
-this._topCol = now.shot.top || ''; this._groundCol = now.shot.ground || '';
+/* (what lies beyond the picture's edges takes its colours: the phone's ground under the film, the lid over it) */
+const rgb = (name) => { const v = !this._isWide && this._val(now.shot, name, now.u); return v ? 'rgb(' + v.map(Math.round).join(', ') + ')' : now.shot[name] || ''; };
+this._topCol = rgb('top'); this._groundCol = rgb('ground');
+/* (as the page opens the phone's sky runs up into the named blue, which Safari's bar has taken) */
+const head = this._isWide || now.shot.id !== 'street' ? 0 : 1 - cl(this._lastFs / 320);
+if (head > 0.004) {
+const g = ctx.createLinearGradient(0, 0, 0, 90);
+g.addColorStop(0, 'rgba(148,178,203,' + head.toFixed(3) + ')'); g.addColorStop(0.25, 'rgba(148,178,203,' + (0.8 * head).toFixed(3) + ')'); g.addColorStop(1, 'rgba(148,178,203,0)');
+ctx.fillStyle = g; ctx.fillRect(0, 0, W, 90);
+}
 this._sizes(W, H);
 this._covered = {}; this._booked = false; this._tabletN = 1; this._markNow = 0;
 if (inAttic || now.shot.id === 'vent') this._spex(ctx, W, H, t, T, inAttic);

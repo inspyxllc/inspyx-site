@@ -141,20 +141,22 @@ async function open(browser, opts) {
       const { ctx, page, errs } = await open(browser, { w, h, desktop, init: () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; } });
       const r = await page.evaluate(async () => {
         const f = window.__inspyxFilm; f.settle(); await f.rest();
-        const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect();
+        const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect(), cr = f._cv.getBoundingClientRect();
         const kids = [...cta.children], bs = kids.map((e) => e.getBoundingClientRect());
         // (each label's own words: the text before the small line; one line when its box makes one rect)
         const lines = kids.map((e) => { const t = e.querySelector('span') ? e.querySelector('span').firstChild : e.firstChild, rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()].filter((q) => q.width > 0).length; });
         return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: kids.map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
           rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, lines, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1),
+          // (the truck's cab, and the inspector where the street's pictures name him: points of the opening picture)
+          clear: ['cab', 'man'].every((n) => { const s0 = f._shots()[0], v = f._val(s0, n, 0); if (!v || !v.length) return true; const C = f._cover(f._W, f._Hc), x = cr.left + C.x + v[0] * C.w, y = cr.top + C.y + v[1] * C.h; return y > row.bottom + 8 || x < row.left || x > row.right; }),
           apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), miaUnder: bs[2].top >= bs[1].bottom, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
           tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)) };
       });
       got.push(Object.assign({ at: w + 'x' + h, w, desktop, errs: errs.length }, r));
       await ctx.close();
     }
-    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide (320 to 430 px wide)',
-      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13))), JSON.stringify(got));
+    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide the row clear of the truck\'s cab and the man on the roof (320 to 430 px wide)',
+      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13 && r.clear))), JSON.stringify(got));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
@@ -185,6 +187,11 @@ async function open(browser, opts) {
       document.body.style.backgroundColor = inline;
       return r;
     });
+    // the bar meets the film at the film's top row: as the page opens, that row must be the named blue (within what an eye can tell)
+    await page.waitForTimeout(600);
+    const row = await page.evaluate(() => { const c = document.querySelector('canvas[data-film]'), g = c.getContext('2d'); return [0.03, 0.5, 0.97].map((x) => Array.from(g.getImageData(Math.round(c.width * x), 0, 1, 1).data).slice(0, 3)); });
+    const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
+    ok('the named blue is the colour of the film\'s top row as the page opens, so the bar and the sky meet without a band', far <= 6, 'top row ' + row.map((p) => p.join(',')).join(' | ') + '; named 148,178,203; furthest channel ' + far);
     await ctx.close();
     ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag, both grounds, and the film\'s box pinned to the top edge', on.html === SKY && on.body === SKY && on.film === SKY && on.pos === 'fixed' && on.filmTop === 0 && on.filmW === 390 && on.media && on.tint.toUpperCase() === '#94B2CB', JSON.stringify(on));
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
@@ -205,7 +212,7 @@ async function open(browser, opts) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, userAgent: UA });
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.goto(url, { waitUntil: 'load' }); await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' }); await page.waitForTimeout(900);
-    const lid = () => page.evaluate(() => { const l = document.querySelector('[data-lid]'), s = getComputedStyle(l), b = l.getBoundingClientRect(), c = document.querySelector('canvas[data-film]'), d = c.getContext('2d').getImageData(Math.round(c.width / 2), 0, 1, 1).data; return { show: s.display, pos: s.position, col: s.backgroundColor, top: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), z: s.zIndex, film: [d[0], d[1], d[2]] }; });
+    const lid = () => page.evaluate(() => { const l = document.querySelector('[data-lid]'), s = getComputedStyle(l), b = l.getBoundingClientRect(), c = document.querySelector('canvas[data-film]'), n = Math.round(c.height / 50), d = c.getContext('2d').getImageData(0, Math.round(c.height / 9), c.width, n).data, e = c.getContext('2d').getImageData(0, 0, c.width, n).data, mean = (p) => [0, 1, 2].map((k) => { let t = 0; for (let i = k; i < p.length; i += 4) t += p[i]; return Math.round(t / (p.length / 4)); }); return { show: s.display, pos: s.position, col: s.backgroundColor, top: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), z: s.zIndex, film: mean(e), under: mean(d) }; });
     const near = (col, rgb, by) => { const m = (col.match(/\d+/g) || []).map(Number); return m.length >= 3 && Math.max(Math.abs(m[0] - rgb[0]), Math.abs(m[1] - rgb[1]), Math.abs(m[2] - rgb[2])) <= by; };
     const at = async (js) => { await page.evaluate(async (js) => { const f = window.__inspyxFilm; window.scrollTo(0, eval(js)); f.settle(); await f.rest(); }, js); return lid(); };
     const top = await lid();
@@ -213,7 +220,8 @@ async function open(browser, opts) {
     const sheet = await at('document.querySelector("[data-sheet]").getBoundingClientRect().top + window.pageYOffset + 200');
     const wait = await at('document.querySelector("#waitlist").getBoundingClientRect().top + window.pageYOffset + 60');
     ok('on an iPhone a strip is pinned to the top edge of the screen: 12 px deep, full width, over everything', top.show === 'block' && top.pos === 'fixed' && top.top === 0 && top.w === 390 && top.h === 12 && top.z === '7' && errs.length === 0, JSON.stringify(top) + (errs.length ? ' | ' + errs.join(' | ') : ''));
-    ok('the strip changes with the film: the sky\'s colour at the top of the page, the dark in the attic', near(top.col, [148, 178, 203], 8) && !near(attic.col, [148, 178, 203], 40), top.col + ' | ' + attic.col);
+    // (as the page opens the film's top row runs into the named blue; the strip has the colour of the picture under it)
+    ok('the strip has the colour of the film\'s top rows: the sky at the top of the page, the dark in the attic', near(top.col, top.under, 24) && top.under[2] > 150 && near(attic.col, attic.film, 20) && attic.film[0] < 90, 'top ' + top.col + ' over ' + top.under.join(',') + '; attic ' + attic.col + ' over ' + attic.film.join(','));
     ok('past the film the strip is white over the white sheet and black over the waitlist', sheet.col === 'rgb(255, 255, 255)' && wait.col === 'rgb(0, 0, 0)', 'sheet ' + sheet.col + ' | waitlist ' + wait.col);
     await ctx.close();
     const other = await open(browser, {});
@@ -380,9 +388,12 @@ async function open(browser, opts) {
       const fl = document.querySelector('.film'), f = fl.getBoundingClientRect(), film = window.__inspyxFilm;
       film.settle(); await film.rest();
       const cs = getComputedStyle(fl);
-      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth };
+      // (the headline's longest line's right edge, and the house's door at the first screen's rest)
+      const rg = document.createRange(); rg.selectNodeContents(document.querySelector('.hero-in h1'));
+      let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right);
+      return { hr: Math.round(hr), door: Math.round(film._anchor('door')[0]), pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth };
     });
-    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, nothing scrolls sideways', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && errs.length === 0, JSON.stringify(r));
+    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, nothing scrolls sideways, and on the first screen the house stands to the right of the headline', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && r.door > r.hr && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -725,6 +736,134 @@ async function open(browser, opts) {
   // ---- the film's clock, its moments, and when it draws: these checks are in tools/check_film.js (which can also be
   //      run by itself, for a quick round while working on the film)
   await require('./check_film.js')(browser, url, ok);
+
+  // ---- under the film: what an iPhone shows behind Safari's own bar
+  {
+    // five places of the film (the first screen, the middle of the call, of the office, of the attic and the evening)
+    // and the way into the attic where the camera is at the vent's boards (700 px past where the street's camera path
+    // hands over to the way in), on a phone and on a small one (where a wheel of the truck lies in those rows during
+    // the call, and the sidewalk in the office): each reached by an instant jump and read once the page is there, so
+    // each is its own place
+    // The clock is held: the camera's breath goes with the film's life time, which a live page has run for as long as
+    // its load took, so a live read stood at a breath of its own on every load. At dusk on 375x667 the tablet's lit
+    // calendar lies in the rows read, and a breath of a few px moved its lines across the 6 px read there, between
+    // 148,112,92 and 124,88,68 or 160,124,92 from load to load. Held, every load reads the same picture.
+    const seen = [], errAll = [];
+    for (const [w, h] of [[390, 844], [375, 667]]) {
+      const { ctx, page, errs } = await open(browser, { w, h, init: HELD });
+      for (const stop of ['top', 'call', 'desk', 'way', 'talk', 'last']) {
+        seen.push(await page.evaluate(async ([stop, w, h]) => {
+          const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'way' ? Math.round(f._posOf(f._shots().find((x) => x.id === 'vent').from) + 100) : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
+          window.scrollTo({ top: y, behavior: 'instant' });
+          for (let i = 0; i < 120 && Math.abs(window.pageYOffset - y) > 1; i++) await fr();
+          f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 1500))]); f.settle();
+          // the film's last rows, the whole width of them
+          const c = f._cv, d = c.getContext('2d').getImageData(0, c.height - Math.round(c.height / 50), c.width, Math.round(c.height / 50)).data, film = [0, 0, 0];
+          for (let i = 0; i < d.length; i += 4) { film[0] += d[i]; film[1] += d[i + 1]; film[2] += d[i + 2]; }
+          const g = (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+          return { stop: w + 'x' + h + ' ' + stop, at: Math.round(window.pageYOffset), want: y, ground: g, film: film.map((v) => Math.round(v / (d.length / 4))) };
+        }, [stop, w, h]));
+      }
+      errAll.push(...errs);
+      await ctx.close();
+    }
+    const far = seen.filter((r) => r.ground.length !== 3 || Math.max(...r.ground.map((v, i) => Math.abs(v - r.film[i]))) > 20);
+    // (each place read where it was asked for, and no two the same)
+    const places = seen.every((r) => Math.abs(r.at - r.want) <= 1) && new Set(seen.map((r) => r.stop.split(' ')[0] + r.at)).size === seen.length;
+    ok('a phone: the page\'s ground under the film takes the colour of the film\'s last rows, scene by scene and on the way into the attic, on 390x844 and 375x667',
+      far.length === 0 && places && errAll.length === 0, seen.map((r) => r.stop + ' @' + r.at + ' ' + r.ground.join(',') + ' / ' + r.film.join(',')).join(' ; '));
+  }
+  {
+    // with Safari's bar tucked away, an iPhone shows the body's background under the page: it follows whatever
+    // lies at the bottom of the screen
+    const { ctx, page, errs } = await open(browser, {});
+    const seen = [];
+    for (const stop of ['top', 'call', 'talk', 'last', 'sheet', 'wait', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
+        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : stop === 'end' ? document.documentElement.scrollHeight : f.seqScroll({ call: 1, talk: 3 }[stop], 0.5);
+        window.scrollTo(0, y); f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 1500))]);
+        const body = getComputedStyle(document.body).backgroundColor, story = getComputedStyle(document.querySelector('[data-story]')).backgroundColor;
+        return stop + ':' + (body === story ? 'film' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body);
+      }, stop));
+    }
+    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the black footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
+    await ctx.close();
+  }
+  for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(148, 178, 203)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
+    const { ctx, page } = await open(browser, { w, h, desktop });
+    await page.evaluate(() => window.scrollTo(0, window.__inspyxFilm.callScroll(0.5)));
+    await page.waitForTimeout(300);
+    const g = await page.evaluate(() => getComputedStyle(document.querySelector('[data-story]')).backgroundColor + ' / ' + getComputedStyle(document.body).backgroundColor + ' / ' + (document.body.style.backgroundColor || 'unset'));
+    ok(w + ' px wide: the story and the body keep the grounds the stylesheet gives them', g === 'rgba(0, 0, 0, 0) / ' + want + ' / unset', g);
+    await ctx.close();
+  }
+
+  {
+    // on a wide screen the body's ground is the sky's blue under the film, and below it follows what lies at the
+    // bottom of the window: the white sheet, the black waitlist, the black footer (black since 2026-12-21: the dark footer)
+    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
+    const seen = [];
+    for (const stop of ['top', 'talk', 'sheet', 'wait', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
+        const y = stop === 'top' ? 0 : stop === 'talk' ? f.talkScroll(0.5) : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : document.documentElement.scrollHeight;
+        window.scrollTo(0, y); f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 1500))]);
+        const body = getComputedStyle(document.body).backgroundColor, html = getComputedStyle(document.documentElement).backgroundColor;
+        return stop + ':' + (body === 'rgb(148, 178, 203)' && html === body ? 'sky' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body + '/' + html);
+      }, stop));
+    }
+    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the black footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
+    await ctx.close();
+  }
+
+  // The closing sections (2026-12-21, his "Build them"): touch rows of at least 44 px, five price rows, no footer close on the home
+  // page, and the columns of the page share their left edges.
+  for (const [w, h] of [[390, 844], [820, 1180]]) {
+    const { ctx, page, errs } = await open(browser, { w, h });
+    const r = await page.evaluate(() => {
+      const links = Array.from(document.querySelectorAll('.guides-home a, .wait-more a'));
+      const short = links.filter((a) => a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 24) + ' ' + Math.round(a.getBoundingClientRect().height));
+      return { n: links.length, short, plans: document.querySelectorAll('ul.plans li').length, cta: document.querySelectorAll('footer.sf .sf-cta').length };
+    });
+    ok(w + ' x ' + h + ': every guides and "own AI / Mia only" link is at least 44 px tall, the price list has 5 rows, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.plans === 5 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
+    const r = await page.evaluate(() => {
+      const L = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
+      return { def: L('.def p'), guides: L('.guides-text'), calc: L('.calc'), wait: L('.wait-main'), foot: L('footer.sf .sf-in') };
+    });
+    const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 1;
+    ok('a wide screen: the summary, the guides text and the calculator share a left edge, and the plans share the footer\'s', near(r.def, r.guides) && near(r.def, r.calc) && near(r.wait, r.foot) && errs.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+
+  // The guides list draws its own white ground and stands over the film, on a phone, the tablet's column and a wide
+  // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which the film turns black for
+  // the waitlist and the dark footer, and its words stood dark on black).
+  // Its words keep room to read in every layout: the tablet's column and a short wide window cap it to the column, where
+  // side padding of a percentage would be of the whole window (Codex on #300: at 1440 x 500 it left no room at all).
+  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [900, 1100, false], [1440, 500, true], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
+    const seen = [];
+    // 2026-12-23: `head` brings the heading to mid-screen, so "on top" is checked at every size
+    for (const stop of ['guides', 'head', 'end']) {
+      seen.push(await page.evaluate(async (stop) => {
+        const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
+        const y = stop === 'end' ? document.documentElement.scrollHeight : stop === 'head' ? (() => { const r = g.querySelector('h2').getBoundingClientRect(); return r.top + r.height / 2 + window.pageYOffset - window.innerHeight / 2; })() : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
+        window.scrollTo(0, y); if (f) { f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 1500))]); }
+        // 2026-12-23: the heading counts as in view only when the point sampled (its vertical middle) is on screen
+        const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
+        return stop + ':' + getComputedStyle(g).backgroundColor + (b.top + b.height / 2 > 0 && b.top + b.height / 2 < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
+      }, stop));
+    }
+    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && /^head:rgb\(255, 255, 255\) on top$/.test(seen[1]) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
+    await ctx.close();
+  }
 
   // ---- a very tall window (a large monitor, or one turned upright): each sequence still plays out inside its own stretch
   for (const [w, h] of [[1600, 1900], [1200, 2300]]) {
