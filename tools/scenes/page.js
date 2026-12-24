@@ -1,0 +1,284 @@
+/* page.js: the live scenes in the home page. The scene files and the shell are the lab's (site-film/lab); this file is
+   what differs in the page. It gives the shell a host: a fixed layer over the film's canvas (a shadow root, so no style
+   passes either way), the space the page's header and card leave, the place the canvas draws the device, and a clock
+   that home.js drives from the film's own frame. It loads before the scene files, which only register themselves.
+   To add a scene: its files in tools/build_scenes.js and one line in SCENES. */
+(function () {
+  'use strict';
+  var Shell = window.Shell, Ed = window.Edit, doc = document;
+  Shell.page = { defs: {} };
+  /* n: the page's scene. shot: the film's shot whose picture holds the device. beats: what the scroll's 2nd, 3rd...
+     mark asks to have been reached (a beat of the scene by name, null = its end). tablet(t): the screen the picture's
+     own tablet shows after the scene was left at t.
+     A later scene may add: from: 'below' (the device rises from under the frame: the picture has none);
+     heard(film, was, t, hurried) for its spoken lines; a def.leave(api) is called as the device goes down. */
+  var SCENES = [
+    { n: 2, name: 'business', shot: 'desk', beats: ['cal', null], tablet: function (t) { return t >= 12.85 ? 3 : t >= 8.15 ? 2 : 1; } }
+  ];
+  /* a rise or a descent the page makes by itself, s (the scene's first rise is its own); and how far above the
+     window's foot the device ends, px */
+  var MOVE_S = 0.35, FAST = 900, CATCH = 3;
+
+  function el(tag, cls, parent) { var e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+  function pageLeft(e) { var x = 0; for (; e; e = e.offsetParent) x += e.offsetLeft; return x; }
+  function mix(a, b, p) { return { s: Ed.lerp(a.s, b.s, p), x: Ed.lerp(a.x, b.x, p), y: Ed.lerp(a.y, b.y, p) }; }
+
+  function Live(film, cfg, css) {
+    var S = this;
+    this.film = film; this.cfg = cfg; this.def = Shell.page.defs[cfg.name];
+    this.state = 'off'; this.seen = false; this.k = 0; this.ready = false; this.sheet = false; this.key = ''; this.up = false;
+    this.section = doc.querySelector('[data-scene="' + cfg.n + '"]');
+    this.card = this.section.querySelector('[data-card]');
+    var host = this.host = el('div', 'lv-host', this.section);
+    host.setAttribute('data-live', cfg.name);
+    host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:-1;visibility:hidden;pointer-events:none';
+    var sr = host.attachShadow({ mode: 'open' }), link = el('link', '', sr);
+    var root = this.root = el('div', 'lv gone', sr);
+    root.innerHTML = '<div class="stage" data-stage><div class="scenery" data-scenery aria-hidden="true"></div><div class="glow" aria-hidden="true"></div><div class="hero" data-hero></div></div>' +
+      '<button class="replay" type="button" data-replay aria-label="Replay the scene">&#8635; Replay</button>';
+    var D = this.director = {
+      seg: null, t: 0, done: true,
+      play: function (seg, from) { this.seg = seg; this.t = from || 0; this.done = false; this.tick(); },
+      time: function () { return this.seg ? Math.min(this.t, this.seg.dur) : 0; },
+      tick: function () {
+        if (!this.seg || S.state !== 'up') return;
+        this.seg.render(this.time());
+        this.done = this.t >= this.seg.dur;
+        S.after();
+      }
+    };
+    link.rel = 'stylesheet';
+    link.onload = function () {
+      Shell.scene(S.def, {
+        root: root, director: D, still: function () { return film._still(); },
+        geometry: function () { return S.g; },
+        control: function (p) { S.p = p; return S; }
+      });
+      S.ready = true; S.wake();
+    };
+    link.onerror = function () { film._lvFail(); };
+    link.href = css;
+    root.addEventListener('click', function () { S.wake(); });
+  }
+
+  Live.prototype.wake = function () { this.film._picsNew = true; this.film.wake(); };
+
+  /* ---- where things stand, in the layer's px (the canvas's) ---- */
+  Live.prototype.measure = function () {
+    var f = this.film, cv = f._cv, r = cv.getBoundingClientRect(), W = cv.clientWidth, Hc = cv.clientHeight;
+    var wide = !!f._isWide, H = wide ? Hc : Math.min(Hc, f._Hs || Hc), shot = this.shot();
+    var was = f._coverOf; f._coverOf = shot.id;
+    var C = f._cover(W, Hc);
+    f._coverOf = was;
+    var card = this.card, had = card.classList.contains('lv-head'), g = { W: W, H: H, phone: !wide, pic: { x: C.x, y: C.y, w: C.w, h: C.h }, box: C };
+    if (wide) g.left = Math.round(pageLeft(card) + card.offsetWidth - r.left + 24);
+    else {
+      card.classList.add('lv-head');
+      g.top = Math.max(140, Math.ceil(parseFloat(window.getComputedStyle(card).top) + card.offsetHeight) + 3);
+      if (!had) card.classList.remove('lv-head');
+    }
+    g.quad = this.quad(g);
+    var h = this.host.style;
+    h.left = r.left + 'px'; h.width = W + 'px'; h.height = Hc + 'px';
+    var replay = this.root.querySelector('[data-replay]').style;
+    replay.left = wide ? Math.round(pageLeft(card) - r.left) + 'px' : 'auto';
+    replay.bottom = (Hc - H + (wide ? 20 : 4)) + 'px';
+    return g;
+  };
+
+  Live.prototype.shot = function () { var id = this.cfg.shot; return this.film._shots().filter(function (s) { return s.id === id; })[0]; };
+  /* the shot the scroll is in now, and the shot last painted */
+  Live.prototype.shotAt = function () { var at = this.film._shotAt(this.film._lastFs); return !!at && at.shot.id === this.cfg.shot; };
+  Live.prototype.onShot = function () { var s = this.film._shotNow; return !!s && s.shot.id === this.cfg.shot; };
+
+  /* the device's four corners in the picture, as the canvas draws it now; while another shot is on, where it rests */
+  Live.prototype.quad = function (g) {
+    var f = this.film;
+    if (this.cfg.from === 'below') return null;
+    if (f._quad && this.onShot()) return f._quad.pts.map(function (p) { return [p[0], p[1]]; });
+    var keys = f._keys(this.shot()), q = null;
+    keys.forEach(function (k) { if (k.quad) q = k.quad; });
+    return f._quadOn(q, g.box);
+  };
+
+  /* the picture behind the device, without its own device and softly blurred: made from the film's own frame, once
+     for each layout. False until that frame is in. */
+  Live.prototype.backdrop = function () {
+    var f = this.film, shot = this.shot(), url = f._url(shot, f._stillOnly() ? f._stillOf(shot) : f._count(shot) - 1);
+    var pic = f._pic(url);
+    if (!pic.ok) return false;
+    var key = url + '|' + this.g.phone;
+    if (this.softKey !== key) {
+      var img = pic.img, cw = Math.min(1280, img.naturalWidth), from = this.def.clean && this.cfg.from !== 'below' ? this.def.clean(img, this.g.phone) : img;
+      var soft = Ed.blurCanvas(from, cw, 4 * cw / this.g.pic.w), box = this.root.querySelector('[data-scenery]');
+      soft.className = 'soft'; box.innerHTML = ''; box.appendChild(soft);
+      this.softKey = key;
+    }
+    return true;
+  };
+
+  /* everything it needs is in: its own pictures, the film's frame, a size */
+  Live.prototype.lay = function () {
+    var f = this.film, key = f._geoKey + '|' + f._Hs + '|' + f._cv.clientWidth + 'x' + f._cv.clientHeight + '|' + f._stillOnly();
+    var imgs = this.root.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete || !imgs[i].naturalWidth) return false;
+    if (this.key !== key) {
+      this.g = this.measure();
+      if (!this.backdrop()) return false;
+      this.p.layout();
+      this.key = key;
+      if (this.cfg.from === 'below') { var L = this.p.L, o = L.home; L.quad = [[o.x, L.H + 40], [o.x + o.w * o.s, L.H + 40], [o.x + o.w * o.s, L.H + 40 + o.h * o.s], [o.x, L.H + 40 + o.h * o.s]]; }
+      if (this.state !== 'off') this.director.tick();
+    }
+    return true;
+  };
+
+  /* ---- up and down ---- */
+  Live.prototype.start = function (finished, atOnce) {
+    var p = this.p, api = p.api;
+    this.state = 'up'; this.t0 = null;
+    this.root.querySelector('[data-replay]').hidden = !!this.film._still();
+    if (finished) {
+      this.k = atOnce ? 1 : 0.001;
+      api.isLive = true; this.def.enterLive(api, true);
+      this.director.play(p.liveSeg(), 0.45);
+    } else {
+      this.k = 1;
+      api.isLive = false; p.setFrom(null); api.banner(0);
+      this.director.play(p.film);
+    }
+  };
+
+  Live.prototype.finish = function () {
+    var p = this.p, api = p.api, D = this.director;
+    this.k = 1;
+    if (D.seg === p.film) {
+      D.t = D.seg.dur; D.tick();
+      api.isLive = true; D.play(p.liveSeg(), 0.45);
+    } else if (!D.done) { D.t = D.seg.dur; D.tick(); }
+    this.seen = true;
+  };
+
+  /* how far out of the picture the device is, 0 to 1 */
+  Live.prototype.out = function () {
+    if (this.state === 'down') return this.from.out * Ed.E.inOut(this.k);
+    if (this.k < 1) return (this.from ? this.from.out : 0) + (1 - (this.from ? this.from.out : 0)) * Ed.E.inOut(this.k);
+    return this.p.state().out;
+  };
+
+  /* after the shell has painted: the page's own rise or descent laid over it, and what the page does meanwhile */
+  Live.prototype.after = function () {
+    var p = this.p, L = p.L;
+    if (this.state === 'down') p.place(mix(L.home, this.from.pose, Ed.E.inOut(this.k)), this.out());
+    else if (this.k < 1) p.place(mix(this.from ? this.from.pose : L.home, L.home, Ed.E.inOut(this.k)), this.out());
+    this.look();
+  };
+
+  Live.prototype.look = function () {
+    var out = this.state === 'off' ? 0 : this.out(), op = 1;
+    if (this.state === 'down') {
+      op = Math.min(1, out / 0.15);
+      if (!this.onShot()) op = Math.min(op, this.k * this.k);
+    } else if (this.state === 'up') {
+      if (this.k < 1 && !this.from) op = Math.min(1, out / 0.15);
+      else if (this.director.seg === this.p.film) op = Math.min(1, this.director.time() / 0.2);
+    }
+    var v = this.state === 'off' ? 'hidden' : 'visible', s = this.host.style, o = op.toFixed(3);
+    if (s.opacity !== o) s.opacity = o;
+    if (s.visibility !== v) s.visibility = v;
+    this.root.classList.toggle('gone', this.state === 'off');
+    /* the page's card: its heading only while a device is up (phones) */
+    var head = this.g && this.g.phone && ((this.state === 'up' && (this.up || out > 0.001)) || (this.state === 'down' && out > 0.3));
+    this.up = !!head;
+    if (this.card.classList.contains('lv-head') !== this.up) this.card.classList.toggle('lv-head', this.up);
+    var cl = doc.documentElement.classList;
+    if (cl.contains('lv-up') !== (this.state === 'up')) cl.toggle('lv-up', this.state === 'up');
+  };
+
+  Live.prototype.down = function (atOnce) {
+    var st = this.p.state();
+    this.from = { pose: st.pose || this.p.L.home, out: this.out() };
+    this.state = 'down'; this.k = atOnce ? 0 : 1;
+    if (this.def.leave) this.def.leave(this.p.api);
+  };
+
+  Live.prototype.off = function () {
+    this.state = 'off'; this.from = null; this.k = 0;
+    this.look();
+  };
+
+  /* One frame of the film. o: e (px into the scene's stretch), h, away, marks (px), settle (land at once), held,
+     still, speed (px a second), dt (s), gone (the film is off the screen). */
+  Live.prototype.step = function (o) {
+    if (!this.ready) return;
+    var up = this.state === 'up', inside = o.e >= o.marks[0] - (up ? 40 : 0) && o.e < o.h + o.away;
+    var wanted = inside && this.shotAt() && !o.gone;
+    var atOnce = o.settle || o.held || o.still;
+    if (!o.gone && o.e > -o.vh && o.e < o.h + 2 * o.vh && !this.lay()) return;
+    if (this.state === 'off') {
+      if (!wanted || !this.p || !this.lay()) return;
+      if (!atOnce && Math.abs(o.speed) >= FAST) return;
+      this.from = null;
+      this.start(atOnce || this.seen, atOnce);
+      this.wake();
+    } else if (up && !wanted) {
+      if (!inside && o.e >= o.marks[0]) this.seen = true;
+      this.down(atOnce);
+      this.wake();
+    } else if (this.state === 'down' && wanted) {
+      /* back again before it had gone: up again from where it is */
+      var out = this.out(), st = this.p.state();
+      this.from = { pose: st.pose || this.p.L.home, out: out };
+      this.state = 'up'; this.k = 0.001;
+      this.wake();
+    }
+    if (this.p && this.g && this.onShot()) { var q = this.quad(this.g); if (q) this.p.L.quad = q; }
+    if (this.state === 'down') {
+      this.k = Math.max(0, this.k - o.dt / MOVE_S);
+      if (this.k <= 0) { this.off(); this.wake(); return; }
+      this.after();
+    } else if (this.state === 'up') {
+      var D = this.director, film = D.seg === this.p.film;
+      if (o.settle || o.held) { if (this.k < 1 || !D.done) { this.finish(); this.after(); } return; }
+      if (this.k < 1) {
+        this.k = Math.min(1, this.k + o.dt / MOVE_S);
+        if (this.k >= 1) this.from = null;
+        if (D.done) D.tick();
+      }
+      if (!D.done) {
+        var rate = 1;
+        if (film) {
+          var to = 0, marks = o.marks, beats = this.def.beats, dur = D.seg.dur;
+          this.cfg.beats.forEach(function (name, i) {
+            if (o.e < marks[i + 1]) return;
+            to = name == null ? dur : beats.filter(function (b) { return b.name === name; })[0].at;
+          });
+          if (D.t < to) rate = CATCH;
+        }
+        var was = D.t;
+        D.t += o.dt * rate;
+        if (film && rate > 1) D.t = Math.min(D.t, Math.max(to, was + o.dt));
+        D.tick();
+        if (film && this.cfg.heard) this.cfg.heard(this.film, was, D.t, rate > 1);
+      }
+      if (film && D.t >= D.seg.dur) this.seen = true;
+    }
+  };
+
+  /* something of it is still on its way */
+  Live.prototype.busy = function () { return this.state === 'down' || (this.state === 'up' && (this.k < 1 || !this.director.done)); };
+
+  /* the screen the picture's own device shows: what the scene had got to */
+  Live.prototype.tablet = function () {
+    if (this.seen) return this.cfg.tablet(Infinity);
+    return this.p && this.director.seg === this.p.film ? this.cfg.tablet(this.director.time()) : 1;
+  };
+
+  window.__gwScenes = {
+    list: SCENES,
+    mount: function (film, css) {
+      var all = SCENES.filter(function (c) { return Shell.page.defs[c.name]; }).map(function (c) { return new Live(film, c, css); });
+      return { all: all, of: function (n) { return all.filter(function (s) { return s.cfg.n === n; })[0]; } };
+    }
+  };
+})();

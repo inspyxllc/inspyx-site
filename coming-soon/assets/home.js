@@ -732,6 +732,7 @@ this._wide = window.matchMedia ? window.matchMedia(WIDE_Q) : null;
 this._fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
 this._life = 0; this._lastFk = -1;
 this._initFilm();
+this._lvInit();
 /* the attic's photo and its copy in the "filed" card: two small canvases (see _photoPic) */
 this._photo = { cv: doc.createElement('canvas'), th: doc.createElement('canvas'), base: doc.createElement('canvas'), key: '', tkey: '', bkey: '' };
 /* the film's cards, as page elements over the canvas */
@@ -803,7 +804,7 @@ return new Promise((kept) => { (this._resting || (this._resting = [])).push(kept
 }
 
 _done(more) {
-if (this._resting && !this._moving && !this._picsWaiting()) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
+if (this._resting && !this._moving && !this._picsWaiting() && !(this._lv && this._lv.all.some((x) => x.busy()))) { const w = this._resting; this._resting = null; for (let i = 0; i < w.length; i++) w[i](); }
 return more;
 }
 
@@ -1514,7 +1515,7 @@ this._bars(st);
 this._hintAt(st);
 this._heroFade(st);
 this._sndStep(now);
-if (off) { if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
+if (off) { this._lvStep(st, gapMs, true); if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away; the cards are composed for
@@ -1531,6 +1532,8 @@ const po = this._pointerStep(gapMs, held, W);
 const T = this._filmTime(fs, still);
 this._repPics();
 this._repStep(now, st);
+if (st > 0) this._lvLoad();
+this._lvStep(fs, gapMs, false, settle);
 if (this._vo) this._voiceStep(now, st);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -1840,7 +1843,7 @@ const geo = [], tops = wide ? { 1: 88, 2: 88, 3: 88, 4: 88 } : { 1: 353, 2: 376,
 for (let i = 0; i < cards.length; i++) {
 const el = cards[i], sec = el.parentNode;
 if (!sec || !sec.getAttribute) continue;
-const n = parseInt(sec.getAttribute('data-scene'), 10), h = el.classList.contains('fold') && el._fullH ? el._fullH : (el._fullH = el.offsetHeight);
+const n = parseInt(sec.getAttribute('data-scene'), 10), h = (el.classList.contains('fold') || el.classList.contains('lv-head')) && el._fullH ? el._fullH : (el._fullH = el.offsetHeight);
 if (!(h > 0)) continue;
 const stick = parseFloat(window.getComputedStyle(el).top) || 0;
 if (!wide && n >= 1 && n <= 4) tops[n] = stick + h;
@@ -2165,10 +2168,14 @@ this._ramp = (a, b, x) => cl((x - a) / (b - a));
 this._ease = (x) => x * x * (3 - 2 * x);
 this._screen(ctx);
 ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-ctx.clearRect(0, 0, W, Hc);
-if (!this._film) return;
-this._quad = null;
+if (!this._film) { ctx.clearRect(0, 0, W, Hc); return; }
 let now = this._shotAt(this._camStep(this._lastFs));
+/* (a shot none of whose pictures is in yet: its own are asked for, and the last painted shot stays up until one
+   of them is there, so the canvas is never cleared to nothing) */
+const had = this._paintWas;
+if (now && had && had.shot !== now.shot && !this._near(now.shot, Math.round(now.u))) { this._load(now.shot); now = { shot: had.shot, u: had.u }; }
+ctx.clearRect(0, 0, W, Hc);
+this._quad = null;
 if (!now) return;
 /* (at the night's end, "last 2": the truck pulls away on the clock, in its own run of pictures) */
 const gone = this._shots().find((s) => s.id === 'leave'), D = this._driveNow;
@@ -2259,17 +2266,19 @@ g.addColorStop(0, 'rgba(148,178,203,' + head.toFixed(3) + ')'); g.addColorStop(0
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, 90);
 }
 this._sizes(W, H);
-this._covered = {}; this._booked = false; this._tabletN = 1; this._markNow = 0;
+this._covered = {}; this._booked = false; this._tabletN = this._lv ? this._lv.of(2).tablet() : 1; this._markNow = 0;
 if (inAttic || now.shot.id === 'vent') this._spex(ctx, W, H, t, T, inAttic);
 this._screen(ctx);
 if (!inAttic) {
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
-if (T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
+if (!this._lvOwns(2) && T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
 if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.fill(0); this._pagesShown = false; }
 }
 /* (what the office and the call show, for the self-checks: nothing where they are not drawn) */
-if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
+/* (the next scene's card waits while a live device is up, as it does for the office's cards) */
+if (this._lv && this._lv.of(2).state !== 'off' && !this._isWide && !still) this._spexWait = true;
+if (inAttic || this._lvOwns(2) || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
 if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
 if (!inAttic) this._talkLive = [];
 this._layScreen(T, now.shot, shotIn, 1 - 0.3 * q5);
@@ -4078,6 +4087,7 @@ const n = at[0];
 if (n === 0) return at[1];
 const q = (this._scn || []).find((x) => x.n === n);
 if (!q) return Infinity;
+if (at[1] === 'LV') return q.top - this._V + this._lvMarks(n, q.h)[0];
 return q.top - this._V + (at[1] === 'h' ? q.h : at[1] === 'E1' ? this._E1 : at[1]);
 }
 
@@ -4089,6 +4099,64 @@ _camStep(fs) {
 const S = this._camS || (this._camS = {});
 S.lead = fs; S.locked = true;
 return fs;
+}
+
+/* ---- the live scenes (tools/scenes/page.js) ----
+   A scene that is live is the app itself in a layer over the canvas, playing by its own clock; the film then draws
+   none of its cards or screen story for that scene, only the picture it rises out of. Its script and styles are asked
+   for after the page's first paint. Until they are there the picture stands; where they cannot be had at all the
+   film is as it was (also with window.__gwNoScenes set before the page's scripts, for the checks of that). */
+_lvInit() {
+const src = window.__gwNoScenes || !this._film ? '' : this._box.getAttribute('data-scenes') || '';
+this._lvSrc = src ? src.split(' ') : null; this._lv = null; this._lvAsked = false;
+if (!this._lvSrc) return;
+/* the camera arrives at the tailgate as the scene's first mark is reached and holds the last picture from there, the
+   one the device rises out of (motion off and data saving: that one too) */
+const desk = this._film.shots.find((s) => s.id === 'desk');
+this._deskWas = [desk.to, desk.still];
+desk.to = [2, 'LV']; desk.still = 1;
+window.addEventListener('load', () => (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => this._lvLoad(), { timeout: 1500 }));
+}
+
+_lvOwns(n) { return n === 2 && !!this._lvSrc; }
+
+_lvLoad() {
+if (!this._lvSrc || this._lvAsked) return;
+this._lvAsked = true;
+const s = doc.createElement('script');
+s.src = this._lvSrc[0];
+s.onload = () => { if (!window.__gwScenes) return this._lvFail(); this._lv = window.__gwScenes.mount(this, this._lvSrc[1]); this.wake(); };
+s.onerror = () => this._lvFail();
+doc.body.appendChild(s);
+}
+
+_lvFail() {
+if (!this._lvSrc) return;
+this._lvSrc = null;
+if (this._lv) for (const x of this._lv.all) { x.ready = false; x.off(); x.host.remove(); }
+this._lv = null;
+const desk = this._film.shots.find((s) => s.id === 'desk');
+desk.to = this._deskWas[0]; desk.still = this._deskWas[1];
+this._picsNew = true; this.wake();
+}
+
+/* a live scene's marks, px into its stretch: the same places the film's own moments start at */
+_lvMarks(n, h) {
+const sp = this._seqSpan(n, this._V, h);
+return DESK_MOMENTS.map((m) => sp[0] + m * (sp[1] - sp[0]));
+}
+
+_lvStep(fs, gapMs, gone, settle) {
+if (!this._lv) return;
+for (const x of this._lv.all) {
+const n = x.cfg.n, q = (this._scn || []).find((s) => s.n === n);
+if (!q) continue;
+const tab = x.tablet(), was = x.state;
+x.step({ e: fs + this._V - q.top, h: q.h, away: DESK_AWAY, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
+settle: !!settle, held: !!this._held, still: this._still(), speed: this._speed || 0, dt: this._held ? 0 : this._mode === 'step' ? Math.max(0, gapMs) / 1000 : Math.min(Math.max(0, gapMs), 50) / 1000 });
+/* (the canvas is painted again only when what lies on it or around it changes: the picture's own screen, a card) */
+if (x.state !== was || x.tablet() !== tab) this._picsNew = true;
+}
 }
 
 _shots() { return this._film ? this._film.shots : []; }

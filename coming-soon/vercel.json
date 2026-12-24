@@ -1522,7 +1522,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.22f5e00f.css",
+      "source": "/assets/home.min.cccadea9.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1531,7 +1531,25 @@
       ]
     },
     {
-      "source": "/assets/home.min.c4cd7d40.js",
+      "source": "/assets/home.min.a78e464f.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/scenes.min.c086cdd7.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/scenes.min.fb915aef.css",
       "headers": [
         {
           "key": "Cache-Control",

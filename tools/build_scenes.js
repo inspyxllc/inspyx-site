@@ -1,0 +1,102 @@
+// Builds the home page's live scenes from tools/scenes/ into one script and one stylesheet, named by their content, and
+// points index.html and vercel.json at them. The scene files and the shell there are copies of the lab's, byte for
+// byte; what the page needs different is page.js, page.css and the few edits to shell.js below.
+// usage: node tools/build_scenes.js [labdir]     (with a lab folder: copy its files here first, then build)
+'use strict';
+const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
+
+const ROOT = path.resolve(__dirname, '..'), SRC = path.join(__dirname, 'scenes'), OUT = path.join(ROOT, 'coming-soon', 'assets');
+const SCENES = ['business'];                       // one name for each scene-<name>.js / .css in the page
+const SHIPPED = ['spex-tab.png'];                  // pictures the page asks for (the film's own frames are its backdrops)
+const FILES = ['edit.js', 'shell.js', 'shell.css'].concat(...SCENES.map((n) => ['scene-' + n + '.js', 'scene-' + n + '.css']));
+
+const lab = process.argv[2];
+if (lab) {
+  for (const f of FILES) fs.copyFileSync(path.join(lab, f), path.join(SRC, f));
+  for (const n of SCENES) {
+    const js = fs.readFileSync(path.join(SRC, 'scene-' + n + '.js'), 'utf8');
+    for (const a of new Set([...js.matchAll(/assets\/([\w.-]+)/g)].map((m) => m[1]))) {
+      if (fs.existsSync(path.join(lab, 'assets', a))) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
+    }
+  }
+}
+
+// The shell's page option. Each edit says how often its text stands in the lab's shell.js; if the lab has changed one of
+// these lines, the build stops and names it. With no host argument the shell is exactly the lab's.
+const EDITS = [
+  [1, 'function scene(def) {\n    chrome(def.card);',
+    'function scene(def, host) {\n    if (!host && window.Shell.page) { window.Shell.page.defs[def.name] = def; return; }\n    var box = host ? host.root : document, top = host ? host.root : document.documentElement, lastOut = 0;\n    if (!host) chrome(def.card);'],
+  [1, "var stage = $('[data-stage]'), scenery = $('[data-scenery]'), glow = $('.glow'), hero = $('[data-hero]');",
+    "var stage = $('[data-stage]', box), scenery = $('[data-scenery]', box), glow = $('.glow', box), hero = $('[data-hero]', box);"],
+  [1, 'var director = Ed.director(),', 'var director = host ? host.director : Ed.director(),'],
+  [1, 'var W = window.innerWidth, H = window.innerHeight, root = document.documentElement;\n      var phone = W < 960 || H < 520;',
+    'var G = host && host.geometry(), W = G ? G.W : window.innerWidth, H = G ? G.H : window.innerHeight, root = top;\n      var phone = G ? G.phone : W < 960 || H < 520;\n      var T0 = G && G.top || 140, X0 = G && G.left || 438;'],
+  [1, 'var cover = Math.max(W / pic.w, H / pic.h), sw = pic.w * cover, sh = pic.h * cover, ox = (W - sw) / 2, oy = (H - sh) / 2;',
+    'var cover = Math.max(W / pic.w, H / pic.h), sw = G ? G.pic.w : pic.w * cover, sh = G ? G.pic.h : pic.h * cover, ox = G ? G.pic.x : (W - sw) / 2, oy = G ? G.pic.y : (H - sh) / 2;'],
+  [2, 'H - 140 - 46', 'H - T0 - 46'],
+  [1, 'cy = 140 + dh / 2;', 'cy = T0 + dh / 2;'],
+  [1, 'y0: 138,', 'y0: T0 - 2,'],
+  [1, 'W - 438 - 16', 'W - X0 - 16'],
+  [1, '(438 + W - 16) / 2', '(X0 + W - 16) / 2'],
+  [1, 'x0: 438,', 'x0: X0,'],
+  [1, 'var quad = pic.quad.map(', 'var quad = G && G.quad ? G.quad : pic.quad.map('],
+  [1, "document.documentElement.classList.toggle('zoomed'", "top.classList.toggle('zoomed'"],
+  [1, 'pose = P;\n    }', 'pose = P; lastOut = out;\n    }'],
+  [1, "device.ownerDocument.documentElement.classList.toggle('playing'", "top.classList.toggle('playing'"],
+  [1, "document.documentElement.classList.remove('playing');", "top.classList.remove('playing');"],
+  [1, 'var took = goLive();', "var took = goLive();\n      if (host) top.classList.add('touched');"],
+  [1, "$('[data-replay]').addEventListener('click', replay);", "$('[data-replay]', box).addEventListener('click', replay);"],
+  [1, 'def.build(api);\n    layout();',
+    'def.build(api);\n    if (host) return host.control({\n      api: api, L: L, layout: layout, place: place, film: film, liveSeg: liveSeg, replay: replay,\n      state: function () { return { pose: pose, out: lastOut }; }, setFrom: function (v) { from = v; }\n    });\n    layout();']
+];
+
+function shell(text) {
+  for (const [n, was, now] of EDITS) {
+    const got = text.split(was).length - 1;
+    if (got !== n) throw new Error('shell.js has changed: expected ' + n + ' of "' + was.split('\n')[0] + '", found ' + got + '. Update EDITS in tools/build_scenes.js.');
+    text = text.split(was).join(now);
+  }
+  return text;
+}
+
+// Every selector goes under the layer's class; the classes the shell puts on <html> go on the layer itself. The lab's
+// own header and page card are not used (the page's real ones are), so their rules are left out.
+function scoped(css) {
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/@/.test(css)) throw new Error('an at-rule in a scene stylesheet: teach tools/build_scenes.js about it');
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => {
+    const list = sel.split(/,(?![^(]*\))/).map((s) => s.trim()).filter((s) => !/^(html|body)$/.test(s) && !/\.(bar|bar-r|logo|card|tag|kicker)(?![\w-])/.test(s)).map((s) => {
+      if (/^html/.test(s)) return s.replace(/^html/, '.lv');
+      if (/^\.(phone|short|slim|playing|zoomed)(?![\w-])/.test(s)) return '.lv' + s;
+      return '.lv ' + s;
+    });
+    return list.length ? list.join(',') + '{' + body + '}' : '';
+  }).join('\n');
+}
+
+const esbuild = process.env.ESBUILD || path.join(require('os').homedir(), '.npm/_npx/beb367dfa21eb3f5/node_modules/.bin/esbuild');
+const min = (text, loader) => cp.execFileSync(esbuild, ['--minify', '--loader=' + loader, '--log-level=warning'], { input: text, maxBuffer: 64 << 20 });
+const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
+const pictures = (t) => t.replace(/(["'(])assets\/(?=[\w.-]+\.(png|svg))/g, '$1/assets/scenes/');
+
+const js = [read('edit.js'), shell(read('shell.js')), read('page.js')].concat(SCENES.map((n) => pictures(read('scene-' + n + '.js')))).join('\n;\n');
+const css = [scoped(read('shell.css'))].concat(SCENES.map((n) => scoped(pictures(read('scene-' + n + '.css'))))).concat(read('page.css')).join('\n');
+
+const names = {};
+for (const [ext, text] of [['js', min(js, 'js')], ['css', min(css, 'css')]]) {
+  names[ext] = 'scenes.min.' + crypto.createHash('sha256').update(text).digest('hex').slice(0, 8) + '.' + ext;
+  for (const f of fs.readdirSync(OUT)) if (new RegExp('^scenes\\.min\\.[0-9a-f]+\\.' + ext + '$').test(f) && f !== names[ext]) fs.unlinkSync(path.join(OUT, f));
+  fs.writeFileSync(path.join(OUT, names[ext]), text);
+  console.log(names[ext] + '  ' + text.length + ' bytes');
+}
+fs.mkdirSync(path.join(OUT, 'scenes'), { recursive: true });
+for (const f of SHIPPED) fs.copyFileSync(path.join(SRC, 'assets', f), path.join(OUT, 'scenes', f));
+
+const point = (file) => {
+  const p = path.join(ROOT, 'coming-soon', file), was = fs.readFileSync(p, 'utf8');
+  const now = was.replace(/scenes\.min\.[0-9a-f]+\.(js|css)/g, (m, ext) => names[ext]);
+  if (!/scenes\.min\./.test(now)) throw new Error(file + ' names no scenes.min file');
+  if (now !== was) fs.writeFileSync(p, now);
+};
+point('index.html');
+point('vercel.json');

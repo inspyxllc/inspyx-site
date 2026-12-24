@@ -315,7 +315,17 @@ html .snd.s-load,html .snd.s-on,html .snd.s-speak{--sb:var(--glass-btn); --se:tr
    so the stretch grows by as much and the three moments keep their room) */
 .scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
 /* so is the Spex Business scene: two requests come in and are booked */
-.scene-desk{min-height:1300px}
+/* (the office: long enough that the live scene's device is up for about a screen and a half of scrolling) */
+.scene-desk{min-height:1800px}
+/* While a live device is up (tools/scenes): the words' empty sections let a press through to it, and on a phone the
+   scene's card is its heading only, where the device leaves it room (clear of the sound button on the right). */
+html.lv-up .story-text{pointer-events:none}
+html.lv-up .story-text :is(.card, a, button){pointer-events:auto}
+@media not all and (min-width:960px) and (min-height:520px){
+  .scene > .card.lv-head{top:calc(76px + env(safe-area-inset-top, 0px)); margin-left:-4px; margin-right:-4px; padding:8px 52px 8px 12px; gap:0; border-radius:18px; align-items:center; transition:none}
+  .card.lv-head > .tag, .card.lv-head > .kicker, .card.lv-head > .say{display:none}
+  .card.lv-head h2{font-size:19px; line-height:1.18; text-align:center}
+}
 .card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid var(--glass-edge); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); color:var(--ink); transition:background-color .28s ease, border-color .28s ease, color .28s ease}
 /* at night the card's top edge catches the light in the film: Spex's lamp, and the flash (the film sets --hi, how
    much, and --hi-x, where along the edge) */
