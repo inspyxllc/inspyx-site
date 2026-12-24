@@ -819,7 +819,7 @@
     var going = dead ? 'stopped' : 'working';
     step('files', state === 'uploading' ? going : 'done', files === 1 ? W('note-file-one') : W('note-files', { n: files }));
     step('sort', state === 'uploading' ? 'next' : sorted ? 'done' : questions.length ? 'asking' : going, W('note-sort', { placed: placed, aside: aside, files: files }));
-    step('draft', over ? 'done' : state === 'uploading' ? 'next' : going, W('note-draft', { n: findings.length }));
+    step('draft', over ? 'done' : state === 'uploading' ? 'next' : state === 'asking' ? 'asking' : going, W('note-draft', { n: findings.length }));
     step('ready', over ? 'done' : dead ? 'stopped' : 'next');
 
     var stoppable = state === 'uploading' || active(state);
@@ -1492,6 +1492,8 @@
 
   FIELDS.forEach(function (k) {
     var input = one('[data-f="' + k + '"]');
+    // A title is one line, however wide it wraps.
+    if (k === 'title') input.addEventListener('beforeinput', function (e) { if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') e.preventDefault(); });
     input.addEventListener('input', function () { typed(k, input.value); });
     input.addEventListener('change', function () {
       var id = S.at[S.house];
