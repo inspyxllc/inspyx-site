@@ -45,6 +45,8 @@ GitHub changed nothing live.
     less the call's and the office's card fold their paragraph away while the screen is up (still read aloud).
     `check_film.js leaving` and `shots` check all three.
   - **The truck** leaves on its own clock: the evening's picture crosses into the drive's while the lights come on.
+  - **No frame edges:** between two frames of a camera move the closer picture is laid over the wider one
+    with its edges feathered (`_soft` in home.js, made once per picture). `check_film.js edges` holds it.
   - **No blank devices:** the report's phone in the evening shows the report from its first moment.
     `check_film.js scrolling` scrolls the whole film in one go and holds every moving shot to the scroll.
   - **Frames.** Between two pictures both are moved toward the camera's place (`focus` in the config) and blended

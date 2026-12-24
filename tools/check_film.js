@@ -175,6 +175,57 @@ async function scrolling(browser, url, ok) {
   }
 }
 
+// ---- between two frames of a camera move, neither picture's edge may be seen: the step the upper (closer) one makes
+// along each of its edges, against the steps a few lines further in, for every pair, a quarter, half and three
+// quarters of the way
+async function edges(browser, url, ok) {
+  for (const [w, h, desktop] of [[1280, 720, true], [390, 844]]) {
+    const { ctx, page } = await open(browser, url, { w, h, desktop });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, W = window.innerWidth, H = window.innerHeight, bad = [];
+      let worst = 0, pairs = 0;
+      const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); };
+      const C = mk(), U = mk(), blit = f._blit;
+      for (const shot of f._shots().filter((x) => /^(street|cab|desk|vent|out)$/.test(x.id))) {
+        f._load(shot);
+        const n = f._count(shot);
+        for (let i = 0; i < 300 && !Array.from({ length: n }, (_, k) => f._pics.get(f._url(shot, k))).every((p) => p && p.ok); i++) await new Promise((r) => setTimeout(r, 50));
+        for (let k = 0; k + 1 < n; k++) for (const t of [0.25, 0.5, 0.75]) {
+          const calls = [];
+          f._blit = function (...a) { calls.push(a); return blit.apply(this, a); };
+          const was = f._placed, cover = f._coverOf;
+          f._coverOf = shot.id; f._placed = [];
+          f._paint(C, W, H, shot, k + t, 1);
+          const R = f._placed[1];
+          f._blit = blit; f._placed = null;
+          if (R) blit.call(f, U, ...calls[0].slice(1));
+          f._placed = was; f._coverOf = cover;
+          if (!R) continue;
+          pairs++;
+          const a = C.getImageData(0, 0, W, H).data, b = U.getImageData(0, 0, W, H).data;
+          const D = (x, y) => { const i = 4 * (y * W + x); return (a[i] - b[i] + a[i + 1] - b[i + 1] + a[i + 2] - b[i + 2]) / 3; };
+          const x0 = Math.max(0, Math.ceil(R.x)), x1 = Math.min(W, Math.floor(R.x + R.w)), y0 = Math.max(0, Math.ceil(R.y)), y1 = Math.min(H, Math.floor(R.y + R.h));
+          // (an edge: where it lies, which way is in, and the pixels along it)
+          for (const [name, at, dir, size, from, to, px] of [
+            ['left', R.x, 1, W, y0, y1, (l, m) => D(l, m)], ['right', R.x + R.w, -1, W, y0, y1, (l, m) => D(l, m)],
+            ['top', R.y, 1, H, x0, x1, (l, m) => D(m, l)], ['bottom', R.y + R.h, -1, H, x0, x1, (l, m) => D(m, l)]]) {
+            const gap = dir > 0 ? at : size - at;
+            if (gap < 4 || gap > size - 16 || to - from < 8) continue;
+            const e = Math.round(at) + (dir > 0 ? 0 : -1);
+            const step = (o) => { let s = 0, c = 0; for (let m = from; m < to; m += 2) { const i = e + dir * o; s += Math.abs(px(i + dir * 1, m) - px(i - dir * 2, m)); c++; } return s / c; };
+            const extra = step(0) - Math.max(step(6), step(10));
+            worst = Math.max(worst, extra);
+            if (extra > 2) bad.push(shot.id + ' ' + (k + t) + ' ' + name + ' ' + extra.toFixed(1) + ' (' + Math.round(gap) + ' px in)');
+          }
+        }
+      }
+      return { bad: bad.length, some: bad.slice(0, 6), worst: worst, pairs: pairs };
+    });
+    ok(w + 'x' + h + ': between two frames of a camera move no edge of either picture shows (' + r.pairs + ' blends)', r.bad === 0 && r.pairs > 100, r.bad ? r.bad + ' edges, ' + r.some.join(' ; ') : 'worst step ' + r.worst.toFixed(2) + ' of 255');
+    await ctx.close();
+  }
+}
+
 // ---- every change of shot, scrolling down and up: the scene is left exactly as it stood (its live screen goes with its
 // picture), it only fades and only grows, the new shot is on within the dissolve's first three quarters and stays
 async function leaving(browser, url, ok) {
@@ -358,7 +409,7 @@ async function weight(browser, url, ok) {
 // the cards is measured in real time and takes five minutes more: node tools/check_voice.js
 async function voice(browser, url, ok) { for (const part of ['voiceSilent', 'voiceGuards', 'voiceButton', 'voiceButtonHides', 'voiceButtonClear', 'voiceStillButton']) await VOICE[part](browser, url, ok); }
 
-const PARTS = { weight, opening, controls, still, rest, shots, scrolling, leaving, voice };
+const PARTS = { weight, opening, controls, still, rest, shots, scrolling, edges, leaving, voice };
 async function film(browser, url, ok) {
   for (const [name, part] of Object.entries(PARTS)) {
     const t = Date.now();

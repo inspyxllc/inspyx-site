@@ -305,6 +305,7 @@ var DUSK_MS = 240;
 var STACK_ROOM = 118, FOLD_H = 700, FOLDS = { cab: 1, desk: 2 };
 var DISSOLVE_MS = 360, MIX = 0.5, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
+var FEATHER = 0.14, FLUSH = 0.003;
 var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
 var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
 var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
@@ -4465,9 +4466,40 @@ const w = C.w * m, h = C.h * m;
 let x = C.x + (F[0] - f[0] * m) * C.w, y = C.y + (F[1] - f[1] * m) * C.h;
 if (cover) { x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(H - h, y)); }
 if (this._placed) this._placed.push({ x: x, y: y, w: w, h: h });
+/* (the closer picture does not reach the canvas's edges: laid over the wider one with its own edges dissolved away) */
+if (!cover) img = this._soft(img, [x, W - x - w, y, H - y - h], [W, W, H, H]);
 ctx.globalAlpha = a;
 ctx.drawImage(img, x, y, w, h);
 ctx.globalAlpha = 1;
+}
+
+/* A picture with its edges feathered over FEATHER of its size (left, right, top, bottom), so that no edge of it can be
+   seen where it lies inside another. A side that lies on or beyond the canvas's edge (`gap`, against that side's `dim`)
+   is left whole, and one just inside it (FLUSH) partly, so that nothing snaps as the picture comes to cover all. Made
+   once and kept (the last four): between two frames the same one is drawn again and again, at no more cost than
+   before. */
+_soft(img, gap, dim) {
+const keep = gap.map((g, i) => Math.round(4 * Math.min(1, Math.max(0, 1 - g / (FLUSH * dim[i])))));
+if (keep[0] + keep[1] + keep[2] + keep[3] === 16) return img;
+const L = this._softs || (this._softs = []), key = keep.join('');
+let i = L.findIndex((e) => e.img === img && e.key === key);
+if (i >= 0) { const e = L.splice(i, 1)[0]; L.push(e); return e.cv; }
+const e = L.length >= 4 ? L.shift() : { cv: doc.createElement('canvas') }, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+e.img = img; e.key = key; L.push(e);
+e.cv.width = iw; e.cv.height = ih;
+const x = e.cv.getContext('2d');
+x.drawImage(img, 0, 0);
+x.globalCompositeOperation = 'destination-in';
+for (const [a, b, gx, gy] of [[keep[0], keep[1], iw, 0], [keep[2], keep[3], 0, ih]]) {
+const g = x.createLinearGradient(0, 0, gx, gy);
+for (const [at, v] of [[0, 0], [0.25, 0.16], [0.5, 0.5], [0.75, 0.84], [1, 1]]) {
+g.addColorStop(at * FEATHER, 'rgba(0,0,0,' + (v + (1 - v) * a / 4) + ')');
+g.addColorStop(1 - at * FEATHER, 'rgba(0,0,0,' + (v + (1 - v) * b / 4) + ')');
+}
+x.fillStyle = g; x.fillRect(0, 0, iw, ih);
+}
+x.globalCompositeOperation = 'source-over';
+return e.cv;
 }
 
 /* The leaving scene, `p` of the way out, at opacity `a`: painted onto a smaller canvas as it goes (which softens it, in
