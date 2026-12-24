@@ -81,26 +81,32 @@
     });
     v.src = src;
   }
+  function ask(v) {
+    if (!v.paused || vid.asked) return;
+    vid.asked = true;
+    v.play().then(function () { vid.asked = false; vid.blocked = false; }, function (e) {
+      vid.asked = false;
+      if (e && e.name === 'NotAllowedError') { vid.blocked = true; v.classList.remove('on'); }
+    });
+  }
   /* put the video where the player says it is. A recording (step mode) sets the exact frame; otherwise it runs by itself
      and is only pulled back if it has drifted. */
   function clip(started, playing, at) {
     var v = el.vid, stepping = Ed.clock.mode === 'step';
     at = at % LEN;
     v.classList.toggle('on', started && vid.ready && !vid.blocked);
-    if (!vid.ready) return;
+    if (!vid.ready) {
+      /* Safari's engine loads no frame until play() is asked for, so it cannot wait to be ready (a recording does) */
+      if (!stepping) { if (playing) ask(v); else if (!v.paused) v.pause(); }
+      return;
+    }
     var off = Math.abs(v.currentTime - at); off = Math.min(off, LEN - off);
     if (stepping) {
       var f = (Math.floor(at * 30 + .001) + .5) / 30;
       if (Math.abs(v.currentTime - f) > .001) v.currentTime = f;
     } else if (playing) {
       if (off > .25 && !v.seeking) v.currentTime = at;
-      if (v.paused && !vid.asked) {
-        vid.asked = true;
-        v.play().then(function () { vid.asked = false; vid.blocked = false; }, function (e) {
-          vid.asked = false;
-          if (e && e.name === 'NotAllowedError') { vid.blocked = true; v.classList.remove('on'); }
-        });
-      }
+      ask(v);
     } else {
       if (!v.paused) v.pause();
       if (off > .05) v.currentTime = at;

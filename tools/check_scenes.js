@@ -275,11 +275,16 @@ async function manners(browser) {
     await ctx.close();
     for (const how of ['scrolled away', 'sound off']) {
       i = await up({ reducedMotion: 'reduce' });
-      await soundOn(page);
+      const on = await soundOn(page);
       await scrollTo(page, i.marks[0] + 120);
       for (let k = 0; k < 50 && !(await sounding(page)); k++) await page.waitForTimeout(100);
+      const was = await sounding(page);
+      ok('motion off, before ' + how + ': the sound is on and a line is being said', on && was, { on, was });
       if (how === 'sound off') await page.click('#__vtap'); else await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(2500);
+      // (at once: well before the line, of two seconds and more, would have ended by itself)
+      await page.waitForTimeout(1100);
+      ok('motion off, ' + how + ': the line being said stops at once', !(await sounding(page)), await spoken(page));
+      await page.waitForTimeout(1400);
       const count = await logged(page);
       await page.waitForTimeout(1500);
       ok('motion off, ' + how + ': the voice stops and stays stopped', !(await sounding(page)) && (await logged(page)) === count, await spoken(page));
@@ -312,12 +317,18 @@ async function manners(browser) {
     await page.mouse.click(r[0], r[1]);
     for (let k = 0; k < 150 && !(await sounding(page)); k++) await page.waitForTimeout(100);
     await page.waitForTimeout(300);
+    const speaking = await sounding(page);
     from = await logged(page);
+    // the line that was being said: the log's last before the press, and how long after the press it went on
+    const pressed = await page.evaluate(() => (window.__inspyxFilm._now || 0) / 1000);
     await page.mouse.click(r[0], r[1]);
     await until(page, (i) => i.done, 30000);
     await page.waitForTimeout(2000);
     again = await spoken(page, from);
-    ok('Replay in the middle of a line: that line stops and the telling starts over', again.length > 0 && again[0].line === 'call0' && again.every(whole), { again, before: (await spoken(page)).slice(0, from) });
+    const cut = await page.evaluate(([from, pressed]) => { const V = window.__inspyxFilm._vo, e = V.log[from - 1]; return e && e.ended != null ? { line: e.line, after: Math.round((e.ended - pressed) * 100) / 100, heard: Math.round((e.ended - e.start) * 100) / 100, len: Math.round(V.pl.lines[e.line].len * 100) / 100 } : null; }, [from, pressed]);
+    // (the voice may finish a word, or a line with no more than its own short end left)
+    ok('Replay in the middle of a line: that line stops at once', speaking && !!cut && cut.after < 0.8 && cut.heard < cut.len - 0.4, { speaking, cut });
+    ok('Replay in the middle of a line: the telling starts over', again.length > 0 && again[0].line === 'call0' && again.every(whole), { again, before: (await spoken(page)).slice(0, from) });
     await ctx.close();
 
     // after Replay, a mark not crossed before still hurries it
@@ -338,6 +349,19 @@ async function manners(browser) {
 
   if (NAMES.includes('report')) {
     S = LIVE.report;
+    // the first visit, nothing cached (each context here is a new one): the video runs while the film plays, not only at rest
+    i = await up(null, null, 1440, 900);
+    await scrollTo(page, i.marks[0] + 30);
+    await until(page, (i) => i.state === 'up', 8000);
+    const during = [];
+    for (let k = 0; k < 150; k++) {
+      const f = await page.evaluate(() => { const x = window.__inspyxFilm._lv.of(window.__n), v = x.root.querySelector('video'); return { film: x.director.seg.name === 'main' && !x.director.done, t: v.currentTime, on: v.classList.contains('on') }; });
+      if (!f.film) break;
+      if (f.t > 0 && f.on && (!during.length || f.t !== during[during.length - 1])) during.push(f.t);
+      await page.waitForTimeout(120);
+    }
+    ok('first visit: the report\'s video moves, and is seen, while the film plays', during.length >= 5, during);
+    await ctx.close();
     i = await up(null, null, 1440, 900);
     await scrollTo(page, i.marks[2]);
     await until(page, (i) => i.state === 'up' && i.done, 30000);
