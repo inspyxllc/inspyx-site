@@ -6,6 +6,8 @@
 //        (pictures of the three views: SHOTS=<dir>; Safari's engine: BROWSER=webkit)
 const playwright = require('playwright');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
 
 const url = (process.env.URL || 'http://localhost:4173/').replace(/\/?$/, '/');
@@ -105,14 +107,14 @@ function server(o) {
   s.answer = (body) => {
     if (s.fail && (!s.fail.action || s.fail.action === body.action)) return { status: s.fail.status, json: { error: s.fail.error } };
     const j = s.jobs[body.job];
-    if (body.action === 'open') return { status: 200, json: { inspections: [{ id: 'i-alder', title: '418 Alder Court', address: '418 Alder Court', date: '2026-12-24' }, { id: 'i-x', title: MARKUP, address: '', date: '2026-12-23' }], jobs: s.recent } };
+    if (body.action === 'open') return { status: 200, json: { meter: s.meter, inspections: [{ id: 'i-alder', title: '418 Alder Court', address: '418 Alder Court', date: '2026-12-24' }, { id: 'i-x', title: MARKUP, address: '', date: '2026-12-23' }], jobs: s.recent } };
     if (body.action === 'start') { s.jobs['job-1'] = make(body); return { status: 200, json: { job: 'job-1', uploads: s.jobs['job-1'].files.filter((f) => f.kind !== 'note').map((f) => ({ file: f.id, url: SERVER + '/storage/v1/object/upload/sign/desk/' + f.id + '?token=t' })) } }; }
     if (!j) return { status: 404, json: { error: 'not_found' } };
     const f = (j.findings || []).find((x) => x.id === body.finding);
     if (body.action === 'uploaded') {
       const need = j.files.filter((x) => x.kind !== 'note' && !s.stored[x.id]).map((x) => x.id);
       if (s.missing > 0) { s.missing--; need.push(j.files.find((x) => x.kind === 'photo').id); }
-      if (!need.length) work(j);
+      if (!need.length) { if (j.files.length) work(j); else j.state = 'working'; }
       return { status: 200, json: { state: j.state, missing: need } };
     }
     if (body.action === 'photo') return { status: 200, json: { url: SERVER + '/storage/v1/object/sign/desk/' + body.file + '?token=t' } };
@@ -136,6 +138,12 @@ function server(o) {
     if (body.action === 'undo') f.state = 'draft';
     if (body.action === 'file_photos') { const h = j.inspections.find((x) => x.id === body.inspection); h.filed = h.photos; }
     if (body.action === 'stop') j.state = 'stopped';
+    if (/_change$/.test(body.action)) {
+      if (s.changeError) return { status: s.changeError === 'role' ? 403 : 409, json: { error: s.changeError } };
+      const c = j.changes.find((x) => x.id === body.change);
+      c.state = { approve_change: 'approved', leave_out_change: 'left_out', undo_change: 'undone' }[body.action];
+      c.can_undo = c.state === 'approved';
+    }
     return { status: 200, json: view(j) };
   };
   return s;
@@ -223,7 +231,7 @@ function appServer(o) {
     if (body.action === 'brought') {
       const missing = s.rows.filter((f) => f.kind !== 'note' && !s.stored[f.id]).map((f) => f.id);
       if (missing.length) return reply({ state: 'fetching', missing });
-      s.job.files = s.rows; s.job.counts.files = s.rows.length; s.job.errand = null; s.job.state = 'ready'; s.job.summary = 'The Oak house is ready.';
+      s.job.files = s.rows; s.job.counts.files = s.rows.length; s.job.errand = null; s.job.state = 'ready'; s.job.summary = 'The Oak house is ready.'; s.job.inspections = [{ id: 'i-oak', title: 'Oak house', address: '', photos: 2, filed: 0, places: [] }];
       return reply({ state: 'working', missing: [] });
     }
     if (body.action === 'no_errand') { to(null); return reply(s.job); }
@@ -442,6 +450,180 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     await page.click('[data-stop-yes]');
     ok('Stop asks first, then stops', await until(async () => (await shown(page, '[data-work-title]')) === 'You stopped this job') && made(s, 'stop').length === 1);
     await ctx.close();
+  });
+
+  /* ---- the month's meter, work with no files, and changes to agree to ---- */
+  const MONTH = Date.UTC(2027, 0, 1);
+  const meterAt = async (meter, w) => {
+    const s = server({ picture: plain });
+    s.meter = meter;
+    const o = await open(browser, { server: s, w: w || WIDE });
+    await until(async () => (await o.page.$$('[data-insp-list] li')).length === 2);
+    return Object.assign(o, { s, text: await shown(o.page, '[data-meter]') });
+  };
+  await group('the meter', async () => {
+    for (const [left, jobs, level, want] of [
+      [60, 12, '', '60% of this month left About 12 more jobs like your recent ones. A new month starts December 31 at 7:00 PM.'],
+      [25, 1, 'low', '25% of this month left About 1 more job like your recent ones. A quarter or less of this month is left. A new month starts December 31 at 7:00 PM.'],
+      [10, 0, 'lower', '10% of this month left Less than one more job like your recent ones. Almost all of this month is used. A new month starts December 31 at 7:00 PM.'],
+      [0, 0, 'out', '0% of this month left New jobs wait until December 31 at 7:00 PM. Jobs already running will finish.'],
+      [100, null, '', '100% of this month left A new month starts December 31 at 7:00 PM.']]) {
+      const { page, ctx, text } = await meterAt({ percent_left: left, jobs_left: jobs, resets_at: MONTH }, 390);
+      const seen = (await page.$$eval('[data-meter] p', (ps) => ps.filter((p) => !p.hidden).map((p) => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean))).join(' ');
+      ok('meter at ' + left + '%: in words, the reader\'s own time, no dollars, no sideways scroll at 390', seen === want && !/\$/.test(text) && await page.getAttribute('[data-meter]', 'class') === ('meter ' + level).trim() && await page.getAttribute('[data-meter-bar]', 'value') === String(left) && await sideways(page), seen);
+      await ctx.close();
+    }
+    const { ctx, text, errs } = await meterAt(undefined);
+    ok('no meter from the server: nothing is shown', text === '' && errs.length === 0);
+    await ctx.close();
+  });
+
+  await group('the start view', async () => {
+    const o = await meterAt({ percent_left: 64, jobs_left: 11, resets_at: MONTH });
+    await shot(o.page, 'start-view-1360');
+    await o.ctx.close();
+  });
+
+  await group('no files, examples, allowance', async () => {
+    const s = server({ picture: plain });
+    const { page, ctx } = await open(browser, { server: s, w: 390 });
+    ok('three examples, none needs a file', (await page.$$('[data-example]')).length === 3 && await sideways(page) && (await small(page)).length === 0, JSON.stringify(await small(page)));
+    await page.focus('[data-example]:nth-of-type(2)');
+    await page.keyboard.press('Enter');
+    ok('an example pressed by keyboard fills the box, and the box has the focus', await page.inputValue('[data-ask]') === 'Make me a condo template from my usual one, without the roof and the yard.' && await page.evaluate(() => document.activeElement.hasAttribute('data-ask')));
+    await page.setInputFiles('[data-files]', [FILES[6]]);
+    await until(async () => (await shown(page, '[data-added] summary')) === 'Notes1');
+    for (const action of ['start', 'uploaded']) {
+      s.fail = { action, status: 409, error: 'allowance' };
+      await page.click('[data-start]');
+      ok('allowance at ' + action + ': said plainly, the words and files kept', await until(async () => /This month's allowance for the desk is used up/.test(await shown(page, '[data-say]'))) && /condo template/.test(await page.inputValue('[data-ask]')) && (await shown(page, '[data-added] summary')) === 'Notes1' && !(await page.isDisabled('[data-start]')) && (await shown(page, '[data-sending]')) === '');
+    }
+    await page.click('[data-added] summary');
+    await page.click('[data-added] button[aria-label="Remove notes.txt"]');
+    s.fail = { action: 'uploaded', status: 500, error: 'database' };
+    await page.click('[data-start]');
+    ok('no files and the start not heard: no talk of files, and Try again', await until(async () => (await shown(page, '[data-sending] h2, [data-sending] p, [data-sending] button')) === "The work hasn't started. | Try again"), await shown(page, '[data-sending] h2, [data-sending] p, [data-sending] button'));
+    s.fail = null;
+    await page.click('[data-restart]');
+    ok('Try again starts it', await until(async () => new URL(page.url()).hash === '#job-1') && made(s, 'start').slice(-1)[0].files.length === 0);
+    await ctx.close();
+  });
+
+  /* Every kind of line the desk function sends (desk/templates.ts linesOf, desk/settings.ts linesOf). */
+  const WHATS = ['template', 'rating-label', 'stop', 'item', 'add-stop', 'add-item', 'add-line', 'move-stop', 'move-item', 'delete-stop', 'delete-item', 'delete-line', 'system',
+    'line.name', 'line.text', 'line.rating', 'line.recommendation', 'line.answerType', 'line.options', 'templateId',
+    'inspectorName', 'licenseNumber', 'associationNumbers', 'companyName', 'companyPhone', 'companyEmail', 'week', 'maxPerDay', 'minNoticeHours', 'daysAhead', 'gapMinutes', 'timeZone'];
+  const said = [...fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'desk.html'), 'utf8').matchAll(/data-w="what-([^"]+)"/g)].map((m) => m[1]);
+  ok('the page has a word for every kind of change line the server sends, and no others', said.slice().sort().join(' ') === WHATS.slice().sort().join(' '), 'missing: ' + WHATS.filter((w) => !said.includes(w)) + '; extra: ' + said.filter((w) => !WHATS.includes(w)));
+
+  const line = (what, where, item, name, before, after) => ({ what, where, item, name, before, after });
+  const HOURS = (to) => JSON.stringify([1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to })));
+  const template = () => ({ id: 'c1', kind: 'template', title: 'Condo template', why: 'A condo has no roof or yard of its own. ' + MARKUP, state: 'draft', new: true, can_undo: false, lines: [
+    line('template', null, null, 'My usual', 'My usual', 'Condo'),
+    line('add-stop', 'Balcony', null, 'Balcony', null, 'Balcony'),
+    ...[1, 2, 3, 4, 5, 6, 7].map((n) => line('add-item', 'Balcony', 'Part ' + n, 'Part ' + n, null, 'Part ' + n)),
+    line('add-line', 'Balcony', 'Part 7', 'Loose rail', null, 'The rail is loose.'),
+    line('item', 'Kitchen', 'Sink and faucet', 'Sink', 'Sink', 'Sink and faucet'),
+    line('line.text', 'Kitchen', 'Sink and faucet', 'Leak under sink', 'Water under the sink.', 'Water was found under the sink.\n' + MARKUP),
+    line('line.rating', 'Kitchen', 'Sink and faucet', 'Leak under sink', 'maintenance', 'safety_hazard'),
+    line('add-line', 'Kitchen', 'Disposal', 'Jammed', null, 'The disposal did not run.'),
+    line('line.answerType', 'Kitchen', 'Appliances', 'Range', 'text', 'choice'),
+    line('line.options', 'Kitchen', 'Appliances', 'Range', null, '["Gas","Electric"]'),
+    line('delete-line', 'Kitchen', 'Appliances', 'Old comment ' + MARKUP, 'Words that go away.', null),
+    line('delete-item', 'Kitchen', 'Trash compactor', 'Trash compactor', 'Trash compactor', null),
+    line('delete-line', 'Kitchen', 'Trash compactor', 'Stuck', 'It is stuck.', null),
+    line('zap.' + MARKUP, 'Attic ' + MARKUP, MARKUP, MARKUP, MARKUP + ' was', MARKUP + ' now'),
+    line('delete-stop', 'Roof', null, 'Roof', 'Roof', null),
+    line('delete-item', 'Roof', 'Covering', 'Covering', 'Covering', null),
+    line('delete-line', 'Roof', 'Covering', 'Shingles lifted', 'Several are lifted.', null),
+    line('delete-line', 'Roof', 'Covering', 'Covering type', null, null),
+    line('delete-item', 'Roof', 'Gutters', 'Gutters', 'Gutters', null),
+    line('delete-stop', 'Yard', null, 'Yard', 'Yard', null)] });
+  const setting = () => ({ id: 'c2', kind: 'setting', title: 'Booking hours', why: 'You asked for 8 to 5.', state: 'draft', new: false, can_undo: false, lines: [
+    line('week', null, null, '', HOURS('16:00'), HOURS('17:00')),
+    line('companyPhone', null, null, '', null, '(555) 010-2000')] });
+  const changeJob = (more) => Object.assign({ id: 'job-2', request: 'Make me a condo template', state: 'ready', summary: 'A condo template is drafted.', fail: null, doing: '', counts: { files: 0, placed: 0, aside: 0 }, inspections: [], questions: [], findings: [], files: [], changes: [template(), setting()] }, more);
+  const openJob = async (job, w) => {
+    const s = server({ picture: plain });
+    s.jobs[job.id] = job;
+    const o = await open(browser, { server: s, w, hash: '#' + job.id });
+    await until(async () => (await shown(o.page, '[data-work-title]')) !== '');
+    return Object.assign(o, { s });
+  };
+
+  for (const [label, w] of [['changes wide', WIDE], ['changes phone', 390]]) {
+    await group(label, async () => {
+      const { page, ctx, s, errs, away } = await openJob(changeJob(), w);
+      ok(label + ': no files: no list of file steps; ready, with its count', (await shown(page, '[data-step]')) === '' && (await shown(page, '[data-steps]')) === '' && (await shown(page, '[data-ready-count]')) === '2 changes are waiting for you.' && (await shown(page, '[data-review]')) === 'Look them over');
+      await page.click('[data-review]');
+      ok(label + ': only changes: the review is the changes, and its heading has the focus', (await shown(page, '[data-house-name]')) === 'Changes to make' && (await shown(page, '[data-house-line]')) === '2 changes are waiting for you.' && (await shown(page, '.review-body, [data-tabs], [data-jump], [data-others]')) === '' && await page.evaluate(() => document.activeElement.hasAttribute('data-house-name')));
+      const first = '[data-change="c1"]';
+      ok(label + ': title, why, new or edit, and each place', (await shown(page, '.change h3')) === 'Condo template | Booking hours' && (await shown(page, '.badge')) === 'New | Change to what you have' && (await shown(page, first + ' h4')).startsWith('Balcony | Kitchen | Attic'), await shown(page, first + ' h4'));
+      ok(label + ': one summary line each', (await shown(page, '.change-sum')) === 'Adds 1 stop, removes 2, removes 1 item, changes 1, adds 1 comment, removes 1, changes 2, changes 2 details | Changes 2 settings', await shown(page, '.change-sum'));
+      ok(label + ': a removed stop or item says what goes with it; its lines are folded shut', (await shown(page, first + ' .gone del')) === 'Removed: Trash compactor, with 1 comment | Removed: Roof, with 2 items and 2 comments | Removed: Yard, with 0 items and 0 comments', await shown(page, first + ' .gone del'));
+      ok(label + ': an added stop with many items shows the first 5 names', (await shown(page, first + ' .where > .names li')) === 'Part 1 | Part 2 | Part 3 | Part 4 | Part 5', await shown(page, first + ' .where > .names li'));
+      ok(label + ': a long change folds by place with a count; a single removal stays in sight', (await shown(page, first + ' summary')) === 'Show 2 more items | See what is in it | Show all 6 changes in Kitchen | See what is in it | See what is in it' && (await shown(page, first + ' .line.removed del')).includes('Words that go away.'), await shown(page, first + ' summary'));
+      if (SHOTS && label === 'changes wide') await shot(page, 'changes-folded-1360');
+      const folds = await page.$$eval(first + ' details', (d) => d.map((x) => x.open));
+      for (const sum of await page.$$(first + ' summary')) await sum.click();
+      ok(label + ': every list opens, and every line is there', folds.every((o) => !o) && (await page.$$eval(first + ' .line', (l) => l.filter((e) => e.getClientRects().length).length)) === 23, String((await page.$$eval(first + ' .line', (l) => l.filter((e) => e.getClientRects().length).length))));
+      const all_ = await shown(page, first + ' .line');
+      ok(label + ': words for each kind, the item named; before and after for an edit', /Comment wordsSink and faucetLeak under sinkBeforeWater under the sink\.AfterWater was found/.test(all_) && /CategorySink and faucetLeak under sinkBeforeMaintenanceAfterSafety hazard/.test(all_) && /Kind of answerAppliancesRangeBeforeTextAfterPick one/.test(all_) && /AddedChoicesAppliancesRangeGas Electric/.test(all_) && /AddedNew stopBalcony/.test(all_) && /RemovedCommentCoveringShingles lifted/.test(all_), all_);
+      ok(label + ': an unknown kind shows its name and values', all_.includes('zap.' + MARKUP) && all_.includes(MARKUP + ' was') && all_.includes(MARKUP + ' now'));
+      ok(label + ': markup in every new field stays words', (await page.$$('[data-changes] img, [data-changes] b')).length === 0 && !(await page.evaluate(() => window.__ran)) && (await shown(page, first + ' .why')).includes(MARKUP) && (await shown(page, first + ' h4')).includes('Attic ' + MARKUP));
+      const hours = await shown(page, '[data-change="c2"] .value');
+      ok(label + ': booking hours read as days and times', /Monday: 8:00 AM to 4:00 PM/.test(hours) && /Friday: 8:00 AM to 5:00 PM/.test(hours) && /Sunday: no bookings/.test(hours) && !/[\[{]/.test(hours), hours);
+      ok(label + ': nothing runs off the side, every control 44 (changes)', await sideways(page) && (await small(page)).length === 0, JSON.stringify(await small(page)));
+      await shot(page, 'template-change-' + w);
+      for (const [error, words] of [['changed', /no longer fits/], ['role', /sign-in isn't allowed/], ['full', /200 template files/], ['database', /didn't go through/]]) {
+        s.changeError = error;
+        await page.click(first + ' [data-act="approve_change"]');
+        ok(label + ': refused as ' + error + ': said beside the change, and the page stays', await until(async () => words.test(await shown(page, first + ' [data-say]'))) && (await shown(page, '[data-house-name]')) === 'Changes to make');
+      }
+      s.changeError = null;
+      await page.focus(first + ' [data-act="approve_change"]');
+      await page.keyboard.press('Enter');
+      ok(label + ': made by keyboard: said, Undo offered, the focus on that change', await until(async () => (await shown(page, first + ' .change-acts')) === 'MadeUndo') && (await shown(page, '[data-change-word]')) === 'Made: Condo template' && await until(async () => page.evaluate(() => document.activeElement.textContent === 'Condo template')) && (await shown(page, '[data-house-line]')) === '1 change is waiting for you.' && JSON.stringify(made(s, 'approve_change').slice(-1)[0]) === '{"job":"job-2","action":"approve_change","change":"c1"}');
+      s.changeError = 'changed';
+      await page.click(first + ' [data-act="undo_change"]');
+      ok(label + ': an undo of something changed since: said', await until(async () => /can't be undone here/.test(await shown(page, first + ' [data-say]'))));
+      s.changeError = null;
+      await page.click(first + ' [data-act="undo_change"]');
+      ok(label + ': undone', await until(async () => /^Undone\./.test(await shown(page, first + ' .change-acts'))) && (await page.$$(first + ' button[data-act]')).length === 0);
+      await page.click('[data-change="c2"] [data-act="leave_out_change"]');
+      ok(label + ': left out', await until(async () => (await shown(page, '[data-change="c2"] .change-acts')) === 'Left out') && (await shown(page, '[data-house-line]')) === 'Everything here is decided.');
+      ok(label + ': no errors, nothing else asked', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+      await ctx.close();
+    });
+  }
+
+  await group('changes beside findings', async () => {
+    const job = changeJob({ changes: [Object.assign(setting(), { state: 'approving' })], counts: { files: 1, placed: 1, aside: 0 }, inspections: [{ id: 'i-alder', title: '418 Alder Court', address: '', photos: 0, filed: 0, places: [] }], findings: [{ id: 'a1', inspection_id: 'i-alder', place: 'Kitchen', files: [], quotes: [], title: 'Leak', rating: 'maintenance', state: 'draft' }] });
+    const { page, ctx } = await openJob(job, 390);
+    ok('both kinds are counted', (await shown(page, '[data-ready-count]')) === '1 finding is waiting for you. 1 change is waiting for you.' && (await shown(page, '[data-step="files"]')) !== '');
+    await page.click('[data-review]');
+    ok('the review has the findings, and a way to the changes', (await shown(page, '[data-house-name]')) === '418 Alder Court' && (await shown(page, '[data-jump]')) === 'See the 1 change to make' && /Not finished being made/.test(await shown(page, '.change-acts')) && (await shown(page, '[data-act]')) === 'Make this change' && await sideways(page));
+    await page.click('[data-jump]');
+    ok('it goes to them', await page.evaluate(() => document.activeElement.hasAttribute('data-changes-title')));
+    await ctx.close();
+  });
+
+  for (const [label, w] of [['question wide', WIDE], ['question phone', 390]]) {
+    await group(label, async () => {
+      const { page, ctx } = await openJob(changeJob({ request: 'How many roofs did I flag this month?', summary: 'Three roofs:\n418 Alder Court\n2207 Bayview Drive\n' + MARKUP, changes: [] }), w);
+      ok(label + ': the summary is the answer, its lines kept, with nothing to review', (await shown(page, '[data-work-title]')) === 'Done.' && (await shown(page, '.blue h2')) === 'Here is your answer' && (await page.innerText('[data-summary]')).split('\n').length === 4 && (await shown(page, '[data-review], [data-step], [data-ready-count]')) === '' && (await page.$$('[data-summary] img')).length === 0 && await sideways(page));
+      await shot(page, 'answered-question-' + w);
+      await ctx.close();
+    });
+  }
+
+  await group('working with neither, and a job at its limit', async () => {
+    const { page, ctx } = await openJob(changeJob({ state: 'working', doing: 'Reading your templates', summary: null, changes: [] }), WIDE);
+    ok('no files and no inspections: just what it is doing, and Stop', /Reading your templates/.test(await shown(page, '[data-doing]')) && (await shown(page, '[data-step]')) === '' && (await shown(page, '[data-stop]')) === 'Stop this job' && (await shown(page, '[data-ready]')) === '');
+    await ctx.close();
+    const b = await openJob(changeJob({ state: 'failed', fail: 'job_limit' }), WIDE);
+    ok('job_limit: says so, and its drafts can still be looked over', /reached its limit/.test(await shown(b.page, '[data-fail]')) && (await shown(b.page, '[data-review]')) === 'Look them over' && /Some drafts/.test(await shown(b.page, '[data-ready]')));
+    await b.ctx.close();
   });
 
   /* ---- the installed app ---- */

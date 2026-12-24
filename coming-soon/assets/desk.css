@@ -29,6 +29,19 @@ input[type="text"]:disabled, textarea:disabled{background:var(--ground); color:v
 .tell-ask{display:flex; flex-direction:column; gap:18px; min-width:0; padding:24px 0}
 .ask-label{font-size:17px; color:var(--ink-soft)}
 [data-ask]{font-size:19px; border-radius:20px; padding:18px 20px}
+.examples{display:flex; flex-direction:column; align-items:flex-start; gap:8px}
+.examples span{font-size:15px; color:var(--ink-soft)}
+.example{min-height:44px; max-width:100%; padding:8px 16px; border:1px solid #C9C9D0; border-radius:16px; background:#FFFFFF; color:var(--ink); font:400 15.5px/1.4 var(--font); text-align:left; cursor:pointer}
+.meter{display:flex; flex-direction:column; gap:6px; max-width:520px; font-size:15px; color:var(--ink-soft)}
+.meter-line strong{color:var(--ink); margin-right:8px}
+.meter progress{width:100%; height:8px; accent-color:#1F4E79}
+.meter-warn{font-weight:600}
+.meter.low, .meter.lower, .meter.out{padding:12px 16px; border-radius:14px; background:#FFF4E0; color:#6B3900}
+.meter.low progress{accent-color:#8A4B00}
+.meter.lower, .meter.out{background:#FDECEB; color:#8C1D18; border:2px solid #8C1D18}
+.meter.lower progress, .meter.out progress{accent-color:#8C1D18}
+.meter.lower strong, .meter.out strong{color:#8C1D18}
+.meter.out .meter-date{font-weight:600; font-size:16px}
 .go{display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; color:#5A5A60}
 .recent-insp{border:0; min-width:0}
 .recent-insp legend{font-size:15px; color:var(--ink-soft); margin-bottom:6px}
@@ -71,6 +84,12 @@ input[type="text"]:disabled, textarea:disabled{background:var(--ground); color:v
 
 /* The work */
 .work{display:flex; flex-direction:column; gap:24px; max-width:1180px; margin:0 auto}
+.ready-count:empty{display:none}
+.steps.bare{flex:0 0 100%; padding:0; background:none}
+.steps.bare .stop-row{margin-top:0}
+.blue.answer{background:#FFFFFF; color:var(--ink)}
+.blue.answer h2{font-size:17px; color:var(--ink-soft)}
+.blue.answer p[data-summary]{margin:10px 0 0; color:var(--ink); font-size:21px; line-height:1.55; overflow-wrap:anywhere}
 .doing{margin-top:6px; color:var(--navy); font-weight:600}
 .cols-2{display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start}
 .panel{min-width:0; padding:24px 26px; border-radius:24px; background:#FFFFFF}
@@ -152,11 +171,47 @@ figcaption:empty{display:none}
 .others .place-group{padding:12px 0; border-top:1px solid #EDEDF1}
 .others .thumbs{margin:8px 0 0}
 .file-row{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:12px}
+/* Changes to templates and settings */
+.changes{display:flex; flex-direction:column; gap:14px; min-width:0}
+.changes [data-change-list]{display:flex; flex-direction:column; gap:18px}
+.changes > p:empty{display:none}
+.changes > .say:not(:has(p:not([hidden]))){display:none}
+.unseen{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.change{min-width:0; padding:22px 26px; border-radius:24px; background:#FFFFFF}
+.change h3{font-size:21px}
+.badge{display:inline-block; margin-bottom:8px; padding:2px 12px; border-radius:999px; background:#E4EEF7; color:#1F4E79; font-size:14px; font-weight:600}
+.change .why{margin-top:6px; color:var(--ink-soft)}
+.open-all{margin-top:14px}
+.where{margin-top:18px}
+.where h4{font-size:17px; padding-bottom:6px; border-bottom:2px solid #1D1D1F; overflow-wrap:anywhere}
+.change-sum{margin-top:10px; font-weight:600}
+.gone{padding:12px 0 4px; font-weight:600; color:#8C1D18; overflow-wrap:anywhere}
+.names{padding:8px 0 0 20px; overflow-wrap:anywhere}
+.line-item{font-weight:600; overflow-wrap:anywhere}
+.line del.line-item{font-weight:600}
+.line{padding:12px 0; border-bottom:1px solid #EDEDF1; min-width:0}
+.line-what{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px}
+.line-name{color:var(--ink-soft); overflow-wrap:anywhere}
+.line-tag{padding:0 10px; border-radius:999px; background:#E8F4EC; color:#14532D; font-size:13.5px; font-weight:600}
+.line.removed .line-tag{background:#FDECEB; color:#8C1D18}
+.line del{color:#8C1D18; text-decoration:line-through}
+.value{margin-top:4px; white-space:pre-line; overflow-wrap:anywhere}
+.pair{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap:8px 14px; margin-top:8px}
+.pair > div{min-width:0; padding:8px 14px; border-radius:12px; background:var(--ground)}
+.pair > .after{background:#E8F4EC}
+.side{display:block; font-size:13.5px; font-weight:600; color:var(--ink-soft)}
+.where summary{min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; color:#1F4E79; overflow-wrap:anywhere}
+.change-acts{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px}
+.change .say p{margin:14px 0 0}
+.state.approved{color:#14532D}
+.state.approving{color:#8A4B00}
+
 footer{margin-top:0}
 
 @media (max-width:640px){
   .desk h1{font-size:30px}
   .tell-files, .panel, .blue, .sending, .jobs{padding:20px 16px}
   .fields, .proof{padding-left:16px; padding-right:16px}
+  .change{padding:20px 16px}
   .desk .acts{padding-left:16px; padding-right:16px}
 }

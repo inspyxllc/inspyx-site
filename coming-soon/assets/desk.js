@@ -21,15 +21,18 @@
   var FIELDS = ['title', 'details', 'implication', 'recommendation', 'trade', 'location'];
   var JOB_ID = /^[A-Za-z0-9_-]{1,64}$/;
   var app = window.gablewalkDesktop && window.gablewalkDesktop.version === 1 ? window.gablewalkDesktop : null;
+  // The errors of a change: one box, moved beside the change it is about (kept here, as a card may be remade).
+  var changeSay = main.querySelector('[data-change-say]');
 
   var one = function (sel, root) { return (root || main).querySelector(sel); };
   var all = function (sel, root) { return [].slice.call((root || main).querySelectorAll(sel)); };
   var str = function (v) { return typeof v === 'string' ? v : ''; };
   var arr = function (v) { return Array.isArray(v) ? v : []; };
   var words = document.querySelector('[data-words]').content;
+  var WORDS = Object.create(null);
+  [].forEach.call(words.querySelectorAll('[data-w]'), function (e) { WORDS[e.getAttribute('data-w')] = e.textContent; });
   function W(key, vars) {
-    var e = words.querySelector('[data-w="' + key + '"]');
-    var s = e ? e.textContent : '';
+    var s = WORDS[key] || '';
     return s.replace(/\{(\w+)\}/g, function (m, k) { return vars && Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m; });
   }
   function el(tag, cls, text) {
@@ -86,7 +89,8 @@
     return auth.ask('desk', body, DEADLINE).then(function (r) {
       if (r === null) { signedOut(); return never; }
       var why = r.json && r.json.error;
-      if (r.status === 403 && (why === 'role' || why === 'off')) { deny(why); return never; }
+      // A change this sign-in may not make is said beside the change; any other 'role' means the page isn't for them.
+      if (r.status === 403 && (why === 'off' || (why === 'role' && !/_change$/.test(body.action)))) { deny(why); return never; }
       return r;
     }, function () { return { status: 0, json: null }; });
   }
@@ -346,9 +350,21 @@
     draw();
     return putAll(list, function (ok) { if (ok) done++; draw(); }).then(function () { return finish(sending); });
   }
+  var usedUp = function (r) { return r.status === 409 && !!r.json && r.json.error === 'allowance'; };
+  /* The month is used up: said, with what was written and chosen left as it was. */
+  function sayUsedUp() {
+    S.sending = null;
+    drawSending();
+    say('allowance');
+    one('.say').scrollIntoView({ block: 'nearest' });
+    one('[data-ask]').focus();
+    var mine = S.seq;
+    api({ action: 'open' }).then(function (r) { if (mine === S.seq && good(r)) drawMeter(r.json.meter); });
+  }
   function finish(sending) {
     return api({ action: 'uploaded', job: sending.job }).then(function (r) {
-      if (!good(r)) { one('[data-unstarted]').hidden = false; one('[data-restart]').focus(); return; }
+      if (usedUp(r)) { sayUsedUp(); return; }
+      if (!good(r)) { sending.failed = true; drawSending(); one('[data-unstarted]').hidden = false; one('[data-restart]').focus(); return; }
       var missing = arr(r.json.missing);
       if (missing.length) {
         sending.missing = sending.uploads.filter(function (u) { return missing.indexOf(u.file) >= 0; });
@@ -368,8 +384,12 @@
     });
   }
   function drawSending() {
-    var on = !!S.sending;
+    // With no files there is nothing to watch: the form stays until the work has started, or fails to.
+    var none = !!S.sending && !S.sending.uploads.length;
+    var on = !!S.sending && !(none && !S.sending.failed);
     one('[data-sending]').hidden = !on;
+    all('[data-with-files]').forEach(function (e) { e.hidden = none; });
+    one('[data-no-files]').hidden = !none;
     one('.tell-ask').hidden = on;
     one('.tell-files').hidden = on;
     one('[data-jobs]').hidden = on || !S.jobs.length;
@@ -395,6 +415,7 @@
     api(body).then(function (r) {
       var need = entries.filter(function (e) { return e.kind !== 'note'; });
       var job = good(r) ? str(r.json.job) : '';
+      if (usedUp(r)) { sayUsedUp(); return; }
       if (!JOB_ID.test(job) || arr(r.json.uploads).length !== need.length) {
         S.sending = null;
         go.disabled = false;
@@ -404,7 +425,7 @@
       S.sending.job = job;
       S.sending.uploads = r.json.uploads.map(function (u, i) { return { file: u.file, url: str(u.url), entry: need[i] }; });
       drawSending();
-      upload(S.sending.uploads);
+      if (S.sending.uploads.length) upload(S.sending.uploads); else finish(S.sending);
     });
   }
 
@@ -578,6 +599,23 @@
     var d = typeof v === 'number' ? new Date(v) : /^\d{4}-\d\d-\d\d$/.test(str(v)) ? new Date(v + 'T12:00:00') : new Date(str(v));
     return isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(d);
   }
+  /* How much of the month is left, as open said it: a share and a count of jobs, never money. */
+  function drawMeter(m) {
+    var box = one('[data-meter]');
+    var left = m && typeof m.percent_left === 'number' && isFinite(m.percent_left) ? Math.max(0, Math.min(100, Math.floor(m.percent_left))) : null;
+    box.hidden = left === null;
+    if (left === null) return;
+    var at = new Date(typeof m.resets_at === 'number' ? m.resets_at : str(m.resets_at));
+    var when = isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at);
+    var level = !left ? 'out' : left <= 10 ? 'lower' : left <= 25 ? 'low' : '';
+    box.className = 'meter' + (level ? ' ' + level : '');
+    setText(one('[data-meter-left]'), W('meter-left', { n: left }));
+    var n = m.jobs_left;
+    setText(one('[data-meter-jobs]'), left && typeof n === 'number' && n >= 0 ? (n >= 2 ? W('meter-jobs', { n: Math.floor(n) }) : W(n >= 1 ? 'meter-job' : 'meter-nojob')) : '');
+    one('[data-meter-bar]').value = left;
+    all('[data-meter-warn]').forEach(function (p) { p.hidden = p.getAttribute('data-meter-warn') !== level; });
+    setText(one('[data-meter-date]'), when ? W(left ? 'meter-resets' : 'meter-out', { date: when }) : '');
+  }
   function drawOpen() {
     var ul = one('[data-insp-list]');
     clear(ul);
@@ -623,6 +661,7 @@
       if (!good(r)) { pageState('failed'); return; }
       S.insp = arr(r.json.inspections);
       S.jobs = arr(r.json.jobs);
+      drawMeter(r.json.meter);
       if (app) S.jobs.forEach(function (j) { if (JOB_ID.test(str(j.id)) && active(j.state)) S.watch[j.id] = true; });
       drawOpen();
     });
@@ -641,6 +680,9 @@
     clear(one('[data-questions]'));
     clear(one('[data-places]'));
     one('[data-places]').removeAttribute('data-sig');
+    one('.changes').appendChild(changeSay);
+    clear(one('[data-change-list]'));
+    setText(one('[data-change-word]'), '');
     setText(one('[data-done-word]'), '');
     say(null);
     show(null);
@@ -762,8 +804,11 @@
   function drawWork() {
     var job = S.job, state = str(job.state), questions = openQuestions();
     var counts = job.counts || {}, files = counts.files || 0, placed = counts.placed || 0, aside = counts.aside || 0;
-    var findings = arr(job.findings);
-    setText(one('[data-work-title]'), W('title-' + (state === 'working' && questions.length ? 'asking' : state)));
+    var findings = arr(job.findings), changes = changesOf();
+    // Nothing drafted, nothing changed and no inspection touched: the summary is the answer to a question.
+    var answer = state === 'ready' && !findings.length && !changes.length && !arr(job.inspections).length;
+    var hasFiles = files > 0 || arr(job.files).length > 0 || arr(job.inspections).length > 0;
+    setText(one('[data-work-title]'), W('title-' + (answer ? 'answer' : state === 'working' && questions.length ? 'asking' : state)));
     setText(one('[data-work-request]'), W('you-asked', { words: str(job.request) }));
     var closing = state === 'fetching' && !app ? '' : W(job.computer ? 'keep-open' : 'close-ok');
     setText(one('[data-doing]'), active(state) ? [str(job.doing), closing].filter(Boolean).join('. ').replace(/\.\. /, '. ') : '');
@@ -779,15 +824,24 @@
 
     var stoppable = state === 'uploading' || active(state);
     one('[data-stop-row]').hidden = !stoppable;
+    one('[data-step-list]').hidden = !hasFiles;
+    one('[data-steps]').hidden = !hasFiles && !stoppable;
+    one('[data-steps]').classList.toggle('bare', !hasFiles);
     if (!stoppable) { one('[data-stop-sure]').hidden = true; one('[data-stop]').hidden = false; }
 
     drawQuestions(questions);
 
     var ready = one('[data-ready]');
-    ready.hidden = !(over || (findings.length && state !== 'working' && state !== 'fetching' && state !== 'uploading'));
-    one('[data-ready-title]').hidden = !over;
+    ready.hidden = !(over || ((findings.length || changes.length) && state !== 'working' && state !== 'fetching' && state !== 'uploading'));
+    ready.classList.toggle('answer', answer);
+    one('[data-ready-title]').hidden = !over || answer;
     one('[data-early-title]').hidden = over;
+    one('[data-answer-title]').hidden = !answer;
+    one('[data-review]').hidden = answer;
     setText(one('[data-summary]'), str(job.summary));
+    var drafts = findings.filter(waiting).length, asks = changes.filter(waiting).length;
+    setText(one('[data-ready-count]'), answer ? '' : [drafts ? counted('count-finding', drafts) : '', asks ? counted('count-change', asks) : '',
+      !drafts && !asks && (findings.length || changes.length) ? W('count-none') : ''].filter(Boolean).join(' '));
 
     one('[data-fail]').hidden = state !== 'failed';
     var why = str(job.fail);
@@ -858,6 +912,7 @@
 
   function mineOf(house) { return arr(S.job.findings).filter(function (f) { return f.inspection_id === house; }); }
   var waiting = function (f) { return f.state === 'draft' || f.state === 'approving'; };
+  var changesOf = function () { return arr(S.job && S.job.changes).filter(function (c) { return c && c.id !== undefined; }); };
   function current() {
     var mine = mineOf(S.house);
     var f = mine.filter(function (x) { return x.id === S.at[S.house]; })[0];
@@ -895,7 +950,18 @@
     setText(one('[data-house-name]'), house ? houseName(house) : W('unnamed'));
     var mine = mineOf(S.house), left = mine.filter(waiting).length;
     setText(one('[data-house-line]'), !mine.length ? W('line-none') : !left ? W('line-done') : left === 1 ? W('line-one') : W('line-many', { n: left }));
-    var findings = arr(job.findings);
+    var findings = arr(job.findings), changes = changesOf();
+    // A job with changes and no inspection is reviewed as its changes alone.
+    var only = !houses.length && !findings.length && changes.length > 0;
+    var asks = changes.filter(waiting).length;
+    if (only) {
+      setText(one('[data-house-name]'), W('changes-title'));
+      setText(one('[data-house-line]'), asks ? counted('count-change', asks) : W('count-none'));
+    }
+    one('.review-body').hidden = only;
+    one('[data-tabs]').hidden = only;
+    one('[data-jump-row]').hidden = only || !changes.length;
+    setText(one('[data-jump]'), !asks ? W('jump-done') : asks === 1 ? W('jump-one') : W('jump', { n: asks }));
     one('[data-all-done]').hidden = !findings.length || findings.some(waiting) || openQuestions().length > 0;
     one('[data-waiting]').hidden = !openQuestions().length;
 
@@ -921,6 +987,294 @@
     });
     drawFinding(f);
     drawOthers(house);
+    drawChanges(changes, only);
+  }
+
+  /* ---- changes outside an inspection: templates and settings ------------------------------------------------- */
+
+  var own = function (key) { return Object.prototype.hasOwnProperty.call(WORDS, key) ? WORDS[key] : ''; };
+  var whatWord = function (what) { return own('what-' + what) || what; };
+  function clockTime(hhmm) {
+    var p = hhmm.split(':');
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, +p[0], +p[1])));
+  }
+  var isSpan = function (s) { return !!s && s.day >= 1 && s.day <= 7 && Math.floor(s.day) === s.day && /^\d\d:\d\d$/.test(s.from) && /^\d\d:\d\d$/.test(s.to); };
+  /* A value as a person reads it. What isn't known is shown as it came, never dropped. */
+  function readable(what, v) {
+    if (v === null || v === undefined || v === '') return W('nothing');
+    var s = typeof v === 'string' ? v : JSON.stringify(v), data = null;
+    if (/^\s*[\[{]/.test(s)) { try { data = JSON.parse(s); } catch (e) { data = null; } }
+    var week = data && !Array.isArray(data) && Array.isArray(data.week) && Object.keys(data).length === 1 ? data.week : data;
+    if (Array.isArray(week) && week.every(isSpan) && (week.length || /week|hours/i.test(what))) {
+      return [1, 2, 3, 4, 5, 6, 7].map(function (day) {
+        var spans = week.filter(function (x) { return x.day === day; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+        var times = spans.map(function (x) { return W('span', { from: clockTime(x.from), to: clockTime(x.to) }); }).join(', ');
+        return W(spans.length ? 'hours' : 'closed', { day: W('day-' + day), times: times });
+      }).join('\n');
+    }
+    var plain = function (x) { return typeof x === 'string' || typeof x === 'number'; };
+    if (Array.isArray(data) && data.every(plain)) return data.length ? data.join('\n') : W('nothing');
+    if (data && !Array.isArray(data) && Object.keys(data).every(function (k) { return plain(data[k]); })) {
+      return Object.keys(data).map(function (k) { return k + ': ' + data[k]; }).join('\n') || W('nothing');
+    }
+    if (/rating$|answerType$/.test(what) && own('value-' + s)) return own('value-' + s);
+    return s;
+  }
+  var none = function (v) { return v === null || v === undefined || v === ''; };
+  /* An edit of a part that was empty is still an edit ("Before: Nothing"); in something new it is simply added. */
+  function sortOf(line, isNew) {
+    var what = str(line.what);
+    if (/^(delete|remove)/.test(what)) return 'removed';
+    if (/^add/.test(what)) return 'added';
+    return isNew && none(line.before) && !none(line.after) ? 'added' : 'edit';
+  }
+  function changeLine(line, isNew) {
+    var what = str(line.what), sort = sortOf(line, isNew), name = str(line.name), item = str(line.item);
+    var li = el('li', 'line ' + sort);
+    var head = el('p', 'line-what');
+    if (sort !== 'edit') head.appendChild(el('span', 'line-tag', W(sort)));
+    head.appendChild(el('strong', '', whatWord(what)));
+    var value = sort === 'removed' ? line.before : line.after;
+    var named = function (cls, text) { head.appendChild(el(sort === 'removed' ? 'del' : 'span', cls, text)); };
+    if (item && item !== line.before && item !== line.after) named('line-item', item);
+    if (name && name !== item && name !== line.where && name !== line.before && name !== line.after) named('line-name', name);
+    li.appendChild(head);
+    if (sort === 'edit' && !(none(line.before) && none(line.after))) {
+      var pair = el('div', 'pair');
+      ['before', 'after'].forEach(function (side) {
+        var box = el('div', side);
+        box.appendChild(el('span', 'side', W(side)));
+        box.appendChild(el('p', 'value', readable(what, line[side])));
+        pair.appendChild(box);
+      });
+      li.appendChild(pair);
+    } else if (sort !== 'edit' && !none(value)) {
+      var p = el('p', 'value');
+      p.appendChild(el(sort === 'removed' ? 'del' : 'span', '', readable(what, value)));
+      li.appendChild(p);
+    }
+    return li;
+  }
+  var LONG = 8, FIRST = 5;
+  var counted = function (key, n) { return n === 1 ? W(key) : W(key + 's', { n: n }); };
+  var ofWhat = function (lines, what) { return lines.filter(function (l) { return str(l.what) === what; }); };
+  /* The lines by stop, in the order they came. A removed stop or item is a block of its own, with all that was in it:
+     the server sends those right after its own line. */
+  function blocksOf(lines) {
+    var blocks = [], stops = Object.create(null), run = null;
+    lines.forEach(function (line) {
+      var what = str(line.what), where = str(line.where);
+      if (run && where === run.where && (run.kind === 'stop'
+        ? what === 'delete-item' || what === 'delete-line'
+        : what === 'delete-line' && str(line.item) === run.name)) { run.lines.push(line); return; }
+      run = null;
+      if (what === 'delete-stop') blocks.push(run = { kind: 'stop', where: where, name: where, lines: [] });
+      else if (what === 'delete-item') {
+        var item = str(line.item);
+        blocks.push(run = { kind: 'item', where: where, name: item, lines: [], line: line });
+      } else {
+        if (!stops[where]) blocks.push(stops[where] = { kind: 'place', where: where, lines: [] });
+        stops[where].lines.push(line);
+      }
+    });
+    return blocks;
+  }
+  /* One line on top of a change: how many stops, items, comments and other things it adds, removes and changes. What
+     is inside an added or removed stop or item is that one's, and not counted again. */
+  function summaryOf(lines, kind) {
+    var sets = {}, inStop = Object.create(null), inItem = Object.create(null), added = Object.create(null);
+    var put = function (verb, noun, key) {
+      var k = verb + ' ' + noun;
+      if (!sets[k]) sets[k] = Object.create(null);
+      sets[k][key] = true;
+    };
+    lines.forEach(function (l) {
+      if (l.what === 'add-stop') inStop[str(l.where)] = true;
+      if (l.what === 'add-item') inItem[JSON.stringify([l.where, l.item])] = true;
+      if (l.what === 'add-line') added[JSON.stringify([l.where, l.item, l.name])] = true;
+    });
+    blocksOf(lines).forEach(function (b, n) {
+      if (b.kind !== 'place') { put('removes', b.kind, n); return; }
+      b.lines.forEach(function (l, m) {
+        var what = str(l.what), item = JSON.stringify([l.where, l.item]), line = JSON.stringify([l.where, l.item, l.name]);
+        var at = n + '.' + m, newStop = inStop[str(l.where)];
+        if (what === 'add-stop') put('adds', 'stop', at);
+        else if (what === 'add-item') { if (!newStop) put('adds', 'item', at); }
+        else if (what === 'add-line') { if (!newStop && !inItem[item]) put('adds', 'comment', at); }
+        else if (what === 'delete-line') put('removes', 'comment', at);
+        else if (what === 'stop' || what === 'move-stop') put('changes', 'stop', str(l.where));
+        else if (what === 'item' || what === 'move-item' || what === 'system') { if (!inItem[item]) put('changes', 'item', item); }
+        else if (/^line\./.test(what)) { if (!added[line]) put('changes', 'comment', line); }
+        else put('changes', kind === 'setting' ? 'setting' : 'detail', at);
+      });
+    });
+    var parts = [], last = '';
+    ['stop', 'item', 'comment', 'detail', 'setting'].forEach(function (noun) {
+      ['adds', 'removes', 'changes'].forEach(function (verb) {
+        var set = sets[verb + ' ' + noun];
+        if (!set) return;
+        var n = Object.keys(set).length;
+        parts.push(W('sum-' + verb, { what: noun === last ? n : counted('n-' + noun, n) }));
+        last = noun;
+      });
+    });
+    var all_ = parts.join(', ');
+    return all_.charAt(0).toUpperCase() + all_.slice(1);
+  }
+  /* Every line, by where it is. A long change folds each place's lines away, with a count; what is removed stays in
+     sight, and a removed stop or item says what goes with it. */
+  function changeLines(lines, isNew) {
+    var box = el('div', 'change-lines'), folds = [], seen = 0;
+    var list = function (items) {
+      var ul = el('ul');
+      items.forEach(function (l) { ul.appendChild(changeLine(l, isNew)); });
+      return ul;
+    };
+    var fold = function (div, where, words, inside) {
+      var d = el('details');
+      d.setAttribute('data-fold', JSON.stringify([where, ++seen]));
+      d.appendChild(el('summary', '', words));
+      d.appendChild(inside);
+      folds.push(d);
+      div.appendChild(d);
+    };
+    var names = function (items) {
+      var ul = el('ul', 'names');
+      items.forEach(function (l) { ul.appendChild(el('li', '', str(l.item))); });
+      return ul;
+    };
+    var at = Object.create(null);
+    blocksOf(lines).forEach(function (b) {
+      // A stop's removed items stand under its own heading.
+      var div = b.kind !== 'stop' && at[b.where];
+      if (!div) {
+        div = el('div', 'where');
+        if (b.kind !== 'stop') {
+          if (b.where) div.appendChild(el('h4', '', b.where));
+          at[b.where] = div;
+        }
+        box.appendChild(div);
+      }
+      if (b.kind !== 'place') {
+        var items = ofWhat(b.lines, 'delete-item').length, comments = counted('n-comment', ofWhat(b.lines, 'delete-line').length);
+        if (b.kind === 'item' && !b.lines.length) { div.appendChild(list([b.line])); return; }
+        var gone = el('p', 'gone');
+        gone.appendChild(el('del', '', b.kind === 'stop'
+          ? W('gone-stop', { name: b.name, items: counted('n-item', items), comments: comments })
+          : W('gone-item', { name: b.name, comments: comments })));
+        div.appendChild(gone);
+        if (b.lines.length) fold(div, b.where, W('see-in'), list(b.lines));
+        return;
+      }
+      var fresh = ofWhat(b.lines, 'add-item');
+      // A new stop always says it is one and names its items, however much is folded.
+      if (ofWhat(b.lines, 'add-stop').length && (fresh.length > FIRST || (lines.length > LONG && fresh.length))) {
+        div.appendChild(list(ofWhat(b.lines, 'add-stop')));
+        div.appendChild(names(fresh.slice(0, FIRST)));
+        if (fresh.length > FIRST) fold(div, b.where, counted('more-item', fresh.length - FIRST), names(fresh.slice(FIRST)));
+        var inside = b.lines.filter(function (l) { return str(l.what) !== 'add-stop'; });
+        if (inside.length > fresh.length) fold(div, b.where, W('see-in'), list(inside));
+        return;
+      }
+      var out = b.lines.filter(function (l) { return sortOf(l, isNew) === 'removed'; });
+      var rest = b.lines.filter(function (l) { return sortOf(l, isNew) !== 'removed'; });
+      if (lines.length <= LONG || rest.length < 2) div.appendChild(list(b.lines));
+      else {
+        if (out.length) div.appendChild(list(out));
+        fold(div, b.where, W(!b.where ? 'more-nowhere' : 'more', { n: rest.length, where: b.where }), list(rest));
+      }
+    });
+    if (folds.length > 1) {
+      box.insertBefore(button('pill small open-all', W('open-all'), function () { folds.forEach(function (d) { d.open = true; }); }), box.firstChild);
+    }
+    return box;
+  }
+  function changeCard(c, at) {
+    var card = el('article', 'change');
+    var title = el('h3', '', str(c.title));
+    title.id = 'change-' + at;
+    title.tabIndex = -1;
+    card.appendChild(el('p', 'badge', W(c['new'] ? 'change-new' : 'change-edit')));
+    card.appendChild(title);
+    if (str(c.why)) card.appendChild(el('p', 'why', c.why));
+    var sum = summaryOf(arr(c.lines), c.kind);
+    if (sum) card.appendChild(el('p', 'change-sum', sum));
+    card.appendChild(changeLines(arr(c.lines), c['new'] === true));
+    var acts = el('div', 'change-acts');
+    var act = function (cls, key, action) {
+      var b = button(cls, W(key), function () { decideChange(c.id, action); });
+      b.setAttribute('aria-describedby', title.id);
+      b.setAttribute('data-act', action);
+      acts.appendChild(b);
+    };
+    if (own('change-' + c.state)) acts.appendChild(el('strong', 'state ' + c.state, W('change-' + c.state)));
+    if (waiting(c)) act('pill dark', 'make', 'approve_change');
+    if (c.state === 'draft') act('pill', 'leave', 'leave_out_change');
+    if (c.can_undo && (c.state === 'approved' || c.state === 'left_out')) act('pill', 'undo', 'undo_change');
+    card.appendChild(acts);
+    return card;
+  }
+  /* A card is made again only when the change itself differs, so a look leaves open lists and the focus alone. */
+  function drawChanges(changes, only) {
+    var section = one('[data-changes]'), box = one('[data-change-list]');
+    section.hidden = !changes.length;
+    section.classList.toggle('only', only);
+    one('[data-changes-title]').classList.toggle('unseen', only);
+    var have = Object.create(null);
+    all('article', box).forEach(function (a) { have[a.getAttribute('data-change')] = a; });
+    changes.forEach(function (c, i) {
+      var key = String(c.id), card = have[key], sig = JSON.stringify(c);
+      delete have[key];
+      if (!card || card.getAttribute('data-sig') !== sig) {
+        var was = Object.create(null), focused = false, held = false;
+        if (card) {
+          all('details', card).forEach(function (d) { was[d.getAttribute('data-fold')] = d.open; });
+          focused = card.contains(document.activeElement);
+          held = card.contains(changeSay);
+        }
+        var next = changeCard(c, i);
+        next.setAttribute('data-change', key);
+        next.setAttribute('data-sig', sig);
+        all('details', next).forEach(function (d) { d.open = !!was[d.getAttribute('data-fold')]; });
+        if (held) next.insertBefore(changeSay, next.lastChild);
+        if (card) box.replaceChild(next, card);
+        card = next;
+        if (box.children[i] !== card) box.insertBefore(card, box.children[i] || null);
+        if (focused) one('h3', card).focus();
+      } else if (box.children[i] !== card) box.insertBefore(card, box.children[i] || null);
+      all('button[data-act]', card).forEach(function (b) { b.disabled = S.busy; });
+    });
+    Object.keys(have).forEach(function (k) { box.removeChild(have[k]); });
+  }
+  var changeBy = function (id) { return changesOf().filter(function (c) { return c.id === id; })[0]; };
+  var cardOf = function (id) { return all('[data-change-list] article').filter(function (a) { return a.getAttribute('data-change') === String(id); })[0]; };
+  function decideChange(id, action) {
+    if (S.busy) return;
+    S.busy = true;
+    say(null);
+    setText(one('[data-change-word]'), '');
+    drawReview();
+    enqueue(function () {
+      return change({ action: action, change: id }).then(function (r) {
+        if (!good(r)) {
+          var why = r.json ? str(r.json.error) : '';
+          var card = cardOf(id);
+          if (card) card.insertBefore(changeSay, card.lastChild);
+          say(why === 'changed' ? (action === 'undo_change' ? 'change-since' : 'change-changed') : why === 'role' ? 'change-role' : why === 'full' ? 'full' : 'change-failed');
+          if (why) look();
+          return;
+        }
+        var now = changeBy(id);
+        if (now) setText(one('[data-change-word]'), W('said-change-' + now.state, { name: str(now.title) }));
+      }).then(function () {
+        S.busy = false;
+        if (S.view !== 'review') return;
+        drawReview();
+        // The button that was pressed may be gone, or was greyed out meanwhile: the focus goes back to its change.
+        var card = cardOf(id);
+        if (card && (!document.activeElement || document.activeElement === document.body)) one('h3', card).focus();
+      });
+    });
   }
 
   function drawFinding(f) {
@@ -1112,9 +1466,18 @@
   });
   one('[data-cant-clear]').addEventListener('click', function () { S.cant = []; drawFiles(); one('[data-pick-files]').focus(); });
   one('[data-start]').addEventListener('click', start);
+  all('[data-example]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ask = one('[data-ask]');
+      ask.value = b.textContent.trim();
+      say(null);
+      ask.focus();
+    });
+  });
+  one('[data-jump]').addEventListener('click', function () { var h = one('[data-changes-title]'); h.scrollIntoView(); h.focus({ preventScroll: true }); });
   one('[data-ask]').addEventListener('input', function () { if (!one('[data-say="words"]').hidden) say(null); });
   one('[data-resend]').addEventListener('click', function () { upload(S.sending.missing); });
-  one('[data-restart]').addEventListener('click', function () { one('[data-unstarted]').hidden = true; finish(S.sending); });
+  one('[data-restart]').addEventListener('click', function () { one('[data-unstarted]').hidden = true; S.sending.failed = false; drawSending(); finish(S.sending); });
 
   one('[data-stop]').addEventListener('click', function () { this.hidden = true; one('[data-stop-sure]').hidden = false; one('[data-stop-no]').focus(); });
   one('[data-stop-no]').addEventListener('click', function () { one('[data-stop-sure]').hidden = true; one('[data-stop]').hidden = false; one('[data-stop]').focus(); });
