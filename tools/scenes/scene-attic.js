@@ -84,7 +84,7 @@
       return '<button type="button" class="room" data-room="' + i + '"><svg viewBox="0 0 26 26" class="ring" aria-hidden="true">' +
         '<circle class="bg" cx="13" cy="13" r="11.5"/><circle class="arc" cx="13" cy="13" r="11.5" transform="rotate(-90 13 13)"/>' +
         '<circle class="full" cx="13" cy="13" r="13"/><path class="ck" d="M7.500 13.500 11.300 17.200 18.500 9.800"/></svg>' +
-        '<b>' + r[0].replace('&', '&amp;') + '</b><small></small>' + chev + '</button>';
+        '<b>' + r[0].replace(/&/g, '&amp;') + '</b><small></small>' + chev + '</button>';
     }).join('');
     return '<div class="wk" data-wk>' + status() +
       '<div class="wbar">' + '<svg viewBox="0 0 24 24" class="bk" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>' +
