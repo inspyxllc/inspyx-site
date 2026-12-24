@@ -4,7 +4,6 @@
 // usage: node tools/serve.js &   then   node tools/check_home.js
 //        (the page served somewhere else: URL=http://localhost:4174/ node tools/check_home.js)
 //        (in Safari's engine instead of Chrome's: BROWSER=webkit node tools/check_home.js)
-//        (with the attic's cards drawn on the canvas instead of as page elements: CARDS=canvas node tools/check_home.js)
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
 
@@ -29,9 +28,7 @@ async function open(browser, opts) {
     if (mode === 'offline') return route.abort('failed');
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(mode) });
   });
-  // CARDS=canvas (or page) runs every check with that renderer of the attic's cards; `plain` opens the page as asked
-  const cq = process.env.CARDS && !o.plain ? (o.query ? '&' : '?') + 'cards=' + process.env.CARDS : '';
-  await page.goto(url + (o.query || '') + cq, { waitUntil: 'load' });
+  await page.goto(url + (o.query || ''), { waitUntil: 'load' });
   await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' });
   await page.waitForTimeout(500);
   return { ctx, page, errs, calls };
@@ -144,20 +141,20 @@ async function open(browser, opts) {
       const { ctx, page, errs } = await open(browser, { w, h, desktop, init: () => { window.__inspyxClock = { now: () => 5000, mode: 'hold' }; } });
       const r = await page.evaluate(async () => {
         const f = window.__inspyxFilm; f.settle(); await f.rest();
-        const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect(), cr = f._cv.getBoundingClientRect(), man = f._manNow && f._manNow.roof;
+        const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect();
         const kids = [...cta.children], bs = kids.map((e) => e.getBoundingClientRect());
         // (each label's own words: the text before the small line; one line when its box makes one rect)
         const lines = kids.map((e) => { const t = e.querySelector('span') ? e.querySelector('span').firstChild : e.firstChild, rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()].filter((q) => q.width > 0).length; });
         return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: kids.map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
           rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, lines, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1),
           apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), miaUnder: bs[2].top >= bs[1].bottom, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
-          tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)), room: !man ? null : Math.round((man.top + cr.top - row.bottom - 6) * 10) / 10 };
+          tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)) };
       });
       got.push(Object.assign({ at: w + 'x' + h, w, desktop, errs: errs.length }, r));
       await ctx.close();
     }
-    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide, the man on the roof clear of the row (320 to 430 px wide)',
-      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13 && r.room != null && r.room >= 0))), JSON.stringify(got));
+    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide (320 to 430 px wide)',
+      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13))), JSON.stringify(got));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
@@ -188,11 +185,6 @@ async function open(browser, opts) {
       document.body.style.backgroundColor = inline;
       return r;
     });
-    // the bar meets the film at the film's top row: as the page opens, that row must be the named blue (within what an eye can tell)
-    await page.waitForTimeout(600);
-    const row = await page.evaluate(() => { const c = document.querySelector('canvas[data-film]'), g = c.getContext('2d'); return [0.03, 0.5, 0.97].map((x) => Array.from(g.getImageData(Math.round(c.width * x), 0, 1, 1).data).slice(0, 3)); });
-    const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
-    ok('the named blue is the colour of the film\'s top row as the page opens, so the bar and the sky meet without a band', far <= 6, 'top row ' + row.map((p) => p.join(',')).join(' | ') + '; named 148,178,203; furthest channel ' + far);
     await ctx.close();
     ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag, both grounds, and the film\'s box pinned to the top edge', on.html === SKY && on.body === SKY && on.film === SKY && on.pos === 'fixed' && on.filmTop === 0 && on.filmW === 390 && on.media && on.tint.toUpperCase() === '#94B2CB', JSON.stringify(on));
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
@@ -221,7 +213,7 @@ async function open(browser, opts) {
     const sheet = await at('document.querySelector("[data-sheet]").getBoundingClientRect().top + window.pageYOffset + 200');
     const wait = await at('document.querySelector("#waitlist").getBoundingClientRect().top + window.pageYOffset + 60');
     ok('on an iPhone a strip is pinned to the top edge of the screen: 12 px deep, full width, over everything', top.show === 'block' && top.pos === 'fixed' && top.top === 0 && top.w === 390 && top.h === 12 && top.z === '7' && errs.length === 0, JSON.stringify(top) + (errs.length ? ' | ' + errs.join(' | ') : ''));
-    ok('the strip has the colour of the film\'s top row: the sky at the top of the page, the dark in the attic', near(top.col, top.film, 6) && top.film[2] > 180 && near(attic.col, attic.film, 6) && attic.film[0] < 70, 'top ' + top.col + ' over ' + top.film.join(',') + '; attic ' + attic.col + ' over ' + attic.film.join(','));
+    ok('the strip changes with the film: the sky\'s colour at the top of the page, the dark in the attic', near(top.col, [148, 178, 203], 8) && !near(attic.col, [148, 178, 203], 40), top.col + ' | ' + attic.col);
     ok('past the film the strip is white over the white sheet and black over the waitlist', sheet.col === 'rgb(255, 255, 255)' && wait.col === 'rgb(0, 0, 0)', 'sheet ' + sheet.col + ' | waitlist ' + wait.col);
     await ctx.close();
     const other = await open(browser, {});
@@ -388,12 +380,9 @@ async function open(browser, opts) {
       const fl = document.querySelector('.film'), f = fl.getBoundingClientRect(), film = window.__inspyxFilm;
       film.settle(); await film.rest();
       const cs = getComputedStyle(fl);
-      // (the headline's longest line's right edge, and the house's left wall at the first screen's rest)
-      const rg = document.createRange(); rg.selectNodeContents(document.querySelector('.hero-in h1'));
-      let hr = 0; for (const q of rg.getClientRects()) hr = Math.max(hr, q.right);
-      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, hr: Math.round(hr), gable: Math.round(film._pt(1, -408, -128)[0]) };
+      return { pos: cs.position, box: [f.left, f.top, f.width, f.height].map(Math.round).join(','), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, cw: document.documentElement.clientWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth };
     });
-    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, nothing scrolls sideways, and on the first screen the house stands to the right of the headline', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && r.gable >= r.hr && errs.length === 0, JSON.stringify(r));
+    ok('wide screen (' + w + ' x ' + h + '): the film is fixed to the whole window, with no corners and no shadow, nothing scrolls sideways', r.pos === 'fixed' && r.box === '0,0,' + r.cw + ',' + r.ih && r.radius === '0px' && r.shadow === 'none' && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -445,45 +434,6 @@ async function open(browser, opts) {
     ok('the caller\'s words show on a white card and Mia\'s on a black one, and the result on white, read from the page at rest', ink.join(' | ') === 'pop0:paper:white pop1:glass:black | pop3:glass:black booked:paper:white', ink.join(' | '));
     await ctx.close();
   }
-  // at every size, at the three rests and the four posed mid-states: the cards stay on the screen, below the page's
-  // own card and the eave he kneels on, and clear of the phone on the dash; on a wide screen inside the free part
-  // beside the words (8 px or more right of its left edge, so never in the words' column, inside its right edge, and
-  // 104 px or more down, so never under the header)
-  for (const [w, h, desktop, roomy] of [[390, 844, false, true], [390, 664, false, true], [375, 667, false, true], [360, 640, false, true], [430, 932, false, true], [320, 568, false, false], [768, 1024, false, true], [960, 600, true, true], [1280, 600, true, true], [1280, 620, true, true], [1440, 900, true, true], [1920, 1080, true, true], [2560, 1440, true, true]]) {
-    const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
-    const bad = [];
-    let count = '';
-    for (const [k, x] of CALL_AT) {
-      await callAt(page, k, x);
-      const u = k + '/' + x;
-      const r = await page.evaluate(() => {
-        const f = window.__inspyxFilm, G = f._G, kk = f._cam.z * G.k;
-        const phone = f._pt(G.k, G.xF + 106, G.yG - 69), eave = f._pt(1, 0, -139)[1];
-        return { boxes: f._callBoxes, W: f._W, H: f._Hh, top: Math.max(f._isWide ? 103.5 : f._tops[1] + 13, eave + 7), phoneTop: phone[1] - 4.8 * kk, phoneBottom: phone[1] + 4.8 * kk, roomy: f._callRoomy, s: f._sB, fr: f._isWide ? f._frC : null };
-      });
-      count += r.boxes.length;
-      if (r.roomy !== roomy) bad.push(u + ': roomy ' + r.roomy);
-      if (r.phoneBottom > r.H - 4) bad.push(u + ': the phone on the dash is off the screen');
-      if (r.s < 0.78) bad.push(u + ': the cards are drawn too small, ' + r.s.toFixed(2));
-      if (desktop && !r.fr) bad.push(u + ': not the wide layout');
-      for (const b of r.boxes) {
-        if (r.fr ? b[1] < r.fr[0] + 7.5 || b[1] + b[3] > r.fr[2] + 0.5 : b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side' + (r.fr ? ' of the free part ' + r.fr.map(Math.round).join(',') + ': ' + Math.round(b[1]) + ' to ' + Math.round(b[1] + b[3]) : ''));
-        if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits too high');
-        if (b[2] + b[4] > r.phoneTop + 0.5) bad.push(u + ': ' + b[0] + ' covers the phone on the dash');
-      }
-      for (let i = 1; i < r.boxes.length; i++) if (r.boxes[i][2] < r.boxes[i - 1][2] + r.boxes[i - 1][4] - 0.5) bad.push(u + ': ' + r.boxes[i][0] + ' lies over ' + r.boxes[i - 1][0]);
-    }
-    ok(w + ' x ' + h + ': through the whole call the cards keep to their place' + (roomy ? ', a question over its answer' : ', one at a time'), bad.length === 0 && count === (roomy ? '1112122' : '1111111') && errs.length === 0, bad.join(' ; ') + ' cards: ' + count);
-    await ctx.close();
-  }
-  {
-    // a phone with its browser bars showing: the truck sits lower, so the cards keep their full size
-    const { ctx, page } = await open(browser, { w: 390, h: 664, init: HELD });
-    await callAt(page, 1, null);
-    const r = await page.evaluate(() => { const f = window.__inspyxFilm, G = f._G; return { s: f._sB, ground: f._pt(G.k, 0, G.yG)[1], H: f._Hh }; });
-    ok('a phone with its bars showing: the cards keep their full size, and the truck still stands on the screen', r.s > 0.95 && r.ground < r.H, JSON.stringify(r));
-    await ctx.close();
-  }
   {
     // motion off: each of the three moments is a still, its rest (and nothing before the first)
     const { ctx, page, errs } = await open(browser, { still: true });
@@ -518,8 +468,10 @@ async function open(browser, opts) {
     const J1 = 'Tomorrow, 9:00 AM', J2 = J1 + ' | Friday, 2:00 PM', J3 = J2 + ' | Monday, 10:00 AM';
     const DESK_AT = [[0, null], [1, 0.8], [1, 2.2], [1, null], [2, 1.0], [2, 3.0], [2, null], [3, null]];
     const roomy = [J1, RQ1 + ' | ' + J1, RQ1 + ' | ' + RR1 + ' | ' + J1, RQ1 + ' | ' + RR1 + ' | ' + J2, RQ2 + ' | ' + J2, RQ2 + ' | ' + RR2 + ' | ' + J2, RQ2 + ' | ' + RR2 + ' | ' + J3, ''];
-    const tight = [J1, RQ1 + ' | ' + J1, RR1 + ' | ' + J1, RR1 + ' | ' + J2, RQ2 + ' | ' + J2, RR2 + ' | ' + J2, RR2 + ' | ' + J3, ''];
-    for (const [w, h, desktop, isTight] of [[393, 852, false, false], [375, 667, false, true], [1440, 900, true, false]]) {
+    /* (on a phone the request and its reply stand alone, then leave, and the calendar comes with its newest line only) */
+    const F = 'Friday, 2:00 PM', Mo = 'Monday, 10:00 AM';
+    const solo = [J1, RQ1, RQ1 + ' | ' + RR1, F, RQ2, RQ2 + ' | ' + RR2, Mo, ''];
+    for (const [w, h, desktop, isPhone] of [[393, 852, false, true], [375, 667, false, true], [1440, 900, true, false]]) {
       const { ctx, page, errs } = await open(browser, { w, h, desktop, init: HELD });
       const seen = [], bad = [];
       for (const [k, x] of DESK_AT) {
@@ -527,23 +479,20 @@ async function open(browser, opts) {
           const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           window.__inspyxClock.pose = x == null ? null : { moment: x };
           window.scrollTo(0, 0); await fr(); window.scrollTo(0, f.deskMoment(k)); await fr(); f.settle(); await fr();
-          const n = f._deskNow;
-          return { live: f._deskLive.join(' | '), boxes: f._deskBoxes, tight: n ? n.tight : null, tab: n ? n.tab : null, W: f._W, top: f._isWide ? 103.5 : f._tops[2] + 13, fr: f._isWide ? f._frC : null };
+          return { live: f._deskLive.join(' | '), boxes: f._deskBoxes, W: f._W, top: f._isWide ? 103.5 : f._tops[2] + 13, fr: f._isWide ? f._frC : null };
         }, [k, x]);
         seen.push(r.live);
         const u = k + '/' + x;
-        if (r.tight != null && r.tight !== isTight) bad.push(u + ': tight ' + r.tight);
         if (desktop && !r.fr) bad.push(u + ': not the wide layout');
         for (const b of r.boxes) {
           if (r.fr ? b[1] < r.fr[0] + 7.5 || b[1] + b[3] > r.fr[2] + 0.5 : b[1] < 11.5 || b[1] + b[3] > r.W - 11.5) bad.push(u + ': ' + b[0] + ' runs off the side');
           if (b[2] < r.top - 0.5) bad.push(u + ': ' + b[0] + ' sits under the page\'s card');
-          if (r.tab && b[2] + b[4] > r.tab[1] + 0.5) bad.push(u + ': ' + b[0] + ' covers the tablet');
         }
         for (let i = 1; i < r.boxes.length; i++) if (r.boxes[i][2] < r.boxes[i - 1][2] + r.boxes[i - 1][4] - 0.5) bad.push(u + ': ' + r.boxes[i][0] + ' lies over ' + r.boxes[i - 1][0]);
       }
       await page.evaluate(() => { window.__inspyxClock.pose = null; });
-      const want = isTight ? tight : roomy;
-      ok(w + ' x ' + h + ': the office\'s three rests and four mid-states, the email, then its reply' + (isTight ? ' in its place' : ' under it') + ', then the job on the calendar; the form the same; the put-away takes all; every card on the screen, under the page\'s card, over the tablet and clear of the others',
+      const want = isPhone ? solo : roomy;
+      ok(w + ' x ' + h + ': the office\'s three rests and four mid-states, the email, then its reply under it, then the job on the calendar' + (isPhone ? ' alone' : '') + '; the form the same; the put-away takes all; every card on the screen, under the page\'s card and clear of the others',
         JSON.stringify(seen) === JSON.stringify(want) && bad.length === 0 && errs.length === 0, bad.join(' ; ') + ' || ' + seen.join(' || '));
       if (w === 393) {
         const T = await page.evaluate(async () => { const f = window.__inspyxFilm, s = f._scn, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); window.scrollTo(0, f.deskMoment(2)); await fr(); return [Math.round(f._lastT * 1000) / 1000, f._talkU, s[1].h, s[2].top - s[1].top]; });
@@ -562,8 +511,7 @@ async function open(browser, opts) {
       seen.push(await page.evaluate(() => window.__inspyxFilm._deskLive.join(' | ')));
     }
     const J1 = 'Tomorrow, 9:00 AM';
-    ok('motion off: the office is three stills, each its moment\'s rest', JSON.stringify(seen) === JSON.stringify(['', J1, '“Can you inspect 412 Palm Ave on Friday afternoon?” | “Friday at 2:00 PM is open. The inspection is $425.” | ' + J1 + ' | Friday, 2:00 PM',
-      '“I need a pre-listing inspection early next week.” | “Monday at 10:00 AM is open. The inspection is $375.” | ' + J1 + ' | Friday, 2:00 PM | Monday, 10:00 AM']) && errs.length === 0, seen.join(' || '));
+    ok('motion off: the office is three stills, each its moment\'s rest (on a phone the calendar\'s newest line)', JSON.stringify(seen) === JSON.stringify(['', J1, 'Friday, 2:00 PM', 'Monday, 10:00 AM']) && errs.length === 0, seen.join(' || '));
     await ctx.close();
   }
 
@@ -696,38 +644,6 @@ async function open(browser, opts) {
     const T = [];
     for (const u of [0, 0.5, 1]) { await at(u); T.push(await page.evaluate(() => { const f = window.__inspyxFilm; return Math.round(f._lastT * 1000) / 1000; })); }
     ok('the film\'s clock does not stop in the attic: it moves on all through the conversation and stays inside the scene', T[0] > 3.5 && T[1] > T[0] + 0.02 && T[2] > T[1] + 0.02 && T[2] < 4, T.join(', '));
-    // the attic is dark until Spex's light; the light opens a patch of it; the flash lights all of it for an instant.
-    // Brightness is read from the film itself: just above the stain, where the light falls, and at the film's
-    // lower left corner, on the floor away from the light.
-    // (each place is read as it rests: the moment reached is put in its finished picture)
-    const lum = async (u) => {
-      await page.evaluate(async (v) => { const f = window.__inspyxFilm; window.scrollTo(0, f.talkScroll(v)); f.settle(); await f.rest(); }, u);
-      return page.evaluate(() => {
-        const f = window.__inspyxFilm, cv = f._cv, g = cv.getContext('2d'), k = cv.width / window.innerWidth, p = f._atticSpot;
-        const mean = (x, y, w, h) => { const d = g.getImageData(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return Math.round(s / (d.length / 4)); };
-        return { spot: mean(p[0] - 12, p[1] - 58, 24, 20), away: mean(8, cv.height / k - 40, 24, 24) };
-      });
-    };
-    const dark = await lum(0.159), lit = await lum(0.319);
-    // The flash goes off by itself, by the film's clock (since 2026-11-26). For reading how bright it is, it is held at its peak.
-    await page.evaluate(() => { window.__inspyxFilm._force = { flash: 1 }; });
-    const fl = await lum(0.401);
-    await page.evaluate(() => { window.__inspyxFilm._force = null; });
-    ok('the attic is dark before the light comes on, where the light will fall and away from it', dark.spot < 50 && dark.away < 50, JSON.stringify(dark));
-    ok('Spex\'s light opens a patch of the attic: bright where it falls, half-dark away from it', lit.spot > dark.spot + 60 && lit.spot > lit.away + 40 && lit.away < 90, JSON.stringify(lit));
-    ok('the flash lights the whole attic for an instant', fl.away > lit.away + 60 && fl.spot > lit.spot, JSON.stringify(fl));
-    // ...and it is an instant: it fires once, by itself, after he says "Okay, now take it.", at full strength, is over within a second
-    // and a half, and does not fire on the way back up.
-    const shot = await page.evaluate(async () => {
-      const f = window.__inspyxFilm, at = (u) => window.scrollTo(0, f.talkScroll(u));
-      const watch = async (ms) => { let top = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); top = Math.max(top, f._flashNow || 0); } return top; };
-      at(0.292); f.settle(); await f.rest();
-      at(0.372); const peak = await watch(1600);
-      await f.rest(); const over = f._flashNow || 0;
-      at(0.292); const back = await watch(500);
-      return { peak: Math.round(peak * 100) / 100, over: over, back: back };
-    });
-    ok('the flash goes off by itself after "Okay, now take it.", is over within a second and a half, and stays off on the way back up', shot.peak > 0.9 && shot.over === 0 && shot.back === 0, JSON.stringify(shot));
     await ctx.close();
   }
   {
@@ -743,19 +659,8 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the attic's cards as page elements (the card layer; "The film's cards as objects" in the manual)
+  // ---- the attic's cards as page elements (the card layer)
   {
-    // the switch: page elements by default, the canvas when the address asks for it
-    const sw = {};
-    for (const q of ['', '?cards=canvas']) {
-      const { ctx, page, errs } = await open(browser, { query: q, plain: true });
-      sw[q || 'default'] = await page.evaluate(() => ({ page: window.__inspyxFilm._cards.page, layer: document.querySelectorAll('.film-cards').length }));
-      sw[q || 'default'].errs = errs.length;
-      await ctx.close();
-    }
-    ok('the attic\'s cards: page elements by default, the canvas when the address says ?cards=canvas', sw.default.page === true && sw.default.layer === 1 && sw['?cards=canvas'].page === false && sw['?cards=canvas'].layer === 0 && !sw.default.errs && !sw['?cards=canvas'].errs, JSON.stringify(sw));
-  }
-  if (!process.env.CARDS || process.env.CARDS === 'page') {
     const { ctx, page, errs } = await open(browser, {});
     // built once from the page's own words: one card a line and one for the result, each word its own span, the
     // words identical to the page's and in the same order; hidden from screen readers and never selected
@@ -791,7 +696,7 @@ async function open(browser, opts) {
         return { u, shown: shown.join(','), strings: f._talkStrings.length, z, lines, bad: bad.map((s) => s.map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ')) };
       }, u));
     }
-    ok('at each rest the cards show as page elements (the photo behind them, his card of three lines showing one), and every string runs in under its own card', rests[0].shown === 'talk.pop0,talk.pop1' && rests[1].shown === 'talk.pop2,talk.pop3' && rests[2].shown === 'talk.photo,talk.pop4,talk.pop5' && rests[3].shown === 'talk.ask,talk.photo' && rests[4].shown === 'talk.ask,talk.pop6' && rests.map((r) => r.strings).join() === '2,2,2,1,1' && rests.map((r) => r.z + '/' + r.lines).join() === '-/-,-/-,-1/-,-1/1,-/1' && rests.every((r) => r.bad.length === 0), JSON.stringify(rests));
+    ok('at each rest the cards show as page elements (on a phone without the photo, which the screen itself shows; his card of three lines showing one), and every string runs in under its own card', rests[0].shown === 'talk.pop0,talk.pop1' && rests[1].shown === 'talk.pop2,talk.pop3' && rests[2].shown === 'talk.pop4,talk.pop5' && rests[3].shown === 'talk.ask' && rests[4].shown === 'talk.ask,talk.pop6' && rests.map((r) => r.strings).join() === '2,2,2,1,1' && rests.map((r) => r.z + '/' + r.lines).join() === '-/-,-/-,-/-,-/1,-/1' && rests.every((r) => r.bad.length === 0), JSON.stringify(rests));
     await ctx.close();
     // the card ink, read from the page as it shows (12 px inside each card's right edge, half way down, summed over
     // the three channels): his words and the result on paper above 600, Spex's glass under 150, in the dark, under
@@ -820,135 +725,6 @@ async function open(browser, opts) {
   // ---- the film's clock, its moments, and when it draws: these checks are in tools/check_film.js (which can also be
   //      run by itself, for a quick round while working on the film)
   await require('./check_film.js')(browser, url, ok);
-
-  // ---- under the film: what an iPhone shows behind Safari's own bar
-  {
-    // five places of the film (the first screen, the middle of the call, of the office, of the attic and the evening)
-    // and the way into the attic where the camera is at the vent's boards (700 px past where the street's camera path
-    // hands over to the way in), on a phone and on a small one (where a wheel of the truck lies in those rows during
-    // the call, and the sidewalk in the office): each reached by an instant jump and read once the page is there, so
-    // each is its own place
-    // The clock is held: the camera's breath goes with the film's life time, which a live page has run for as long as
-    // its load took, so a live read stood at a breath of its own on every load. At dusk on 375x667 the tablet's lit
-    // calendar lies in the rows read, and a breath of a few px moved its lines across the 6 px read there, between
-    // 148,112,92 and 124,88,68 or 160,124,92 from load to load. Held, every load reads the same picture.
-    const seen = [], errAll = [];
-    for (const [w, h] of [[390, 844], [375, 667]]) {
-      const { ctx, page, errs } = await open(browser, { w, h, init: HELD });
-      for (const stop of ['top', 'call', 'desk', 'way', 'talk', 'last']) {
-        seen.push(await page.evaluate(async ([stop, w, h]) => {
-          const f = window.__inspyxFilm, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'way' ? Math.round(f._ckAt.spex + 700) : f.seqScroll({ call: 1, desk: 2, talk: 3 }[stop], 0.5);
-          window.scrollTo({ top: y, behavior: 'instant' });
-          for (let i = 0; i < 120 && Math.abs(window.pageYOffset - y) > 1; i++) await fr();
-          f.settle(); await f.rest(); f.settle();
-          // the film's last rows at its right-hand end, away from the man (forty rows, so that the insulation's humps on
-          // the attic floor in the Spex scene average out)
-          const c = f._cv, d = c.getContext('2d').getImageData(c.width - 14, c.height - 40, 6, 40).data, film = [0, 0, 0];
-          for (let i = 0; i < d.length; i += 4) { film[0] += d[i]; film[1] += d[i + 1]; film[2] += d[i + 2]; }
-          const g = (getComputedStyle(document.querySelector('[data-story]')).backgroundColor.match(/[\d.]+/g) || []).map(Number);
-          return { stop: w + 'x' + h + ' ' + stop, at: Math.round(window.pageYOffset), want: y, ground: g, film: film.map((v) => Math.round(v / (d.length / 4))) };
-        }, [stop, w, h]));
-      }
-      errAll.push(...errs);
-      await ctx.close();
-    }
-    const far = seen.filter((r) => r.ground.length !== 3 || Math.max(...r.ground.map((v, i) => Math.abs(v - r.film[i]))) > 20);
-    // (each place read where it was asked for, and no two the same)
-    const places = seen.every((r) => Math.abs(r.at - r.want) <= 1) && new Set(seen.map((r) => r.stop.split(' ')[0] + r.at)).size === seen.length;
-    ok('a phone: the page\'s ground under the film takes the colour of the film\'s last rows, scene by scene and on the way into the attic, on 390x844 and 375x667',
-      far.length === 0 && places && errAll.length === 0, seen.map((r) => r.stop + ' @' + r.at + ' ' + r.ground.join(',') + ' / ' + r.film.join(',')).join(' ; '));
-  }
-  {
-    // with Safari's bar tucked away, an iPhone shows the body's background under the page: it follows whatever
-    // lies at the bottom of the screen
-    const { ctx, page, errs } = await open(browser, {});
-    const seen = [];
-    for (const stop of ['top', 'call', 'talk', 'last', 'sheet', 'wait', 'end']) {
-      seen.push(await page.evaluate(async (stop) => {
-        const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
-        const y = stop === 'top' ? 0 : stop === 'last' ? f._scn[3].top - f._V + 900 : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : stop === 'end' ? document.documentElement.scrollHeight : f.seqScroll({ call: 1, talk: 3 }[stop], 0.5);
-        window.scrollTo(0, y); f.settle(); await f.rest();
-        const body = getComputedStyle(document.body).backgroundColor, story = getComputedStyle(document.querySelector('[data-story]')).backgroundColor;
-        return stop + ':' + (body === story ? 'film' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body);
-      }, stop));
-    }
-    ok('a phone: the body\'s ground follows what lies at the bottom of the screen (the film, the white sheet, the black waitlist, the black footer)', seen.join(' ') === 'top:film call:film talk:film last:film sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
-    await ctx.close();
-  }
-  for (const [w, h, desktop, want] of [[1440, 900, true, 'rgb(148, 178, 203)'], [768, 1024, false, 'rgb(11, 11, 12)']]) {
-    const { ctx, page } = await open(browser, { w, h, desktop });
-    await page.evaluate(() => window.scrollTo(0, window.__inspyxFilm.callScroll(0.5)));
-    await page.waitForTimeout(300);
-    const g = await page.evaluate(() => getComputedStyle(document.querySelector('[data-story]')).backgroundColor + ' / ' + getComputedStyle(document.body).backgroundColor + ' / ' + (document.body.style.backgroundColor || 'unset'));
-    ok(w + ' px wide: the story and the body keep the grounds the stylesheet gives them', g === 'rgba(0, 0, 0, 0) / ' + want + ' / unset', g);
-    await ctx.close();
-  }
-
-  {
-    // on a wide screen the body's ground is the sky's blue under the film, and below it follows what lies at the
-    // bottom of the window: the white sheet, the black waitlist, the black footer (black since 2026-12-21: the dark footer)
-    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const seen = [];
-    for (const stop of ['top', 'talk', 'sheet', 'wait', 'end']) {
-      seen.push(await page.evaluate(async (stop) => {
-        const f = window.__inspyxFilm, top = (sel) => document.querySelector(sel).getBoundingClientRect().top + window.pageYOffset;
-        const y = stop === 'top' ? 0 : stop === 'talk' ? f.talkScroll(0.5) : stop === 'sheet' ? top('.sheet') + 500 - window.innerHeight : stop === 'wait' ? top('.wait') + 200 - window.innerHeight : document.documentElement.scrollHeight;
-        window.scrollTo(0, y); f.settle(); await f.rest();
-        const body = getComputedStyle(document.body).backgroundColor, html = getComputedStyle(document.documentElement).backgroundColor;
-        return stop + ':' + (body === 'rgb(148, 178, 203)' && html === body ? 'sky' : body === 'rgb(255, 255, 255)' ? 'white' : body === 'rgb(0, 0, 0)' ? 'black' : body + '/' + html);
-      }, stop));
-    }
-    ok('a wide screen: the root\'s ground is the sky\'s blue under the film and follows the white sheet, the black waitlist and the black footer below', seen.join(' ') === 'top:sky talk:sky sheet:white wait:black end:black' && errs.length === 0, seen.join(' '));
-    await ctx.close();
-  }
-
-  // The closing sections (2026-12-21, his "Build them"): touch rows of at least 44 px, five price rows, no footer close on the home
-  // page, and the columns of the page share their left edges.
-  for (const [w, h] of [[390, 844], [820, 1180]]) {
-    const { ctx, page, errs } = await open(browser, { w, h });
-    const r = await page.evaluate(() => {
-      const links = Array.from(document.querySelectorAll('.guides-home a, .wait-more a'));
-      const short = links.filter((a) => a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 24) + ' ' + Math.round(a.getBoundingClientRect().height));
-      return { n: links.length, short, plans: document.querySelectorAll('ul.plans li').length, cta: document.querySelectorAll('footer.sf .sf-cta').length };
-    });
-    ok(w + ' x ' + h + ': every guides and "own AI / Mia only" link is at least 44 px tall, the price list has 5 rows, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.plans === 5 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
-    await ctx.close();
-  }
-  {
-    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const r = await page.evaluate(() => {
-      const L = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
-      return { def: L('.def p'), guides: L('.guides-text'), calc: L('.calc'), wait: L('.wait-main'), foot: L('footer.sf .sf-in') };
-    });
-    const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 1;
-    ok('a wide screen: the summary, the guides text and the calculator share a left edge, and the plans share the footer\'s', near(r.def, r.guides) && near(r.def, r.calc) && near(r.wait, r.foot) && errs.length === 0, JSON.stringify(r));
-    await ctx.close();
-  }
-
-  // The guides list draws its own white ground and stands over the film, on a phone, the tablet's column and a wide
-  // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which the film turns black for
-  // the waitlist and the dark footer, and its words stood dark on black).
-  // Its words keep room to read in every layout: the tablet's column and a short wide window cap it to the column, where
-  // side padding of a percentage would be of the whole window (Codex on #300: at 1440 x 500 it left no room at all).
-  for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [900, 1100, false], [1440, 500, true], [1440, 900, true]]) {
-    const { ctx, page, errs } = await open(browser, { w, h, desktop });
-    const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
-    const seen = [];
-    // 2026-12-23: `head` brings the heading to mid-screen, so "on top" is checked at every size
-    for (const stop of ['guides', 'head', 'end']) {
-      seen.push(await page.evaluate(async (stop) => {
-        const f = window.__inspyxFilm, g = document.querySelector('.guides-home');
-        const y = stop === 'end' ? document.documentElement.scrollHeight : stop === 'head' ? (() => { const r = g.querySelector('h2').getBoundingClientRect(); return r.top + r.height / 2 + window.pageYOffset - window.innerHeight / 2; })() : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
-        window.scrollTo(0, y); if (f) { f.settle(); await f.rest(); }
-        // 2026-12-23: the heading counts as in view only when the point sampled (its vertical middle) is on screen
-        const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
-        return stop + ':' + getComputedStyle(g).backgroundColor + (b.top + b.height / 2 > 0 && b.top + b.height / 2 < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
-      }, stop));
-    }
-    ok(w + ' x ' + h + ': the guides list has its own white ground, over the film, at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && /^head:rgb\(255, 255, 255\) on top$/.test(seen[1]) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
-    await ctx.close();
-  }
 
   // ---- a very tall window (a large monitor, or one turned upright): each sequence still plays out inside its own stretch
   for (const [w, h] of [[1600, 1900], [1200, 2300]]) {

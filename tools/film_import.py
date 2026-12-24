@@ -5,18 +5,24 @@
     python3 tools/film_import.py --seq DIR --screens DIR
 
 Reads <seq>/<wide|phone>/<shot>.json and <shot>-NN.png (NN from 01) and writes
-coming-soon/assets/film/{wide|phone}/<shot>-NN.webp (NN from 00), the app screens in assets/film/screens/, the shots in
+coming-soon/assets/film/{wide|phone}/<shot>-NN.webp (NN from 00, each at its render's own size), the app screens in assets/film/screens/, the shots in
 assets/film/config.js (real points, sizes, screen corners, brightness) and a new version in config.js and index.html.
 A shot or layout that is not rendered yet keeps what the site already has. Needs ffmpeg and cwebp.
 
 The JSON: {"frames":[{"n":1,"points":{"name":[x,y],...},"size":s,"quad":[[x,y] x4]}]}, x and y as 0 to 1 of the picture
-from its top left; quad is top left, top right, bottom right, bottom left."""
+from its top left; quad is top left, top right, bottom right, bottom left.
+
+A shot on the clock (leave) has in its JSON "band":[x,y,w,h] and "fps", a full plate <shot>-plate.png and band pictures
+<shot>-NNN.png (from 001): they become <shot>-00.webp and a few sheets <shot>-sheetN.webp."""
 import argparse, glob, hashlib, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILM = os.path.join(ROOT, 'coming-soon', 'assets', 'film')
 SIZES = {'wide': (1280, 720), 'phone': (780, 1690)}
-SHOT_MAX, FIRST_MAX = 1500000, 250000
+# weight: a shot; on a phone a frame of it on average (the whole story stays under 6 MB); the very first picture
+SHOT_MAX, PHONE_FRAME, CLIP_MAX = 1500000, 75000, 1200000
+FIRST_MAX = {'phone': 150000, 'wide': 300000}
+PER_SHEET = 8
 # in story order: where each plays, its device, and the point the camera is on
 SHOTS = [
     ('street', {'from': [0, 0], 'to': [1, 715], 'still': 0, 'device': 'phone'}, ['cab', 'phone']),
@@ -31,7 +37,8 @@ SHOTS = [
 ]
 # the app's screens, in the story's order (a later one is laid over an earlier): name, width in px, may be left out
 SCREENS = [('phone-day', 720, False), ('phone-booked', 720, False), ('tablet-1', 1600, False), ('tablet-2', 1600, False),
-           ('tablet-3', 1600, False), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-marked', 720, False)]
+           ('tablet-3', 1600, False), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-white', 720, True),
+           ('attic-marked', 720, False)]
 
 
 def run(*cmd):
@@ -53,7 +60,8 @@ def read_config():
 def webp(src, dst, size, q, *extra):
     with tempfile.TemporaryDirectory() as tmp:
         png = os.path.join(tmp, 'a.png')
-        run('ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', 'scale=%d:%d:flags=lanczos' % size, '-frames:v', '1', png)
+        scale = ['-vf', 'scale=%d:%d:flags=lanczos' % size] if size else []
+        run('ffmpeg', '-v', 'error', '-y', '-i', src, *scale, '-frames:v', '1', png)
         run('cwebp', '-quiet', '-q', str(q), *extra, png, '-o', dst)
 
 
@@ -134,25 +142,29 @@ def frames_of(seq, side, shot):
 
 
 def import_shot(side, shot, subjects, device, frames):
-    size, out = SIZES[side], os.path.join(FILM, side)
+    out = os.path.join(FILM, side)
     os.makedirs(out, exist_ok=True)
-    got = dimensions(frames[0][1])
-    if got[0] < size[0] * 0.98:
-        warn('%s/%s is %dx%d: a rough render, enlarged to %dx%d' % ((side, shot) + got + size))
-    if abs(got[0] / got[1] - size[0] / size[1]) > 0.01:
-        warn('%s/%s is %dx%d, not the shape of %dx%d: stretched' % ((side, shot) + got + size))
-    paths = [os.path.join(out, '%s-%02d.webp' % (shot, k)) for k in range(len(frames))]
+    pics = same_pictures(frames) if shot == 'attic' else list(range(len(frames)))
+    for k, (f, png) in enumerate(frames):          # each at its own size: every place in them is 0 to 1
+        check_shape(side, shot, dimensions(png))
+    paths = [os.path.join(out, '%s-%02d.webp' % (shot, k)) for k in sorted(set(pics))]
+    budget = SHOT_MAX if side == 'wide' else min(SHOT_MAX, PHONE_FRAME * len(paths))
     for q in (78, 70, 62, 54, 46, 38, 30):
-        for (f, png), dst in zip(frames, paths):
-            webp(png, dst, size, q)
+        for k, dst in zip(sorted(set(pics)), paths):
+            webp(frames[k][1], dst, None, q)
         total = sum(os.path.getsize(p) for p in paths)
-        if total <= SHOT_MAX and (shot != 'street' or os.path.getsize(paths[0]) <= FIRST_MAX):
+        if total <= budget:
             break
     else:
         warn('%s/%s is over its budget even at q %d' % (side, shot, q))
-    for old in glob.glob(os.path.join(out, shot + '-[0-9][0-9].webp')):
-        if old not in paths:
-            os.remove(old)
+    if shot == 'street':
+        for first in range(q, 20, -6):
+            if os.path.getsize(paths[0]) <= FIRST_MAX[side]:
+                break
+            webp(frames[0][1], paths[0], None, first)
+        if os.path.getsize(paths[0]) > FIRST_MAX[side]:
+            warn('%s: the first picture is over %d kB' % (side, FIRST_MAX[side] // 1000))
+    drop_old(out, shot, paths)
     keys, before = [], None
     for k, (f, png) in enumerate(frames):
         p = points_of(shot, f)
@@ -170,9 +182,89 @@ def import_shot(side, shot, subjects, device, frames):
         if quad:
             key['quad'] = flat(quad)
             key['_png'] = png
+        if pics[k] != k:
+            key['pic'] = pics[k]
         keys.append(key)
-    print('  %s/%s: %d frames, %d kB at q %d' % (side, shot, len(frames), total // 1000, q))
+    print('  %s/%s: %d frames, %d pictures, %d kB at q %d' % (side, shot, len(frames), len(paths), total // 1000, q))
     return keys
+
+
+def check_shape(side, shot, got):
+    size = SIZES[side]
+    if abs(got[0] / got[1] - size[0] / size[1]) > 0.01:
+        warn('%s/%s has a picture of %dx%d, not the shape of %dx%d' % ((side, shot) + got + size))
+    if got[0] < size[0] * 0.98:
+        warn('%s/%s is %dx%d: a rough render' % ((side, shot) + got))
+
+
+def drop_old(out, shot, keep):
+    for old in glob.glob(os.path.join(out, shot + '-*.webp')):
+        if old not in keep:
+            os.remove(old)
+
+
+def same_pictures(frames):
+    """For each frame, the frame whose picture it can show: the one before, where the phone stands in the same place
+    and nothing outside its glass differs (the live screen supplies the difference)."""
+    def grey(png):
+        return run('ffmpeg', '-v', 'error', '-i', png, '-vf', 'scale=160:320', '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-')
+    pics = [0]
+    for k in range(1, len(frames)):
+        a, b = frames[pics[-1]], frames[k]
+        qa, qb = a[0].get('quad'), b[0].get('quad')
+        same = bool(qa and qb) and max(abs(m - n) for m, n in zip(flat(qa), flat(qb))) < 0.002
+        if same:
+            xs, ys = [c[0] for c in qa], [c[1] for c in qa]
+            x0, x1, y0, y1 = min(xs) * 160 - 2, max(xs) * 160 + 2, min(ys) * 320 - 2, max(ys) * 320 + 2
+            pa, pb = grey(a[1]), grey(b[1])
+            diff = [abs(pa[i] - pb[i]) for i in range(len(pa)) if not (x0 <= i % 160 <= x1 and y0 <= i // 160 <= y1)]
+            same = sum(diff) / len(diff) < 1.2
+        pics.append(pics[-1] if same else k)
+    return pics
+
+
+def import_clip(seq, side, shot):
+    """A shot that plays on the clock: a full plate, and a band of it at `fps` pictures a second, packed PER_SHEET to
+    a picture, one under another. None where it is not a clip or not wholly there."""
+    path = os.path.join(seq, side, shot + '.json')
+    if not os.path.exists(path):
+        return None
+    data = json.load(open(path))
+    if 'band' not in data:
+        return None
+    frames = sorted(data['frames'], key=lambda f: f['n'])
+    plate = os.path.join(seq, side, data.get('plate') or shot + '-plate.png')
+    band = [os.path.join(seq, side, '%s-%03d.png' % (shot, f['n'])) for f in frames]
+    missing = [p for p in [plate] + band if not os.path.exists(p)]
+    if missing:
+        warn('%s/%s: %s is not rendered: kept as it was' % (side, shot, os.path.basename(missing[0])))
+        return None
+    out = os.path.join(FILM, side)
+    os.makedirs(out, exist_ok=True)
+    check_shape(side, shot, dimensions(plate))
+    px = dimensions(band[0])
+    first = os.path.join(out, shot + '-00.webp')
+    webp(plate, first, None, 72)
+    sheets = [band[i:i + PER_SHEET] for i in range(0, len(band), PER_SHEET)]
+    paths = [os.path.join(out, '%s-sheet%d.webp' % (shot, i)) for i in range(len(sheets))]
+    for q in (70, 60, 50, 40, 30):
+        with tempfile.TemporaryDirectory() as tmp:
+            for part, dst in zip(sheets, paths):
+                png = os.path.join(tmp, 's.png')
+                inputs = [a for p in part for a in ('-i', p)]
+                stack = ['-filter_complex', 'vstack=inputs=%d' % len(part)] if len(part) > 1 else []
+                run('ffmpeg', '-v', 'error', '-y', *inputs, *stack, '-frames:v', '1', png)
+                run('cwebp', '-quiet', '-q', str(q), png, '-o', dst)
+        total = sum(os.path.getsize(p) for p in paths)
+        if total <= CLIP_MAX:
+            break
+    else:
+        warn('%s/%s is over its budget even at q %d' % (side, shot, q))
+    drop_old(out, shot, [first] + paths)
+    key = dict(points_of(shot, frames[-1]), at=0, focus=[0.5, 0.5, 1])
+    print('  %s/%s: a clip of %d pictures in %d sheets, %d kB at q %d' % (side, shot, len(band), len(paths), total // 1000, q))
+    return [key], {'band': data['band'], 'fps': data.get('fps', 20), 'n': len(band), 'per': PER_SHEET,
+                   'sheets': len(paths), 'px': list(px)}
 
 
 def screens(source):
@@ -182,6 +274,9 @@ def screens(source):
     fallback = os.path.join(source, 'phone-day.png')
     for name, width, optional in SCREENS:
         src = os.path.join(source, name + '.png')
+        # the tablet's captures with the larger text stand in for the plain ones, on every layout
+        if name.startswith('tablet-') and os.path.exists(os.path.join(source, name + '-big.png')):
+            src = os.path.join(source, name + '-big.png')
         if not os.path.exists(src):
             if optional:
                 if os.path.exists(os.path.join(out, name + '.webp')):
@@ -213,6 +308,12 @@ def main():
         if meta.get('device'):
             e['device'] = meta['device']
         for side in SIZES:
+            clip = import_clip(args.seq, side, shot) if shot == 'leave' else None
+            if clip:
+                e['frames'] = dict(e['frames'], **{side: 1})
+                e['keys'] = dict(e['keys'], **{side: clip[0]})
+                e['clip'] = dict(e.get('clip') or {}, **{side: clip[1]})
+                continue
             frames = frames_of(args.seq, side, shot)
             if frames is None:
                 continue
@@ -224,9 +325,13 @@ def main():
                 if png:
                     q = key['quad']
                     ratio = luma(png, [q[i:i + 2] for i in (0, 2, 4, 6)]) / max(1, mean[first])
-                    key['lum'] = [round(max(0.62, min(1, ratio)), 3)]
+                    key['lum'] = [round(max(0.95, min(1, ratio)), 3)]
             e['frames'] = dict(e['frames'], **{side: len(keys)})
             e['keys'] = dict(e['keys'], **{side: keys})
+            if e.get('clip'):
+                e['clip'].pop(side, None)
+                if not e['clip']:
+                    del e['clip']
         if set(e['frames']) == set(SIZES):
             shots.append(e)
         else:

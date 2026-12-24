@@ -293,7 +293,13 @@ var SND_WIDE_BOTTOM = 146;
 var CARD_TOP_WIDE = 104, CARD_LEFT_WIDE = 8, DESK_WIDE_ROOM = 336, DESK_WIDE_OVER = 0.75, ATTIC_CAP_GAP = 36, ATTIC_CAP_OVER = 0.55;
 /* The app on the glass: the screen's width in px where the sharp one starts to come in and where it is whole; half the
    inspector's box (of the picture) where a shot names him by one point; which point of the story is on which device. */
-var SCREEN_FROM = 74, SCREEN_FULL = 96, MAN_HALF = [0.05, 0.11];
+var SCREEN_FROM = 60, SCREEN_FULL = 72, SCREEN_LIT = 0.95, MAN_HALF = [0.05, 0.11];
+/* Cards under a device on a phone: the gap to its screen, the smallest they are drawn, a request with its reply. */
+var UNDER_GAP = 18, SMALL_CARD = 0.74, DESK_PAIR = 178;
+/* Frames: the part of an interval a pair is blended across, the rest before the picture settles, how long a frame takes. */
+/* The photo inside the attic's captures: its top and foot, and the pipe, as parts of their height. */
+var PHOTO_AREA = [0.138, 0.738, 0.4];
+var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
 var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
 var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
@@ -2172,8 +2178,10 @@ if (!now) return;
 /* (at the night's end, "last 2": the truck pulls away on the clock, in its own run of pictures) */
 const gone = this._shots().find((s) => s.id === 'leave'), D = this._driveNow;
 if (now.shot.id === 'evening' && gone && D && (D.u > 0 || D.gone)) now = { shot: gone, u: (D.gone ? 1 : D.u) * (this._count(gone) - 1) };
+const clipT = now.shot === gone && D ? D.t : null;
 const inAttic = now.shot.id === 'attic';
 if (inAttic) now.u = this._atticState == null ? 0 : this._atticState;
+else now.u = this._stand(now.shot, now.u);
 this._shotNow = now;
 /* the pictures of this shot, and of the next once the visitor is near it; before the page has loaded, at the top,
    only the first still */
@@ -2185,15 +2193,20 @@ if (next && (!next.from || this._posOf(next.from) - this._lastFs < 1.2 * this._v
 } else this._pic(this._url(now.shot, this._stillOnly() ? this._stillOf(now.shot) : Math.round(now.u)));
 /* (a change of shot is crossed over 0.3 s; shots that share their end pictures show nothing of it) */
 const was = this._paintWas;
-if (was && was.shot !== now.shot && !this._snap) this._fade = { shot: was.shot, u: was.u, t0: this._now };
+if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now };
 this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
+this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
 this._quad = this._quadBlend(now.shot, this._placed);
 this._placed = null;
 let shotIn = 1;
 if (this._fade) {
 const a = 1 - (this._now - this._fade.t0) / 300;
-if (a > 0 && !this._snap) { this._paint(ctx, W, Hc, this._fade.shot, this._fade.u, a); this._moving = true; shotIn = 1 - a; }
+if (a > 0 && !this._snap) {
+if (this._fade.shot.id === 'desk' && now.shot.id === 'vent') this._paintToVent(ctx, W, Hc, this._fade, now, a);
+else this._paint(ctx, W, Hc, this._fade.shot, this._fade.u, a);
+this._moving = true; shotIn = 1 - a;
+}
 else this._fade = null;
 }
 this._paintWas = now;
@@ -2396,13 +2409,15 @@ const x0 = Math.max(lo, Math.min(hi - widest, pp[0] - 150 * s));
 /* (on a wide screen the lower place's foot keeps CALL_GLASS_WIDE px above the cab's glass, as the camera stands now:
    on a short window the room down to the roof is less than the cards' room, and the foot stood in the glass) */
 const glassTop = Fw ? this._anchor('glass')[1] : Infinity;
-const yTop = Math.max(Fw ? CARD_TOP_WIDE : this._tops[1] + 14, eave + 8), yBot = Math.min(yTop + CALL_ROOMY * s, glassTop - CALL_GLASS_WIDE);
+let yTop = Math.max(Fw ? CARD_TOP_WIDE : this._tops[1] + 14, eave + 8), yBot = Math.min(yTop + CALL_ROOMY * s, glassTop - CALL_GLASS_WIDE);
 const fr = this._free(1), TP = 6.2832;
 /* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
    and daylight (paper at its full white) */
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
-const stack = { x: x0, y: yTop, w: widest, h: tight ? Math.max(hC, ...box.map((b) => b.h)) : Math.max(yBot - yTop, CALL_ROOMY * s) };
-const off = this._clear(stack, this._keeps('cab'), this._area(1));
+const under = this._under('cab'), tallest = Math.max(hC, hP, ...box.map((b) => b.h));
+if (under != null) { yTop = under; yBot = under + Math.max(tight ? tallest : CALL_ROOMY * s, tallest); }
+const stack = { x: x0, y: yTop, w: widest, h: tight ? tallest : Math.max(yBot - yTop, CALL_ROOMY * s) };
+const off = under != null ? { dx: 0, dy: Math.min(0, H - 6 - (yTop + stack.h)), ok: H - 6 - (yTop + stack.h) >= -4 } : this._clear(stack, this._keeps('cab'), this._area(1));
 this._covered.call = !off.ok;
 /* (cards under the phone hang from its foot, so no string crosses it) */
 const foot = this._footOf('cab', yTop + off.dy);
@@ -2444,7 +2459,7 @@ if (it.want !== (pass === 1)) continue;
 const pa = this._come(it.key, it.reached, it.replaced, 'call', it.at);
 it.p = pa[0]; it.a = pa[1]; it.x = x0 + off.dx;
 it.yW = (tight || it.slot === 0 ? yTop : yBot - it.h) + off.dy;
-it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? (Fw ? CARD_TOP_WIDE : this._tops[1] - it.h - 10 * cs) : null, it.p * it.a > 0);
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? (under != null ? it.yW - 12 : Fw ? CARD_TOP_WIDE : this._tops[1] - it.h - 10 * cs) : null, it.p * it.a > 0);
 it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
 else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
@@ -2688,16 +2703,24 @@ yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s); yCal = yTop + exH + 
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
 /* (off the tablet's screen: the whole stack moved at once where it can be; else the calendar first, then the request
    and its reply clear of both) */
-const keeps = this._keeps('desk'), area = this._area(2);
+const keeps = this._keeps('desk'), area = this._area(2), under = this._under('desk');
+/* (under the tablet on a phone there is room for two small cards: the request and its reply stand alone, then both
+   leave and the calendar comes alone with its newest line) */
+const solo = under != null;
+if (solo) {
+nShow = 1; hCal = headH + rowH + 8 * s;
+yTop = yCal = under;
+}
 let wide0 = calW;
 for (const b of box) wide0 = Math.max(wide0, b.w);
-let offEx = this._clear({ x: cr - wide0, y: yTop, w: wide0, h: yCal + hCal - yTop }, keeps, area), offCal = offEx;
+const still0 = { dx: 0, dy: 0, ok: true };
+let offEx = solo ? still0 : this._clear({ x: cr - wide0, y: yTop, w: wide0, h: yCal + hCal - yTop }, keeps, area), offCal = offEx;
 if (!offEx.ok) {
 offCal = this._clear({ x: cr - calW, y: yCal, w: calW, h: hCal }, keeps, area);
 const cal = { x0: cr - calW + offCal.dx, y0: yCal + offCal.dy, x1: cr + offCal.dx, y1: yCal + hCal + offCal.dy };
 offEx = this._clear({ x: cr - wide0, y: yTop, w: wide0, h: exH }, keeps.concat(cal), area);
 }
-this._covered.desk = !(offEx.ok && offCal.ok);
+this._covered.desk = !(offEx.ok && offCal.ok) || (solo && yTop + exH > H - 4);
 const foot = this._footOf('desk', yCal + offCal.dy);
 if (foot) { tab.x = foot[0]; tab.y = foot[1]; }
 const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
@@ -2705,12 +2728,19 @@ const xs = (k) => (M[k].s == null ? null : X[k]);
 const cards = [];
 for (let k = 0; k < AWAY; k++) for (const cd of P[k].cards) {
 const kind = cd.kind || 'say', b = kind === 'say' ? box[cd.i] : null, dIn = due(k, cd.in), reached = now >= dIn;
-let out = M[k].skip ? now : Infinity, why = -1;
-for (const o of cd.outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
+let out = M[k].skip ? now : Infinity, why = -1, back = dIn;
+const outs = solo && kind === 'say' ? cd.outs.concat([[k, P[k].fx.cap]]) : cd.outs;
+for (const o of outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
+if (solo && kind === 'cal') for (let j = 1; j < AWAY; j++) {
+if (M[j].s == null || M[j].skip) continue;
+const from = due(j, P[j].cards[0].in), to = due(j, P[j].fx.cap);
+if (now >= from && now < to) out = Math.min(out, from);
+else if (now >= to) back = Math.max(back, to);
+}
 const w = kind === 'cal' ? calW : b.w, h = kind === 'cal' ? hCal : b.h;
 const off = kind === 'cal' ? offCal : offEx;
 cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: w, h: h, x: cr - w + off.dx, reached: reached, replaced: out <= now, away: why === AWAY,
-at: out <= now ? ms(out) : reached ? ms(dIn) : null, yW: (kind === 'cal' ? yCal : tight || cd.slot === 0 ? yTop + slot - h : yTop + slot + gap) + off.dy,
+at: out <= now ? ms(out) : reached ? ms(back) : null, yW: (kind === 'cal' ? yCal : solo ? yTop + (tight || cd.slot === 0 ? 0 : slot + gap) : tight || cd.slot === 0 ? yTop + slot - h : yTop + slot + gap) + off.dy, outs: outs,
 biz: kind === 'say' && D.say[cd.i].who === 'biz' });
 }
 /* a reply's words are said from its cue on (a hurried moment says what it has left at once); a request is read */
@@ -2731,7 +2761,7 @@ it.want = it.reached && !it.replaced;
 if (it.want !== (pass === 1)) continue;
 const pa = this._come(it.key, it.reached, it.replaced, 'desk', it.at);
 it.p = pa[0]; it.a = pa[1];
-it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.kind === 'say' && it.p > 0 ? (this._isWide ? CARD_TOP_WIDE : this._tops[2] - it.h - 10 * cs) : null, it.p * it.a > 0);
+it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && it.kind === 'say' && it.p > 0 ? (solo ? it.yW - 12 : this._isWide ? CARD_TOP_WIDE : this._tops[2] - it.h - 10 * cs) : null, it.p * it.a > 0);
 it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
 else { const w = kept[it.key]; it.v = { said: w ? w : null, n: -1 }; }
@@ -2751,7 +2781,7 @@ const leaving = !it.want;
    the page flying past, things landing finished, or the card still up as the moment began again. */
 const x0 = xs(0), M0 = M[0];
 if (kept.calS !== M0.s) { kept.calS = M0.s; kept.calBack = kept.calFc === this._fc - 1; }
-const grow = it.want && !(this._snap || x0 == null || !isFinite(x0) || M0.fast || (M0.h != null && !M0.w) || kept.calBack);
+const grow = it.want && !this._quad && !(this._snap || x0 == null || !isFinite(x0) || M0.fast || (M0.h != null && !M0.w) || kept.calBack);
 st = this._cardSt(it.key, 'cal', it.x, it.y, it.w, it.h, grow ? 1 : leaving ? it.p * it.a : it.p, leaving ? 1 : it.a, false, leaving, tab, fr, an, tab);
 st.kind = 'cal'; calSt = st;
 const Q = this._anchor('screen');
@@ -2870,7 +2900,7 @@ this._moving = true;
 for (const [xk, f, k, row] of [[x1, f1, 1, 1], [x2, f2, 2, 2]]) {
 const q = xk == null || !isFinite(xk) ? -1 : (xk - f.cap) / (f.land - f.cap);
 const rep = cards.find((c) => c.k === k && c.biz);
-if (!(q > 0 && q < 1) || !rep || !rep.st) continue;
+if (solo || !(q > 0 && q < 1) || !rep || !rep.st) continue;
 const a0 = this._cards.pt(rep.st, -rep.w / 2 + 40 * cs, rep.h / 2 - 8 * cs), a1 = this._cards.pt(calSt, -calSt.w / 2 + calSt.w * 0.55, -calSt.h / 2 + headH + (calSt.slot ? Math.max(0, Math.min(nShow - 1, calSt.slot[row])) : row) * rowH + rowH / 2);
 const e = sm(q), mx = (a0[0] + a1[0]) / 2 + 26 * cs, my = Math.min(a0[1], a1[1]) - 18 * cs;
 const cx = (1 - e) * (1 - e) * a0[0] + 2 * (1 - e) * e * mx + e * e * a1[0], cy = (1 - e) * (1 - e) * a0[1] + 2 * (1 - e) * e * my + e * e * a1[1];
@@ -2893,13 +2923,14 @@ for (let k = 0; k < AWAY; k++) if (M[k].s != null) kTop = k;
 const away = M[AWAY].s != null && now >= M[AWAY].s;
 if (kTop >= 0 && !away) {
 const lim = stl && stl[0] === kTop ? stl[1] : Infinity, at = (k, v) => k < kTop || (k === kTop && v <= lim);
-const rest = cards.filter((c) => !c.cd.outs.some((o) => at(o[0], o[1])) && at(c.k, c.cd.in));
+let rest = cards.filter((c) => !c.outs.some((o) => at(o[0], o[1])) && at(c.k, c.cd.in));
+if (solo && rest.some((c) => c.kind === 'say')) rest = rest.filter((c) => c.kind === 'say');
 rest.sort((a, b) => a.yW - b.yW);
 for (const c of rest) {
 this._deskBoxes.push([c.kind === 'cal' ? 'cal' : c.box.who, c.x, c.yW, c.w, c.h]);
 if (c.kind === 'cal') {
 const n = 1 + (at(1, f1.land) ? 1 : 0) + (at(2, f2.land) ? 1 : 0);
-for (let i = 0; i < n; i++) this._deskLive.push(D.rows[i].when);
+for (let i = solo ? n - 1 : 0; i < n; i++) this._deskLive.push(D.rows[i].when);
 } else this._deskLive.push(c.box.rows.join(' '));
 }
 }
@@ -3036,7 +3067,9 @@ const say = this._say || [], WT = this._talkWords || [];
 const cs = an.cs, gap = 8 * cs;
 /* (on a wide screen a caption is never wider than the room right of the print, so the two never cover each other) */
 const maxW = Math.max(200 * cs, Math.min(fr.w - 24, 372 * cs, this._isWide && this._frC ? fr.x + fr.w - 12 - (this._photoRight(cs) + 12) : Infinity));
-const head = an.head, phone = an.phone;
+const under = this._under('attic');
+let head = an.head, phone = an.phone;
+if (under != null) { const foot = this._footOf('attic', under); if (foot) head = phone = foot; }
 /* the captions' right edge, and their top: on a phone the free part's right edge and the scene's top; on a wide
    screen over his head (ATTIC_CAP_OVER of the widest caption right of it, never into the words' column) with the
    whole stack's foot ATTIC_CAP_GAP px over his cap. The stack's height is the tallest of the moments' (its cards and
@@ -3071,9 +3104,13 @@ w = Math.max(w, b.w); hk += Math.max(b.h, say[cd.i].who === 'spex' ? 0 : 56 * cs
 }
 h = Math.max(h, hk);
 }
-const area = this._area(3), off = this._clear({ x: cr - w, y: top0, w: w, h: Math.min(h, area.y1 - area.y0) }, this._keeps('attic'), area);
+const area = this._area(3);
+if (under != null) { cr = this._W - 12; top0 = under; this._covered.talk = under + 2 * 56 * cs > this._Hh; }
+else {
+const off = this._clear({ x: cr - w, y: top0, w: w, h: Math.min(h, area.y1 - area.y0) }, this._keeps('attic'), area);
 this._covered.talk = !off.ok;
 cr += off.dx; top0 += off.dy;
+}
 }
 const fromHead = { x: head[0], y: head[1] - 4 * s }, fromPhone = { x: phone[0], y: phone[1] };
 const AWAY = TALK_MOMENTS.length, away = M[AWAY].s != null && now >= M[AWAY].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
@@ -3115,18 +3152,20 @@ cards.push({ key: 'talk.ask', k: aq.k, cd: aq.cd, ask: true, box: Object.assign(
 const filed = this._filed, fDue = filed && filedCue ? ch.due(filedCue.k, filedCue.cd.in) : Infinity, fReached = now >= fDue;
 let wanted = cards.filter((c) => c.reached && !c.replaced);
 /* three captions fit over his head on most screens; where they don't, his last words make way for the card */
-const tooTall = (list) => { let all = 60 * cs; for (let i = 0; i < list.length; i++) all += list[i].box.h + gap; return list.length > 1 && top0 + all > head[1] - 10 * s; };
+const tooTall = (list) => { if (under != null) return list.length > 1; let all = 60 * cs; for (let i = 0; i < list.length; i++) all += list[i].box.h + gap; return list.length > 1 && top0 + all > head[1] - 10 * s; };
+/* (on a phone two cards at most: the older caption makes way) */
+while (under != null && wanted.length > 2) { wanted[0].replaced = true; wanted[0].at = ms(now); wanted = wanted.slice(1); }
 const tight = fReached && !away && tooTall(wanted);
 if (tight) { wanted[0].replaced = true; wanted[0].at = ms(fDue); wanted = wanted.slice(1); }
 let y = top0;
 for (let i = 0; i < wanted.length; i++) {
 const it = wanted[i];
 /* Spex's answer always sits under his words, also while his are still alone on screen */
-if (it.spex && i === 0 && !tight) y += 56 * cs + gap;
+if (it.spex && i === 0 && !tight && under == null) y += 56 * cs + gap;
 it.yW = y; y += it.box.h + gap;
 }
 /* where a card pushed out goes: up, under the page's card (on a wide screen up to the header's edge, fading) */
-const yUp = (it) => (this._isWide ? CARD_TOP_WIDE : fr.y - it.box.h - 10 * cs);
+const yUp = (it) => (under != null ? it.yW - 12 : this._isWide ? CARD_TOP_WIDE : fr.y - it.box.h - 10 * cs);
 /* who is speaking: a card's words are said from its cue on; its sign speaks while they come, and his listens while
    Spex answers him */
 const voice = (it) => {
@@ -3206,7 +3245,8 @@ const askC = cards.find((c) => c.ask);
 const ph = this._photoSt(cue.pho, TP, cue.slope, fst, fr, an, askC ? askC.box.h : 75 * cs);
 if (fst) { fst.thumb = ph.inCard; fst.badge = ph.badge; }
 /* (behind the cards, but in front while it flies into the "filed" card) */
-if (ph.st) { if (ph.st.over) sts.push(ph.st); else sts.unshift(ph.st); }
+/* (on a phone the device itself shows the photo being marked: no print beside it) */
+if (ph.st && under == null) { if (ph.st.over) sts.push(ph.st); else sts.unshift(ph.st); }
 for (let i = 0; i < sts.length; i++) this._cards.put(sts[i]);
 /* What shows, for the page's self-checks: what the latest moment reached rests on (with motion off, what its still
    shows), named from the moment it is reached. */
@@ -3333,54 +3373,25 @@ return P.w11 ? Math.ceil((P.w11 + 14) / 0.93) : 0;
    light wood; the caption in white on a dark label. */
 _photoPic(w, h, pb, m, cs) {
 const P = this._photo, d = Math.min(2, this._dpr || 1), pw = w - 2 * pb, ph = h - 2 * pb;
-const qc = Math.round(m.c * 60), qw = Math.round(m.wh * 60), qt = Math.round(m.cap * 60), attic = this._shots().find((s) => s.id === 'attic'), pic = attic ? this._near(attic, Math.min(2, this._count(attic) - 1)) : null;
-const key = [pw, ph, d, qc, qw, qt, this._caption, pic ? pic.img.src : ''].join(',');
-const u = pw / 165, sx = -pw * 0.08, sy = -ph * 0.11;
-const fit = (cv, W, H) => { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return cv.getContext('2d'); };
-if (P.key !== key) {
+if (!this._film.screens) return;
+const img = this._screenImg(this._device('attic'), this._atticScreen());
+const ready = img && img.complete && img.naturalWidth;
+const key = [pw, ph, d, cs, ready ? img.src : ''].join(',');
+if (P.key === key) return;
 P.key = key;
-const W = Math.round(pw * d), H = Math.round(ph * d), bk = W + ',' + H + (pic ? pic.img.src : '');
-if (P.bkey !== bk) {
-P.bkey = bk;
-const b = fit(P.base, W, H);
-b.setTransform(d, 0, 0, d, d * pw / 2, d * ph / 2);
-/* cut from the attic's lit picture, the stain where the marks are drawn */
-if (pic) {
-const S = this._set().size, q = this._val(attic, 'stain', 2), cw = (q[2] - q[0]) * S[0] * 1.6, chh = cw * ph / pw;
-const cx = (q[0] + q[2]) / 2 * S[0], cy = (q[1] + q[3]) / 2 * S[1], k = pic.img.naturalWidth / S[0];
-b.drawImage(pic.img, (cx - 0.42 * cw) * k, (cy - 0.39 * chh) * k, cw * k, chh * k, -pw / 2, -ph / 2, pw, ph);
-b.fillStyle = 'rgba(255,255,255,0.16)'; b.fillRect(-pw / 2, -ph / 2, pw, ph);
-} else { b.fillStyle = '#AD8960'; b.fillRect(-pw / 2, -ph / 2, pw, ph); }
+const fit = (cv, W, H) => { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return cv.getContext('2d'); };
+const x = fit(P.cv, Math.round(pw * d), Math.round(ph * d));
+x.setTransform(1, 0, 0, 1, 0, 0);
+x.fillStyle = '#5A3D24'; x.fillRect(0, 0, P.cv.width, P.cv.height);
+if (ready) {
+/* the captures' own picture (PHOTO_AREA of their height), across its whole width, around the pipe */
+const iw = img.naturalWidth, ih = img.naturalHeight;
+const sh = Math.min(iw * ph / pw, (PHOTO_AREA[1] - PHOTO_AREA[0]) * ih), sw = sh * pw / ph;
+const top = Math.max(PHOTO_AREA[0] * ih, Math.min(PHOTO_AREA[1] * ih - sh, PHOTO_AREA[2] * ih - sh / 2));
+x.drawImage(img, (iw - sw) / 2, top, sw, sh, 0, 0, P.cv.width, P.cv.height);
 }
-const x = fit(P.cv, W, H);
-x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.base, 0, 0);
-x.setTransform(d, 0, 0, d, d * pw / 2, d * ph / 2);
-const lw = Math.max(1.8, 0.035 * ph), a0 = -2.5, span = 6.2832 * 1.06;
-const ring = (to) => { x.beginPath(); x.ellipse(sx + u, sy + u, 47 * 1.2 * u + 1.5, 36 * 1.2 * u + 1.5, -0.2, a0, a0 + span * to); x.stroke(); };
-x.lineCap = 'round';
-if (qc > 0) { x.strokeStyle = '#E5262B'; x.lineWidth = lw; ring(qc / 60); }
-if (qw > 0) {
-x.strokeStyle = 'rgba(28,18,10,0.6)'; x.lineWidth = lw + 2; ring(qw / 60);
-x.strokeStyle = '#FFFFFF'; x.lineWidth = lw; ring(qw / 60);
-}
-if (qt > 0 && this._caption) {
-/* the caption: its dark label opens along the lower edge in the first fifth, then the words write themselves */
-const k = qt / 60, text = this._caption, fs = Math.max(11, Math.min(13 * cs, 11 * (pw - 14) / (P.w11 || 1)));
-P.fs = fs; x.font = '500 ' + fs.toFixed(2) + 'px ' + this._FONT;
-const tw = x.measureText(text).width, pad = 4, lh = Math.round(fs * 1.6), lx = -pw / 2 + 3, ly = ph / 2 - 3 - lh;
-const open = Math.min(1, k / 0.2), n = Math.round(text.length * Math.max(0, Math.min(1, (k - 0.2) / 0.8)));
-x.globalAlpha = Math.min(1, open * 1.5);
-x.fillStyle = 'rgba(14,16,20,0.78)'; this._rr(x, lx, ly, (tw + 2 * pad) * (0.25 + 0.75 * (1 - Math.pow(1 - open, 3))), lh, 3); x.fill();
-x.globalAlpha = 1;
-if (n > 0) { x.fillStyle = '#FFFFFF'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(text.slice(0, n), lx + pad, ly + lh / 2 + 0.5); }
-}
-}
-const tk = key + '|' + cs;
-if (qc === 60 && qw === 60 && qt === 60 && P.tkey !== tk) {
-P.tkey = tk;
-const W = Math.round(48 * cs * d), H = Math.round(36 * cs * d), x = fit(P.th, W, H);
-x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.cv, 0, 0, W, H);
-}
+const t = fit(P.th, Math.round(48 * cs * d), Math.round(36 * cs * d));
+t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(P.cv, 0, 0, P.th.width, P.th.height);
 }
 
 /* A card's state for the frame, what either renderer draws: laid out at x, y (w by h); `pop` how far it has come (a
@@ -3720,6 +3731,7 @@ const r = y - REP.rock;
 if (r > 0 && r < REP.rockS) D.rock = REP.rockPx * Math.sin(r / REP.rockS * 3 * Math.PI) * (1 - r / REP.rockS);
 const l = Math.max(0, Math.min(1, (y - REP.lit) / REP.litS));
 D.lights = l * l * (3 - 2 * l);
+if (y >= REP.go) D.t = y - REP.go;
 const g = (y - REP.go) / REP.goS;
 if (g > 0) D.u = Math.pow(Math.min(1, g), 2.2);
 if (g >= 1) D.gone = true;
@@ -4090,7 +4102,8 @@ _stillOnly() { return this._still() || this._save; }
 
 /* ---- the pictures ---- */
 _url(shot, k) {
-const F = this._film;
+const F = this._film, key = shot.keys[this._isWide ? 'wide' : 'phone'][k];
+if (key && key.pic != null) k = key.pic;
 return F.base + (this._isWide ? 'wide' : 'phone') + '/' + shot.id + '-' + (k < 10 ? '0' : '') + k + '.webp?v=' + F.v;
 }
 
@@ -4113,6 +4126,30 @@ _load(shot) {
 this._loadScreens(shot);
 if (this._stillOnly()) { this._pic(this._url(shot, this._stillOf(shot))); return; }
 for (let k = 0, n = this._count(shot); k < n; k++) this._pic(this._url(shot, k));
+const C = this._clip(shot);
+if (C) for (let i = 0; i < C.sheets; i++) this._pic(this._sheetUrl(shot, i));
+}
+
+/* A shot on the clock: a full plate (its one frame), and a band of it that moves, C.fps pictures a second, C.per to a
+   sheet. With motion off or data saving the plate alone shows. */
+_clip(shot) { return (shot.clip && shot.clip[this._isWide ? 'wide' : 'phone']) || null; }
+
+_sheetUrl(shot, i) {
+const F = this._film;
+return F.base + (this._isWide ? 'wide' : 'phone') + '/' + shot.id + '-sheet' + i + '.webp?v=' + F.v;
+}
+
+/* The band's picture for `t` seconds into the clip, over the plate painted at P. Past the end the plate stands. */
+_paintClip(ctx, shot, P, t) {
+const C = this._clip(shot);
+if (!C || !P || t == null || t < 0 || this._stillOnly()) return;
+const i = Math.floor(t * C.fps);
+if (i >= C.n) return;
+this._moving = true;
+const p = this._pics.get(this._sheetUrl(shot, Math.floor(i / C.per)));
+if (!p || !p.ok) return;
+const b = C.band;
+ctx.drawImage(p.img, 0, (i % C.per) * C.px[1], C.px[0], C.px[1], P.x + b[0] * P.w, P.y + b[1] * P.h, b[2] * P.w, b[3] * P.h);
 }
 
 _stillOf(shot) { return Math.min(this._count(shot) - 1, Math.round(shot.still * (this._count(shot) - 1))); }
@@ -4141,6 +4178,24 @@ return { pts: pts.map((p) => [p[0] / a, p[1] / a]), a: Math.min(1, a), lum: lum 
 }
 
 _keys(shot) { return shot.keys[this._isWide ? 'wide' : 'phone']; }
+
+/* Which frame is shown for the camera's place u. A doubled picture is never held: in motion a pair is blended only
+   across the middle of its interval (BLEND), and at rest, or while a call or office card is up, the picture eases to
+   the nearest exact frame in SETTLE_S. The live screen is laid from the frames painted, so it follows. */
+_stand(shot, u) {
+if (this._stillOnly()) return u;
+const S = this._std || (this._std = {});
+/* (rest is the page's: the camera may still be easing toward its place when the thumb has stopped) */
+if (S.shot !== shot || S.st !== this._lastSt) S.movedAt = this._now;
+const held = shot.id !== 'leave' && (this._snap || this._callUpWas || this._deskUpWas || this._now - S.movedAt > REST_MS);
+const k = Math.floor(u + 1e-6), t = u - k, mid = Math.min(1, Math.max(0, (t - BLEND[0]) / (BLEND[1] - BLEND[0])));
+const to = held ? Math.round(u) : k + mid * mid * (3 - 2 * mid);
+if (S.shot !== shot || this._snap || S.u == null || Math.abs(to - S.u) > 1.2) S.u = to;
+else { const step = this._dt / SETTLE_S; S.u += Math.max(-step, Math.min(step, to - S.u)); }
+S.shot = shot; S.st = this._lastSt;
+if (S.u !== to || (!held && Math.abs(to - Math.round(to)) > 1e-3)) this._moving = true;
+return S.u;
+}
 
 /* The last frame of a shot that shows a screen, where it rests: the box the cards keep off. */
 _restQuad(shot) {
@@ -4171,6 +4226,19 @@ const v = m.length >= 4 ? m : [m[0] - MAN_HALF[0], m[1] - MAN_HALF[1], m[0] + MA
 out.push({ x0: C.x + v[0] * C.w, y0: C.y + v[1] * C.h, x1: C.x + v[2] * C.w, y1: C.y + v[3] * C.h });
 }
 return out;
+}
+
+/* On a phone the cards stand under the device: the y their stack starts at (the screen's foot, where it rests or
+   stands now, and a gap), or null where the shot shows no screen. */
+_under(id) {
+if (this._isWide) return null;
+const shot = this._shots().find((s) => s.id === id);
+const rest = shot && this._restQuad(shot);
+if (!rest) return null;
+let y = this._box4(rest).y1;
+const now = this._quad;
+if (now && this._shotNow && this._shotNow.shot === shot) { const b = this._box4(now.pts); if (b.x1 - b.x0 >= SCREEN_FROM) y = Math.max(y, b.y1); }
+return Math.round(y + UNDER_GAP);
 }
 
 /* Where a stack of cards (g: x, y, w, h) goes so that it covers none of the boxes, inside the area: the nearest of
@@ -4210,9 +4278,17 @@ return y >= b.y1 - 4 && b.x1 - b.x0 >= SCREEN_FROM ? [(Q.pts[2][0] + Q.pts[3][0]
 _screenState(T, device) {
 if (device === 'phone') return this._booked || T >= 2 ? 'phone-booked' : 'phone-day';
 if (device === 'tablet') return 'tablet-' + (T >= 3 ? 3 : this._tabletN || 1);
-const has = (n) => !!this._film.screens[n];
-const m = this._markNow || 0;
-return m >= 2 ? 'attic-marked' : m === 1 ? (has('attic-circle') ? 'attic-circle' : 'attic-marked') : 'attic-camera';
+return this._atticScreen();
+}
+
+/* The inspector's phone, and the photo's card, by how far the marking has come: the camera until the circle is asked
+   for, the red circle, the white one, and the captioned photo. One capture stands for a missing one. */
+_atticScreen() {
+const m = this._markNow || 0, have = (n) => !!this._film.screens[n];
+if (m >= 3) return 'attic-marked';
+if (m === 2 && have('attic-white')) return 'attic-white';
+if (m >= 1) return have('attic-circle') ? 'attic-circle' : 'attic-marked';
+return 'attic-camera';
 }
 
 /* A device's element: its screens laid over one another (a later one of the story fades in over the one before), and
@@ -4236,7 +4312,9 @@ const F = this._film, S = F.screens[key];
 if (!S) return null;
 const img = new Image();
 img.alt = ''; img.decoding = 'async'; img.setAttribute('data-screen', key);
-img.onload = () => { this._picsNew = true; this.wake(); };
+/* (counted with the pictures on their way, so the film is not at rest while a screen is still blank) */
+this._loading++;
+img.onload = img.onerror = () => { this._loading--; this._picsNew = true; this.wake(); };
 img.src = F.base + 'screens/' + S.file + '?v=' + F.v;
 /* (in the story's order, so the later screen lies over the earlier) */
 const after = Object.keys(F.screens).slice(Object.keys(F.screens).indexOf(key) + 1).map((k) => dev.imgs[k]).find(Boolean);
@@ -4250,7 +4328,7 @@ const F = this._film;
 if (!F.screens || !shot.device || !this._keys(shot).some((k) => k.quad)) return;
 const dev = this._device(shot.device);
 if (this._stillOnly()) return;
-for (const key in F.screens) if (key.indexOf(shot.device === 'attic' ? 'attic' : shot.device) === 0) this._screenImg(dev, key);
+for (const key in F.screens) if (key.indexOf(shot.device) === 0) this._screenImg(dev, key);
 }
 
 /* Lays the sharp screen on the glass (or takes it away). `fade`: how far a change of shot has come, `dim`: the night
@@ -4275,7 +4353,8 @@ if (img.complete && img.naturalWidth) dev.shown = key;
 if (!dev.shown) { dev.el.style.opacity = '0'; dev.el.style.visibility = 'hidden'; return; }
 const order = Object.keys(this._film.screens), top = order.indexOf(dev.shown);
 for (const k in dev.imgs) {
-dev.imgs[k].style.transition = this._snap ? 'none' : '';
+/* (a device's first screen is simply there: fading in from black would show a blank one) */
+dev.imgs[k].style.transition = this._snap || !dev.lit ? 'none' : '';
 dev.imgs[k].style.opacity = order.indexOf(k) <= top && dev.imgs[k].complete && dev.imgs[k].naturalWidth ? '1' : '0';
 }
 const st = dev.el.style, W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
@@ -4283,8 +4362,9 @@ st.visibility = 'visible'; st.opacity = a.toFixed(3);
 st.width = W + 'px'; st.height = H + 'px';
 st.borderRadius = Math.round(W * (shot.device === 'tablet' ? 0.03 : 0.11)) + 'px';
 st.transform = 'matrix3d(' + this._homography(W, H, Q.pts).map((v) => +v.toFixed(9)).join(',') + ')';
-const lit = Q.lum * dim;
+const lit = Math.max(SCREEN_LIT, Q.lum) * dim;
 st.filter = lit < 0.995 ? 'brightness(' + lit.toFixed(3) + ')' : '';
+dev.lit = true;
 this._screenNow = { device: shot.device, screen: dev.shown, pts: Q.pts, w: w, a: a };
 }
 
@@ -4363,6 +4443,15 @@ ctx.drawImage(img, x, y, w, h);
 ctx.globalAlpha = 1;
 }
 
+/* The desk giving way to the garage vent: the outgoing picture's centre (the desk's renders name no vent) travels to
+   where the vent stands in the incoming one, growing enough to keep the canvas covered. */
+_paintToVent(ctx, W, H, was, now, a) {
+const img = this._near(was.shot, Math.round(was.u)), v = this._val(now.shot, 'focus', now.u);
+if (!img || !v) return;
+const p = 1 - a, z = 1 + p * 2 * Math.max(Math.abs(v[0] - 0.5), Math.abs(v[1] - 0.5));
+this._blit(ctx, img.img, [0.5, 0.5, 1], [0.5 + (v[0] - 0.5) * p, 0.5 + (v[1] - 0.5) * p, z], W, H, a, true);
+}
+
 /* A shot at frame u: the two frames either side of it, each moved toward the place between them and laid over one
    another, so a few pictures move like many. False where none of the shot's pictures is in yet. */
 _paint(ctx, W, H, shot, u, alpha) {
@@ -4400,6 +4489,11 @@ this._callRoomy = sB >= 0.78; this._sB = this._callRoomy ? sB : sB0;
 const roomC = H - tops[2] - 98;
 this._deskRoomy = roomC >= DESK_ROOMY;
 this._sC = this._deskRoomy ? Math.min(1.3, W / 390, roomC / DESK_ROOMY) : Math.max(0.82, Math.min(1.12, W / 390, roomC / DESK_TIGHT));
+/* (with a live screen the cards are small ones under the device: two of the call, or a request with its reply) */
+const small = (room, two) => Math.max(SMALL_CARD, Math.min(1.05, W / 390, room / two));
+const uc = this._under('cab'), ud = this._under('desk');
+if (uc != null) { this._sB = small(H - 8 - uc, CALL_ROOMY); this._callRoomy = H - 8 - uc >= CALL_ROOMY * SMALL_CARD; }
+if (ud != null) { this._sC = small(H - 8 - ud, DESK_PAIR); this._deskRoomy = H - 8 - ud >= DESK_PAIR * SMALL_CARD; }
 }
 
 /* The attic: the conversation's five moments on the clock (see _talkPlan and _chain), which of the attic's pictures
@@ -4425,7 +4519,11 @@ const up = on(0, TP[0].fx.raise) && !lower, lit = on(1, TP[1].fx.light) && !dark
 const lv = M[AWAY].s != null && !stl ? since(AWAY, 0) : -1;
 this._leftNow = lv >= LEAVE.gone;
 if (lv >= 0 && lv < LEAVE.gone && !this._snap) this._moving = true;
-const state = this._leftNow ? 3 : lit ? 2 : up ? 1 : 0;
+const due = (k, v) => M[k] && M[k].s != null && now >= ch.due(k, v);
+this._markNow = due(4, TP[4].fx.caption) ? 3 : due(3, TP[3].fx.white) || on(4, 0) ? 2 : due(3, TP[3].fx.circle) ? 1 : 0;
+const five = this._film && this._shots().some((s) => s.id === 'attic' && this._count(s) >= 5);
+const marked = (this._markNow || 0) >= 3 ? 4 : this._markNow ? 3 : 2;
+const state = this._leftNow ? (five ? 0 : 3) : lit ? (five ? marked : 2) : up ? 1 : 0;
 const was = this._atticState;
 this._atticState = this._to('talk.state', state, 11, 1);
 if (was !== this._atticState) this._moving = true;
@@ -4453,8 +4551,6 @@ if (M[k].h != null) return M[k].w ? ch.x(k) : Infinity;
 return fired ? now - M[k].s : Infinity;
 });
 }
-const due3 = (v) => M[3] && M[3].s != null && now >= ch.due(3, v);
-this._markNow = due3(TP[3].fx.white) || on(4, 0) ? 2 : due3(TP[3].fx.circle) ? 1 : 0;
 this._screen(ctx);
 if (veil > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * veil).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
 this._talkShown = shown;
