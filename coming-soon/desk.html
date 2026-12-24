@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-gate="in">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gablewalk: the desk</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/desk.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/desk.js" defer></script>
+</head>
+<body>
+<header class="desk-bar">
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
+</a>
+<button class="pill ghost" type="button" data-home hidden>Start something new</button>
+</header>
+
+<main class="desk" data-desk hidden>
+
+<div class="page-state" data-page-state role="status">
+<p data-state="loading">Opening your desk…</p>
+<p data-state="role" hidden>This page is for inspectors. An office sign-in can't use it.</p>
+<p data-state="off" hidden>The desk isn't switched on for your account.</p>
+<p data-state="missing" hidden>That job isn't here.</p>
+<p data-state="failed" hidden>Couldn't reach Gablewalk. Check your connection and try again.</p>
+</div>
+<button class="pill" type="button" data-again hidden>Try again</button>
+
+<div class="say" role="alert">
+<p data-say="failed" hidden>That didn't go through. Try again.</p>
+<p data-say="save" hidden>Couldn't save your change. Try again before you approve.</p>
+<p data-say="rating" hidden>Choose a rating first, then approve.</p>
+<p data-say="published" hidden>This inspection's report is already published, so nothing more can be added to it.</p>
+<p data-say="changed" hidden>This changed since you opened it. Look it over again, then approve.</p>
+<p data-say="words" hidden>Write what you want done first.</p>
+<p data-say="start" hidden>Couldn't send that. Your files are still here. Try again.</p>
+<p data-say="photo" hidden>Couldn't open a photo. Try again in a moment.</p>
+<p data-say="stale" hidden>Couldn't check for news. Trying again.</p>
+</div>
+
+<!-- Give the job -->
+<div class="tell" data-view="tell" hidden>
+<section class="tell-ask">
+<h1>What needs to get done?</h1>
+<label class="ask-label" for="ask">Say it the way you would to someone who works for you.</label>
+<textarea id="ask" data-ask rows="5" maxlength="4000"></textarea>
+<fieldset class="recent-insp" data-recent-insp hidden>
+<legend>Which inspections is it about? Leave these empty to have it worked out from what you wrote.</legend>
+<ul data-insp-list></ul>
+</fieldset>
+<div class="go">
+<button class="pill dark big" type="button" data-start>Get started</button>
+<span>You can close the computer once your files are sent.</span>
+</div>
+</section>
+<section class="tell-files" aria-labelledby="files-title">
+<h2 id="files-title">Today's folder, dropped in</h2>
+<div class="drop" data-drop>
+<p>Drop photos, voice recordings and notes here. They don't need sorting.</p>
+<div class="drop-acts">
+<button class="pill" type="button" data-pick-files>Choose files</button>
+<button class="pill" type="button" data-pick-folder>Choose a folder</button>
+</div>
+<input type="file" multiple data-files hidden accept="image/*,.heic,.heif,.m4a,.mp3,.wav,.aac,.txt,.md">
+<input type="file" multiple data-folder hidden webkitdirectory>
+</div>
+<p class="reading" data-reading role="status"></p>
+<p class="added-again" data-again-count role="status"></p>
+<div class="added" data-added></div>
+<div class="cant" data-cant hidden>
+<h3>Not added</h3>
+<ul data-cant-list></ul>
+<button class="pill small" type="button" data-cant-clear>Clear this list</button>
+</div>
+<p class="note-line">Work already on your phone is here too, so you only add what is missing.</p>
+</section>
+<section class="sending" data-sending hidden aria-labelledby="send-title">
+<h2 id="send-title">Sending your files</h2>
+<p data-send-line role="status"></p>
+<progress data-send-bar max="1" value="0" aria-labelledby="send-title"></progress>
+<div data-missing hidden>
+<p>These didn't arrive. The work starts once they do.</p>
+<ul data-missing-list></ul>
+<button class="pill dark" type="button" data-resend>Send them again</button>
+</div>
+<div data-unstarted hidden>
+<p>Your files are sent, but the work hasn't started.</p>
+<button class="pill dark" type="button" data-restart>Try again</button>
+</div>
+</section>
+<section class="jobs" data-jobs hidden aria-labelledby="jobs-title">
+<h2 id="jobs-title">Recent work</h2>
+<ul data-job-list></ul>
+</section>
+</div>
+
+<!-- The work -->
+<div class="work" data-view="work" hidden>
+<div>
+<h1 data-work-title tabindex="-1"></h1>
+<p class="lede" data-work-request></p>
+<p class="doing" data-doing role="status"></p>
+</div>
+<div class="cols-2">
+<section class="panel steps" aria-labelledby="steps-title">
+<h2 id="steps-title">The work</h2>
+<ul>
+<li data-step="files"><span class="step-state"></span><div><strong>Take in your files</strong><span class="step-note"></span></div></li>
+<li data-step="sort"><span class="step-state"></span><div><strong>Sort everything by property</strong><span class="step-note"></span></div></li>
+<li data-step="draft"><span class="step-state"></span><div><strong>Draft the findings</strong><span class="step-note"></span></div></li>
+<li data-step="ready"><span class="step-state"></span><div><strong>Hand them to you</strong><span class="step-note">Nothing is in a report until you approve it.</span></div></li>
+</ul>
+<div class="stop-row" data-stop-row hidden>
+<button class="pill small" type="button" data-stop>Stop this job</button>
+<span data-stop-sure hidden><span>Stop it for good?</span> <button class="pill small dark" type="button" data-stop-yes>Yes, stop it</button> <button class="pill small" type="button" data-stop-no>Keep going</button></span>
+</div>
+</section>
+<div class="work-side">
+<div data-questions></div>
+<section class="blue" data-ready hidden>
+<h2 data-ready-title>Ready for you to look over</h2>
+<h2 data-early-title>Some drafts are ready to look over</h2>
+<p data-summary></p>
+<button class="pill" type="button" data-review>Look them over</button>
+</section>
+<section class="card" data-fail hidden>
+<h2>What happened</h2>
+<p data-fail-why="too_long" hidden>This job was too long to finish. Give it fewer files or one property at a time.</p>
+<p data-fail-why="ai_off" hidden>The desk's AI is switched off right now.</p>
+<p data-fail-why="ai_down" hidden>The AI didn't answer. Start the job again in a while.</p>
+<p data-fail-why="allowance" hidden>This month's allowance for the desk is used up.</p>
+<p data-fail-why="bad_file" hidden>One of the files couldn't be read. Take it out and start again.</p>
+<p data-fail-why="other" hidden>Something went wrong. Start the job again.</p>
+</section>
+<section class="card" data-never-arrived hidden>
+<h2>This job never got all its files</h2>
+<p>Stop it, then start it again with your files.</p>
+</section>
+<section class="houses" data-houses aria-label="Inspections"></section>
+<section class="card" data-aside hidden aria-labelledby="aside-title">
+<h2 id="aside-title">Left out, and why</h2>
+<ul data-aside-list></ul>
+</section>
+</div>
+</div>
+</div>
+
+<!-- The review -->
+<div class="review" data-view="review" hidden>
+<div class="review-head">
+<div>
+<h1 data-house-name tabindex="-1"></h1>
+<p class="lede" data-house-line role="status"></p>
+</div>
+<div class="tabs" role="group" aria-label="Inspections" data-tabs></div>
+</div>
+<p class="all-done" data-all-done hidden>Every finding is decided. The report is finished on your side: open the inspection on your phone and send it from there.</p>
+<div class="waiting-q" data-waiting hidden><span>A question still waits for your answer.</span> <button class="pill small" type="button" data-back-work>Back to the questions</button></div>
+<p><button class="pill small" type="button" data-to-work>Back to the work</button></p>
+<p class="done-word" data-done-word role="status"></p>
+<div class="review-body">
+<nav class="list" aria-label="Drafted findings" data-list></nav>
+<article data-article hidden>
+<div class="evidence">
+<figure data-figure>
+<img data-photo alt="">
+<p class="no-photo" data-no-photo hidden>No photo. This one rests on your notes.</p>
+<figcaption data-caption></figcaption>
+<div class="shots" data-shots hidden>
+<button class="pill small" type="button" data-prev>Previous photo</button>
+<span data-shot-count></span>
+<button class="pill small" type="button" data-next>Next photo</button>
+</div>
+</figure>
+<div class="fields">
+<p class="place" data-place></p>
+<label for="f-title">Title</label>
+<input id="f-title" data-f="title" type="text" maxlength="200">
+<div class="ratings" role="group" aria-label="Rating">
+<button type="button" data-rating="safety_hazard" aria-pressed="false">Safety hazard</button>
+<button type="button" data-rating="recommendation" aria-pressed="false">Recommendation</button>
+<button type="button" data-rating="maintenance" aria-pressed="false">Maintenance</button>
+</div>
+<label for="f-details">What was found</label>
+<textarea id="f-details" data-f="details" rows="5" maxlength="4000"></textarea>
+<label for="f-implication">What it means</label>
+<textarea id="f-implication" data-f="implication" rows="3" maxlength="4000"></textarea>
+<label for="f-recommendation">What to do</label>
+<textarea id="f-recommendation" data-f="recommendation" rows="3" maxlength="4000"></textarea>
+<label for="f-trade">Who should fix it</label>
+<input id="f-trade" data-f="trade" type="text" maxlength="200">
+<label for="f-location">Location</label>
+<input id="f-location" data-f="location" type="text" maxlength="200">
+</div>
+</div>
+<div class="proof">
+<div><h3>Where this came from</h3><ul data-from></ul></div>
+<div><h3>What to check</h3><p class="look" data-look hidden>Look closely: the evidence alone doesn't settle this one.</p><p data-check></p><p data-check-none hidden>Nothing particular. Read it as you would any finding.</p></div>
+</div>
+<div class="acts">
+<strong class="need-rating" data-need-rating hidden>Choose a rating above to approve this one.</strong>
+<button class="pill dark big" type="button" data-approve hidden>Approve</button>
+<button class="pill big" type="button" data-leave hidden>Leave out</button>
+<strong data-decided="approved" hidden>Approved</strong>
+<strong data-decided="left_out" hidden>Left out</strong>
+<strong data-decided="approving" hidden>Not finished being added. Approve it again.</strong>
+<button class="pill big" type="button" data-undo hidden>Undo</button>
+</div>
+</article>
+</div>
+<section class="panel others" data-others hidden aria-labelledby="others-title">
+<h2 id="others-title">Your other photos, by place</h2>
+<div data-places></div>
+<div class="file-row">
+<button class="pill dark" type="button" data-file hidden>File these photos</button>
+<p data-filed role="status"></p>
+</div>
+</section>
+</div>
+
+</main>
+<noscript><p class="page-state">This page needs JavaScript turned on in this browser.</p></noscript>
+
+<footer>
+<a href="mailto:support@gablewalk.com">support@gablewalk.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
+</footer>
+
+<template data-words>
+<span data-w="kind-photo">Photos</span>
+<span data-w="kind-voice">Voice recordings</span>
+<span data-w="kind-note">Notes</span>
+<span data-w="remove">Remove</span>
+<span data-w="remove-name">Remove {name}</span>
+<span data-w="remove-all">Remove all of these</span>
+<span data-w="reading">Reading your files, {n} to go.</span>
+<span data-w="again">{n} already added, counted once.</span>
+<span data-w="cant-photo">This browser can't open this photo. Export it as a JPEG and add it again.</span>
+<span data-w="cant-type">This kind of file can't be used here.</span>
+<span data-w="cant-voice">This recording is over 10 MB. Send a shorter one.</span>
+<span data-w="cant-note">This note is over 60,000 characters. Split it in two.</span>
+<span data-w="cant-empty">This file is empty.</span>
+<span data-w="cant-read">This file couldn't be read.</span>
+<span data-w="cant-full">A job holds 400 files. This one didn't fit.</span>
+<span data-w="sent">Sent {n} of {total}. Keep this page open until they are all sent.</span>
+<span data-w="job-uploading">Files not all sent</span>
+<span data-w="job-working">Working</span>
+<span data-w="job-asking">Waiting for your answer</span>
+<span data-w="job-ready">Ready to look over</span>
+<span data-w="job-failed">Stopped short</span>
+<span data-w="job-stopped">Stopped by you</span>
+<span data-w="job-left-one">1 finding left</span>
+<span data-w="job-left">{n} findings left</span>
+<span data-w="title-uploading">Your files haven't all arrived</span>
+<span data-w="title-working">Working on it</span>
+<span data-w="title-asking">A question for you</span>
+<span data-w="title-ready">Done. Your turn.</span>
+<span data-w="title-failed">The work stopped short</span>
+<span data-w="title-stopped">You stopped this job</span>
+<span data-w="you-asked">You asked: {words}</span>
+<span data-w="close-ok">You can close the computer. This carries on without you.</span>
+<span data-w="state-done">Done</span>
+<span data-w="state-working">Working</span>
+<span data-w="state-asking">Asking</span>
+<span data-w="state-next">Next</span>
+<span data-w="state-stopped">Stopped</span>
+<span data-w="note-files">{n} files</span>
+<span data-w="note-file-one">1 file</span>
+<span data-w="note-sort">{placed} placed, {aside} left out, of {files}</span>
+<span data-w="note-draft">{n} drafted</span>
+<span data-w="answer-rest">The rest of the work carries on while this waits for you.</span>
+<span data-w="more-photos">and {n} more</span>
+<span data-w="photo-of">Photo {name}</span>
+<span data-w="photos">photos</span>
+<span data-w="photo">photo</span>
+<span data-w="unnamed">Inspection without a title</span>
+<span data-w="tab-left">{name}, {n} left</span>
+<span data-w="tab-done">{name}, all decided</span>
+<span data-w="tab-none">{name}, nothing drafted</span>
+<span data-w="line-none">No findings were drafted for this inspection.</span>
+<span data-w="line-done">You have decided every finding here. Finish the report and send it from your phone.</span>
+<span data-w="line-one">1 finding is waiting for you. Only what you approve goes in the report.</span>
+<span data-w="line-many">{n} findings are waiting for you. Only what you approve goes in the report.</span>
+<span data-w="list-approved">Approved</span>
+<span data-w="list-left_out">Left out</span>
+<span data-w="list-approving">Not finished</span>
+<span data-w="list-eye">Look closely</span>
+<span data-w="list-ready">Ready to check</span>
+<span data-w="no-title">Finding without a title</span>
+<span data-w="shot">{n} of {total}</span>
+<span data-w="quote">“{words}” from {name}</span>
+<span data-w="from-photo">Photo {name}</span>
+<span data-w="from-voice">Voice recording {name}</span>
+<span data-w="from-note">Note {name}</span>
+<span data-w="said-approved">Approved: {name}</span>
+<span data-w="said-left_out">Left out: {name}</span>
+<span data-w="said-undo">Back to waiting: {name}</span>
+<span data-w="no-place">No place in the template yet</span>
+<span data-w="show-all">Show all {n}</span>
+<span data-w="filed-all">Filed under their places.</span>
+<span data-w="filed-some">{n} of {total} photos filed.</span>
+</template>
+</body>
+</html>
