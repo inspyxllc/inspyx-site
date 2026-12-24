@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""The home page film's pictures, from the renders to the site, in one command. Safe to run again.
+
+    python3 tools/film_import.py                      reads ~/inspyx-lanes/site-film/{seq,screens}
+    python3 tools/film_import.py --seq DIR --screens DIR
+
+Reads <seq>/<wide|phone>/<shot>.json and <shot>-NN.png (NN from 01) and writes
+coming-soon/assets/film/{wide|phone}/<shot>-NN.webp (NN from 00), the app screens in assets/film/screens/, the shots in
+assets/film/config.js (real points, sizes, screen corners, brightness) and a new version in config.js and index.html.
+A shot or layout that is not rendered yet keeps what the site already has. Needs ffmpeg and cwebp.
+
+The JSON: {"frames":[{"n":1,"points":{"name":[x,y],...},"size":s,"quad":[[x,y] x4]}]}, x and y as 0 to 1 of the picture
+from its top left; quad is top left, top right, bottom right, bottom left."""
+import argparse, glob, hashlib, json, os, re, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILM = os.path.join(ROOT, 'coming-soon', 'assets', 'film')
+SIZES = {'wide': (1280, 720), 'phone': (780, 1690)}
+SHOT_MAX, FIRST_MAX = 1500000, 250000
+# in story order: where each plays, its device, and the point the camera is on
+SHOTS = [
+    ('street', {'from': [0, 0], 'to': [1, 715], 'still': 0, 'device': 'phone'}, ['cab', 'phone']),
+    ('cab', {'from': [1, 715], 'to': [2, 78], 'still': 0, 'device': 'phone'}, ['phone']),
+    ('desk', {'from': [2, 78], 'to': [3, 0], 'still': 0.8, 'device': 'tablet'}, ['tablet']),
+    ('vent', {'from': [3, 0], 'to': [3, 'E1'], 'still': 0, 'night': True}, ['vent']),
+    ('attic', {'from': [3, 'E1'], 'to': [4, 240], 'still': 0.67, 'night': True, 'device': 'attic',
+               'top': 'rgb(32,26,22)', 'ground': 'rgb(34,33,37)'}, ['head']),
+    ('out', {'from': [4, 240], 'to': [4, 760], 'still': 1}, ['vent']),
+    ('evening', {'from': [4, 760], 'to': [4, 'h'], 'still': 1, 'top': 'rgb(40,55,90)', 'ground': 'rgb(28,31,44)'}, ['door']),
+    ('leave', {'still': 1, 'top': 'rgb(40,55,90)', 'ground': 'rgb(28,31,44)'}, ['door']),
+]
+# the app's screens, in the story's order (a later one is laid over an earlier): name, width in px, may be left out
+SCREENS = [('phone-day', 720, False), ('phone-booked', 720, False), ('tablet-1', 1600, False), ('tablet-2', 1600, False),
+           ('tablet-3', 1600, False), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-marked', 720, False)]
+
+
+def run(*cmd):
+    return subprocess.run(cmd, check=True, stdout=subprocess.PIPE).stdout
+
+
+def warn(text):
+    print('  ! ' + text)
+
+
+def read_config():
+    path = os.path.join(FILM, 'config.js')
+    if not os.path.exists(path):
+        return {}
+    text = open(path).read()
+    return json.loads(text[text.index('window.__gwFilm = ') + len('window.__gwFilm = '):].rstrip().rstrip(';'))
+
+
+def webp(src, dst, size, q, *extra):
+    with tempfile.TemporaryDirectory() as tmp:
+        png = os.path.join(tmp, 'a.png')
+        run('ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', 'scale=%d:%d:flags=lanczos' % size, '-frames:v', '1', png)
+        run('cwebp', '-quiet', '-q', str(q), *extra, png, '-o', dst)
+
+
+def dimensions(path):
+    out = run('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path)
+    return tuple(int(v) for v in out.decode().strip().split(',')[:2])
+
+
+def luma(path, quad=None):
+    """The mean brightness of a picture, or of what stands inside the middle of a quad of it (0 to 255)."""
+    w, h = 160, 320
+    raw = run('ffmpeg', '-v', 'error', '-i', path, '-vf', 'scale=%d:%d' % (w, h), '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-')
+    if quad is None:
+        return sum(raw) / len(raw)
+    total = n = 0
+    tl, tr, br, bl = quad
+    for i in range(24):
+        for j in range(24):
+            u, v = 0.08 + 0.84 * i / 23, 0.08 + 0.84 * j / 23
+            x = (tl[0] * (1 - u) + tr[0] * u) * (1 - v) + (bl[0] * (1 - u) + br[0] * u) * v
+            y = (tl[1] * (1 - u) + tr[1] * u) * (1 - v) + (bl[1] * (1 - u) + br[1] * u) * v
+            if 0 <= x < 1 and 0 <= y < 1:
+                total += raw[int(y * h) * w + int(x * w)]
+                n += 1
+    return total / n if n else 255
+
+
+def flat(v):
+    return [n for item in v for n in flat(item)] if isinstance(v, (list, tuple)) else [round(float(v), 4)]
+
+
+def points_of(shot, raw):
+    """A frame's points under the names the player uses."""
+    p = {k: flat(v) for k, v in (raw.get('points') or {}).items()}
+    quad = raw.get('quad')
+    if shot in ('street', 'cab') and 'cab' in p:
+        p.setdefault('phone', p['cab'][:2])
+    if shot == 'desk':
+        if 'tablet' in p:
+            p.setdefault('tabletMid', p['tablet'])
+        if quad:
+            xs, ys = [c[0] for c in quad], [c[1] for c in quad]
+            p['screen'] = flat([min(xs), min(ys), max(xs), max(ys)])
+    if shot == 'attic':
+        if len(p.get('stain', [])) == 2:
+            x, y = p['stain']
+            p['stain'] = flat([x - 0.06, y - 0.045, x + 0.06, y + 0.045])
+    if shot in ('evening', 'leave') and len(p.get('pages', [])) == 2 and 'door' in p:
+        x, y = p['pages']
+        p['pages'] = flat([[x + dx, y + dy] for dx, dy in ((0, 0), (0.09, 0), (-0.15, -0.01), (-0.09, 0.02), (-0.15, -0.12), (0.07, -0.13))])
+    elif len(p.get('pages', [])) == 2:
+        p['pages'] = p['pages'] * 6
+    return p
+
+
+def frames_of(seq, side, shot):
+    """The rendered frames of a shot, or None where it is not (wholly) there."""
+    path = os.path.join(seq, side, shot + '.json')
+    if not os.path.exists(path):
+        return None
+    try:
+        frames = sorted(json.load(open(path))['frames'], key=lambda f: f['n'])
+    except (ValueError, KeyError) as e:
+        warn('%s/%s.json cannot be read (%s): kept as it was' % (side, shot, e))
+        return None
+    out = []
+    for f in frames:
+        png = os.path.join(seq, side, '%s-%02d.png' % (shot, f['n']))
+        if not os.path.exists(png):
+            warn('%s/%s: frame %d is not rendered: shot kept as it was' % (side, shot, f['n']))
+            return None
+        out.append((f, png))
+    old = [f['n'] for f, png in out if os.path.getmtime(path) - os.path.getmtime(png) > 600]
+    if old:
+        warn('%s/%s: frames %s are over 10 minutes older than the json: if the shot was re-rendered only in part, the '
+             'screen will not sit on the glass' % (side, shot, ','.join(map(str, old))))
+    return out or None
+
+
+def import_shot(side, shot, subjects, device, frames):
+    size, out = SIZES[side], os.path.join(FILM, side)
+    os.makedirs(out, exist_ok=True)
+    got = dimensions(frames[0][1])
+    if got[0] < size[0] * 0.98:
+        warn('%s/%s is %dx%d: a rough render, enlarged to %dx%d' % ((side, shot) + got + size))
+    if abs(got[0] / got[1] - size[0] / size[1]) > 0.01:
+        warn('%s/%s is %dx%d, not the shape of %dx%d: stretched' % ((side, shot) + got + size))
+    paths = [os.path.join(out, '%s-%02d.webp' % (shot, k)) for k in range(len(frames))]
+    for q in (78, 70, 62, 54, 46, 38, 30):
+        for (f, png), dst in zip(frames, paths):
+            webp(png, dst, size, q)
+        total = sum(os.path.getsize(p) for p in paths)
+        if total <= SHOT_MAX and (shot != 'street' or os.path.getsize(paths[0]) <= FIRST_MAX):
+            break
+    else:
+        warn('%s/%s is over its budget even at q %d' % (side, shot, q))
+    for old in glob.glob(os.path.join(out, shot + '-[0-9][0-9].webp')):
+        if old not in paths:
+            os.remove(old)
+    keys, before = [], None
+    for k, (f, png) in enumerate(frames):
+        p = points_of(shot, f)
+        sub = next((p[n] for n in subjects if n in p), None)
+        quad = f.get('quad') if device else None
+        if sub is None and quad:
+            sub = [sum(c[0] for c in quad) / 4, sum(c[1] for c in quad) / 4]
+        z = float(f.get('size') or 1)
+        if before and max(z / before, before / z) > 1.16:
+            warn('%s/%s: frame %d grows %.2fx from the one before (1.15 at most)' % (side, shot, f['n'], max(z / before, before / z)))
+        before = z
+        key = {'at': round(k / (len(frames) - 1), 4) if len(frames) > 1 else 0,
+               'focus': flat([sub[0], sub[1]] if sub else [0.5, 0.5]) + [round(z, 4)]}
+        key.update(p)
+        if quad:
+            key['quad'] = flat(quad)
+            key['_png'] = png
+        keys.append(key)
+    print('  %s/%s: %d frames, %d kB at q %d' % (side, shot, len(frames), total // 1000, q))
+    return keys
+
+
+def screens(source):
+    out = os.path.join(FILM, 'screens')
+    os.makedirs(out, exist_ok=True)
+    made, mean = {}, {}
+    fallback = os.path.join(source, 'phone-day.png')
+    for name, width, optional in SCREENS:
+        src = os.path.join(source, name + '.png')
+        if not os.path.exists(src):
+            if optional:
+                if os.path.exists(os.path.join(out, name + '.webp')):
+                    os.remove(os.path.join(out, name + '.webp'))
+                continue
+            warn('screens/%s.png is missing: phone-day.png stands in' % name)
+            src = fallback
+        if not os.path.exists(src):
+            sys.exit('screens/phone-day.png is missing: nothing to stand in')
+        w, h = dimensions(src)
+        webp(src, os.path.join(out, name + '.webp'), (width, round(width * h / w / 2) * 2), 84, '-m', '6', '-sharp_yuv')
+        made[name] = {'file': name + '.webp'}
+        mean[name] = luma(src)
+    return made, mean
+
+
+def main():
+    home = os.path.expanduser('~/inspyx-lanes/site-film')
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--seq', default=os.path.join(home, 'seq'))
+    ap.add_argument('--screens', default=os.path.join(home, 'screens'))
+    args = ap.parse_args()
+    old = read_config()
+    had = {s['id']: s for s in old.get('shots', [])}
+    made, mean = screens(args.screens)
+    shots = []
+    for shot, meta, subjects in SHOTS:
+        e = dict(had.get(shot) or dict(meta, id=shot, frames={}, keys={}))
+        if meta.get('device'):
+            e['device'] = meta['device']
+        for side in SIZES:
+            frames = frames_of(args.seq, side, shot)
+            if frames is None:
+                continue
+            keys = import_shot(side, shot, subjects, meta.get('device'), frames)
+            # how bright the screen stands in the render, against the app's own picture of it
+            first = {'phone': 'phone-day', 'tablet': 'tablet-1', 'attic': 'attic-camera'}.get(meta.get('device'))
+            for key in keys:
+                png = key.pop('_png', None)
+                if png:
+                    q = key['quad']
+                    ratio = luma(png, [q[i:i + 2] for i in (0, 2, 4, 6)]) / max(1, mean[first])
+                    key['lum'] = [round(max(0.62, min(1, ratio)), 3)]
+            e['frames'] = dict(e['frames'], **{side: len(keys)})
+            e['keys'] = dict(e['keys'], **{side: keys})
+        if set(e['frames']) == set(SIZES):
+            shots.append(e)
+        else:
+            warn('%s has no pictures for both layouts yet: left out' % shot)
+    film = {'v': '', 'base': '/assets/film/', 'sets': {'wide': {'size': [1280, 720], 'align': [0.5, 0.6]},
+                                                       'phone': {'size': [780, 1690], 'align': [0.5, 1]}},
+            'screens': made, 'shots': shots}
+    h = hashlib.sha256(json.dumps(film, sort_keys=True).encode())
+    for path in sorted(glob.glob(os.path.join(FILM, '*', '*.webp'))):
+        h.update(open(path, 'rb').read())
+    film['v'] = v = h.hexdigest()[:8]
+    body = json.dumps({k: film[k] for k in ('v', 'base', 'sets', 'screens')}, separators=(',', ':'))[:-1]
+    lines = []
+    for s in shots:
+        rest = json.dumps({k: s[k] for k in s if k != 'keys'}, separators=(',', ':'))[:-1]
+        sides = ','.join('\n "%s":[\n  %s]' % (side, ',\n  '.join(json.dumps(k, separators=(',', ':')) for k in s['keys'][side])) for side in SIZES)
+        lines.append(rest + ',"keys":{' + sides + '}}')
+    with open(os.path.join(FILM, 'config.js'), 'w') as fh:
+        fh.write(HEADER + 'window.__gwFilm = ' + body + ',"shots":[\n' + ',\n'.join(lines) + '\n]};\n')
+    index = os.path.join(ROOT, 'coming-soon', 'index.html')
+    page = open(index).read()
+    open(index, 'w').write(re.sub(r'(/assets/film/[^"\s]*?\?v=)[\w.-]+', lambda m: m.group(1) + v, page))
+    print('version ' + v)
+
+
+HEADER = """/* The home page film's pictures, read by assets/home.js (the player). Written by tools/film_import.py from the renders:
+   run it again rather than editing this. Under `keys`, per layout and frame: `at` 0 to 1 along the shot; `focus` [x, y,
+   size] the camera's subject (it lines neighbouring frames up); `quad` the lit screen's corners (top left, top right,
+   bottom right, bottom left) and `lum` its brightness; the other names are points the live cards hang from. All as
+   fractions of the picture. `from`/`to` are [scene, px into its stretch]; `still` the one picture for motion off or
+   data saving; `device` whose app screens (`screens`) go on the glass. */
+"""
+
+if __name__ == '__main__':
+    main()

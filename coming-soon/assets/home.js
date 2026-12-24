@@ -291,6 +291,10 @@ var SND_WIDE_BOTTOM = 146;
    tablet. The attic's captions: clamp(1, free part's width / 520, 1.3), their stack's foot ATTIC_CAP_GAP px over his
    cap, their right edge ATTIC_CAP_OVER of the widest caption right of his head. */
 var CARD_TOP_WIDE = 104, CARD_LEFT_WIDE = 8, DESK_WIDE_ROOM = 336, DESK_WIDE_OVER = 0.75, ATTIC_CAP_GAP = 36, ATTIC_CAP_OVER = 0.55;
+/* The app on the glass: the screen's width in px where the sharp one starts to come in and where it is whole; half the
+   inspector's box (of the picture) where a shot names him by one point; which point of the story is on which device. */
+var SCREEN_FROM = 74, SCREEN_FULL = 96, MAN_HALF = [0.05, 0.11];
+var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
 var NEAR_K = 1.9, NEAR_V = 100000, NEAR_ROW = 0.6, MAILBOX = [0.08, 40], POST = [0.45, 28];
 /* One glass card at a time, on a phone (see .scene > .card in index.html). Each of the page's cards comes in over
    `in` and steps back over `out`, in px of its scene's way up the screen: 0 where the scene's top comes up at the
@@ -2162,6 +2166,7 @@ this._screen(ctx);
 ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 ctx.clearRect(0, 0, W, Hc);
 if (!this._film) return;
+this._quad = null;
 let now = this._shotAt(this._camStep(this._lastFs));
 if (!now) return;
 /* (at the night's end, "last 2": the truck pulls away on the clock, in its own run of pictures) */
@@ -2181,10 +2186,14 @@ if (next && (!next.from || this._posOf(next.from) - this._lastFs < 1.2 * this._v
 /* (a change of shot is crossed over 0.3 s; shots that share their end pictures show nothing of it) */
 const was = this._paintWas;
 if (was && was.shot !== now.shot && !this._snap) this._fade = { shot: was.shot, u: was.u, t0: this._now };
+this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
+this._quad = this._quadBlend(now.shot, this._placed);
+this._placed = null;
+let shotIn = 1;
 if (this._fade) {
 const a = 1 - (this._now - this._fade.t0) / 300;
-if (a > 0 && !this._snap) { this._paint(ctx, W, Hc, this._fade.shot, this._fade.u, a); this._moving = true; }
+if (a > 0 && !this._snap) { this._paint(ctx, W, Hc, this._fade.shot, this._fade.u, a); this._moving = true; shotIn = 1 - a; }
 else this._fade = null;
 }
 this._paintWas = now;
@@ -2204,6 +2213,7 @@ this._nightWant = !!now.shot.night;
 this._eveWait = !still && !this._isWide && inAttic;
 this._topCol = now.shot.top || ''; this._groundCol = now.shot.ground || '';
 this._sizes(W, H);
+this._covered = {}; this._booked = false; this._tabletN = 1; this._markNow = 0;
 if (inAttic || now.shot.id === 'vent') this._spex(ctx, W, H, t, T, inAttic);
 this._screen(ctx);
 if (!inAttic) {
@@ -2216,6 +2226,7 @@ if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.
 if (inAttic || !(T > 2.5 && (T < 3.56 || this._deskUp))) { this._deskLive = []; this._deskBoxes = []; this._deskNow = null; }
 if (inAttic || !(T > CALL_ON && T < 3)) { this._callLive = []; this._callBoxes = []; this._callNow = null; }
 if (!inAttic) this._talkLive = [];
+this._layScreen(T, now.shot, shotIn, 1 - 0.3 * q5);
 }
 
 /* How far the page's white sheet has risen over the film, 0 to 1: from the scroll where the film's time ends (5,
@@ -2390,6 +2401,13 @@ const fr = this._free(1), TP = 6.2832;
 /* the anchors for the cards: the scene's scale, the camera's hand-held sway (the cards sway with the street at rest),
    and daylight (paper at its full white) */
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
+const stack = { x: x0, y: yTop, w: widest, h: tight ? Math.max(hC, ...box.map((b) => b.h)) : Math.max(yBot - yTop, CALL_ROOMY * s) };
+const off = this._clear(stack, this._keeps('cab'), this._area(1));
+this._covered.call = !off.ok;
+/* (cards under the phone hang from its foot, so no string crosses it) */
+const foot = this._footOf('cab', yTop + off.dy);
+if (foot) { pp[0] = foot[0]; pp[1] = foot[1]; phone.x = foot[0]; phone.y = foot[1]; }
+this._booked = M[2].s != null && now >= ch.due(2, P[2].fx.booked);
 const due = (k, v) => (M[k].s == null ? Infinity : ch.due(k, v)), ms = (v) => (isFinite(v) ? v * 1000 : null);
 /* the cards, in the order of the story: wanted once their cue is due, until one of their `outs` is (or the put-away) */
 const cards = [];
@@ -2424,8 +2442,8 @@ for (const pass of [0, 1]) for (const it of cards) {
 it.want = it.reached && !it.replaced;
 if (it.want !== (pass === 1)) continue;
 const pa = this._come(it.key, it.reached, it.replaced, 'call', it.at);
-it.p = pa[0]; it.a = pa[1]; it.x = x0;
-it.yW = tight || it.slot === 0 ? yTop : yBot - it.h;
+it.p = pa[0]; it.a = pa[1]; it.x = x0 + off.dx;
+it.yW = (tight || it.slot === 0 ? yTop : yBot - it.h) + off.dy;
 it.y = this._place(it.key + '.y', it.want ? it.yW : it.replaced && !it.home && it.p > 0 ? (Fw ? CARD_TOP_WIDE : this._tops[1] - it.h - 10 * cs) : null, it.p * it.a > 0);
 it.v = voice(it);
 if (it.want) kept[it.key] = it.v.said;
@@ -2546,7 +2564,7 @@ const slot = (c) => (tight ? 0 : c.cd.up != null && at(c.k, c.cd.up) ? 0 : c.cd.
 rest.sort((a, b) => slot(a) - slot(b));
 for (const c of rest) {
 const ring = c.kind === 'pill' && kTop === 0 && lim < P[0].fx.answer, w = c.kind === 'pill' ? (ring ? wRing : wAns) : c.w;
-this._callBoxes.push([c.kind === 'say' ? c.box.who : c.kind === 'pill' ? (ring ? 'ring' : 'answered') : 'booked', x0, slot(c) === 0 ? yTop : yBot - c.h, w, c.h]);
+this._callBoxes.push([c.kind === 'say' ? c.box.who : c.kind === 'pill' ? (ring ? 'ring' : 'answered') : 'booked', x0 + off.dx, (slot(c) === 0 ? yTop : yBot - c.h) + off.dy, w, c.h]);
 this._callLive.push(c.kind === 'say' ? c.box.rows.join(' ') : c.kind === 'booked' ? D.booked[0] : ring ? D.ring : D.answered);
 }
 }
@@ -2668,6 +2686,20 @@ hCal = headH + nShow * rowH + 8 * s;
 yTop = Math.max(yMin, tp[1] - (exH + gap + hCal) - 26 * s); yCal = yTop + exH + gap;
 }
 const an = { s: s, cs: cs, t: t, sway: [-1.6 * Math.sin(t * 0.23), -0.9 * Math.sin(t * 0.31 + 1)], light: { torch: 0, flash: 0, veil: 0, lens: [W / 2, -H], day: 1 } };
+/* (off the tablet's screen: the whole stack moved at once where it can be; else the calendar first, then the request
+   and its reply clear of both) */
+const keeps = this._keeps('desk'), area = this._area(2);
+let wide0 = calW;
+for (const b of box) wide0 = Math.max(wide0, b.w);
+let offEx = this._clear({ x: cr - wide0, y: yTop, w: wide0, h: yCal + hCal - yTop }, keeps, area), offCal = offEx;
+if (!offEx.ok) {
+offCal = this._clear({ x: cr - calW, y: yCal, w: calW, h: hCal }, keeps, area);
+const cal = { x0: cr - calW + offCal.dx, y0: yCal + offCal.dy, x1: cr + offCal.dx, y1: yCal + hCal + offCal.dy };
+offEx = this._clear({ x: cr - wide0, y: yTop, w: wide0, h: exH }, keeps.concat(cal), area);
+}
+this._covered.desk = !(offEx.ok && offCal.ok);
+const foot = this._footOf('desk', yCal + offCal.dy);
+if (foot) { tab.x = foot[0]; tab.y = foot[1]; }
 const due = (k, v) => (M[k].s != null ? ch.due(k, v) : Infinity), ms = (v) => (isFinite(v) ? v * 1000 : null);
 const xs = (k) => (M[k].s == null ? null : X[k]);
 const cards = [];
@@ -2676,8 +2708,9 @@ const kind = cd.kind || 'say', b = kind === 'say' ? box[cd.i] : null, dIn = due(
 let out = M[k].skip ? now : Infinity, why = -1;
 for (const o of cd.outs.concat([[AWAY, 0]])) { const d = due(o[0], o[1]); if (d <= now && d < out) { out = d; why = o[0]; } }
 const w = kind === 'cal' ? calW : b.w, h = kind === 'cal' ? hCal : b.h;
-cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: w, h: h, x: cr - w, reached: reached, replaced: out <= now, away: why === AWAY,
-at: out <= now ? ms(out) : reached ? ms(dIn) : null, yW: kind === 'cal' ? yCal : tight || cd.slot === 0 ? yTop + slot - h : yTop + slot + gap,
+const off = kind === 'cal' ? offCal : offEx;
+cards.push({ key: cd.key, kind: kind, k: k, cd: cd, box: b, w: w, h: h, x: cr - w + off.dx, reached: reached, replaced: out <= now, away: why === AWAY,
+at: out <= now ? ms(out) : reached ? ms(dIn) : null, yW: (kind === 'cal' ? yCal : tight || cd.slot === 0 ? yTop + slot - h : yTop + slot + gap) + off.dy,
 biz: kind === 'say' && D.say[cd.i].who === 'biz' });
 }
 /* a reply's words are said from its cue on (a hurried moment says what it has left at once); a request is read */
@@ -2792,6 +2825,7 @@ it.st = st;
 /* the calendar's lines: Mia's at once, each new one as its capsule lands; the newest line's tag black, the count
    rolling on as a line lands, and after the second the three doors */
 const f1 = P[1].fx, f2 = P[2].fx, x1 = xs(1), x2 = xs(2), dr = this._deskRows(cc), r1 = dr.rows[1], r2 = dr.rows[2], pay = dr.pay;
+this._tabletN = 1 + (r1 > 0.5 ? 1 : 0) + (r2 > 0.5 ? 1 : 0);
 if (calSt) {
 calSt.rows = dr.rows.slice();
 calSt.fresh = dr.fresh.slice();
@@ -3023,6 +3057,23 @@ R.h = Math.max(R.h, hk);
 }
 cr = Math.round(Math.min(cr, Math.max(this._photoRight(cs) + 12 + R.w, an.cap[0] + ATTIC_CAP_OVER * R.w)));
 top0 = Math.round(Math.max(CARD_TOP_WIDE, an.cap[1] - ATTIC_CAP_GAP - R.h));
+}
+/* (the stack of captions, off the phone's screen) */
+{
+let h = 0, w = filedW();
+for (let k = 0; k < TALK_MOMENTS.length; k++) {
+let hk = 0;
+for (const cd of TP[k].cards) {
+if (cd.i === 'filed') { hk += 60 * cs + gap; continue; }
+if (!say[cd.i]) continue;
+const b = this._sayBox(ctx, say[cd.i], cs, maxW);
+w = Math.max(w, b.w); hk += Math.max(b.h, say[cd.i].who === 'spex' ? 0 : 56 * cs) + gap;
+}
+h = Math.max(h, hk);
+}
+const area = this._area(3), off = this._clear({ x: cr - w, y: top0, w: w, h: Math.min(h, area.y1 - area.y0) }, this._keeps('attic'), area);
+this._covered.talk = !off.ok;
+cr += off.dx; top0 += off.dy;
 }
 const fromHead = { x: head[0], y: head[1] - 4 * s }, fromPhone = { x: phone[0], y: phone[1] };
 const AWAY = TALK_MOMENTS.length, away = M[AWAY].s != null && now >= M[AWAY].s, ms = (v) => (isFinite(v) ? v * 1000 : null);
@@ -4059,11 +4110,194 @@ return p;
 
 /* Asks for a shot's pictures: all of them, or its one still with motion off or data saving on. */
 _load(shot) {
+this._loadScreens(shot);
 if (this._stillOnly()) { this._pic(this._url(shot, this._stillOf(shot))); return; }
 for (let k = 0, n = this._count(shot); k < n; k++) this._pic(this._url(shot, k));
 }
 
 _stillOf(shot) { return Math.min(this._count(shot) - 1, Math.round(shot.still * (this._count(shot) - 1))); }
+
+/* ---- the app on the glass ----
+   The pictures carry the app's screen, but soft at their size. A layer over the canvas lays the sharp screen exactly
+   on each frame's `quad` (the lit area's four corners), placed by the same moves the frames are blitted with, so it
+   travels with the picture. It comes in only as the screen grows wide enough to read (SCREEN_FROM to SCREEN_FULL px). */
+
+/* A frame's quad as canvas px, moved as _blit moved that frame (B: the picture's box there). */
+_quadOn(q, B) { return [0, 1, 2, 3].map((i) => [B.x + q[2 * i] * B.w, B.y + q[2 * i + 1] * B.h]); }
+
+/* The screen as the frames just painted have it: { pts, a (how much of the picture carries it), lum } or null. */
+_quadBlend(shot, placed) {
+let pts = null, a = 0, lum = 0;
+for (const P of placed) {
+const q = this._val(shot, 'quad', P.k), own = this._keys(shot).some((key) => key.quad && Math.abs(key.at * (this._count(shot) - 1) - P.k) < 0.01);
+if (!q || !own || P.weight <= 0) continue;
+const c = this._quadOn(q, P), v = this._val(shot, 'lum', P.k);
+if (!pts) pts = c.map((p) => [0, 0]);
+for (let i = 0; i < 4; i++) { pts[i][0] += c[i][0] * P.weight; pts[i][1] += c[i][1] * P.weight; }
+a += P.weight; lum += (v ? v[0] : 1) * P.weight;
+}
+if (!a) return null;
+return { pts: pts.map((p) => [p[0] / a, p[1] / a]), a: Math.min(1, a), lum: lum / a };
+}
+
+_keys(shot) { return shot.keys[this._isWide ? 'wide' : 'phone']; }
+
+/* The last frame of a shot that shows a screen, where it rests: the box the cards keep off. */
+_restQuad(shot) {
+const keys = this._keys(shot);
+let q = null;
+for (const k of keys) if (k.quad) q = k.quad;
+return q ? this._quadOn(q, this._cover(this._W, this._Hc)) : null;
+}
+
+_box4(pts) {
+const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+/* What the cards of a shot must not cover: its screen (where it rests, and where it is now, once readable) and, where
+   the shot names him, the inspector (`man`: one point, or two corners). */
+_keeps(id) {
+const out = [], shot = this._shots().find((s) => s.id === id);
+if (!shot) return out;
+const rest = this._restQuad(shot);
+if (rest) { const b = this._box4(rest); if (b.x1 - b.x0 >= SCREEN_FROM) out.push(b); }
+const now = this._quad;
+if (now && this._shotNow && this._shotNow.shot === shot) { const b = this._box4(now.pts); if (b.x1 - b.x0 >= SCREEN_FROM) out.push(b); }
+const man = this._keys(shot).filter((k) => k.man).pop();
+if (man) {
+const C = this._cover(this._W, this._Hc), m = man.man;
+const v = m.length >= 4 ? m : [m[0] - MAN_HALF[0], m[1] - MAN_HALF[1], m[0] + MAN_HALF[0], m[1] + MAN_HALF[1]];
+out.push({ x0: C.x + v[0] * C.w, y0: C.y + v[1] * C.h, x1: C.x + v[2] * C.w, y1: C.y + v[3] * C.h });
+}
+return out;
+}
+
+/* Where a stack of cards (g: x, y, w, h) goes so that it covers none of the boxes, inside the area: the nearest of
+   where it was going, left of, right of, above or below them. Where nothing is clear, the least covered (ok false). */
+_clear(g, keeps, area) {
+const M = 8;
+const over = (x, y) => keeps.reduce((n, k) => n + Math.max(0, Math.min(x + g.w, k.x1) - Math.max(x, k.x0)) * Math.max(0, Math.min(y + g.h, k.y1) - Math.max(y, k.y0)), 0);
+const cx = (x) => Math.max(area.x0, Math.min(area.x1 - g.w, x)), cy = (y) => Math.max(area.y0, Math.min(area.y1 - g.h, y));
+const xs = [g.x], ys = [g.y];
+for (const k of keeps) { xs.push(k.x0 - M - g.w, k.x1 + M); ys.push(k.y0 - M - g.h, k.y1 + M); }
+xs.push(area.x0, area.x1 - g.w); ys.push(area.y0);
+let best = null;
+for (const x0 of xs) for (const y0 of ys) {
+const x = cx(x0), y = cy(y0), o = over(x, y), d = Math.abs(x - g.x) + 1.2 * Math.abs(y - g.y);
+if (!best || o < best.o - 1 || (o <= best.o + 1 && d < best.d)) best = { x: x, y: y, o: o, d: d };
+}
+return { dx: Math.round(best.x - g.x), dy: Math.round(best.y - g.y), ok: best.o < 1 };
+}
+
+/* The area the cards of scene n may stand in: the free part (see _free), from under the header or the page's card. */
+_area(n) {
+const fr = this._free(n), H = this._Hh;
+if (this._isWide) return { x0: fr.x + 4, y0: CARD_TOP_WIDE, x1: fr.x + fr.w - 4, y1: H - 10 };
+return { x0: 12, y0: (this._tops[n] || 0) + 14, x1: this._W - 12, y1: H - 10 };
+}
+
+/* The middle of the screen's foot, where a card whose top is at y stands under the screen of the shot on view;
+   else null. */
+_footOf(id, y) {
+const Q = this._quad, s = this._shotNow && this._shotNow.shot;
+if (!Q || !s || s.id !== id) return null;
+const b = this._box4(Q.pts);
+return y >= b.y1 - 4 && b.x1 - b.x0 >= SCREEN_FROM ? [(Q.pts[2][0] + Q.pts[3][0]) / 2, (Q.pts[2][1] + Q.pts[3][1]) / 2] : null;
+}
+
+/* Which screen each device shows at this moment of the story. */
+_screenState(T, device) {
+if (device === 'phone') return this._booked || T >= 2 ? 'phone-booked' : 'phone-day';
+if (device === 'tablet') return 'tablet-' + (T >= 3 ? 3 : this._tabletN || 1);
+const has = (n) => !!this._film.screens[n];
+const m = this._markNow || 0;
+return m >= 2 ? 'attic-marked' : m === 1 ? (has('attic-circle') ? 'attic-circle' : 'attic-marked') : 'attic-camera';
+}
+
+/* A device's element: its screens laid over one another (a later one of the story fades in over the one before), and
+   a faint reflection that stays put. */
+_device(name) {
+const D = this._devs || (this._devs = {});
+if (D[name]) return D[name];
+if (!this._layer) {
+this._layer = doc.createElement('div'); this._layer.className = 'film-screens';
+this._box.insertBefore(this._layer, this._cv.nextSibling);
+}
+const el = doc.createElement('div'); el.className = 'film-screen';
+const glare = doc.createElement('i'); el.appendChild(glare);
+this._layer.appendChild(el);
+return (D[name] = { el: el, glare: glare, imgs: {}, shown: null });
+}
+
+_screenImg(dev, key) {
+if (dev.imgs[key]) return dev.imgs[key];
+const F = this._film, S = F.screens[key];
+if (!S) return null;
+const img = new Image();
+img.alt = ''; img.decoding = 'async'; img.setAttribute('data-screen', key);
+img.onload = () => { this._picsNew = true; this.wake(); };
+img.src = F.base + 'screens/' + S.file + '?v=' + F.v;
+/* (in the story's order, so the later screen lies over the earlier) */
+const after = Object.keys(F.screens).slice(Object.keys(F.screens).indexOf(key) + 1).map((k) => dev.imgs[k]).find(Boolean);
+dev.el.insertBefore(img, after || dev.glare);
+return (dev.imgs[key] = img);
+}
+
+/* The screens a shot will show, asked for with its pictures. */
+_loadScreens(shot) {
+const F = this._film;
+if (!F.screens || !shot.device || !this._keys(shot).some((k) => k.quad)) return;
+const dev = this._device(shot.device);
+if (this._stillOnly()) return;
+for (const key in F.screens) if (key.indexOf(shot.device === 'attic' ? 'attic' : shot.device) === 0) this._screenImg(dev, key);
+}
+
+/* Lays the sharp screen on the glass (or takes it away). `fade`: how far a change of shot has come, `dim`: the night
+   under the page's sheet. */
+_layScreen(T, shot, fade, dim) {
+const Q = this._quad, D = this._devs || {};
+let dev = null, a = 0, w = 0, h = 0;
+const len = (i, j) => Math.hypot(Q.pts[j][0] - Q.pts[i][0], Q.pts[j][1] - Q.pts[i][1]);
+if (Q && shot.device && this._film.screens) {
+w = (len(0, 1) + len(3, 2)) / 2; h = (len(0, 3) + len(1, 2)) / 2;
+const q = Math.max(0, Math.min(1, (w - SCREEN_FROM) / (SCREEN_FULL - SCREEN_FROM)));
+a = q * q * (3 - 2 * q) * Q.a * fade;
+if (a > 0.004) dev = this._device(shot.device);
+}
+for (const k in D) if (D[k] !== dev && D[k].el.style.opacity !== '0') { D[k].el.style.opacity = '0'; D[k].el.style.visibility = 'hidden'; }
+this._screenNow = null;
+if (!dev) return;
+const key = this._screenState(T, shot.device), img = this._screenImg(dev, key);
+if (!img) return;
+/* (until the new one is in, the old one stays) */
+if (img.complete && img.naturalWidth) dev.shown = key;
+if (!dev.shown) { dev.el.style.opacity = '0'; dev.el.style.visibility = 'hidden'; return; }
+const order = Object.keys(this._film.screens), top = order.indexOf(dev.shown);
+for (const k in dev.imgs) {
+dev.imgs[k].style.transition = this._snap ? 'none' : '';
+dev.imgs[k].style.opacity = order.indexOf(k) <= top && dev.imgs[k].complete && dev.imgs[k].naturalWidth ? '1' : '0';
+}
+const st = dev.el.style, W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+st.visibility = 'visible'; st.opacity = a.toFixed(3);
+st.width = W + 'px'; st.height = H + 'px';
+st.borderRadius = Math.round(W * (shot.device === 'tablet' ? 0.03 : 0.11)) + 'px';
+st.transform = 'matrix3d(' + this._homography(W, H, Q.pts).map((v) => +v.toFixed(9)).join(',') + ')';
+const lit = Q.lum * dim;
+st.filter = lit < 0.995 ? 'brightness(' + lit.toFixed(3) + ')' : '';
+this._screenNow = { device: shot.device, screen: dev.shown, pts: Q.pts, w: w, a: a };
+}
+
+/* The matrix3d that carries a w by h element's corners onto four points (top left, top right, bottom right, bottom
+   left): the projective map of the unit square onto them. */
+_homography(w, h, p) {
+const [x0, y0] = p[0], [x1, y1] = p[1], [x2, y2] = p[2], [x3, y3] = p[3];
+const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+const den = dx1 * dy2 - dx2 * dy1 || 1;
+const g = (dx3 * dy2 - dx2 * dy3) / den, k = (dx1 * dy3 - dx3 * dy1) / den;
+const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
+return [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1];
+}
 
 /* A value of a shot's keys at frame u: keys are { at: 0 to 1 along the shot, name: [numbers] }. */
 _val(shot, name, u) {
@@ -4090,6 +4324,14 @@ return { w: w, h: h, x: (W - w) * S.align[0], y: (H - h) * S.align[1] };
    on screen; where it has none, from the nearest shot before that has, else any. `rest`: at that shot's still. */
 _anchor(name, rest) {
 if (!this._film) return [0, 0, 0, 0];
+const dev = DEVICE_POINT[name], cur = this._shotNow && this._shotNow.shot;
+if (dev && cur && cur.device === dev) {
+const pts = rest ? this._restQuad(cur) : this._quad && this._quad.pts;
+if (pts) {
+if (name === 'screen') { const b = this._box4(pts); return [b.x0, b.y0, b.x1, b.y1]; }
+return [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+}
+}
 const all = this._shots(), side = this._isWide ? 'wide' : 'phone';
 const has = (s) => s.keys[side].some((k) => k[name]);
 let shot = this._shotNow && this._shotNow.shot, u = this._shotNow ? this._shotNow.u : 0;
@@ -4115,6 +4357,7 @@ if (cover) m = Math.max(1, m);
 const w = C.w * m, h = C.h * m;
 let x = C.x + (F[0] - f[0] * m) * C.w, y = C.y + (F[1] - f[1] * m) * C.h;
 if (cover) { x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(H - h, y)); }
+if (this._placed) this._placed.push({ x: x, y: y, w: w, h: h });
 ctx.globalAlpha = a;
 ctx.drawImage(img, x, y, w, h);
 ctx.globalAlpha = 1;
@@ -4130,18 +4373,22 @@ const focus = (i) => this._val(shot, 'focus', i) || [0.5, 0.5, 1], F = focus(u);
 const A = this._near(shot, k);
 if (!A) return false;
 const B = t > 0.004 && k + 1 < n ? this._near(shot, k + 1) : null;
-if (!B || B.k === A.k) { const f = focus(A.k); this._blit(ctx, A.img, f, A.k === k && !(t > 0.004) ? f : F, W, H, alpha, true); return true; }
+const mark = (i, frame, weight) => { if (this._placed && this._placed[i]) { this._placed[i].k = frame; this._placed[i].weight = weight; } };
+if (!B || B.k === A.k) { const f = focus(A.k); this._blit(ctx, A.img, f, A.k === k && !(t > 0.004) ? f : F, W, H, alpha, true); mark(0, A.k, 1); return true; }
 const fa = focus(A.k), fb = focus(B.k);
 /* (underneath goes the wider of the two, which can fill the screen; the closer one is laid over it) */
 const up = fa[2] <= fb[2];
 this._blit(ctx, up ? A.img : B.img, up ? fa : fb, F, W, H, alpha, true);
 this._blit(ctx, up ? B.img : A.img, up ? fb : fa, F, W, H, alpha * (up ? t : 1 - t), false);
+mark(0, up ? A.k : B.k, up ? 1 - t : t); mark(1, up ? B.k : A.k, up ? t : 1 - t);
 return true;
 }
 
 /* The sizes of the call's and the office's cards: the room their anchors leave in the picture. */
 _sizes(W, H) {
-const tops = this._tops, eave = this._anchor('eave', true)[1], glass = this._anchor('glass', true)[1];
+const tops = this._tops, eave = this._anchor('eave', true)[1];
+let glass = this._anchor('glass', true)[1];
+if (!this._isWide) for (const k of this._keeps('cab')) glass = Math.min(glass, k.y0);
 if (this._isWide && this._frC) {
 const cw = this._cardWide();
 this._sB = Math.max(0.82, Math.min(cw, (glass - Math.max(CARD_TOP_WIDE, eave + 8)) / CALL_ROOMY)); this._callRoomy = true;
@@ -4206,6 +4453,8 @@ if (M[k].h != null) return M[k].w ? ch.x(k) : Infinity;
 return fired ? now - M[k].s : Infinity;
 });
 }
+const due3 = (v) => M[3] && M[3].s != null && now >= ch.due(3, v);
+this._markNow = due3(TP[3].fx.white) || on(4, 0) ? 2 : due3(TP[3].fx.circle) ? 1 : 0;
 this._screen(ctx);
 if (veil > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * veil).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
 this._talkShown = shown;
