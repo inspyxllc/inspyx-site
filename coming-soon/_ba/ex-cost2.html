@@ -41,8 +41,8 @@ button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
 .fine{margin-top:4px;min-height:3.1em;font-size:15px;color:var(--mute)}
 
 /* Columns: real CSS boxes, drawn to scale at 1.8 px per dollar. Light from the top left. */
-.stage{position:relative;height:470px;perspective:2200px;perspective-origin:40% 20%}
-.world{--s:1.25;position:absolute;left:50%;bottom:92px;width:330px;margin-left:-165px;height:0;transform-style:preserve-3d;transform:scale3d(var(--s),var(--s),var(--s)) rotateX(-14deg) rotateY(-24deg)}
+.stage{position:relative;height:470px;perspective:3200px;perspective-origin:50% 25%}
+.world{--s:1.25;position:absolute;left:50%;bottom:92px;width:330px;margin-left:-165px;height:0;transform-style:preserve-3d;transform:scale3d(var(--s),var(--s),var(--s)) rotateX(-11deg) rotateY(-15deg)}
 .wall{position:absolute;left:-30px;bottom:0;width:390px;height:230px;transform:translateZ(-95px);border-left:1px solid rgba(60,72,90,.14)}
 .wall i{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(60,72,90,.14);font-style:normal}
 .wall i::before{content:attr(data-v);position:absolute;left:-44px;top:-9px;font-size:12px;color:#7A828E;font-variant-numeric:tabular-nums}
@@ -104,7 +104,6 @@ button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
  <div class="stage" role="img" aria-label="Two columns drawn to scale: Gablewalk's plan with Mia on top, beside Spectora at $109 a month, where a receptionist is not part of the price.">
   <div class="world">
    <div class="floor"></div>
-   <div class="wall"><i data-v="$0" style="bottom:0"></i><i data-v="$50" style="bottom:90px"></i><i data-v="$100" style="bottom:180px"></i></div>
    <div class="col" style="--x:0px"><div class="cast"></div>
     <div class="blk sp" style="--h:196px"><b class="r"></b><b class="t"></b><b class="f">Spectora<em>$109</em><small>Receptionist not included</small></b></div>
    </div>
@@ -113,7 +112,7 @@ button:focus-visible{outline:3px solid #1F5FB8;outline-offset:2px}
     <div class="blk m" id="top" style="--h:45px;--y:101px"><b class="r"></b><b class="t"></b><b class="f">Mia<em>$24.95</em></b></div>
    </div>
   </div>
-  <p class="names"><span>Columns to scale, a month</span></p>
+  <p class="names"><span>Each column drawn to scale, price a month</span></p>
  </div>
 </section>
 
