@@ -44,6 +44,7 @@
 <p data-say="start" hidden>Couldn't send that. Your files are still here. Try again.</p>
 <p data-say="photo" hidden>Couldn't open a photo. Try again in a moment.</p>
 <p data-say="stale" hidden>Couldn't check for news. Trying again.</p>
+<p data-say="wide" hidden>That folder is too big to allow. Choose a folder inside it, such as the one your inspection files go to.</p>
 </div>
 
 <!-- Give the job -->
@@ -58,7 +59,8 @@
 </fieldset>
 <div class="go">
 <button class="pill dark big" type="button" data-start>Get started</button>
-<span>You can close the computer once your files are sent.</span>
+<span data-web>You can close the computer once your files are sent.</span>
+<span data-app hidden>Keep this app open. It may need files from this computer.</span>
 </div>
 </section>
 <section class="tell-files" aria-labelledby="files-title">
@@ -79,6 +81,13 @@
 <h3>Not added</h3>
 <ul data-cant-list></ul>
 <button class="pill small" type="button" data-cant-clear>Clear this list</button>
+</div>
+<div class="allowed" data-app hidden>
+<h3>Folders on this computer it may look in</h3>
+<p>It only reads them. You can also start with no files: say which job, and it looks for them here.</p>
+<ul data-allowed-list></ul>
+<p data-allowed-none hidden>No folders yet.</p>
+<button class="pill small" type="button" data-allow>Add a folder</button>
 </div>
 <p class="note-line">Work already on your phone is here too, so you only add what is missing.</p>
 </section>
@@ -124,6 +133,24 @@
 </div>
 </section>
 <div class="work-side">
+<section class="panel" data-need-app hidden>
+<h2>Waiting for your computer</h2>
+<p>Open the Gablewalk app on your computer to carry on. The files it needs are there.</p>
+</section>
+<section class="panel errand" data-errand hidden>
+<h2 data-errand-kind="find">Looking on your computer for</h2>
+<h2 data-errand-kind="bring">Bringing in from your computer</h2>
+<p data-errand-words></p>
+<p data-errand-dates></p>
+<p data-errand-types></p>
+<ul data-errand-list></ul>
+<p class="why" data-errand-why></p>
+<div data-errand-folders hidden>
+<p>It needs a folder it may look in. Add one, or say no and it carries on without.</p>
+<button class="pill dark" type="button" data-errand-add>Add a folder</button>
+<button class="pill" type="button" data-errand-no>Don't look</button>
+</div>
+</section>
 <div data-questions></div>
 <section class="blue" data-ready hidden>
 <h2 data-ready-title>Ready for you to look over</h2>
@@ -145,6 +172,10 @@
 <p>Stop it, then start it again with your files.</p>
 </section>
 <section class="houses" data-houses aria-label="Inspections"></section>
+<section class="panel brought" data-brought hidden aria-labelledby="brought-title">
+<h2 id="brought-title">Brought from your computer</h2>
+<ul data-brought-list></ul>
+</section>
 <section class="card" data-aside hidden aria-labelledby="aside-title">
 <h2 id="aside-title">Left out, and why</h2>
 <ul data-aside-list></ul>
@@ -237,6 +268,10 @@
 <span data-w="kind-photo">Photos</span>
 <span data-w="kind-voice">Voice recordings</span>
 <span data-w="kind-note">Notes</span>
+<span data-w="job-fetching">Waiting for your computer</span>
+<span data-w="title-fetching">Looking on your computer</span>
+<span data-w="keep-open">It may need more files from your computer, so leave the Gablewalk app open there.</span>
+<span data-w="remove-folder">Stop looking in {name}</span>
 <span data-w="remove">Remove</span>
 <span data-w="remove-name">Remove {name}</span>
 <span data-w="remove-all">Remove all of these</span>

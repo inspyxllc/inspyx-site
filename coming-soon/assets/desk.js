@@ -1,6 +1,8 @@
 /* The desk (/desk, 2026-12-24): an inspector hands over a mixed folder and one request in their own words, and
    comes back to drafts to approve, reword or leave out. The contract is docs/desk.md in the app's repository; the
    work itself is the desk function on the server.
+   In the installed app (window.gablewalkDesktop) the page also runs a job's errands: it finds and brings files from
+   the folders the inspector allowed. A browser has no such thing and changes nothing.
    This file says no words. The page holds every sentence; the script shows the ones that are true. Text from the
    server or from a file is written with textContent only. */
 (function () {
@@ -18,6 +20,7 @@
   var VOICE = { m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac' };
   var FIELDS = ['title', 'details', 'implication', 'recommendation', 'trade', 'location'];
   var JOB_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  var app = window.gablewalkDesktop && window.gablewalkDesktop.version === 1 ? window.gablewalkDesktop : null;
 
   var one = function (sel, root) { return (root || main).querySelector(sel); };
   var all = function (sel, root) { return [].slice.call((root || main).querySelectorAll(sel)); };
@@ -61,7 +64,9 @@
     sending: null,
     id: null, job: null, house: null, at: Object.create(null), shot: Object.create(null),
     dirty: Object.create(null), filedSaid: Object.create(null), busy: false,
-    urls: Object.create(null), since: 0, timer: null, seq: 0, open: Object.create(null)
+    urls: Object.create(null), since: 0, timer: null, seq: 0, open: Object.create(null),
+    // The app's errands: those run or running, those waiting for a folder, the tries at one, the jobs to keep an eye on.
+    folders: [], ran: Object.create(null), needs: Object.create(null), tries: Object.create(null), watch: Object.create(null), watching: null
   };
 
   /* ---- asking the server ---------------------------------------------------------------------------------- */
@@ -70,6 +75,7 @@
   function deny(name) {
     S.denied = true;
     clearTimeout(S.timer);
+    clearTimeout(S.watching);
     show(null);
     say(null);
     pageState(name);
@@ -320,20 +326,25 @@
       // 409: the file is there already, from an earlier try.
       .then(function (res) { return res.ok || res.status === 409 ? true : again(); }, again);
   }
+  /* Four at a time; [each] hears how every one went. */
+  function putAll(list, each) {
+    var next = 0;
+    var worker = function () {
+      if (next >= list.length) return Promise.resolve();
+      var up = list[next++];
+      return put(up, 0).then(function (ok) { each(ok); return worker(); });
+    };
+    return Promise.all([worker(), worker(), worker(), worker()]);
+  }
   function upload(list) {
-    var sending = S.sending, done = 0, next = 0;
+    var sending = S.sending, done = 0;
     one('[data-missing]').hidden = true;
     one('[data-unstarted]').hidden = true;
     var bar = one('[data-send-bar]');
     bar.max = Math.max(1, list.length);
     var draw = function () { bar.value = done; setText(one('[data-send-line]'), W('sent', { n: done, total: list.length })); };
     draw();
-    var worker = function () {
-      if (next >= list.length) return Promise.resolve();
-      var up = list[next++];
-      return put(up, 0).then(function (ok) { if (ok) done++; draw(); return worker(); });
-    };
-    return Promise.all([worker(), worker(), worker(), worker()]).then(function () { return finish(sending); });
+    return putAll(list, function (ok) { if (ok) done++; draw(); }).then(function () { return finish(sending); });
   }
   function finish(sending) {
     return api({ action: 'uploaded', job: sending.job }).then(function (r) {
@@ -364,21 +375,24 @@
     one('[data-jobs]').hidden = on || !S.jobs.length;
     drawReading();
   }
+  function asSent(e) {
+    if (e.kind === 'note') return { kind: 'note', name: e.name, text: e.text };
+    return { kind: e.kind, name: e.name, mime: e.mime, bytes: e.bytes, sha256: e.sha256, taken_at: e.taken_at, lat: e.lat, lon: e.lon };
+  }
   function start() {
     if (S.sending || S.reading) return;
     say(null);
     var request = one('[data-ask]').value.trim();
     if (!request) { say('words'); one('[data-ask]').focus(); return; }
     var entries = S.entries.slice();
-    var files = entries.map(function (e) {
-      if (e.kind === 'note') return { kind: 'note', name: e.name, text: e.text };
-      return { kind: e.kind, name: e.name, mime: e.mime, bytes: e.bytes, sha256: e.sha256, taken_at: e.taken_at, lat: e.lat, lon: e.lon };
-    });
+    var files = entries.map(asSent);
     var picked = S.insp.map(function (i) { return i.id; }).filter(function (id) { return S.picked[id]; });
     var go = one('[data-start]');
     go.disabled = true;
     S.sending = { job: null, uploads: [], missing: [] };
-    api({ action: 'start', request: request, inspections: picked, files: files }).then(function (r) {
+    var body = { action: 'start', request: request, inspections: picked, files: files };
+    if (app) body.computer = true;
+    api(body).then(function (r) {
       var need = entries.filter(function (e) { return e.kind !== 'note'; });
       var job = good(r) ? str(r.json.job) : '';
       if (!JOB_ID.test(job) || arr(r.json.uploads).length !== need.length) {
@@ -392,6 +406,170 @@
       drawSending();
       upload(S.sending.uploads);
     });
+  }
+
+  /* ---- the installed app's folders and errands --------------------------------------------------------------- */
+
+  function setFolders(list) {
+    S.folders = arr(list);
+    var ul = one('[data-allowed-list]');
+    clear(ul);
+    S.folders.forEach(function (f) {
+      var li = el('li');
+      li.appendChild(el('span', '', str(f.name)));
+      var b = button('pill small', W('remove'), function () {
+        say(null);
+        app.forgetFolder(f.id).then(function (left) { setFolders(left); one('[data-allow]').focus(); }, function () { say('failed'); });
+      });
+      b.setAttribute('aria-label', W('remove-folder', { name: str(f.name) }));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    one('[data-allowed-none]').hidden = !!S.folders.length;
+  }
+  function loadFolders() { app.folders().then(setFolders, function () { say('failed'); }); }
+  function allowFolder() {
+    say(null);
+    var no = function (e) { say(e && (e.error === 'too_wide' || /too_wide/.test(str(e.message))) ? 'wide' : 'failed'); };
+    return app.allowFolder().then(function (r) {
+      if (r && r.error) no(r); else setFolders(r);
+    }, no);
+  }
+
+  var active = function (state) { return state === 'working' || state === 'asking' || state === 'fetching'; };
+  /* A job that may send an errand is looked at even while another view is open. */
+  function keep(job) {
+    if (!app || !job) return;
+    if (job.computer && active(job.state)) S.watch[job.id] = true; else delete S.watch[job.id];
+  }
+  function watch() {
+    clearTimeout(S.watching);
+    if (!app || S.denied) return;
+    S.watching = setTimeout(function () {
+      Object.keys(S.watch).forEach(function (id) {
+        if (id === S.id) return;
+        api({ action: 'job', job: id }).then(function (r) {
+          if (good(r)) { keep(r.json); tend(r.json); } else if (r.status === 404) delete S.watch[id];
+        });
+      });
+      watch();
+    }, POLL * 2);
+  }
+
+  /* Runs a job's open errand, once however often it is seen. */
+  function tend(job) {
+    if (!app || !job || job.state !== 'fetching' || !job.errand) return;
+    var errand = job.errand, id = errand.id;
+    if (S.needs[id] && S.folders.length) { delete S.needs[id]; delete S.ran[id]; }
+    if (S.ran[id]) return;
+    S.ran[id] = true;
+    var again = function () { delete S.ran[id]; };
+    run(job.id, errand).then(function (done) { if (done === false) again(); }, again);
+  }
+  /* False: the server didn't hear, so the next look tries again. */
+  function run(job, errand) {
+    var send = function (body) { return api(Object.assign({ job: job, errand: errand.id }, body)); };
+    var over = function () {
+      if (job === S.id && S.job) { S.seq++; look(); }
+      return true;
+    };
+    var heard = function (r) {
+      if (good(r) || r.status === 404 || r.status === 409) return over();
+      // What was sent can't be taken: said as gone, so the job isn't left waiting.
+      if (r.status === 400 || r.status === 413) return send({ action: 'no_errand', why: 'gone' }).then(over);
+      return false;
+    };
+    var gone = function () { return send({ action: 'no_errand', why: 'gone' }).then(heard); };
+    var ask = errand.ask || {};
+    if (errand.kind === 'bring') return bring(ask, send, heard, gone, errand.id);
+    return app.folders().then(function (list) {
+      setFolders(list);
+      if (!S.folders.length) {
+        S.needs[errand.id] = true;
+        if (job === S.id && S.view === 'work') drawErrand();
+        return true;
+      }
+      return app.find({ words: ask.words, from: ask.from, to: ask.to, kinds: ask.kinds }).then(function (r) {
+        return send({ action: 'found', files: arr(r && r.files).slice(0, FILES_MAX).map(listed).filter(Boolean), more: !!(r && r.more) }).then(heard);
+      }, gone);
+    });
+  }
+  var whole = function (v) { return typeof v === 'number' && isFinite(v) ? Math.round(v) : null; };
+  var degrees = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
+  function listed(f) {
+    if (!f || !str(f.id) || !str(f.name) || !/^(photo|voice|note)$/.test(f.kind)) return null;
+    return {
+      id: f.id, name: f.name.slice(0, 255), folder: str(f.folder).slice(0, 1000), kind: f.kind, bytes: whole(f.bytes) || 0,
+      taken_at: whole(f.taken_at), time_from: f.time_from === 'photo' || f.time_from === 'file' ? f.time_from : null,
+      file_at: whole(f.file_at), lat: degrees(f.lat), lon: degrees(f.lon)
+    };
+  }
+  /* Each file asked for is read and goes the way a dropped one does: its time and place, the smaller JPEG, its hash. */
+  function bring(ask, send, heard, gone, errand) {
+    var ids = arr(ask.files), entries = [], failed = [], lost = 0;
+    var chainOf = ids.reduce(function (before, id) {
+      return before.then(function () {
+        return app.read(id).then(function (f) {
+          return Promise.resolve().then(function () {
+            return read(new window.File([f.bytes], str(f.name), { type: str(f.mime) }));
+          }).then(function (entry) {
+            // The app's time and place stand where the bytes have none.
+            if (entry.taken_at === null || entry.taken_at === undefined) entry.taken_at = whole(f.taken_at);
+            if (typeof entry.lat !== 'number' || typeof entry.lon !== 'number') { entry.lat = degrees(f.lat); entry.lon = degrees(f.lon); }
+            entry.from = id;
+            entries.push(entry);
+          }, function (e) { failed.push({ from: id, why: e && e.why ? e.why : 'cant-read' }); });
+        }, function () { lost++; failed.push({ from: id, why: 'gone' }); });
+      });
+    }, Promise.resolve());
+    return chainOf.then(function () {
+      if (lost && lost === ids.length) return gone();
+      var files = entries.map(function (e) {
+        return Object.assign(asSent(e), { from: e.from, taken_at: e.taken_at, lat: e.lat, lon: e.lon });
+      });
+      return send({ action: 'bring', files: files, failed: failed }).then(function (r) {
+        if (!good(r)) return heard(r);
+        var ups = arr(r.json.uploads).map(function (u) {
+          return { url: str(u.url), entry: entries.filter(function (e) { return e.from === u.from; })[0] };
+        }).filter(function (u) { return u.entry; });
+        return putAll(ups, function () {}).then(function () { return send({ action: 'brought' }); }).then(function (b) {
+          if (!good(b) || !arr(b.json.missing).length) return heard(b);
+          S.tries[errand] = (S.tries[errand] || 0) + 1;
+          return S.tries[errand] < 3 ? false : gone();
+        });
+      });
+    });
+  }
+
+  function drawErrand() {
+    var job = S.job, fetching = !!job && job.state === 'fetching';
+    var errand = fetching && app ? job.errand : null;
+    one('[data-need-app]').hidden = !(fetching && !app);
+    one('[data-errand]').hidden = !errand;
+    var brought = arr(job && job.files).filter(function (f) { return typeof f.folder === 'string'; });
+    var named = function (ul, list) {
+      clear(ul);
+      list.forEach(function (f) {
+        var li = el('li');
+        li.appendChild(el('strong', '', str(f.name)));
+        li.appendChild(el('span', '', str(f.folder)));
+        ul.appendChild(li);
+      });
+    };
+    named(one('[data-brought-list]'), brought);
+    one('[data-brought]').hidden = !brought.length;
+    if (!errand) return;
+    var ask = errand.ask || {};
+    all('[data-errand-kind]').forEach(function (h) { h.hidden = h.getAttribute('data-errand-kind') !== errand.kind; });
+    setText(one('[data-errand-words]'), arr(ask.words).join(', '));
+    // The range is in whole days counted in UTC; its end runs into the next morning.
+    var date = function (ms) { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(ms)); };
+    var days = [typeof ask.from === 'number' ? date(ask.from) : '', typeof ask.to === 'number' ? date(ask.to - 12 * 3600e3) : ''].filter(Boolean);
+    setText(one('[data-errand-dates]'), days.filter(function (d, i) { return !i || d !== days[0]; }).join(' - '));
+    setText(one('[data-errand-types]'), arr(ask.kinds).map(function (k) { return W('kind-' + k); }).join(', '));
+    named(one('[data-errand-list]'), arr(ask.list));
+    setText(one('[data-errand-why]'), str(errand.why));
+    one('[data-errand-folders]').hidden = !S.needs[errand.id];
   }
 
   /* ---- the first view --------------------------------------------------------------------------------------- */
@@ -439,11 +617,13 @@
     pageState(null);
     show('tell');
     drawSending();
+    if (app) loadFolders();
     api({ action: 'open' }).then(function (r) {
       if (mine !== S.seq) return;
       if (!good(r)) { pageState('failed'); return; }
       S.insp = arr(r.json.inspections);
       S.jobs = arr(r.json.jobs);
+      if (app) S.jobs.forEach(function (j) { if (JOB_ID.test(str(j.id)) && active(j.state)) S.watch[j.id] = true; });
       drawOpen();
     });
   }
@@ -480,12 +660,15 @@
     if (!job || job.id !== S.id) return;
     S.job = job;
     if (S.view === 'review') drawReview(); else drawWork();
+    keep(job);
+    tend(job);
     poll();
   }
   function poll() {
     clearTimeout(S.timer);
     var job = S.job;
-    if (!job || (job.state !== 'working' && job.state !== 'asking') || document.visibilityState !== 'visible') return;
+    // The app's errands are run with its window out of sight too.
+    if (!job || !active(job.state) || (!app && document.visibilityState !== 'visible')) return;
     S.timer = setTimeout(look, Date.now() - S.since > SLOW_AFTER ? SLOW : POLL);
   }
   function look() {
@@ -582,7 +765,9 @@
     var findings = arr(job.findings);
     setText(one('[data-work-title]'), W('title-' + (state === 'working' && questions.length ? 'asking' : state)));
     setText(one('[data-work-request]'), W('you-asked', { words: str(job.request) }));
-    setText(one('[data-doing]'), state === 'working' || state === 'asking' ? [str(job.doing), W('close-ok')].filter(Boolean).join('. ').replace(/\.\. /, '. ') : '');
+    var closing = state === 'fetching' && !app ? '' : W(job.computer ? 'keep-open' : 'close-ok');
+    setText(one('[data-doing]'), active(state) ? [str(job.doing), closing].filter(Boolean).join('. ').replace(/\.\. /, '. ') : '');
+    drawErrand();
 
     var over = state === 'ready', dead = state === 'failed' || state === 'stopped';
     var sorted = over || (files > 0 && placed + aside >= files);
@@ -592,14 +777,14 @@
     step('draft', over ? 'done' : state === 'uploading' ? 'next' : going, W('note-draft', { n: findings.length }));
     step('ready', over ? 'done' : dead ? 'stopped' : 'next');
 
-    var stoppable = state === 'uploading' || state === 'working' || state === 'asking';
+    var stoppable = state === 'uploading' || active(state);
     one('[data-stop-row]').hidden = !stoppable;
     if (!stoppable) { one('[data-stop-sure]').hidden = true; one('[data-stop]').hidden = false; }
 
     drawQuestions(questions);
 
     var ready = one('[data-ready]');
-    ready.hidden = !(over || (findings.length && state !== 'working' && state !== 'uploading'));
+    ready.hidden = !(over || (findings.length && state !== 'working' && state !== 'fetching' && state !== 'uploading'));
     one('[data-ready-title]').hidden = !over;
     one('[data-early-title]').hidden = over;
     setText(one('[data-summary]'), str(job.summary));
@@ -894,6 +1079,21 @@
 
   /* ---- wiring ------------------------------------------------------------------------------------------------ */
 
+  if (app) {
+    all('[data-web]').forEach(function (e) { e.hidden = true; });
+    all('[data-app]').forEach(function (e) { e.hidden = false; });
+    one('[data-allow]').addEventListener('click', allowFolder);
+    one('[data-errand-add]').addEventListener('click', function () {
+      allowFolder().then(function () { if (S.job) { tend(S.job); drawErrand(); } });
+    });
+    one('[data-errand-no]').addEventListener('click', function () {
+      var errand = S.job && S.job.errand;
+      if (!errand) return;
+      delete S.needs[errand.id];
+      say(null);
+      enqueue(function () { return change({ action: 'no_errand', errand: errand.id, why: 'no_folders' }).then(function (r) { if (!good(r)) say('failed'); else one('[data-work-title]').focus(); }); });
+    });
+  }
   one('[data-pick-files]').addEventListener('click', function () { one('[data-files]').click(); });
   one('[data-pick-folder]').addEventListener('click', function () { one('[data-folder]').click(); });
   ['[data-files]', '[data-folder]'].forEach(function (sel) {
@@ -985,8 +1185,8 @@
   one('[data-again]').addEventListener('click', route);
   window.addEventListener('hashchange', route);
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') { clearTimeout(S.timer); return; }
-    if (S.job && (S.job.state === 'working' || S.job.state === 'asking')) look();
+    if (document.visibilityState !== 'visible') { if (!app) clearTimeout(S.timer); return; }
+    if (S.job && active(S.job.state)) look();
   });
   window.addEventListener('beforeunload', function (e) {
     if (S.sending || Object.keys(S.dirty).length || S.entries.length) { e.preventDefault(); e.returnValue = ''; }
@@ -995,4 +1195,5 @@
   if (!auth.who()) { signedOut(); return; }
   main.hidden = false;
   route();
+  watch();
 })();

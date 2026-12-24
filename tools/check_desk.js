@@ -147,6 +147,7 @@ async function open(browser, o) {
     window.__refused = []; document.addEventListener('securitypolicyviolation', (e) => window.__refused.push(e.violatedDirective + ' ' + e.blockedURI)); }, o.store === undefined ? kept : o.store);
   const page = await ctx.newPage();
   page.setDefaultTimeout(TIMEOUT);
+  if (o.bridge) await ctx.addInitScript(fakeBridge, o.bridge);
   const s = o.server, errs = [], away = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
@@ -171,6 +172,65 @@ async function open(browser, o) {
   const res = await page.goto(url + 'desk' + (o.hash || ''), { waitUntil: 'load' });
   await page.waitForTimeout(300);
   return { ctx, page, errs, away, res };
+}
+
+/* The installed app's bridge, standing in (docs/desk.md): folders, a find, and the bytes of each file it listed. What
+   the page asks of it is written to window.__bridge. */
+function fakeBridge(o) {
+  let folders = o.folders.slice();
+  const log = [];
+  window.__bridge = log;
+  window.__gone = !!o.gone;
+  window.__picker = o.picker || [{ id: 'd1', name: 'Inspections' }];
+  const say = (name, arg) => log.push([name, arg === undefined ? null : arg]);
+  window.gablewalkDesktop = {
+    version: 1,
+    folders: async () => folders.slice(),
+    allowFolder: async () => { say('allow'); if (window.__picker === 'too_wide') return { error: 'too_wide' }; folders = window.__picker.slice(); return folders.slice(); },
+    forgetFolder: async (id) => { say('forget', id); folders = folders.filter((f) => f.id !== id); return folders.slice(); },
+    find: async (ask) => { say('find', ask); return { files: o.found, more: false }; },
+    read: async (id) => {
+      say('read', id);
+      const f = o.files[id];
+      if (window.__gone || !f) throw new Error('gone');
+      return { name: f.name, mime: f.mime, bytes: Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)).buffer, taken_at: f.taken_at, lat: f.lat, lon: f.lon };
+    }
+  };
+}
+
+/* The desk function, standing in for a job from the app: fetching until it is answered. [hold] keeps the find open. */
+function appServer(o) {
+  const s = { calls: [], puts: [], stored: {}, picture: o.picture, putFails: {}, hold: !!o.hold, job: null };
+  const errandFind = { id: 'e1', kind: 'find', why: 'No files were handed over ' + MARKUP, ask: { words: ['Alder'], from: Date.UTC(2026, 11, 24, 4), to: Date.UTC(2026, 11, 25, 10), kinds: ['photo', 'note'] } };
+  const fresh = (state) => ({ id: 'job-1', request: 'Get the Oak house ready', computer: true, state, errand: null, summary: null, fail: null, doing: '', counts: { files: 0, placed: 0, aside: 0 }, inspections: [], questions: [], findings: [], files: [] });
+  if (o.fetching) s.job = Object.assign(fresh('fetching'), { doing: 'Looking on your computer', errand: errandFind });
+  const to = (errand) => { s.job.errand = errand; s.job.state = errand ? 'fetching' : 'working'; s.job.doing = errand ? 'Looking on your computer' : 'Sorting your files'; };
+  s.answer = (body) => {
+    const reply = (json) => ({ status: 200, json: JSON.parse(JSON.stringify(json)) });
+    if (body.action === 'open') return reply({ inspections: [], jobs: s.job ? [{ id: 'job-1', request: s.job.request, state: s.job.state, created_at: Date.UTC(2026, 11, 24), findings_left: 0 }] : [] });
+    if (body.action === 'start') { s.job = fresh('uploading'); return reply({ job: 'job-1', uploads: [] }); }
+    if (!s.job) return { status: 404, json: { error: 'not_found' } };
+    if (body.action === 'uploaded') { to(errandFind); return reply({ state: 'working', missing: [] }); }
+    if (body.action === 'found') {
+      if (!s.hold && s.job.errand && s.job.errand.id === 'e1') to({ id: 'e2', kind: 'bring', why: 'These are from that visit', ask: { files: body.files.map((f) => f.id), list: body.files.map((f, i) => ({ c: 'c00' + (i + 1), id: f.id, name: f.name, folder: f.folder, kind: f.kind })) } });
+      return reply(s.job);
+    }
+    if (body.action === 'bring') {
+      s.sent = body;
+      s.rows = body.files.map((f, i) => ({ id: 'f00' + (i + 1), kind: f.kind, name: f.name, folder: s.job.errand.ask.list.find((l) => l.id === f.from).folder, taken_at: f.taken_at, inspection_id: null, item_id: null, aside: null, from: f.from }));
+      return reply({ uploads: s.rows.filter((f) => f.kind !== 'note').map((f) => ({ file: f.id, from: f.from, url: SERVER + '/storage/v1/object/upload/sign/desk/' + f.id + '?token=t' })) });
+    }
+    if (body.action === 'brought') {
+      const missing = s.rows.filter((f) => f.kind !== 'note' && !s.stored[f.id]).map((f) => f.id);
+      if (missing.length) return reply({ state: 'fetching', missing });
+      s.job.files = s.rows; s.job.counts.files = s.rows.length; s.job.errand = null; s.job.state = 'ready'; s.job.summary = 'The Oak house is ready.';
+      return reply({ state: 'working', missing: [] });
+    }
+    if (body.action === 'no_errand') { to(null); return reply(s.job); }
+    if (body.action === 'stop') { s.job.state = 'stopped'; s.job.errand = null; }
+    return reply(s.job);
+  };
+  return s;
 }
 
 const shown = (page, sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => !e.closest('[hidden]') && e.getClientRects().length > 0).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '), sel);
@@ -381,6 +441,107 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     await page.click('[data-stop]');
     await page.click('[data-stop-yes]');
     ok('Stop asks first, then stops', await until(async () => (await shown(page, '[data-work-title]')) === 'You stopped this job') && made(s, 'stop').length === 1);
+    await ctx.close();
+  });
+
+  /* ---- the installed app ---- */
+  const HOSTILE = 'IMG_2.heic\n' + MARKUP;
+  const AT = Date.UTC(2026, 11, 24, 15, 0, 0);
+  const found = (id, name, kind, folder) => ({ id, name, folder, kind, bytes: 1000.4, taken_at: AT, time_from: 'photo', lat: null, lon: null });
+  const FOUND = [found('a1', 'IMG_1.jpg', 'photo', 'Alder/today'), found('a2', HOSTILE, 'photo', 'Alder/' + MARKUP), found('a3', 'notes.txt', 'note', ''), found('a4', 'lost.jpg', 'photo', 'Alder')];
+  const onDisk = (name, mime, buffer) => ({ name, mime, b64: buffer.toString('base64'), taken_at: AT, lat: 27.95, lon: -82.45 });
+  const DISK = { a1: onDisk('IMG_1.jpg', 'image/jpeg', first), a2: onDisk(HOSTILE, 'image/jpeg', plain), a3: onDisk('notes.txt', 'text/plain', Buffer.from('gutter is loose')) };
+  const bridge = (more) => Object.assign({ folders: [], found: FOUND, files: DISK }, more);
+  const asked = (page, name) => page.evaluate((n) => (window.__bridge || []).filter((c) => c[0] === n).map((c) => c[1]), name);
+
+  for (const [label, w] of [['app wide', WIDE], ['app phone', PHONE]]) {
+    await group(label, async () => {
+      const s = appServer({ picture: plain });
+      const { page, ctx, errs, away } = await open(browser, { server: s, w, bridge: bridge() });
+      ok(label + ': shows the allowed folders, none yet, and says to keep the app open', (await shown(page, '.allowed h3')) === 'Folders on this computer it may look in' && (await shown(page, '[data-allowed-none]')) === 'No folders yet.' && /Keep this app open/.test(await shown(page, '.go span')) && !/close the computer/.test(await shown(page, '.go span')));
+      await page.evaluate(() => { window.__picker = 'too_wide'; });
+      await page.click('[data-allow]');
+      ok(label + ': a whole disk or home folder is refused in words', await until(async () => /too big to allow/.test(await shown(page, '[data-say]'))));
+      await page.evaluate(() => { window.__picker = [{ id: 'd1', name: 'Inspections' }, { id: 'd2', name: '<b>Old</b>' }]; });
+      await page.click('[data-allow]');
+      ok(label + ': Add shows each folder, its name as words', await until(async () => (await shown(page, '[data-allowed-list] li span')) === 'Inspections | <b>Old</b>') && (await page.$$('[data-allowed-list] b')).length === 0);
+      await page.click('[data-allowed-list] li:nth-child(2) button');
+      ok(label + ': Remove forgets one', await until(async () => (await shown(page, '[data-allowed-list] li span')) === 'Inspections') && JSON.stringify(await asked(page, 'forget')) === '["d2"]');
+      ok(label + ': nothing runs off the side, every control 44 (app, first view)', await sideways(page) && (await small(page)).length === 0, JSON.stringify(await small(page)));
+      if (label === 'app wide') await shot(page, '5-app-give-the-job-1360');
+      await page.fill('[data-ask]', 'Get the Oak house ready');
+      await page.click('[data-start]');
+      ok(label + ': starts with no files, saying it can look on the computer', await until(async () => made(s, 'start').length === 1) && made(s, 'start')[0].computer === true && made(s, 'start')[0].files.length === 0);
+      ok(label + ': finds, brings, and the job is ready', await until(async () => (await shown(page, '[data-work-title]')) === 'Done. Your turn.', 30000), JSON.stringify(s.calls.map((c) => c.body.action)));
+      const find = await asked(page, 'find');
+      ok(label + ': the find is asked once, as the server asked', find.length === 1 && JSON.stringify(find[0]) === '{"words":["Alder"],"from":1798084800000,"to":1798192800000,"kinds":["photo","note"]}', JSON.stringify(find));
+      const sentFound = made(s, 'found');
+      ok(label + ': found carries each file, whole numbers', sentFound.length === 1 && sentFound[0].errand === 'e1' && sentFound[0].more === false && sentFound[0].files.length === 4 && sentFound[0].files[0].bytes === 1000 && sentFound[0].files[0].file_at === null);
+      ok(label + ': each file asked for is read once', JSON.stringify(await asked(page, 'read')) === '["a1","a2","a3","a4"]');
+      const [one_, two, note] = s.sent.files;
+      ok(label + ': a photo goes through the same path: its own EXIF first, made small, hashed', one_.from === 'a1' && one_.taken_at === Date.UTC(2026, 11, 24, 14, 48, 0) && Math.abs(one_.lat - 25.942) < 1e-4 && one_.bytes < 1000000 && s.stored.f001.length === one_.bytes && crypto.createHash('sha256').update(s.stored.f001).digest('hex') === one_.sha256);
+      ok(label + ': with no EXIF the app\'s time and place are kept', two.from === 'a2' && two.taken_at === AT && two.lat === 27.95 && two.lon === -82.45 && note.kind === 'note' && note.text === 'gutter is loose' && note.taken_at === AT, JSON.stringify([two, note]));
+      ok(label + ': a file it could not read is named as failed', JSON.stringify(s.sent.failed) === '[{"from":"a4","why":"gone"}]' && made(s, 'brought').length === 1 && made(s, 'no_errand').length === 0);
+      const brought = await shown(page, '[data-brought-list] li');
+      ok(label + ': what was brought is shown by name and folder, as words', /IMG_1\.jpgAlder\/today/.test(brought) && brought.includes('<img src=x') && (await page.$$('[data-brought-list] img, [data-brought-list] b')).length === 0 && !(await page.evaluate(() => window.__ran)), brought);
+      ok(label + ': nothing runs off the side, every control 44 (app, work)', await sideways(page) && (await small(page)).length === 0, JSON.stringify(await small(page)));
+      ok(label + ': no errors, nothing else asked', errs.length === 0 && away.length === 0, errs.concat(away).join(' | '));
+      await ctx.close();
+    });
+  }
+
+  await group('app: one errand across many looks', async () => {
+    const s = appServer({ picture: plain, fetching: true, hold: true });
+    const { page, ctx } = await open(browser, { server: s, hash: '#job-1', bridge: bridge({ folders: [{ id: 'd1', name: 'Inspections' }] }) });
+    ok('app: what it looks for, in words, with why, markup as words', await until(async () => /Alder/.test(await shown(page, '[data-errand-words]'))) && (await shown(page, '[data-errand-dates]')) === 'Dec 24' && (await shown(page, '[data-errand-types]')) === 'Photos, Notes' && (await shown(page, '[data-errand-why]')).includes(MARKUP) && (await page.$$('[data-errand] img')).length === 0 && (await shown(page, '[data-need-app]')) === '' && (await shown(page, '[data-stop]')) === 'Stop this job');
+    await shot(page, '6-app-looking-1360');
+    const looks = made(s, 'job').length;
+    await until(async () => made(s, 'job').length >= looks + 2, 14000);
+    ok('app: seen again and again, the errand is run once', made(s, 'job').length >= looks + 2 && (await asked(page, 'find')).length === 1 && made(s, 'found').length === 1);
+    await page.click('[data-stop]');
+    await page.click('[data-stop-yes]');
+    ok('app: Stop while fetching stops, and the errand leaves', await until(async () => (await shown(page, '[data-work-title]')) === 'You stopped this job') && (await shown(page, '[data-errand]')) === '');
+    await ctx.close();
+  });
+
+  await group('app: no folders', async () => {
+    for (const choice of ['no', 'add']) {
+      const s = appServer({ picture: plain, fetching: true, hold: true });
+      const { page, ctx } = await open(browser, { server: s, hash: '#job-1', bridge: bridge() });
+      ok('app: no folder allowed: the job shows Add, and nothing is answered yet (' + choice + ')', await until(async () => (await shown(page, '[data-errand-add]')) === 'Add a folder') && made(s, 'no_errand').length === 0 && (await asked(page, 'find')).length === 0);
+      await page.waitForTimeout(5600);
+      ok('app: still waiting on the person after another look (' + choice + ')', made(s, 'no_errand').length === 0 && (await shown(page, '[data-errand-add]')) === 'Add a folder');
+      if (choice === 'no') {
+        await page.click('[data-errand-no]');
+        ok('app: the person says no: no_folders', await until(async () => made(s, 'no_errand').length === 1) && made(s, 'no_errand')[0].why === 'no_folders' && made(s, 'no_errand')[0].errand === 'e1');
+      } else {
+        await page.click('[data-errand-add]');
+        ok('app: a folder added: the errand runs', await until(async () => made(s, 'found').length === 1) && (await asked(page, 'find')).length === 1 && made(s, 'no_errand').length === 0);
+      }
+      await ctx.close();
+    }
+  });
+
+  await group('app: gone', async () => {
+    const s = appServer({ picture: plain, fetching: true });
+    const { page, ctx } = await open(browser, { server: s, hash: '#job-1', bridge: bridge({ folders: [{ id: 'd1', name: 'Inspections' }], gone: true }) });
+    ok('app: none of the files can be read: answered gone, nothing sent', await until(async () => made(s, 'no_errand').length === 1, 20000) && made(s, 'no_errand')[0].why === 'gone' && made(s, 'no_errand')[0].errand === 'e2' && made(s, 'bring').length === 0);
+    await ctx.close();
+  });
+
+  await group('app: another view open', async () => {
+    const s = appServer({ picture: plain, fetching: true });
+    const { page, ctx } = await open(browser, { server: s, bridge: bridge({ folders: [{ id: 'd1', name: 'Inspections' }] }) });
+    ok('app: a fetching job is run while the first view is open', await until(async () => made(s, 'brought').length === 1, 30000) && (await shown(page, '.tell-ask h1')) !== '' && (await asked(page, 'find')).length === 1);
+    await ctx.close();
+  });
+
+  await group('a browser and a fetching job', async () => {
+    const s = appServer({ picture: plain, fetching: true });
+    const { page, ctx } = await open(browser, { server: s, hash: '#job-1' });
+    ok('in a browser it says to open the app on the computer, and runs nothing', await until(async () => /Open the Gablewalk app on your computer/.test(await shown(page, '[data-need-app]'))) && (await shown(page, '[data-errand]')) === '' && s.calls.every((c) => c.body.action === 'job') && (await shown(page, '[data-work-title]')) === 'Looking on your computer');
+    await page.click('[data-home]');
+    ok('in a browser there are no folders to see', await until(async () => (await shown(page, '.tell-ask h1')) !== '') && (await shown(page, '.allowed')) === '' && /close the computer/.test(await shown(page, '.go span')));
     await ctx.close();
   });
 
