@@ -41,3 +41,6 @@
 @media (min-width:390px) and (max-width:409px){
   .bar{padding-left:8px}
 }
+
+/* before-after preview only: keep the floating card off the OK button */
+.tour-2 .tour-chip{bottom:auto;top:-22px}

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch to Gablewalk: design example</title>
+<meta name="claude:search" content="A design example for the top of Gablewalk's Switch page. Three 3D cards on a morning-sky panel turn over from the old way to the way with Gablewalk: on the job, on the phone and at the office. A two-way switch or a tap on a card turns them. A mock-up, not the live page.">
+<style>
+/* Colors and sizes come from the live site's page.css and marketing.css. The site has one light look, so this does too. */
+:root{color-scheme:light;--ink:#1D1D1F;--soft:#424245;--navy:#1F4E79;--ground:#F5F5F7;--mx:0;--my:0}
+*{margin:0;padding:0;box-sizing:border-box;min-width:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--ground);line-height:1.55;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.tip{padding:10px 16px;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;text-align:center}
+.head{display:flex;align-items:center;gap:12px;width:calc(100% - 16px);max-width:980px;min-height:56px;margin:8px auto;padding:5px 6px 5px 16px;border:1px solid rgba(0,0,0,.08);border-radius:999px;background:#fff;box-shadow:0 12px 28px -12px rgba(0,0,0,.22)}
+.logo{display:flex;align-items:center;gap:9px;margin-right:auto}
+.logo svg{width:22px;height:22px;flex:none}
+.logo span{font-family:"Noto Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;letter-spacing:.17em;line-height:1}
+.nav{display:flex;gap:24px;font-weight:600;padding-right:12px;white-space:nowrap}
+.cta{flex:none;display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#000;color:#fff;font-weight:600;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:6px 32px 40px;display:flex;flex-direction:column;gap:24px}
+
+.sky{position:relative;overflow:hidden;border-radius:36px;background:linear-gradient(180deg,#8DBBE6 0%,#BFD9EE 52%,#F7DDC0 100%);padding:44px 48px 56px}
+.sky::before,.sky::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.sky::before{left:-8%;bottom:-30%;width:60%;height:80%;background:radial-gradient(closest-side,rgba(255,196,140,.85),rgba(255,196,140,0));animation:drift 16s ease-in-out infinite}
+.sky::after{right:-8%;top:-30%;width:56%;height:80%;background:radial-gradient(closest-side,rgba(255,255,255,.8),rgba(255,255,255,0));animation:drift 19s ease-in-out infinite reverse}
+.sky>*{position:relative;z-index:1}
+h1{max-width:1000px;font-size:52px;line-height:1.08;letter-spacing:-.025em;font-weight:700}
+
+/* The two-way switch */
+.switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:360px;margin:28px 0 30px;padding:5px;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 14px 26px -18px rgba(10,30,60,.7)}
+.switch i{position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:999px;background:#000;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.switch.new i{transform:translateX(100%)}
+.switch button{position:relative;min-height:46px;border:0;border-radius:999px;background:none;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer;transition:color .3s}
+.switch button[aria-pressed=true]{color:#fff}
+button:focus-visible{outline:3px solid #1F5FB8;outline-offset:3px}
+
+/* The cards: both faces share one grid cell, so the taller face sets the height and no words are cut */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.float{display:grid;perspective:1400px;animation:float 7s ease-in-out infinite}
+.float:nth-child(2){animation-delay:-2.3s}.float:nth-child(3){animation-delay:-4.6s}
+.card{display:grid;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:28px;transform-style:preserve-3d;-webkit-tap-highlight-color:transparent;
+ transform:rotateX(calc(4deg - var(--my)*6deg)) rotateY(calc(var(--lean) + var(--mx)*9deg + var(--turn,0deg)));transition:transform .9s cubic-bezier(.3,.9,.3,1)}
+.float:nth-child(1) .card{--lean:7deg}.float:nth-child(2) .card{--lean:0deg}.float:nth-child(3) .card{--lean:-7deg}
+.card.new{--turn:180deg}
+.face{grid-area:1/1;display:flex;flex-direction:column;min-height:330px;padding:24px;border-radius:28px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.old{background:linear-gradient(160deg,#E9EBEF,#D3D8E0);box-shadow:0 26px 40px -28px rgba(10,30,60,.6)}
+.fresh{background:#fff;transform:rotateY(180deg);box-shadow:0 34px 54px -28px rgba(10,30,60,.65),0 0 50px -12px rgba(52,132,255,.6),inset 0 1px 0 #fff}
+.where{font-size:15px;font-weight:600;color:var(--soft)}
+.fresh .where{color:var(--navy)}
+.say{display:block;margin-top:4px;font-size:22px;line-height:1.22;letter-spacing:-.015em;font-weight:700}
+.pic{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;margin-top:20px}
+.old .pic{color:#626A76}
+
+/* Old way pictures */
+.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;padding:12px;border-radius:16px;background:#BFC6D0}
+.keys b{height:20px;border-radius:5px;background:#EDF0F4;animation:key 2.7s linear infinite}
+.missed,.mail{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.6);font-size:15px;line-height:1.35;color:var(--soft)}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#C4473A}
+.mail .dot{background:#7E8896}
+
+/* With Gablewalk pictures */
+.bubble{padding:12px 14px;border-radius:18px 18px 18px 6px;background:#E8F0F7;color:var(--navy);font-size:15px;line-height:1.4;font-weight:500}
+.wave{display:flex;align-items:center;gap:4px;height:30px}
+.wave b{flex:1;max-width:7px;height:100%;border-radius:4px;background:linear-gradient(#5AA9FF,#1F6FE0);transform:scaleY(.25);animation:wave 1.1s ease-in-out infinite}
+.row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#fff;box-shadow:0 14px 26px -16px rgba(10,30,60,.6),0 0 0 1px rgba(0,0,0,.06);font-size:15px;line-height:1.35}
+.row strong{display:block;font-size:16px;font-weight:650}
+.ic{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.orange{background:linear-gradient(#FFC24B,#F29A1F)}.green{background:linear-gradient(#34C27A,#17924F)}.blue{background:linear-gradient(#5AA9FF,#1F6FE0)}
+.ring::after{content:"";position:absolute;inset:0;border-radius:14px;border:2px solid #34C27A;animation:ring 1.8s ease-out infinite}
+.rate{display:inline-block;padding:1px 9px;border-radius:999px;background:#FFF1D6;color:#7A4A00;font-size:13px;font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{padding:7px 12px;border-radius:999px;background:#E8F0F7;color:var(--navy);font-size:14px;font-weight:600;animation:pop 3.6s ease-in-out infinite}
+.chips span:nth-child(2){animation-delay:.3s}.chips span:nth-child(3){animation-delay:.6s}
+
+.next{padding:36px 48px 40px;border-radius:28px;background:#fff}
+.next h2{font-size:23px;line-height:1.25;letter-spacing:-.01em}
+.next p{max-width:720px;margin-top:10px;font-size:17px;color:var(--soft)}
+.why{padding:0 6px;font-size:15px;color:var(--soft)}
+
+@keyframes drift{50%{translate:22px -16px}}
+@keyframes float{50%{translate:0 -9px}}
+@keyframes key{0%,8%{background:#8E98A6}9%,100%{background:#EDF0F4}}
+@keyframes wave{50%{transform:scaleY(1)}}
+@keyframes ring{to{transform:scale(1.6);opacity:0}}
+@keyframes pop{0%,70%,100%{translate:0 0}82%{translate:0 -5px}}
+
+@media(max-width:900px){.nav{display:none}.cards{grid-template-columns:minmax(0,1fr);gap:18px;max-width:520px;margin:0 auto}.float:nth-child(n) .card{--lean:0deg}.face{min-height:0;padding:20px}.switch{margin-left:auto;margin-right:auto}}
+@media(max-width:640px){main{padding:4px 16px 28px;gap:22px}.sky{padding:28px 18px 32px;border-radius:28px}h1{font-size:34px}.say{font-size:20px}.next{padding:26px 22px 28px}}
+@media(max-width:360px){.logo span{font-size:15px;letter-spacing:.13em}.cta{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wave b{transform:scaleY(.6)}}
+</style>
+</head>
+<body>
+<p class="tip">Design example. The live Switch page hasn't changed.</p>
+<div class="head">
+ <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10"/></svg><span>GABLEWALK</span></div>
+ <div class="nav"><span>Pricing</span><span>Cancellation and refunds</span><span>Terms</span><span>Privacy</span></div>
+ <span class="cta">Start your plan</span>
+</div>
+
+<main>
+<section class="sky" id="sky">
+ <h1>Switching to Gablewalk from your current home inspection software</h1>
+ <div class="switch" id="switch" role="group" aria-label="Compare">
+  <i></i>
+  <button id="b-old" type="button" aria-pressed="true">The old way</button>
+  <button id="b-new" type="button" aria-pressed="false">With Gablewalk</button>
+ </div>
+
+ <div class="cards">
+  <div class="float"><button class="card" type="button">
+   <span class="face old"><span class="where">On the job</span><span class="say">You type your way through the house.</span>
+    <span class="pic"><span class="keys" id="keys" aria-hidden="true"></span></span></span>
+   <span class="face fresh"><span class="where">On the job</span><span class="say">You say what you see. Spex files it.</span>
+    <span class="pic"><span class="wave" id="wave" aria-hidden="true"></span>
+     <span class="bubble">“Active leak at the roof decking, right above the attic hatch.”</span>
+     <span class="row"><span class="ic orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg></span><span><strong>Active leak</strong>Attic <span class="rate">Recommendation</span></span></span></span></span>
+  </button></div>
+
+  <div class="float"><button class="card" type="button">
+   <span class="face old"><span class="where">On the phone</span><span class="say">It rings while you're in the attic.</span>
+    <span class="pic"><span class="missed"><span class="dot"></span>Missed call, 10:12 AM</span><span class="missed"><span class="dot"></span>Missed call, 10:40 AM</span></span></span>
+   <span class="face fresh"><span class="where">On the phone</span><span class="say">Mia answers and books the job.</span>
+    <span class="pic"><span class="bubble">“I can book you for tomorrow at 9:00 AM.”</span>
+     <span class="row"><span class="ic green ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 6a2 2 0 0 1 2-2z"/></svg></span><span><strong>Booked by Mia</strong>Tomorrow, 9:00 AM</span></span></span></span>
+  </button></div>
+
+  <div class="float"><button class="card" type="button">
+   <span class="face old"><span class="where">At the office</span><span class="say">New requests wait until you're home.</span>
+    <span class="pic"><span class="mail"><span class="dot"></span>“Are you free this week?”</span><span class="mail"><span class="dot"></span>“How much for a condo?”</span></span></span>
+   <span class="face fresh"><span class="where">At the office</span><span class="say">Spex Business writes back for you.</span>
+    <span class="pic"><span class="row"><span class="ic blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span><span><strong>Reply sent</strong>To a new client's request</span></span>
+     <span class="chips"><span>Your open times</span><span>Your price</span><span>Your booking link</span></span></span></span>
+  </button></div>
+ </div>
+</section>
+
+<section class="next">
+ <h2>What it costs</h2>
+ <p>The rest of the page carries on below, as it does today.</p>
+</section>
+<p class="why">The words on the “With Gablewalk” sides follow the live page. The “old way” lines, the leak and the calls are samples for you to change.</p>
+</main>
+
+<script>
+{
+ const $=s=>document.querySelector(s), cards=[...document.querySelectorAll('.card')];
+ $('#keys').innerHTML=Array.from({length:27},(_,i)=>`<b style="animation-delay:${-((i*7)%27)/10}s"></b>`).join('');
+ $('#wave').innerHTML=Array.from({length:22},(_,i)=>`<b style="animation-delay:${-((i*5)%11)/10}s"></b>`).join('');
+ const still=matchMedia('(prefers-reduced-motion:reduce)');
+ let timer=0;
+
+ function sync(){
+  const all=cards.every(c=>c.classList.contains('new')), none=!cards.some(c=>c.classList.contains('new'));
+  if(all||none){
+   $('#switch').classList.toggle('new',all);
+   $('#b-new').setAttribute('aria-pressed',all);
+   $('#b-old').setAttribute('aria-pressed',none);
+  }
+ }
+ function turn(c,on){
+  c.classList.toggle('new',on);
+  c.querySelector('.old').setAttribute('aria-hidden',on);
+  c.querySelector('.fresh').setAttribute('aria-hidden',!on);
+  sync();
+ }
+ // On its own: one card turns at a time, the new side stays longer, then it starts again.
+ let step=0;
+ function play(){
+  const on=step<3;
+  turn(cards[step%3],on);
+  step=(step+1)%6;
+  timer=setTimeout(play, step===3?7000 : step===0?2600 : on?1500:350);
+ }
+ const stop=()=>clearTimeout(timer);   // any tap hands control to the visitor
+ function all(on){stop();cards.forEach((c,i)=>still.matches?turn(c,on):setTimeout(()=>turn(c,on),i*140))}
+
+ $('#b-old').addEventListener('click',()=>all(false));
+ $('#b-new').addEventListener('click',()=>all(true));
+ cards.forEach(c=>c.addEventListener('click',()=>{stop();turn(c,!c.classList.contains('new'))}));
+
+ cards.forEach(c=>turn(c,still.matches));
+ if(!still.matches) timer=setTimeout(play,1800);
+ still.addEventListener('change',()=>{if(still.matches){stop();cards.forEach(c=>turn(c,true))}});
+
+ const sky=$('#sky');
+ sky.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||still.matches)return;
+  const r=sky.getBoundingClientRect();
+  sky.style.setProperty('--mx',((e.clientX-r.left)/r.width*2-1).toFixed(3));
+  sky.style.setProperty('--my',((e.clientY-r.top)/r.height*2-1).toFixed(3));
+ });
+ sky.addEventListener('pointerleave',()=>{sky.style.setProperty('--mx',0);sky.style.setProperty('--my',0)});
+}
+</script>
+</body>
+</html>
