@@ -30,8 +30,8 @@ PER_SHEET = 8
 SHOTS = [
     ('street', {'from': [0, 0], 'to': [1, 715], 'still': 0, 'device': 'phone'}, ['cab', 'phone']),
     ('cab', {'from': [1, 715], 'to': [2, 78], 'still': 0, 'device': 'phone'}, ['phone']),
-    ('desk', {'from': [2, 78], 'to': [3, 0], 'still': 0.8, 'device': 'tablet'}, ['tablet']),
-    ('vent', {'from': [3, 0], 'to': [3, 'E1'], 'still': 0, 'night': True}, ['vent']),
+    ('desk', {'from': [2, 78], 'to': [3, 200], 'still': 0.8, 'device': 'tablet'}, ['tablet']),
+    ('vent', {'from': [3, 200], 'to': [3, 'E1'], 'still': 0, 'night': True}, ['vent']),
     ('attic', {'from': [3, 'E1'], 'to': [4, 240], 'still': 0.67, 'night': True, 'device': 'attic',
                'top': 'rgb(32,26,22)', 'ground': 'rgb(34,33,37)'}, ['head']),
     ('out', {'from': [4, 240], 'to': [4, 760], 'still': 1}, ['vent']),

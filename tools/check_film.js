@@ -175,6 +175,16 @@ async function scrolling(browser, url, ok) {
   }
 }
 
+// ---- every booking the office takes is seen on its tablet: each of the desk's moments lies inside the desk's own shot
+async function moments(browser, url, ok) {
+  for (const [w, h, desktop] of [[1440, 900, true], [1280, 720, true], [390, 844]]) {
+    const { ctx, page } = await open(browser, url, { w, h, desktop });
+    const r = await page.evaluate(() => { const f = window.__inspyxFilm; return [0, 1, 2, 3].map((k) => f._shotAt(f.deskMoment(k)).shot.id); });
+    ok(w + 'x' + h + ': every one of the office moments is reached with the tablet in the picture', r.every((x) => x === 'desk'), r.join(' '));
+    await ctx.close();
+  }
+}
+
 // ---- between two frames of a camera move, neither picture's edge may be seen: the step the upper (closer) one makes
 // along each of its edges, against the steps a few lines further in, for every pair, a quarter, half and three
 // quarters of the way
@@ -409,7 +419,7 @@ async function weight(browser, url, ok) {
 // the cards is measured in real time and takes five minutes more: node tools/check_voice.js
 async function voice(browser, url, ok) { for (const part of ['voiceSilent', 'voiceGuards', 'voiceButton', 'voiceButtonHides', 'voiceButtonClear', 'voiceStillButton']) await VOICE[part](browser, url, ok); }
 
-const PARTS = { weight, opening, controls, still, rest, shots, scrolling, edges, leaving, voice };
+const PARTS = { weight, opening, controls, still, rest, shots, scrolling, moments, edges, leaving, voice };
 async function film(browser, url, ok) {
   for (const [name, part] of Object.entries(PARTS)) {
     const t = Date.now();
