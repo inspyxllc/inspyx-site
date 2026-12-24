@@ -41,10 +41,12 @@ GitHub changed nothing live.
   - **Short phones.** In the attic the picture stands a little lower where the page's card would reach the stain or
     the screen, and its foot runs into the ground's colour. On a wide screen the photo's print hangs under the stain.
   - **Leaving a scene** paints the live screen it was showing onto the leaving picture, so it goes exactly as it
-    stood. A held camera never goes back over a scene's start while the thumb is past it. On a phone 700 px high or
+    stood. The camera is always where the thumb is (no waits). Between the walk out and the evening the two pictures are one view: no blur, no growth, the walk left at its last picture. On a phone 700 px high or
     less the call's and the office's card fold their paragraph away while the screen is up (still read aloud).
     `check_film.js leaving` and `shots` check all three.
   - **The truck** leaves on its own clock: the evening's picture crosses into the drive's while the lights come on.
+  - **No blank devices:** the report's phone in the evening shows the report from its first moment.
+    `check_film.js scrolling` scrolls the whole film in one go and holds every moving shot to the scroll.
   - **Frames.** Between two pictures both are moved toward the camera's place (`focus` in the config) and blended
     across the middle of the interval only. When the thumb rests, or a call or office card is up, the picture eases
     to one exact frame, so a doubled picture is never held.

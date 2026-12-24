@@ -348,6 +348,9 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   @media (prefers-reduced-motion:no-preference){
     html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-go .3s ease forwards}
     html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-come .3s ease}
+    /* (the words go a little ahead of their glass, and come a little behind it: over a pale sky the glass is gone to the eye long before dark words are) */
+    .scene > .card > *{animation:words-in linear backwards, words-out linear forwards; animation-timeline:--scene, --scene; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%)}
+    html.film-wait-4 .scene[data-scene="4"] > .card > *, html.film-wait-2 .scene[data-scene="2"] > .card > *, html.film-wait-3 .scene[data-scene="3"] > .card > *{animation:words-go .2s ease forwards; animation-timeline:auto}
   }
 }
 @supports (animation-timeline: view()){
@@ -363,6 +366,9 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 @keyframes card-in{0%{opacity:0; transform:translateY(28px) scale(.94)} 60%{opacity:1} 100%{transform:none}}
 @keyframes card-out{to{opacity:0; transform:translateY(10px) scale(.96)}}
 @keyframes card-go{to{opacity:0}}
+@keyframes words-in{from{opacity:0}}
+@keyframes words-out{to{opacity:0}}
+@keyframes words-go{to{opacity:0}}
 @keyframes card-come{from{opacity:0}}
 
 /* The sheet that slides over the film: the report, then the calculator */

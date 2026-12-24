@@ -127,6 +127,54 @@ async function shots(browser, url, ok) {
   }
 }
 
+// ---- one unbroken scroll, as a trackpad does it, over the whole film, down and up, slowly and fast: in every shot that
+// moves, the picture is where the scroll is, all the way, never jumping, and it rests there
+async function scrolling(browser, url, ok) {
+  for (const [w, h, desktop] of [[1280, 720, true], [390, 844]]) {
+    const { ctx, page, errs } = await open(browser, url, { w, h, desktop });
+    for (const [pace, pps] of [['slowly', 600], ['fast', 2200]]) {
+      const r = await page.evaluate(async (pps) => {
+        const f = window.__inspyxFilm, frame = () => new Promise((r) => requestAnimationFrame(r)), MOVE = /^(street|cab|desk|vent|out)$/;
+        const end = Math.round(f._posOf([4, 760])) + 40, bad = [], seen = new Set();
+        const note = (k) => { if (bad.length < 6) bad.push(k); };
+        for (const [a, b, way] of [[0, end, 'down'], [end, 0, 'up']]) {
+          window.scrollTo(0, a); await new Promise((r) => setTimeout(r, 900));
+          const t0 = performance.now(), ms = Math.abs(b - a) / pps * 1000;
+          let was = null, prevY = a;
+          for (;;) {
+            const k = Math.min(1, (performance.now() - t0) / ms), y = a + (b - a) * k;
+            window.scrollTo(0, y);
+            await frame(); await frame();
+            const s = f._shotNow, at = f._shotAt(window.scrollY), before = f._shotAt(prevY);
+            prevY = window.scrollY;
+            // (the frame drawn is this scroll place's or the one a frame ago)
+            const near = [at, before].filter((x) => x.shot === s.shot);
+            if (MOVE.test(at.shot.id)) {
+              seen.add(at.shot.id);
+              if (!near.length) { if (Math.min(at.u, before.u) > 1.5) note(way + ': ' + s.shot.id + ' shows at ' + Math.round(y) + ', the scroll is in ' + at.shot.id + ' ' + at.u.toFixed(1)); }
+              else if (Math.min(...near.map((x) => Math.abs(x.u - s.u))) > 1.5) note(way + ': ' + s.shot.id + ' at ' + Math.round(y) + ' is on frame ' + s.u.toFixed(1) + ', the scroll on ' + at.u.toFixed(1));
+              if (pps < 1000 && was && was.shot === s.shot && Math.abs(s.u - was.u) > 3) note(way + ': ' + s.shot.id + ' jumps ' + was.u.toFixed(1) + ' to ' + s.u.toFixed(1) + ' at ' + Math.round(y));
+            }
+            was = { shot: s.shot, u: s.u };
+            if (k >= 1) break;
+          }
+        }
+        // at rest, in the middle of each moving shot, reached by a scroll that stops there
+        for (const id of ['street', 'cab', 'desk', 'vent', 'out']) {
+          const shot = f._shots().find((x) => x.id === id), y = Math.round((f._posOf(shot.from) + f._posOf(shot.to)) / 2);
+          for (let c = window.scrollY, i = 1; i <= 30; i++) { window.scrollTo(0, c + (y - c) * i / 30); await frame(); }
+          await new Promise((r) => setTimeout(r, 1200));
+          const s = f._shotNow, at = f._shotAt(window.scrollY);
+          if (s.shot !== at.shot || Math.abs(s.u - at.u) > 1.5) note('at rest at ' + y + ': ' + s.shot.id + ' ' + s.u.toFixed(1) + ', the scroll is at ' + at.shot.id + ' ' + at.u.toFixed(1));
+        }
+        return { bad, seen: [...seen] };
+      }, pps);
+      ok(w + 'x' + h + ': scrolled ' + pace + ' in one go, down and up, every moving shot follows the scroll and rests where it stops', r.bad.length === 0 && r.seen.length === 5 && errs.length === 0, r.bad.join(' ; ') || r.seen.join(' '));
+    }
+    await ctx.close();
+  }
+}
+
 // ---- every change of shot, scrolling down and up: the scene is left exactly as it stood (its live screen goes with its
 // picture), it only fades and only grows, the new shot is on within the dissolve's first three quarters and stays
 async function leaving(browser, url, ok) {
@@ -167,6 +215,10 @@ async function leaving(browser, url, ok) {
         if (q[i].a > q[i - 1].a + 0.001) bad.push(name + ': came back');
         if (q[i].scale < q[i - 1].scale - 0.001) bad.push(name + ': zoom snapped back ' + q[i - 1].scale.toFixed(3) + ' > ' + q[i].scale.toFixed(3));
       }
+      // the walk out into the evening is one camera: nothing grows; and he leaves the attic with the marked photo
+      if ((name === 'out>evening' || name === 'evening>out') && q.some((x) => Math.abs(x.scale - 1) > 0.001)) bad.push(name + ': grown, so the truck shows twice');
+      if (name === 'out>evening' && q.some((x) => x.u < x.last)) bad.push(name + ': left from frame ' + q[0].u.toFixed(1) + ', not the walk\'s end');
+      if (name === 'attic>out' && q[0].screen !== 'attic-marked') bad.push(name + ': left the attic with ' + q[0].screen);
       if (q[q.length - 1].t - q[0].t > 330) bad.push(name + ': the old scene stays ' + Math.round(q[q.length - 1].t - q[0].t) + ' ms');
     }
     ok(w + 'x' + h + ': every change of shot, down and up, leaves the scene as it stood, only forward, and lets it go in time', bad.length === 0 && done.some((d) => d === 'desk>vent') && done.some((d) => d === 'vent>desk') && errs.length === 0, [...new Set(bad)].slice(0, 6).join(' ; ') || done.join(' '));
@@ -306,7 +358,7 @@ async function weight(browser, url, ok) {
 // the cards is measured in real time and takes five minutes more: node tools/check_voice.js
 async function voice(browser, url, ok) { for (const part of ['voiceSilent', 'voiceGuards', 'voiceButton', 'voiceButtonHides', 'voiceButtonClear', 'voiceStillButton']) await VOICE[part](browser, url, ok); }
 
-const PARTS = { weight, opening, controls, still, rest, shots, leaving, voice };
+const PARTS = { weight, opening, controls, still, rest, shots, scrolling, leaving, voice };
 async function film(browser, url, ok) {
   for (const [name, part] of Object.entries(PARTS)) {
     const t = Date.now();

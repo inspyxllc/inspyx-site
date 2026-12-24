@@ -2145,24 +2145,6 @@ const s = Math.max(Math.min(0.76, Math.max(0.6, (H - top - 6) / 336)), Math.min(
 return { s: s, ox: W / 2 - 195 * s, oy: Math.max(top, H - 492 * s) };
 }
 
-/* A camera's place on the page (S.lead) that follows the thumb (e) but may have to wait: `to` is where it may be
-   this frame (e itself when nothing holds it). Where it must wait it goes to `to`; once free it catches up with the
-   thumb (C.catch s, at least C.min px a second), and is the thumb's again (locked) once there. While things land
-   finished, or the page flies past, it is simply where the thumb is. The way out of the attic and the street's camera
-   share it. */
-_follow(S, e, to, C) {
-const dt = this._dt, rush = Math.max(Math.abs(this._speed || 0), Math.abs(this._speedNow || 0)) >= RUSH * (this._vh || 800);
-if (this._snap || rush) { S.lead = e; S.locked = true; return e; }
-if (to !== e) S.locked = false;
-if (S.locked) S.lead = e;
-else {
-const gap = to - S.lead, step = Math.max(Math.abs(gap) * (1 - Math.exp(-dt / C.catch)), C.min * dt);
-S.lead = Math.abs(gap) <= step ? to : S.lead + Math.sign(gap) * step;
-if (S.lead === e) S.locked = true; else this._moving = true;
-}
-return S.lead;
-}
-
 _draw(ctx, W, H, dpr, T, t) {
 this._W = W; this._Hh = H; this._dpr = dpr;
 /* one more frame drawn; whatever is still on its way sets this._moving again while it is drawn */
@@ -2204,6 +2186,10 @@ const was = this._paintWas;
 /* (back to the scene it is still leaving, before the new one has shown: no dissolve, it never left) */
 if (was && was.shot !== now.shot && this._fade && this._fade.shot === now.shot && this._now - this._fade.t0 < DISSOLVE_MS * (0.5 - MIX / 2)) this._fade = null;
 else if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now, scr: this._grabScreen() };
+/* (between the walk out and the evening only the walk's last picture lies on the evening's: left from a flick, the
+   walk is shown at its end; gone back into far from its end, it is simply there) */
+if (this._fade && this._fade.shot.id === 'out' && now.shot.id === 'evening') this._fade.u = this._count(this._fade.shot) - 1;
+if (this._fade && this._fade.shot.id === 'evening' && now.shot.id === 'out' && now.u < this._count(now.shot) - 1.2) this._fade = null;
 this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
 this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
@@ -2212,7 +2198,8 @@ this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
 if (was && gone && was.shot !== now.shot && (was.shot === gone || now.shot === gone) && !this._snap) this._dusk = { shot: was.shot, u: was.u, t0: this._now };
 if (this._dusk) {
 const a = 1 - (this._now - this._dusk.t0) / DUSK_MS;
-if (a > 0 && !this._snap && this._dusk.shot !== now.shot) { const p = this._placed; this._placed = null; this._paint(ctx, W, Hc, this._dusk.shot, this._dusk.u, this._ease(a)); this._placed = p; this._moving = true; }
+/* (only while the truck stands, or has gone: under way it would be seen twice) */
+if (a > 0 && !this._snap && this._dusk.shot !== now.shot && !(D && D.u > 0.005 && !D.gone)) { const p = this._placed; this._placed = null; this._paint(ctx, W, Hc, this._dusk.shot, this._dusk.u, this._ease(a)); this._placed = p; this._moving = true; }
 else this._dusk = null;
 }
 this._quad = this._quadBlend(now.shot, this._placed);
@@ -3958,8 +3945,7 @@ return z;
 _repEase(p) { const ss = (x) => x * x * (3 - 2 * x), k = REP.peak; return p < k ? (1 + REP.over) * ss(p / k) : 1 + REP.over * (1 - ss((p - k) / (1 - k))); }
 
 /* The report's pages and the small 3D report scene they become (see REP and REPORT_3D). The phone is drawn first,
-   its screen covered by dark glass below the line the pages have filled to (a polygon cut from the screen's outline,
-   its edge softened in four steps of the glass's strength: no clip, no blend, no blur). Each page is a kept face
+   its screen showing the report from the start (no device in the film is ever blank). Each page is a kept face
    (_faceBmps) flying on the moment's clock (_repP): out of its place on a curve that overshoots and comes back
    (_repEase), its spin dying in a wobble; the vent's page first rises face up for REP.hover s, so the circled leak is
    seen, then turns to join the others; it comes down onto the top of the screen, the screen's width, and fades into
@@ -3998,21 +3984,6 @@ ctx.save();
 ctx.globalAlpha = za;
 const pb = drawn.phone = box('phone');
 ctx.drawImage(B.phone, pb[0], pb[1], pb[2], pb[3]);
-if (z.rv < 1) {
-/* (the dark glass below the line filled to, the line running as the screen's own top and bottom edges run) */
-const scr = REPORT_3D.screen.map(at), BAND = 0.06;
-const cut = (u) => { const l = lerp(C[0], C[3], u), r = lerp(C[1], C[2], u); return (p) => (r[0] - l[0]) * (p[1] - l[1]) - (r[1] - l[1]) * (p[0] - l[0]); };
-const u0 = -BAND + z.rv * (1 + BAND);
-ctx.fillStyle = '#0B0C10';
-for (let j = 0; j < 5; j++) {
-const ua = u0 + BAND * j / 4, ub = u0 + BAND * (j + 1) / 4;
-let pts = this._cutPoly(scr, cut(j < 4 ? ua : u0 + BAND));
-if (j < 4) { const c2 = cut(ub); pts = pts.length > 2 ? this._cutPoly(pts, (p) => -c2(p)) : pts; }
-if (pts.length < 3) continue;
-ctx.globalAlpha = za * (j < 4 ? (j + 1) / 5 : 1);
-this._poly(ctx, pts); ctx.fill();
-}
-}
 if (z.shine > 0 && z.shine < 1) {
 /* (one shine across the glass, a slanted band cut to the screen's outline by geometry) */
 const scr = REPORT_3D.screen.map(at), v = [0.92, 0.39], pr = (p) => p[0] * v[0] + p[1] * v[1];
@@ -4103,23 +4074,14 @@ if (!q) return Infinity;
 return q.top - this._V + (at[1] === 'h' ? q.h : at[1] === 'E1' ? this._E1 : at[1]);
 }
 
-/* The camera's place: the thumb's, except that it waits while a card of Mia's call or of the office is up (their
-   anchors are in the picture), and waits in the attic until he has left (see _follow). */
+/* The camera's place is the thumb's, always: the pictures follow the scroll. (It used to wait under Mia's and the
+   office's cards, and at the attic's door until he had left; over prerendered shots a waiting camera is a picture
+   that will not move, and at the door it waited for good: the wait was let go only by the attic's own drawing, which
+   stops once the camera stands in the next shot.) */
 _camStep(fs) {
-const S = this._camS || (this._camS = { lead: fs, locked: true, crawl: 0 });
-if (fs < S.lead) { S.lead = fs; S.locked = true; }
-const w0 = (this._deskUpWas ? this._posOf([3, 0]) : this._posOf([2, CAM.go])) - CAM.wait, up = this._callUpWas || this._deskUpWas;
-let to = fs;
-if (up && fs > w0) {
-S.crawl = Math.min(4 * CAM.wait, S.crawl + this._dt * CAM.crawl);
-to = Math.min(fs, w0 + CAM.wait * (1 - Math.exp(-(fs - w0 + S.crawl) / CAM.wait)));
-} else S.crawl = 0;
-/* (held or not, it never goes back over a scene's start while the thumb is past it: the picture would cut back to the
-   scene before, and on again) */
-for (const s of this._shots()) if (s.from) { const b = this._posOf(s.from); if (fs >= b && S.lead >= b && to < b) to = b; }
-const door = this._posOf([4, OUT.from]);
-if (!this._still() && this._leftNow === false && S.lead <= door) to = Math.min(to, door);
-return this._follow(S, fs, to, OUT);
+const S = this._camS || (this._camS = {});
+S.lead = fs; S.locked = true;
+return fs;
 }
 
 _shots() { return this._film ? this._film.shots : []; }
@@ -4518,8 +4480,11 @@ this._coverOf = now.shot.id;
 }
 
 _paintLeavingAt(ctx, W, H, was, now, p, a) {
+/* (the walk out into the evening is one camera: the two pictures lie exactly on one another, neither softened nor
+   grown, and only the light changes) */
+const one = (was.shot.id === 'out' && now.shot.id === 'evening') || (was.shot.id === 'evening' && now.shot.id === 'out');
 const c = this._softCv || (this._softCv = doc.createElement('canvas'));
-const k = ctx.getTransform().a / (1 + 2 * p), cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
+const k = ctx.getTransform().a / (1 + (one ? 0 : 2 * p)), cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
 if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
 const x = c.getContext('2d');
 x.setTransform(k, 0, 0, k, 0, 0);
@@ -4538,8 +4503,8 @@ moved = this._placed[0]; this._placed = null;
 /* (the live screen goes with its picture, so the scene is left exactly as it stood) */
 const S = was.scr, R = S && S.rect, zoom = moved && R ? moved.w / R.w : 1;
 if (S) this._layFlat(x, k, S, moved && R ? S.pts.map((q) => [moved.x + (q[0] - R.x) * zoom, moved.y + (q[1] - R.y) * zoom]) : S.pts);
-const g = 1 + GROW * p;
-this._leaveNow = { from: was.shot.id, to: now.shot.id, a: a, scale: g * (moved && R ? zoom : 1), screen: S ? S.name : null };
+const g = one ? 1 : 1 + GROW * p;
+this._leaveNow = { from: was.shot.id, to: now.shot.id, u: was.u, last: this._count(was.shot) - 1, a: a, scale: g * (moved && R ? zoom : 1), screen: S ? S.name : null };
 ctx.globalAlpha = a;
 ctx.drawImage(c, -W * (g - 1) / 2, -H * (g - 1) / 2, W * g, H * g);
 ctx.globalAlpha = 1;
@@ -4673,11 +4638,13 @@ const lv = M[AWAY].s != null && !stl ? since(AWAY, 0) : -1;
 this._leftNow = lv >= LEAVE.gone;
 if (lv >= 0 && lv < LEAVE.gone && !this._snap) this._moving = true;
 const due = (k, v) => M[k] && M[k].s != null && now >= ch.due(k, v);
-this._markNow = due(4, TP[4].fx.caption) ? 3 : due(3, TP[3].fx.white) || on(4, 0) ? 2 : due(3, TP[3].fx.circle) ? 1 : 0;
+/* (he leaves as the attic was last seen, the marked photo still on his phone: never back to the dark room) */
 const five = this._film && this._shots().some((s) => s.id === 'attic' && this._count(s) >= 5);
+const going = five && M[AWAY].s != null;
+this._markNow = going || due(4, TP[4].fx.caption) ? 3 : due(3, TP[3].fx.white) || on(4, 0) ? 2 : due(3, TP[3].fx.circle) ? 1 : 0;
 const marked = (this._markNow || 0) >= 3 ? 4 : this._markNow ? 3 : 2;
 this._litWas = lit;
-const state = this._leftNow ? (five ? 0 : 3) : lit ? (five ? marked : 2) : up ? 1 : 0;
+const state = going ? 4 : this._leftNow ? 3 : lit ? (five ? marked : 2) : up ? 1 : 0;
 const was = this._atticState;
 this._atticState = this._to('talk.state', state, 11, 1);
 if (was !== this._atticState) this._moving = true;
