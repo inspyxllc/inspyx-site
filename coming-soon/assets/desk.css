@@ -2,6 +2,7 @@
    outline it shares. Nothing is written inside the page as a style: it is served with a rule that refuses that. */
 [hidden]{display:none !important}
 .desk-bar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; padding:12px var(--gr) 12px var(--gl); background:#FFFFFF; border-bottom:1px solid var(--line)}
+.desk-name{font-weight:600; margin-right:auto}
 main.desk{display:block; max-width:1360px; margin:0 auto; padding:28px var(--gr) 56px var(--gl)}
 .desk h1{font-size:40px; line-height:1.1; overflow-wrap:anywhere}
 .desk h2{font-size:21px}

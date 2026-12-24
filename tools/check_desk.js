@@ -409,7 +409,7 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     await ctx.close();
   });
 
-  for (const [error, words] of [['role', 'This page is for inspectors. An office sign-in can\'t use it.'], ['off', 'The desk isn\'t switched on for your account.']]) {
+  for (const [error, words] of [['role', 'This page is for inspectors. A sign-in for office staff can\'t use it.'], ['off', 'Spex Office isn\'t switched on for your account.']]) {
     await group('denied ' + error, async () => {
       const s = server({ picture: plain, fail: { status: 403, error } });
       const { page, ctx } = await open(browser, { server: s });
@@ -496,7 +496,7 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     for (const action of ['start', 'uploaded']) {
       s.fail = { action, status: 409, error: 'allowance' };
       await page.click('[data-start]');
-      ok('allowance at ' + action + ': said plainly, the words and files kept', await until(async () => /This month's allowance for the desk is used up/.test(await shown(page, '[data-say]'))) && /condo template/.test(await page.inputValue('[data-ask]')) && (await shown(page, '[data-added] summary')) === 'Notes1' && !(await page.isDisabled('[data-start]')) && (await shown(page, '[data-sending]')) === '');
+      ok('allowance at ' + action + ': said plainly, the words and files kept', await until(async () => /This month's allowance for Spex Office is used up/.test(await shown(page, '[data-say]'))) && /condo template/.test(await page.inputValue('[data-ask]')) && (await shown(page, '[data-added] summary')) === 'Notes1' && !(await page.isDisabled('[data-start]')) && (await shown(page, '[data-sending]')) === '');
     }
     await page.click('[data-added] summary');
     await page.click('[data-added] button[aria-label="Remove notes.txt"]');
