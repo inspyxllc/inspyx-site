@@ -453,7 +453,9 @@ async function controls(browser, url, ok) {
       want: [...document.querySelectorAll('a[href], button, input, select, textarea, summary')].filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').slice(0, 8).map((e) => e.outerHTML.slice(0, 80))
     }));
     const got = [];
-    for (let i = 0; i < order.want.length; i++) { await page.keyboard.press('Tab'); got.push(await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80))); }
+    // (Safari's Tab key stops at the boxes only, and Option+Tab stops at everything, as in check_home.js)
+    const tab = browser.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
+    for (let i = 0; i < order.want.length; i++) { await page.keyboard.press(tab); got.push(await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80))); }
     ok(w + 'x' + h + ': Tab goes through the page in its own order, and the film holds nothing to focus', order.positive === 0 && order.film === 0 && order.hidden === 'true' && order.scenes === '01234' && got.join() === order.want.join(), got.map((g) => g.slice(0, 30)).join(' > '));
     await goTo(page, 0);
     const snd = await page.evaluate(() => { const b = document.querySelector('[data-snd]'), r = b.getBoundingClientRect(); return { shown: r.width >= 40 && r.height >= 40 && !b.hidden, label: b.getAttribute('aria-label') || b.textContent.trim(), on: b.getAttribute('aria-pressed') }; });
