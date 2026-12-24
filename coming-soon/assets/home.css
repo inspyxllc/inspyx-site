@@ -909,3 +909,9 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 @media (max-width:520px){
 .foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
+/* a short phone: the card's paragraph folds away while the scene's screen is up (home.js) */
+.card.can-fold{transition:background-color .28s ease, border-color .28s ease, color .28s ease, padding .35s ease, gap .35s ease}
+.card.can-fold.fold{padding-bottom:12px; gap:6px}
+.card.can-fold .say{max-height:10em; overflow:hidden; transition:max-height .35s ease, margin .35s ease, opacity .25s ease}
+.card.can-fold.fold .say{max-height:0; margin-top:-6px; opacity:0}
+@media (prefers-reduced-motion:reduce){.card.can-fold, .card.can-fold .say{transition:none}}

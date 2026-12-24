@@ -20,10 +20,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILM = os.path.join(ROOT, 'coming-soon', 'assets', 'film')
 SIZES = {'wide': (1280, 720), 'phone': (780, 1690)}
 # weight: a shot; on a phone a frame of it on average (the whole story stays under 6 MB); the very first picture
-SHOT_MAX, PHONE_FRAME, CLIP_MAX = 1500000, 75000, 1200000
+SHOT_MAX, PHONE_FRAME, CLIP_MAX = 1500000, 200000, 1500000
 # the pictures a visitor rests on keep their quality; the weight comes off the moving ones
 REST = {'street': 'first', 'cab': 'last', 'desk': 'last', 'attic': 'all', 'evening': 'last'}
-REST_Q = 80
+REST_Q, MOVE_Q = 90, 84
 FIRST_MAX = {'phone': 150000, 'wide': 300000}
 PER_SHEET = 8
 # in story order: where each plays, its device, and the point the camera is on
@@ -169,7 +169,7 @@ def import_shot(side, shot, subjects, device, frames):
     for k, dst in zip(used, paths):
         if k in rest:
             webp(frames[k][1], dst, None, REST_Q)
-    for q in (78, 70, 62, 54, 46, 38, 30):
+    for q in (MOVE_Q, 78, 70, 62, 54, 46, 38, 30):
         for k, dst in zip(used, paths):
             if k not in rest:
                 webp(frames[k][1], dst, None, q)
@@ -243,7 +243,8 @@ def same_pictures(frames):
             diff = [abs(pa[i] - pb[i]) for i in range(len(pa)) if not (x0 <= i % 160 <= x1 and y0 <= i // 160 <= y1)]
             same = sum(diff) / len(diff) < 1.2
         pics.append(pics[-1] if same else k)
-    return pics
+    # (the group is shown by its last frame: the one the shot is left from, with motion off or data saving)
+    return [max(j for j in range(len(frames)) if pics[j] == g) for g in pics]
 
 
 def import_clip(seq, side, shot):
@@ -267,10 +268,10 @@ def import_clip(seq, side, shot):
     check_shape(side, shot, dimensions(plate))
     px = dimensions(band[0])
     first = os.path.join(out, shot + '-00.webp')
-    webp(plate, first, None, 72)
+    webp(plate, first, None, MOVE_Q)
     sheets = [band[i:i + PER_SHEET] for i in range(0, len(band), PER_SHEET)]
     paths = [os.path.join(out, '%s-sheet%d.webp' % (shot, i)) for i in range(len(sheets))]
-    for q in (70, 60, 50, 40, 30):
+    for q in (MOVE_Q, 76, 70, 60, 50, 40, 30):
         with tempfile.TemporaryDirectory() as tmp:
             for part, dst in zip(sheets, paths):
                 png = os.path.join(tmp, 's.png')

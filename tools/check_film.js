@@ -69,6 +69,13 @@ const LOOK = () => {
       if (+getComputedStyle(page).opacity > 0.6 && x > 3 && y > 3) out.bad.push('the page\'s card covers ' + name + ' by ' + Math.round(x) + 'x' + Math.round(y));
     }
   }
+  // on a short phone the page's card has folded: it never covers the screen in the cab or at the desk
+  if (s && /^(cab|desk)$/.test(s.shot.id) && innerWidth < innerHeight && innerHeight <= 700 && sn && sn.a > 0.5) {
+    const card = document.querySelector('[data-scene="' + (s.shot.id === 'cab' ? 1 : 2) + '"] [data-card]'), r = card.getBoundingClientRect(), k = f._box4(sn.pts);
+    const x = Math.min(r.right - box.left, k.x1) - Math.max(r.left - box.left, k.x0), y = Math.min(r.bottom - box.top, k.y1) - Math.max(r.top - box.top, k.y0);
+    // (the card at its place; while it still rides up from below it passes over the picture as the page scrolls)
+    if (+getComputedStyle(card).opacity > 0.6 && r.top <= parseFloat(getComputedStyle(card).top) + 2 && x > 3 && y > 3) out.bad.push('the page\'s card covers the screen by ' + Math.round(x) + 'x' + Math.round(y));
+  }
   const seen = [];
   for (const el of document.querySelectorAll('.film-cards .fc')) {
     const st = getComputedStyle(el);
@@ -88,7 +95,10 @@ const LOOK = () => {
 };
 
 // (at rest, or after 0.4 s where the camera is still creeping under a card that is up)
-const goTo = (page, y) => page.evaluate(async (y) => { window.scrollTo(0, y); const f = window.__inspyxFilm; f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 400))]); for (let i = 0; i < 40 && f._fade; i++) await new Promise((r) => setTimeout(r, 25)); }, y);
+const goTo = (page, y) => page.evaluate(async (y) => { window.scrollTo(0, y); const f = window.__inspyxFilm; f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 400))]); for (let i = 0; i < 40 && f._fade; i++) await new Promise((r) => setTimeout(r, 25));
+  // (and for a short phone's card to have folded or unfolded)
+  const folding = document.getAnimations().filter((a) => a.transitionProperty && a.effect.target.closest && a.effect.target.closest('.card.can-fold'));
+  if (folding.length) await Promise.race([Promise.all(folding.map((a) => a.finished.catch(() => 0))), new Promise((r) => setTimeout(r, 600))]); }, y);
 
 // ---- every shot at every size, at rest: the picture, the app on the glass, and the cards clear of both
 async function shots(browser, url, ok) {
@@ -113,6 +123,53 @@ async function shots(browser, url, ok) {
     ok(at + ': the story\'s screens change as it goes: before and after the call, the calendar filling, the camera and the marked photo',
       ['phone-booked', 'attic-camera', 'attic-marked'].every((n) => screens.has(n)) && [...screens].some((n) => /^tablet-3/.test(n)), [...screens].join(' '));
     ok(at + ': no errors on the way', errs.length === 0, errs.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+}
+
+// ---- every change of shot, scrolling down and up: the scene is left exactly as it stood (its live screen goes with its
+// picture), it only fades and only grows, the new shot is on within the dissolve's first three quarters and stays
+async function leaving(browser, url, ok) {
+  for (const [w, h, desktop] of [[390, 844], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, url, { w, h, desktop });
+    const end = await page.evaluate(() => Math.round(window.__inspyxFilm._posOf([4, 'h'])));
+    const at = [];
+    let last = null;
+    for (let y = 0; y <= end; y += 60) {
+      await goTo(page, y);
+      const id = await page.evaluate(() => window.__inspyxFilm._shotNow.shot.id);
+      if (last && id !== last.id) at.push([last.y, y]);
+      last = { y, id };
+    }
+    const bad = [], done = [];
+    // (well past the change either way: a camera held under a card crosses it late)
+    for (const [from, to] of at.map((p) => [p[0], p[1] + 180]).concat(at.slice().reverse().map((p) => [p[1], p[0] - 180]))) {
+      await goTo(page, from); await page.waitForTimeout(700);
+      const r = await page.evaluate(async (to) => {
+        const f = window.__inspyxFilm, frame = () => new Promise((r) => requestAnimationFrame(r));
+        const was = { id: f._shotNow.shot.id, screen: f._screenNow && f._screenNow.a > 0.99 ? f._screenNow.screen : null };
+        window.scrollTo(0, to);
+        const t0 = performance.now(), seq = [], ids = [was.id];
+        while (performance.now() - t0 < 2500) {
+          await frame();
+          const id = f._shotNow.shot.id;
+          if (id !== ids[ids.length - 1]) ids.push(id);
+          if (f._leaveNow) seq.push(Object.assign({ t: performance.now() }, f._leaveNow));
+        }
+        return { was, ids, seq };
+      }, to);
+      const name = r.ids.join('>'), q = r.seq;
+      done.push(name);
+      if (r.ids.length === 1 || !q.length) continue;   // (no change from here, or a change that is no dissolve)
+      if (r.ids.length > 2) bad.push(name + ': went back and forth');
+      if (r.was.screen && q[0].screen !== r.was.screen) bad.push(name + ': left with ' + q[0].screen + ', stood with ' + r.was.screen);
+      for (let i = 1; i < q.length; i++) {
+        if (q[i].a > q[i - 1].a + 0.001) bad.push(name + ': came back');
+        if (q[i].scale < q[i - 1].scale - 0.001) bad.push(name + ': zoom snapped back ' + q[i - 1].scale.toFixed(3) + ' > ' + q[i].scale.toFixed(3));
+      }
+      if (q[q.length - 1].t - q[0].t > 330) bad.push(name + ': the old scene stays ' + Math.round(q[q.length - 1].t - q[0].t) + ' ms');
+    }
+    ok(w + 'x' + h + ': every change of shot, down and up, leaves the scene as it stood, only forward, and lets it go in time', bad.length === 0 && done.some((d) => d === 'desk>vent') && done.some((d) => d === 'vent>desk') && errs.length === 0, [...new Set(bad)].slice(0, 6).join(' ; ') || done.join(' '));
     await ctx.close();
   }
 }
@@ -249,7 +306,7 @@ async function weight(browser, url, ok) {
 // the cards is measured in real time and takes five minutes more: node tools/check_voice.js
 async function voice(browser, url, ok) { for (const part of ['voiceSilent', 'voiceGuards', 'voiceButton', 'voiceButtonHides', 'voiceButtonClear', 'voiceStillButton']) await VOICE[part](browser, url, ok); }
 
-const PARTS = { weight, opening, controls, still, rest, shots, voice };
+const PARTS = { weight, opening, controls, still, rest, shots, leaving, voice };
 async function film(browser, url, ok) {
   for (const [name, part] of Object.entries(PARTS)) {
     const t = Date.now();

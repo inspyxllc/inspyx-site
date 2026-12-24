@@ -301,7 +301,7 @@ var UNDER_GAP = 18, SMALL_CARD = 0.74, DESK_PAIR = 178;
 /* A change of shot: how long it takes, ms, the share of it (in its middle) in which the two pictures lie over one
    another, and how much the leaving one grows. */
 /* The room two small cards take under a phone's screen, px. */
-var STACK_ROOM = 118;
+var STACK_ROOM = 118, FOLD_H = 700, FOLDS = { cab: 1, desk: 2 };
 var DISSOLVE_MS = 360, MIX = 0.5, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
 var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
@@ -1836,7 +1836,7 @@ const geo = [], tops = wide ? { 1: 88, 2: 88, 3: 88, 4: 88 } : { 1: 353, 2: 376,
 for (let i = 0; i < cards.length; i++) {
 const el = cards[i], sec = el.parentNode;
 if (!sec || !sec.getAttribute) continue;
-const n = parseInt(sec.getAttribute('data-scene'), 10), h = el.offsetHeight;
+const n = parseInt(sec.getAttribute('data-scene'), 10), h = el.classList.contains('fold') && el._fullH ? el._fullH : (el._fullH = el.offsetHeight);
 if (!(h > 0)) continue;
 const stick = parseFloat(window.getComputedStyle(el).top) || 0;
 if (!wide && n >= 1 && n <= 4) tops[n] = stick + h;
@@ -2202,12 +2202,14 @@ if (next && (!next.from || this._posOf(next.from) - this._lastFs < 1.2 * this._v
 const was = this._paintWas;
 /* (back to the scene it is still leaving, before the new one has shown: no dissolve, it never left) */
 if (was && was.shot !== now.shot && this._fade && this._fade.shot === now.shot && this._now - this._fade.t0 < DISSOLVE_MS * (0.5 - MIX / 2)) this._fade = null;
-else if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now };
+else if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now, scr: this._grabScreen() };
 this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
 this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
 this._quad = this._quadBlend(now.shot, this._placed);
+this._rectNow = this._placed[0] || null;
 this._placed = null;
+this._leaveNow = null;
 let shotIn = 1;
 if (this._fade) {
 /* A quick film dissolve, on the clock, so the page is never at rest inside one: the leaving scene softens and grows a
@@ -2221,6 +2223,7 @@ this._moving = true; shotIn = cl((p - to) / (1 - to));
 else this._fade = null;
 }
 this._paintWas = now;
+this._fold(now.shot);
 /* (wide: a light mist behind the first screen's words, gone as they are) */
 if (this._isWide && this._frH && now.shot.id === 'street') {
 const m = 0.78 * (1 - cl(this._lastFs / 320)), x = this._frH[0];
@@ -4102,6 +4105,9 @@ if (up && fs > w0) {
 S.crawl = Math.min(4 * CAM.wait, S.crawl + this._dt * CAM.crawl);
 to = Math.min(fs, w0 + CAM.wait * (1 - Math.exp(-(fs - w0 + S.crawl) / CAM.wait)));
 } else S.crawl = 0;
+/* (held or not, it never goes back over a scene's start while the thumb is past it: the picture would cut back to the
+   scene before, and on again) */
+for (const s of this._shots()) if (s.from) { const b = this._posOf(s.from); if (fs >= b && S.lead >= b && to < b) to = b; }
 const door = this._posOf([4, OUT.from]);
 if (!this._still() && this._leftNow === false && S.lead <= door) to = Math.min(to, door);
 return this._follow(S, fs, to, OUT);
@@ -4510,17 +4516,84 @@ const x = c.getContext('2d');
 x.setTransform(k, 0, 0, k, 0, 0);
 const toVent = was.shot.id === 'desk' && now.shot.id === 'vent', v = toVent && this._val(now.shot, 'focus', now.u);
 const img = v && this._near(was.shot, Math.round(was.u));
+let moved = null;
 if (img) {
 /* (the desk picture's vent, where its render names one, else its centre, moves toward the street's: as far as the
    picture can go while it still fills the canvas, growing a fifth at most for the room) */
 const o = this._val(was.shot, 'vent', Math.round(was.u)) || [0.5, 0.5];
 const dx = (v[0] - o[0]) * p, dy = (v[1] - o[1]) * p, z = 1 + Math.min(0.2 * p, 2 * Math.max(Math.abs(dx), Math.abs(dy)));
+this._placed = [];
 this._blit(x, img.img, [o[0], o[1], 1], [o[0] + dx, o[1] + dy, z], W, H, 1, true);
+moved = this._placed[0]; this._placed = null;
 } else if (!this._paint(x, W, H, was.shot, was.u, 1)) return;
+/* (the live screen goes with its picture, so the scene is left exactly as it stood) */
+const S = was.scr, R = S && S.rect, zoom = moved && R ? moved.w / R.w : 1;
+if (S) this._layFlat(x, k, S, moved && R ? S.pts.map((q) => [moved.x + (q[0] - R.x) * zoom, moved.y + (q[1] - R.y) * zoom]) : S.pts);
 const g = 1 + GROW * p;
+this._leaveNow = { from: was.shot.id, to: now.shot.id, a: a, scale: g * (moved && R ? zoom : 1), screen: S ? S.name : null };
 ctx.globalAlpha = a;
 ctx.drawImage(c, -W * (g - 1) / 2, -H * (g - 1) / 2, W * g, H * g);
 ctx.globalAlpha = 1;
+}
+
+/* The live screen as it stands, flattened: its capture, its corners, its glare and its dimming. */
+_grabScreen() {
+const N = this._screenNow, dev = N && this._devs && this._devs[N.device], img = dev && dev.imgs[N.screen];
+if (!img || !img.naturalWidth) return null;
+const d = this._dpr, st = dev.el.style, w = Math.max(1, Math.round(parseFloat(st.width))), h = Math.max(1, Math.round(parseFloat(st.height)));
+const c = this._flatCv || (this._flatCv = doc.createElement('canvas'));
+c.width = Math.round(w * d); c.height = Math.round(h * d);
+const x = c.getContext('2d');
+x.setTransform(d, 0, 0, d, 0, 0);
+this._rr(x, 0, 0, w, h, parseFloat(st.borderRadius) || 0); x.clip();
+const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+x.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+const g = x.createLinearGradient(0, 0, w, h);
+g.addColorStop(0.08, 'rgba(255,255,255,0)'); g.addColorStop(0.14, 'rgba(255,255,255,.07)'); g.addColorStop(0.26, 'rgba(255,255,255,.025)'); g.addColorStop(0.27, 'rgba(255,255,255,0)');
+x.fillStyle = g; x.fillRect(0, 0, w, h);
+const lit = /brightness\(([\d.]+)\)/.exec(st.filter);
+if (lit) { x.fillStyle = 'rgba(0,0,0,' + Math.max(0, 1 - lit[1]).toFixed(3) + ')'; x.fillRect(0, 0, w, h); }
+return { cv: c, name: N.screen, pts: N.pts.map((q) => q.slice()), a: N.a, rect: this._rectNow };
+}
+
+/* Lays that flat screen on four corners, as the page's matrix3d did: in small triangles. `k`: the context's scale. */
+_layFlat(ctx, k, S, pts) {
+const cw = S.cv.width, ch = S.cv.height, m = this._homography(cw, ch, pts), N = 8;
+const at = (i, j) => { const u = cw * i / N, v = ch * j / N, z = m[3] * u + m[7] * v + 1; return [u, v, (m[0] * u + m[4] * v + m[12]) / z, (m[1] * u + m[5] * v + m[13]) / z]; };
+ctx.globalAlpha = S.a;
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+const p = at(i, j), q = at(i + 1, j), r = at(i + 1, j + 1), s = at(i, j + 1);
+for (const t of [[p, q, r], [p, r, s]]) {
+const [A, B, C] = t, du1 = B[0] - A[0], dv1 = B[1] - A[1], du2 = C[0] - A[0], dv2 = C[1] - A[1], den = du1 * dv2 - du2 * dv1;
+const a = ((B[2] - A[2]) * dv2 - (C[2] - A[2]) * dv1) / den, c = ((C[2] - A[2]) * du1 - (B[2] - A[2]) * du2) / den;
+const b = ((B[3] - A[3]) * dv2 - (C[3] - A[3]) * dv1) / den, d = ((C[3] - A[3]) * du1 - (B[3] - A[3]) * du2) / den;
+const gx = (A[2] + B[2] + C[2]) / 3, gy = (A[3] + B[3] + C[3]) / 3;
+ctx.save();
+ctx.setTransform(k, 0, 0, k, 0, 0);
+ctx.beginPath();
+/* (each a hair larger than itself, so no seam shows between them) */
+for (const P of t) { const dx = P[2] - gx, dy = P[3] - gy, l = Math.hypot(dx, dy) || 1; ctx.lineTo(P[2] + dx / l * 0.7, P[3] + dy / l * 0.7); }
+ctx.closePath(); ctx.clip();
+ctx.transform(a, b, c, d, A[2] - a * A[0] - c * A[1], A[3] - b * A[0] - d * A[1]);
+ctx.drawImage(S.cv, 0, 0);
+ctx.restore();
+}
+}
+ctx.globalAlpha = 1;
+}
+
+/* On a short phone the page's card folds its paragraph away while the scene's screen is up (the words stay in the
+   page for a screen reader), and unfolds it on the way back. */
+_fold(shot) {
+const short = !this._isWide && window.innerHeight <= FOLD_H, i = this._shots().indexOf(shot), Q = this._quad;
+const up = Q ? Math.hypot(Q.pts[1][0] - Q.pts[0][0], Q.pts[1][1] - Q.pts[0][1]) >= SCREEN_FROM : false;
+for (const id in FOLDS) {
+const el = this._foldEls && this._foldEls[id] || ((this._foldEls || (this._foldEls = {}))[id] = doc.querySelector('[data-scene="' + FOLDS[id] + '"] [data-card]'));
+if (!el) continue;
+const at = this._shots().findIndex((s) => s.id === id);
+el.classList.toggle('can-fold', short);
+el.classList.toggle('fold', short && (i > at || (i === at && up)));
+}
 }
 
 /* A shot at frame u: the two frames either side of it, each moved toward the place between them and laid over one
