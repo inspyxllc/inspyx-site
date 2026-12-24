@@ -57,7 +57,7 @@ GitHub changed nothing live.
     app on every device, no card over a screen or the inspector at 390x844, 375x667, 1280x720 and 1440x900, exact
     frames at rest, the first picture preloaded, no layout shift, page weight, motion off, data saving, keyboard order,
     the Skip link and the sound button. The voices' timing is measured apart, in real time:
-    `node tools/check_voice.js`. `tools/undo_checks.py` was written for the drawing's checks and no longer applies.
+    `node tools/check_voice.js`. In `tools/undo_checks.py` the home page's list of breaks was written for the drawing and is stale; its `--pages`, `--signin` and `--plan` lists still hold.
 
 - **The report section shows the web report as a product shot** (built 2026-11-12 on the branch
   `claude/report-section-web`, and published that day at his word: shown this third draft on his
