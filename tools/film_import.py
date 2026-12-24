@@ -165,6 +165,15 @@ def import_shot(side, shot, subjects, device, frames):
         check_shape(side, shot, dimensions(png))
     paths = [os.path.join(out, '%s-%02d.webp' % (shot, k)) for k in sorted(set(pics))]
     budget = SHOT_MAX if side == 'wide' else min(SHOT_MAX, PHONE_FRAME * len(paths))
+    if shot == 'attic':            # the man's phone shows the inspection in every picture, and nothing else
+        import attic_screen
+        tmp = tempfile.mkdtemp()
+        frames = list(frames)
+        for k, (f, png) in enumerate(frames):
+            if attic_screen.seen(f.get('quad')):
+                painted = os.path.join(tmp, '%s-%02d.png' % (side, k))
+                attic_screen.paint(png, f['quad'], painted)
+                frames[k] = (f, painted)
     used = sorted(set(pics))
     rest = {'first': used[:1], 'last': used[-1:], 'all': used}.get(REST.get(shot), [])
     for k, dst in zip(used, paths):

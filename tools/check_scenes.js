@@ -246,6 +246,42 @@ async function pictures(browser) {
   await ctx.close();
 }
 
+/* every picture of the man shows the inspection screen on his phone's glass, never what it was rendered with (his day,
+   the camera, the marked photo): the live screen fades in with the picture, so whatever is under it is seen */
+async function inHand(browser) {
+  console.log('\n' + ENGINE + ' the phone in his hand, in the pictures themselves');
+  const { ctx, page } = await open(browser, 1440, 900, null);
+  const off = await page.evaluate(async () => {
+    const F = window.__gwFilm, attic = F.shots.find((x) => x.id === 'attic');
+    const load = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; });
+    const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return (x, y) => g.getImageData(Math.floor(x * c.width), Math.floor(y * c.height), 1, 1).data; };
+    const want = pixels(await load(F.base + 'screens/attic-open.webp'));
+    const out = {};
+    for (const side of ['wide', 'phone']) {
+      const keys = attic.keys[side];
+      /* (the first wide picture has only the top of the phone in it: the player lays nothing on it) */
+      const all = keys.map((k, n) => ({ n: k.pic !== undefined ? k.pic : n, q: k.quad })).filter((x) => x.q);
+      if (side === 'wide') all.push({ n: 0, q: [0.572, 0.9523, 0.6229, 0.9401, 0.6643, 1.1841, 0.6121, 1.2051] });
+      for (const { n, q } of all) {
+        const name = side + '/attic-0' + n, got = pixels(await load(F.base + name + '.webp?v=' + F.v));
+        let sum = 0, count = 0;
+        for (let i = 1; i < 12; i++) for (let j = 1; j < 24; j++) {
+          const u = i / 12, v = j / 24, at = (a) => (q[a] * (1 - u) + q[2 + a] * u) * (1 - v) + (q[6 + a] * (1 - u) + q[4 + a] * u) * v;
+          const x = at(0), y = at(1);
+          if (x >= 1 || y >= 1) continue;
+          const a = got(x, y), b = want(u, v);
+          sum += Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); count++;
+        }
+        out[name] = Math.round(sum / (3 * count));
+      }
+    }
+    return out;
+  });
+  const names = Object.keys(off);
+  ok('each attic picture shows the inspection screen on the phone (' + names.length + ' pictures)', names.length >= 5 && names.every((n) => off[n] < 30), off);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await pw[ENGINE].launch();
   for (const name of NAMES) {
@@ -253,6 +289,7 @@ async function pictures(browser) {
     console.log('\n-- ' + name);
     for (const s of SIZES) await size(browser, s);
   }
+  if (NAMES.includes('attic')) await inHand(browser);
   S = LIVE.business;
   if (NAMES.includes('business')) await pictures(browser);
   await browser.close();
