@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gablewalk.com suggestions: before and after</title>
+<meta name="claude:search" content="Before-and-after page for suggested changes to the Gablewalk website. Each numbered item shows a picture of the live page today next to the same spot with the change made, with changed words marked. Works like a design review or redline for a website.">
+<style>
+:root{color-scheme:light;--ink:#1D1D1F;--soft:#4A4A50;--navy:#1F4E79;--sky:#8DBBE6;--sand:#F7DDC0;--bg:#F5F5F7;--card:#fff;--old:#B3261E;--new:#17804A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky) 0%,#BFD9EE 60%,var(--sand) 100%);padding:44px 18px 40px}
+header::before,header::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+header::before{left:-15%;bottom:-40%;width:70%;height:90%;background:radial-gradient(closest-side,rgba(255,196,140,.8),rgba(255,196,140,0));animation:drift 15s ease-in-out infinite}
+header::after{right:-10%;top:-30%;width:70%;height:110%;background:radial-gradient(closest-side,rgba(255,255,255,.8),rgba(255,255,255,0));animation:drift 19s ease-in-out infinite reverse}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,50px);line-height:1.05;letter-spacing:-.025em;margin:0 0 12px}
+header p{margin:0;max-width:640px;font-size:17px;color:#1D2B3A}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.jump a{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,.85);color:var(--ink);font-weight:650;text-decoration:none;box-shadow:0 6px 16px -10px rgba(10,30,60,.5)}
+main{max-width:1100px;margin:0 auto;padding:22px 14px 60px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:14px;color:var(--soft);margin:0 4px 18px}
+del{color:var(--old);text-decoration:line-through;text-decoration-thickness:2px;background:#FBE4E1;border-radius:4px;padding:0 3px}
+ins{color:var(--new);text-decoration:none;background:#DDF3E5;border-radius:4px;padding:0 3px;font-weight:600}
+.item{background:var(--card);border-radius:26px;padding:22px 16px 20px;margin:0 0 22px;box-shadow:0 18px 40px -30px rgba(10,30,60,.5)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--navy);color:#fff;font-weight:750;font-size:19px}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.015em;margin:6px 0 4px}
+.what{margin:6px 0 0;color:var(--soft)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+@media(min-width:760px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item{padding:26px 26px 24px}}
+figure{margin:0;perspective:900px}
+figcaption{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;margin:0 0 8px}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;color:#fff;font-size:13px}
+.b .tag{background:#6E6E73}.a .tag{background:var(--new)}
+.shot{border-radius:18px;overflow:hidden;background:#EDEEF1;box-shadow:0 14px 30px -18px rgba(10,30,60,.55),0 0 0 1px rgba(0,0,0,.06);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.a .shot{box-shadow:0 14px 30px -18px rgba(10,30,60,.55),0 0 0 3px var(--new)}
+.shot img{display:block;width:100%;height:auto}
+.shot+.shot{margin-top:10px}
+.words{margin-top:14px;border-radius:16px;background:#F7F8FA;padding:12px 14px;font-size:15.5px}
+.words p{margin:0 0 8px}.words p:last-child{margin:0}
+.note{margin:12px 0 0;font-size:14.5px;color:var(--soft)}
+.rule{margin:12px 0 0;border-radius:16px;padding:12px 14px;background:#EAF2FA;font-size:15px}
+.rule b{color:var(--navy)}
+.sample{font-size:13px;color:var(--soft);font-style:italic}
+.plain{display:grid;gap:10px}
+.plain .item{margin:0}
+footer{max-width:1100px;margin:0 auto;padding:0 18px 40px;font-size:14px;color:var(--soft)}
+@keyframes drift{50%{translate:24px -16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="wrap">
+<h1>Before and after, for every website suggestion</h1>
+<p>Each number matches the list you got. Before is the live gablewalk.com today. After is the same spot with the change made, on a private copy of the site. Nothing on the live site has changed.</p>
+<nav class="jump" aria-label="Jump to an item"></nav>
+</div></header>
+<main>
+<p class="legend"><span><del>struck red</del> words go away</span><span><ins>green</ins> words are new</span><span class="sample">Italic notes mark words I wrote as samples.</span></p>
+<div id="items"></div>
+<h2 style="margin:30px 4px 12px">12 to 14: nothing to picture</h2>
+<div class="plain" id="plain"></div>
+</main>
+<footer>Pictures taken Dec 24, 2026 at phone width (500 px) from gablewalk.com and a private preview. A small round button at the right edge of some "after" pictures is the preview's own toolbar, not part of the design.</footer>
+<script>{
+const I=(f,alt)=>`<div class="shot"><img src="i/${f}.webp" alt="${alt}" loading="lazy"></div>`;
+const items=[
+{n:1,t:"Connect your own AI page",what:"The top banner gets a moving phone that turns a request into a finding, and the Copy address button gets the site's own style.",
+ b:[["1-before","Top of the live Connect your own AI page: headline and text, the right side empty"],["1b-before","The live Copy address button in the browser's plain default style"]],
+ a:[["1-after","The example: a tilted phone where a typed request becomes a Double-tapped breaker finding"]],
+ rule:"The example's headline, \u201cConnect your own AI to Gablewalk\u201d, leads with the tool. A version that leads with the easier inspection: <ins>\u201cLet the AI you already pay for take paperwork off your inspections.\u201d</ins> <span class=\"sample\">Sample words.</span>",
+ note:"Rough edges I saw at phone width: the finding card sticks out past the phone's left edge, and the chat card touches the bottom of the banner. I'd fix both before it goes live."},
+{n:2,t:"Switch page",what:"The plain headline and text get three 3D cards that flip from the old way to Gablewalk.",
+ b:[["2-before","Top of the live Switch page: headline and a line of text"]],
+ a:[["2-after","The example: an Old way and With Gablewalk switch over three cards for the job, the phone and the office"]],
+ rule:"The cards already lead with the easier day (\u201cYou say what you see. Spex files it.\u201d). The headline still leads with the software: <del>\u201cSwitching to Gablewalk from your current home inspection software\u201d</del>. A version under your rule: <ins>\u201cMake your next inspection the easy one.\u201d</ins> <span class=\"sample\">Sample words.</span>",
+ note:"Rough edges at phone width: the banner is very tall (about two screens), the old-way job card has empty space, and the small chips wrap to two lines when the cards tilt."},
+{n:3,t:"Software cost page",what:"The text-only top gets moving 3D price towers beside Spectora's price.",
+ b:[["3-before","Top of the live cost page: headline, byline and first paragraph"]],
+ a:[["3-after","The example: plan picker, Add Mia switch, $99.90 a month, and Gablewalk and Mia towers beside a taller Spectora tower"]],
+ rule:"The headline is the question people search for, so I'd keep it. The line under it could lead with the easier inspection: <del>\u201cHere's a straight answer, with Gablewalk's numbers spelled out in full.\u201d</del> <ins>\u201cHere's what an easier inspection costs, every number spelled out.\u201d</ins> <span class=\"sample\">Sample words.</span>",
+ note:"Rough edges: the two towers touch and the Mia block is partly hidden behind Spectora's; the price counts through in-between numbers (it can show $70.69 for a moment), and the plan and Mia switch change by themselves."},
+{n:4,t:"Try-the-app demo on the home page",what:"Between the report section and the app tour, visitors can tap through the app on an iPhone, iPad or computer frame.",
+ b:[["11a-before","Today the home page goes from the report section straight to still pictures of the app"]],
+ a:[["4-after-top","The demo's heading and the iPhone, iPad, Computer picker"],["4-after","The demo's iPhone showing My day with Start with Spex"]],
+ rule:"The heading leads with the app: <del>\u201cTap around Gablewalk, right here.\u201d</del> Under your rule: <ins>\u201cSee how easy an inspection day gets.\u201d</ins> <span class=\"sample\">Sample words.</span>",
+ note:"Still open: the full automatic site check hasn't run on it, and the demo's house (907 Coral Way) doesn't match the new tour pictures (77 Coral Ridge Terrace)."},
+{n:5,t:"Support page",what:"Forgotten passwords point to the reset link, which already emails a link.",
+ b:[["5-before","Live Support page: Forgot your password? Contact us and we will start a reset for you."]],
+ a:[["5-after","Support page after: Forgot your password? Go to gablewalk.com/reset and we'll email you a link to set a new one."]],
+ words:"<p><b>Forgot your password?</b> <del>Contact us and we will start a reset for you.</del> <ins>Go to gablewalk.com/reset and we'll email you a link to set a new one.</ins></p>",sample:1},
+{n:6,t:"Refunds page",what:"Two things the Terms already say get added: canceling on the website, and the pause after a missed payment.",
+ b:[["6a-before","Live Cancel anytime list: in the app, or by email or phone"],["6b-before","Live If a payment doesn't go through list: email, retries for two weeks, update card, plan canceled"]],
+ a:[["6a-after","Cancel anytime list after: adds On our website, gablewalk.com/plan, then Cancel plan"],["6b-after","Payment list after: starts with Your account is paused right away"]],
+ words:"<p><ins>On our website: gablewalk.com/plan, then Cancel plan.</ins></p><p><ins><b>Your account is paused right away:</b> you, your team and your clients' report links can't use Gablewalk until it's paid.</ins></p>",sample:1},
+{n:7,t:"Report writing software page",what:"One of the two near-identical questions about Spex goes; the one in the questions section stays.",
+ b:[["7-before","Live page: the first section ends with Does Spex write the report for me? and its answer"]],
+ a:[["7-after","After: the first section ends with the list, and the next heading follows"]],
+ words:"<p><del>Does Spex write the report for me? Spex drafts from your voice and observations; you approve the wording. Your license and judgment stay in charge.</del></p><p>Kept lower down: \u201cDoes Spex write the whole report?\u201d</p>"},
+{n:8,t:"Pricing page",what:"The free 30 days list stops implying Mia is free, and the prices come back in the text search engines read.",
+ b:[["8-before","Live pricing: the free 30 days list says Phone, booking, and reports included."]],
+ a:[["8-after","Pricing after: the list says Booking and reports included. Mia is billed from day one."]],
+ words:"<p><del>Phone, booking, and reports included.</del> <ins>Booking and reports included. Mia is billed from day one.</ins></p><p>In the hidden text search engines read (nothing to picture): \u201c<del>.99 a month or  a year, and save .88</del>\u201d becomes \u201c<ins>$19.99 a month or $215 a year, and save $24.88</ins>\u201d, the same prices the page shows.</p>",sample:1},
+{n:9,t:"Voice reports page",what:"The cards beside the recording match what the recording shows (the dishwasher), and the title gets a stronger first line.",
+ b:[["9-before","Live stage: the recording shows a dishwasher, but the cards talk about an attic duct"]],
+ a:[["9-after","Stage after: the cards say The dishwasher leaks at the door, What severity?, and the dishwasher report wording"]],
+ words:"<p><b>You say:</b> <del>\u201cAttic, duct pulled off the boot, air blowing into the attic.\u201d</del> <ins>\u201cThe dishwasher leaks at the door.\u201d</ins></p><p><b>Report language:</b> <del>\u201cA supply duct is disconnected at the boot in the attic\u2026\u201d</del> <ins>\u201cWater leaks from the dishwasher door while it runs. Recommend repair by a qualified appliance technician.\u201d</ins></p><p><b>Title in Google and the browser tab:</b> <del>Writing a home inspection report by voice \u2014 Gablewalk</del></p><p>Suggested before your rule: Voice Home Inspection Report App for iPhone | Gablewalk</p><p>Under your rule: <ins>Easier Inspections: Your Report Done by Voice, On Site | Gablewalk</ins></p>",sample:1,
+ note:"For search, people type \u201cvoice inspection report app\u201d, so I'd keep \u201cvoice\u201d and \u201creport\u201d in the title and move \u201capp\u201d to the description under it."},
+{n:10,t:"Tagline on every page",what:"Two older wordings become \u201cRun a fully staffed inspection business without hiring anyone.\u201d",
+ b:[["10a-before","Live pricing closing band: Run your inspection business without hiring anyone."],["10b-before","Live AI report accuracy page lead: Run your home inspection office without hiring anyone."]],
+ a:[["10a-after","Pricing closing band after: Run a fully staffed inspection business without hiring anyone."],["10b-after","AI report accuracy page after, with the same line"]],
+ words:"<p><del>Run your inspection business without hiring anyone.</del> / <del>Run your home inspection office without hiring anyone.</del> \u2192 <ins>Run a fully staffed inspection business without hiring anyone.</ins></p>",
+ note:"The old wordings are on 24 pages, more than the list said: the closing band of pricing, terms, privacy, refunds and other pages, and the first line of most guide and comparison pages."},
+{n:11,t:"Home page app tour pictures",what:"Two fixes to the tour's phone pictures.",
+ b:[["11a-before","Live My Day picture: 3 inspections, first at 10:00 AM, and 18 reports to finish"],["11b-before","Live Say it. Spex files it. picture: the floating card covers the OK button"]],
+ a:[["11b-after","After: the floating card moves to the top corner, and OK and Not now show"]],
+ note:"\u201c18 reports to finish\u201d next to 3 inspections looks off. The fix is a new screenshot from the app with a smaller number, so there's no after picture for that one yet. In the second fix, the moved card now covers the phone's clock, which I'd tidy before it goes live."}
+];
+const plain=[
+{n:12,t:"Best software lists",w:"Ask Guideflow and SoftwareWorld to add Gablewalk. Nothing changes on your site."},
+{n:13,t:"InterNACHI vendor page",w:"$49 a month or $499 a year. I suggest waiting until you have a member offer."},
+{n:14,t:"Site code on GitHub",w:"Choose whether it stays public. Your free test machines need it public."}];
+const fig=(cls,label,list)=>`<figure class="${cls}"><figcaption><span class="tag">${label}</span></figcaption>${list.map(([f,a])=>I(f,a)).join('')}</figure>`;
+document.getElementById('items').innerHTML=items.map(x=>`<section class="item" id="item-${x.n}"><div class="head"><span class="num">${x.n}</span><div><h2>${x.t}</h2><p class="what">${x.what}</p></div></div>
+<div class="pair">${fig('b','Before \u00b7 live today',x.b)}${x.a?fig('a','After',x.a):''}</div>
+${x.words?`<div class="words">${x.words}${x.sample?'<p class="sample">The green words are samples I wrote. Change any of them.</p>':''}</div>`:''}
+${x.rule?`<p class="rule"><b>Your rule, the easier inspection first:</b> ${x.rule}</p>`:''}
+${x.note?`<p class="note">${x.note}</p>`:''}</section>`).join('');
+document.getElementById('plain').innerHTML=plain.map(x=>`<section class="item" id="item-${x.n}"><div class="head"><span class="num">${x.n}</span><div><h2>${x.t}</h2><p class="what">${x.w}</p></div></div></section>`).join('');
+document.querySelector('.jump').innerHTML=[...items,...plain].map(x=>`<a href="#item-${x.n}">${x.n}</a>`).join('');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!still&&matchMedia('(hover:hover)').matches){document.querySelectorAll('.shot').forEach(s=>{s.addEventListener('pointermove',e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;s.style.transform=`rotateY(${x*6}deg) rotateX(${-y*5}deg) translateY(-3px)`});s.addEventListener('pointerleave',()=>s.style.transform='')})}
+}</script>
+</body></html>
