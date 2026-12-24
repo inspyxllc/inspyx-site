@@ -150,7 +150,10 @@ html.film-night .bar .btn-sm{background:var(--glass-btn); color:var(--glass-btn-
 
 /* The film: fixed behind the page on phones */
 .film{position:fixed; top:0; left:max(0px, calc(50% - var(--col) / 2)); width:min(100%, var(--col)); height:100vh; height:100lvh; z-index:0; background:var(--sky) linear-gradient(180deg, var(--sky) 0%, #D9E4EA 55%, #F8DDBE 100%)}
-.film canvas{display:block; width:100%; height:100%}
+.film canvas{display:block; position:relative; width:100%; height:100%}
+/* the first picture, under the canvas until it draws; kept where the canvas keeps it (align in assets/film/config.js) */
+.film-first{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 100%}
+@media (min-width:960px) and (min-height:520px){.film-first{object-position:50% 60%}}
 /* The attic's cards as page elements, laid over the canvas in the film's own box (home.js, PageCards): moved only by
    the film's own frames (transform and opacity, never a transition), hidden from screen readers and never selected,
    since the page already carries the same words as text. Two materials from the report stage below: paper for
