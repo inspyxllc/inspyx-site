@@ -2222,7 +2222,8 @@ ctx.fillStyle = g; ctx.fillRect(0, 0, x + 320, Hc);
 /* past the film's end, while the page's white sheet rises over it, the night goes on deepening */
 const q5 = T >= 5 ? this._underSheet() : 0;
 if (q5 > 0) { ctx.fillStyle = 'rgba(6,9,28,' + (0.3 * q5).toFixed(3) + ')'; ctx.fillRect(0, 0, W, Hc); }
-this._nightWant = !!now.shot.night;
+/* (the way in through the vent starts in daylight on the street: the page goes dark only past its middle) */
+this._nightWant = !!now.shot.night && (now.shot.id !== 'vent' || now.u > (this._count(now.shot) - 1) * 0.55);
 this._eveWait = !still && !this._isWide && inAttic;
 /* (what lies beyond the picture's edges takes its colours: the phone's ground under the film, the lid over it) */
 const rgb = (name) => { const v = !this._isWide && this._val(now.shot, name, now.u); return v ? 'rgb(' + v.map(Math.round).join(', ') + ')' : now.shot[name] || ''; };
