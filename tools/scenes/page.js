@@ -18,7 +18,12 @@
        once she has answered: the call is told again from there. */
     { n: 1, name: 'mia', shot: 'cab', beats: ['price', null], tablet: function (at) { return at('message') ? 2 : 1; }, pack: 'call', again: 'answered',
       lines: function () { return window.__mia.lines; } },
-    { n: 2, name: 'business', shot: 'desk', beats: ['booked', null], tablet: function (at) { return at('marcus') ? 3 : at('booked') ? 2 : 1; } }
+    { n: 2, name: 'business', shot: 'desk', beats: ['booked', null], tablet: function (at) { return at('marcus') ? 3 : at('booked') ? 2 : 1; } },
+    /* The attic: the film still flies in through the vent and draws the room; `frame` is its picture with his phone up
+       in the dark, `litFrame` the same one lit, shown from the scene's 'light' beat. tablet() 2 = the light is on.
+       Its phone rises only once the man's own is up in the picture. */
+    { n: 3, name: 'attic', shot: 'attic', frame: 1, litFrame: 4, beats: ['zoom', null], tablet: function (at) { return at('light') ? 2 : 1; }, pack: 'talk', again: 'up',
+      lines: function () { return window.__gwAtticLines; }, ready: function (film) { return film._raise >= 1; } }
   ];
   var LEAD = 0.06, LATE = 0.3;
   /* a rise or a descent the page makes by itself, s (the scene's first rise is its own); and how far above the
@@ -61,6 +66,11 @@
         geometry: function () { return S.g; },
         control: function (p) { S.p = p; return S; }
       });
+      /* the lit room over the dark one, 0 to 1, as far as the picture behind shows at all */
+      if (S.cfg.litFrame != null) S.p.api.light = function (a) {
+        var soft = root.querySelector('[data-scenery] .soft');
+        if (S.lit && soft) S.lit.style.opacity = a * +(soft.style.opacity || 0);
+      };
       S.ready = true; S.wake();
     };
     link.onerror = function () { film._lvFail(); };
@@ -151,14 +161,20 @@
   /* the picture behind the device, without its own device and softly blurred: made from the film's own frame, once
      for each layout. False until that frame is in. */
   Live.prototype.backdrop = function () {
-    var f = this.film, shot = this.shot(), url = f._url(shot, f._stillOnly() ? f._stillOf(shot) : f._count(shot) - 1);
-    var pic = f._pic(url);
-    if (!pic.ok) return false;
+    var f = this.film, shot = this.shot(), cfg = this.cfg;
+    var url = f._url(shot, cfg.frame != null ? cfg.frame : f._stillOnly() ? f._stillOf(shot) : f._count(shot) - 1);
+    var pic = f._pic(url), lit = cfg.litFrame != null ? f._pic(f._url(shot, cfg.litFrame)) : null;
+    if (!pic.ok || (lit && !lit.ok)) return false;
     var key = url + '|' + this.g.phone;
     if (this.softKey !== key) {
       var img = pic.img, cw = Math.min(1280, img.naturalWidth), from = this.def.clean && this.cfg.from !== 'below' ? this.def.clean(img, this.g.phone) : img;
       var soft = Ed.blurCanvas(from, cw, 4 * cw / this.g.pic.w), box = this.root.querySelector('[data-scenery]');
       soft.className = 'soft'; box.innerHTML = ''; box.appendChild(soft);
+      this.lit = null;
+      if (lit) {
+        this.lit = Ed.blurCanvas(lit.img, cw, 4 * cw / this.g.pic.w);
+        this.lit.className = 'lit-soft'; this.lit.style.opacity = 0; box.appendChild(this.lit);
+      }
       this.softKey = key;
     }
     return true;
@@ -262,10 +278,12 @@
     if (!this.ready) return;
     var up = this.state === 'up', inside = o.e >= o.marks[0] - (up ? 40 : 0) && o.e < o.h + o.away;
     var wanted = inside && this.shotAt() && !o.gone;
-    var atOnce = o.settle || o.held || o.still;
+    /* (with the film off the screen nothing draws again: whatever is on its way ends now) */
+    var atOnce = o.settle || o.held || o.still || o.gone;
     if (!o.gone && o.e > -o.vh && o.e < o.h + 2 * o.vh && !this.lay()) return;
     if (this.state === 'off') {
       if (!wanted || !this.p || !this.lay()) return;
+      if (!atOnce && this.cfg.ready && !this.cfg.ready(this.film)) return;
       if (!atOnce && Math.abs(o.speed) >= FAST) return;
       this.from = null;
       this.start(atOnce || this.seen, atOnce);
@@ -283,7 +301,7 @@
     }
     if (this.p && this.g && this.onShot()) { var q = this.quad(this.g); if (q) this.p.L.quad = q; }
     if (this.state === 'down') {
-      this.k = Math.max(0, this.k - o.dt / MOVE_S);
+      this.k = o.gone ? 0 : Math.max(0, this.k - o.dt / MOVE_S);
       if (this.k <= 0) { this.off(); this.wake(); return; }
       this.after();
     } else if (this.state === 'up') {

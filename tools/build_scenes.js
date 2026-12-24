@@ -6,8 +6,11 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..'), SRC = path.join(__dirname, 'scenes'), OUT = path.join(ROOT, 'coming-soon', 'assets');
-const SCENES = ['mia', 'business'];                       // one name for each scene-<name>.js / .css in the page
+const SCENES = ['mia', 'business', 'attic'];                       // one name for each scene-<name>.js / .css in the page
 const FILES = ['edit.js', 'shell.js', 'shell.css'].concat(...SCENES.map((n) => ['scene-' + n + '.js', 'scene-' + n + '.css']));
+
+// pictures a scene asks for by a built name; sent as WebP (the lab's are JPEG, three times the size)
+const WEBP = { attic: ['attic-feed', 'attic-feed-dim', 'attic-feed-lit2'] };
 
 const lab = process.argv[2];
 if (lab) {
@@ -18,6 +21,7 @@ if (lab) {
     for (const a of new Set([...(js + css).matchAll(/assets\/([\w.-]+\.\w+)/g)].map((m) => m[1]))) {
       if (fs.existsSync(path.join(lab, 'assets', a))) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
     }
+    for (const a of WEBP[n] || []) fs.copyFileSync(path.join(lab, 'assets', a + '.jpg'), path.join(SRC, 'assets', a + '.jpg'));
   }
 }
 
@@ -46,9 +50,43 @@ const EDITS = [
   [1, "document.documentElement.classList.remove('playing');", "top.classList.remove('playing');"],
   [1, 'var took = goLive();', "var took = goLive();\n      if (host) top.classList.add('touched');"],
   [1, "$('[data-replay]').addEventListener('click', replay);", "$('[data-replay]', box).addEventListener('click', replay);"],
+  [1, 'var api = {\n      L: L,', 'var api = {\n      root: box, L: L,'],
   [1, 'def.build(api);\n    layout();',
     'def.build(api);\n    if (host) return host.control({\n      api: api, L: L, layout: layout, place: place, film: film, liveSeg: liveSeg, replay: replay,\n      state: function () { return { pose: pose, out: lastOut }; }, setFrom: function (v) { from = v; }\n    });\n    layout();']
 ];
+
+// The same for a scene file that reaches for the lab page itself: in the home page it lives in its own layer.
+const SCENE_EDITS = {
+  attic: [
+    [1, "heroEl = document.querySelector('[data-hero]');", "heroEl = a.root.querySelector('[data-hero]');"],
+    [1, 'document.body.appendChild(cardBox);', 'api.root.appendChild(cardBox);'],
+    /* (the page already carries these words as text, beside the film) */
+    [1, "document.body.appendChild(api.h('<div class=\"sr-talk\">'", "void (api.h('<div class=\"sr-talk\">'"],
+    [1, 'var cardLeft = 434,', 'var cardLeft = L.safe.x0 - 4,'],
+    [1, 'var top = 138, bottom', 'var top = L.safe.y0, bottom'],
+    /* the lit attic behind is the film's own picture (page.js), not a second one */
+    [1, "lit = { wide: { img: load('attic-wide-lit') }, phone: { img: load('attic-phone-lit') } };", 'lit = { wide: {}, phone: {} };'],
+    [1, 'function sceneLight(a) {', 'function sceneLight(a) {\n    if (api.light) return api.light(a);'],
+    [1, "var LEAD = 0.06, LAG = 1.0;", "var LEAD = 0.06, LAG = 1.0;\n  window.__gwAtticLines = LINES.filter(function (l) { return l.who !== 'filed'; }).map(function (l) { return { start: l.at + LAG }; });"]
+  ]
+};
+
+function edit(file, text, edits) {
+  for (const [n, was, now] of edits) {
+    const got = text.split(was).length - 1;
+    if (got !== n) throw new Error(file + ' has changed: expected ' + n + ' of "' + was.split('\n')[0] + '", found ' + got + '. Update tools/build_scenes.js.');
+    text = text.split(was).join(now);
+  }
+  return text;
+}
+function sceneJs(n) {
+  let t = edit('scene-' + n + '.js', read('scene-' + n + '.js'), SCENE_EDITS[n] || []);
+  if (WEBP[n]) {
+    t = edit('scene-' + n + '.js', t, [[1, "i.src = 'assets/' + name + '.jpg';", "i.src = 'assets/' + name + '.webp';"]]);
+    for (const a of WEBP[n]) t = t.split('assets/' + a + '.jpg').join('assets/' + a + '.webp');
+  }
+  return pictures(t);
+}
 
 function shell(text) {
   for (const [n, was, now] of EDITS) {
@@ -77,9 +115,9 @@ function scoped(css, at = '.lv') {
 const esbuild = process.env.ESBUILD || path.join(require('os').homedir(), '.npm/_npx/beb367dfa21eb3f5/node_modules/.bin/esbuild');
 const min = (text, loader) => cp.execFileSync(esbuild, ['--minify', '--loader=' + loader, '--log-level=warning'], { input: text, maxBuffer: 64 << 20 });
 const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
-const pictures = (t) => t.replace(/(["'(])assets\/(?=[\w.-]+\.\w+)/g, '$1/assets/scenes/');
+const pictures = (t) => t.replace(/(["'(])assets\//g, '$1/assets/scenes/');
 
-const js = [read('edit.js'), shell(read('shell.js')), read('page.js')].concat(SCENES.map((n) => pictures(read('scene-' + n + '.js')))).join('\n;\n');
+const js = [read('edit.js'), shell(read('shell.js')), read('page.js')].concat(SCENES.map(sceneJs)).join('\n;\n');
 const css = [scoped(read('shell.css'))].concat(SCENES.map((n) => scoped(pictures(read('scene-' + n + '.css')), '.lv:where(.s-' + n + ')'))).concat(read('page.css')).join('\n');
 
 const names = {};
@@ -95,10 +133,14 @@ const ship = new Set();
 for (const n of SCENES) {
   const t = read('scene-' + n + '.js') + read('scene-' + n + '.css');
   const backdrops = new Set([...t.matchAll(/\bsrc:\s*['"]assets\/([\w.-]+)/g)].map((m) => m[1]));
-  for (const m of t.matchAll(/assets\/([\w.-]+\.\w+)/g)) if (!backdrops.has(m[1])) ship.add(m[1]);
+  for (const m of t.matchAll(/assets\/([\w.-]+\.\w+)/g)) if (!backdrops.has(m[1]) && !(WEBP[n] || []).includes(m[1].replace(/\.jpg$/, ''))) ship.add(m[1]);
 }
 fs.mkdirSync(path.join(OUT, 'scenes'), { recursive: true });
 for (const f of ship) fs.copyFileSync(path.join(SRC, 'assets', f), path.join(OUT, 'scenes', f));
+for (const n of SCENES) for (const a of WEBP[n] || []) {
+  cp.execFileSync('cwebp', ['-quiet', '-q', '82', '-m', '6', path.join(SRC, 'assets', a + '.jpg'), '-o', path.join(OUT, 'scenes', a + '.webp')]);
+  ship.add(a + '.webp');
+}
 for (const f of fs.readdirSync(path.join(OUT, 'scenes'))) if (!ship.has(f)) fs.unlinkSync(path.join(OUT, 'scenes', f));
 console.log('scenes/: ' + [...ship].join(' '));
 

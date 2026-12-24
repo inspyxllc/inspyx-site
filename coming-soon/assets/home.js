@@ -80,7 +80,7 @@ var DESK_MOMENTS = [0.06, 0.43, 0.84], DESK_AWAY = 60, DESK_FROM = 715;
 var CALL_MOMENTS = [0.056, 0.51, 0.776], CALL_AWAY = 60;
 /* the live scenes (tools/scenes): which shot's picture holds each one's device. Mia's marks are px into her stretch:
    the camera arrives at the cab's phone by the first and holds there */
-var LIVE_SHOT = { 1: 'cab', 2: 'desk' }, CALL_LIVE = [1000, 1250, 1500];
+var LIVE_SHOT = { 1: 'cab', 2: 'desk', 3: 'attic' }, CALL_LIVE = [1000, 1250, 1500], TALK_LIVE = [0.02, 0.5, 0.81], TALK_AWAY_PX = 400;
 /* where the call's part of its stretch starts, px into it (it ends 150 px before the stretch does); the call is drawn
    from 40 px before it (CALL_ON, in film time) */
 var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
@@ -1518,7 +1518,7 @@ this._bars(st);
 this._hintAt(st);
 this._heroFade(st);
 this._sndStep(now);
-if (off) { this._lvStep(st, gapMs, true); if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
+if (off) { const stale = this._picsNew; this._lvStep(st, gapMs, true); if (this._picsNew && !stale) { this._picsNew = false; this._lvStale = true; } if (this._vo) this._voiceStep(now, st); this._night(false); this._wait(4, false); this._wait(2, false); this._wait(3, false); this._moving = false; this._cards.begin(null); this._cards.end(); return this._done(false); }
 const W = cv.clientWidth, Hc = cv.clientHeight;
 if (!W || !Hc) return this._done(true);
 /* On a phone the canvas is as tall as the screen with the browser's bars tucked away; the cards are composed for
@@ -1537,6 +1537,8 @@ this._repPics();
 this._repStep(now, st);
 if (st > 0) this._lvLoad();
 this._lvStep(fs, gapMs, false, settle);
+/* (a scene that ended while the film was off the screen: its picture is painted now) */
+if (this._lvStale) { this._lvStale = false; this._picsNew = true; }
 if (this._vo) this._voiceStep(now, st);
 const talk = this._talkU, desk = this._deskU, call = this._callU;
 const hk = Math.max(-120, Math.round(this._heroY));
@@ -4119,7 +4121,9 @@ doc.documentElement.classList.add('lv-scenes');
 /* the camera arrives at the tailgate as the scene's first mark is reached and holds the last picture from there, the
    one the device rises out of (motion off and data saving: that one too) */
 this._lvWas = [];
+/* (the attic's shot keeps its own length: the way out follows from its end) */
 for (const n in LIVE_SHOT) {
+if (+n === 3) continue;
 const shot = this._film.shots.find((s) => s.id === LIVE_SHOT[n]);
 this._lvWas.push([shot, shot.to, shot.still]);
 shot.to = [+n, 'LV']; shot.still = 1;
@@ -4153,7 +4157,7 @@ this._picsNew = true; this.wake();
 _lvMarks(n, h) {
 if (n === 1) return CALL_LIVE;
 const sp = this._seqSpan(n, this._V, h);
-return DESK_MOMENTS.map((m) => sp[0] + m * (sp[1] - sp[0]));
+return (n === 3 ? TALK_LIVE : DESK_MOMENTS).map((m) => sp[0] + m * (sp[1] - sp[0]));
 }
 
 /* A live scene's spoken line, under the voice's own rules: it waits for no one (false: say it again next frame), it
@@ -4181,11 +4185,11 @@ if (!this._lv) return;
 for (const x of this._lv.all) {
 const n = x.cfg.n, q = (this._scn || []).find((s) => s.n === n);
 if (!q) continue;
-const tab = x.tablet(), was = x.state, away = n === 1 ? CALL_AWAY : DESK_AWAY;
+const tab = x.tablet(), seen = x.seen, was = x.state, away = n === 1 ? CALL_AWAY : n === 2 ? DESK_AWAY : TALK_AWAY_PX;
 x.step({ e: fs + this._V - q.top, h: q.h, away: away, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
 settle: !!settle, held: !!this._held, still: this._still(), speed: this._speed || 0, dt: this._held ? 0 : this._mode === 'step' ? Math.max(0, gapMs) / 1000 : Math.min(Math.max(0, gapMs), 50) / 1000 });
 /* (the canvas is painted again only when what lies on it or around it changes: the picture's own screen, a card) */
-if (x.state !== was || x.tablet() !== tab) this._picsNew = true;
+if (x.state !== was || x.tablet() !== tab || x.seen !== seen) this._picsNew = true;
 }
 }
 
@@ -4399,6 +4403,8 @@ return this._atticScreen();
    the captioned photo. One capture stands for a missing one. */
 _atticScreen() {
 const m = this._markNow || 0, have = (n) => !!this._film.screens[n];
+/* (the live scene ends back on the inspection, a few items further on) */
+if (this._lvOwns(3)) return m && have('attic-done') ? 'attic-done' : 'attic-open';
 if (!m && !this._litWas && have('attic-open')) return 'attic-open';
 if (m >= 3) return 'attic-marked';
 if (m === 2 && have('attic-white')) return 'attic-white';
@@ -4755,6 +4761,7 @@ if (ud != null) { this._sC = small(H - 8 - ud, DESK_PAIR); this._deskRoomy = H -
 _spex(ctx, W, H, t, T, shown) {
 const u = this._talkU || 0, TP = this._talkPlan(), now = (this._now || 0) / 1000, Hc = this._Hc || H;
 this._life = this._lifeA > 0 && shown ? 2 : 0;
+if (this._lvOwns(3)) return this._spexLive(T);
 const sc = (this._scn || []).find((x) => x.n === 3), sp = sc ? this._seqSpan(3, this._V, sc.h) : [0, 675];
 const give = 24 / Math.max(300, sp[1] - sp[0]);
 let stl = this._still() ? (this._talkStill >= 0 ? TALK_STILLS[this._talkStill] : [-1, 0]) : null;
@@ -4780,18 +4787,7 @@ this._markNow = going || due(4, TP[4].fx.caption) ? 3 : due(3, TP[3].fx.white) |
 const marked = (this._markNow || 0) >= 3 ? 4 : this._markNow ? 3 : 2;
 this._litWas = lit;
 const state = going ? 4 : this._leftNow ? 3 : lit ? (five ? marked : 2) : up ? 1 : 0;
-const was = this._atticState;
-/* (between the empty attic, where no phone is in view, and the phone up: one short eased dissolve on the clock, never a
-   spring through a place between; from a later picture the spring comes back to the first with the phone first) */
-const jump = this._snap || this._raise == null, K = this._springs || (this._springs = {});
-const later = !state && !jump && K['talk.state'] && K['talk.state'].x > 1.05, want = state || later ? 1 : 0;
-const r0 = this._raise, r = jump ? want : Math.max(0, Math.min(1, r0 + (want ? 1 : -1) * this._dt / RAISE_S));
-this._raise = r;
-if (r !== r0 && r !== want) this._moving = true;
-if (r < 1) { K['talk.state'] = { x: 1, v: 0, at: this._fc }; this._atticState = this._ease(r); }
-else this._atticState = Math.max(1, this._to('talk.state', later ? 1 : state || 1, 11, 1));
-if (r > 0 && r < 1) this._moving = true;
-if (was !== this._atticState) this._moving = true;
+this._atticShow(state);
 /* The flash goes off once, on its cue: a white veil over the picture for the first moments of it. */
 const fPose = kPose === 2 ? pm - TP[2].fx.flash : null;
 const fT = fPose != null ? (fPose >= 0 && fPose < 1.5 ? fPose : -1) : this._shot('talk.flash', plays(2) ? since(2, TP[2].fx.flash) : -1, 0, 1.5, 1.2);
@@ -4829,6 +4825,32 @@ s: s, cs: this._isWide && this._frC ? Math.max(1, Math.min((this._frC[2] - this.
 head: head, phone: phone, cap: this._anchor('cap'), sway: [0, 0],
 light: { torch: lit ? 1 : 0, flash: flash, veil: veil, lens: phone }
 }, { M: M, TP: TP, ch: ch, now: now, stl: stl, pho: pho, slope: slope });
+}
+
+/* The attic with its scene live (tools/scenes): the film only raises his phone in the picture, turns the light on when
+   the scene does, and keeps the right screen on the phone's glass. Its talk, cards, photo and flash are the scene's. */
+_spexLive(T) {
+const x = this._lv && this._lv.of(3), q = (this._scn || []).find((s) => s.n === 3);
+const up = !!q && (this._still() || (x && x.seen) || this._lastFs + this._V - q.top >= this._lvMarks(3, q.h)[0]);
+const lit = !!x && x.tablet() === 2;
+this._markNow = x && x.seen ? 4 : 0; this._litWas = lit; this._leftNow = false; this._flashNow = 0; this._talkLive = [];
+this._atticShow(lit ? 4 : up ? 1 : 0);
+}
+
+/* Which of the attic's pictures shows, on its way to the one asked for. */
+_atticShow(state) {
+const was = this._atticState;
+/* (between the empty attic, where no phone is in view, and the phone up: one short eased dissolve on the clock, never a
+   spring through a place between; from a later picture the spring comes back to the first with the phone first) */
+const jump = this._snap || this._raise == null, K = this._springs || (this._springs = {});
+const back = !state && !jump && K['talk.state'] && K['talk.state'].x > 1.05, want = state || back ? 1 : 0;
+const r0 = this._raise, r = jump ? want : Math.max(0, Math.min(1, r0 + (want ? 1 : -1) * this._dt / RAISE_S));
+this._raise = r;
+if (r !== r0 && r !== want) this._moving = true;
+if (r < 1) { K['talk.state'] = { x: 1, v: 0, at: this._fc }; this._atticState = this._ease(r); }
+else this._atticState = Math.max(1, this._to('talk.state', back ? 1 : state || 1, 11, 1));
+if (r > 0 && r < 1) this._moving = true;
+if (was !== this._atticState) this._moving = true;
 }
 
 /* Where the attic's vent stands on the screen (a page's card waits for it, see CARD_ABOVE_VENT), in px of the canvas. */

@@ -20,6 +20,9 @@ async function open(browser, url, o) {
   page.on('request', (r) => { const u = r.url(); if (u.includes('/assets/film/')) asked.push(u.split('/assets/film/')[1].split('?')[0]); });
   await page.route('**/rest/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.route('**/_vercel/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  // (the home page's three scenes are live, tools/scenes, and checked by tools/check_scenes.js. These checks are of the
+  // film's own telling of them, which is what stands where a scene's script cannot be had: the scenes stand aside here)
+  await page.addInitScript(() => { window.__gwNoScenes = true; });
   if (o.init) await page.addInitScript(o.init);
   await page.goto(url, { waitUntil: 'load' });
   await page.addStyleTag({ content: 'html{scroll-behavior:auto !important}' });
@@ -264,9 +267,7 @@ async function words(browser, url, ok) {
       }
       return { bad, n: Object.keys(seen).length };
     });
-    // (one scene, the conversation: the call and the office are live, tools/scenes, and put up no cards of the film's;
-    // their own cards are checked by tools/check_scenes.js)
-    ok(w + 'x' + h + ': at rest wherever a speech or booking card is up, the page\'s card is whole', r.bad.length === 0 && r.n === 1, r.bad.slice(0, 8).join(' ; ') || r.n + ' scenes');
+    ok(w + 'x' + h + ': at rest wherever a speech or booking card is up, the page\'s card is whole', r.bad.length === 0 && r.n === 3, r.bad.slice(0, 8).join(' ; ') || r.n + ' scenes');
     await ctx.close();
   }
 }

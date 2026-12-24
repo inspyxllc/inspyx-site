@@ -21,8 +21,7 @@ const PAGE = (browser, url) => async (prep) => {
   const asked = [];
   ctx.on('request', (r) => { if (/\/assets\/voice\//.test(r.url())) asked.push(r.url().split('/').pop()); });
   if (prep) await prep(ctx);
-  // (the checks of the voices read the film's own call cards: Mia's live scene, tools/scenes, stands aside here; its
-  // lines are checked by tools/check_scenes.js)
+  // (the voices checked here are the film's own; the live scenes' lines are checked by tools/check_scenes.js)
   await ctx.addInitScript(() => { window.__gwNoScenes = true; });
   const page = await ctx.newPage();
   const errs = [];

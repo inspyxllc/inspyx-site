@@ -11,9 +11,11 @@ const SIZES = process.argv.slice(2).length ? process.argv.slice(2) : ['1440x900'
 // what a press does in each live scene: what is pressed, and what the device then says
 const LIVE = {
   business: { n: 2, shot: 'desk', button: '[data-day="22"]', says: /Jan 22/, mark2: 'booked' },
-  mia: { n: 1, shot: 'cab', button: '[data-act="done"]', says: /Mark as not done/, mark2: 'price' }
+  mia: { n: 1, shot: 'cab', button: '[data-act="done"]', says: /Mark as not done/, mark2: 'price' },
+  // (his attic runs half a minute, and its shot goes on a little past its section)
+  attic: { n: 3, shot: 'attic', button: '[data-room="13"]', says: /Attic › Roof deck/, mark2: 'zoom', ends: 40000, past: 520 }
 };
-const NAMES = (process.env.SCENES || 'mia,business').split(',');
+const NAMES = (process.env.SCENES || 'mia,business,attic').split(',');
 
 let failed = 0, S = null;
 const ok = (name, good, note) => { if (!good) failed++; console.log((good ? '  ok   ' : '  FAIL ') + name + (good || note === undefined ? '' : ' -> ' + JSON.stringify(note))); };
@@ -124,7 +126,7 @@ async function size(browser, name) {
   ok('scrolled past the next mark it catches up', i.t >= Math.min(booked, t1 + 1.3 * wall), { from: t1, to: i.t, wall, booked });
 
   await scrollTo(page, i.marks[2] + 20);
-  i = await until(page, (i) => i.done, 25000);
+  i = await until(page, (i) => i.done, S.ends || 25000);
   const live = await page.evaluate(() => { const x = window.__inspyxFilm._lv.of(window.__n); return x.p.api.isLive === true && x.director.time() >= x.director.seg.dur; });
   ok('it plays to its end and rests, live', i.state === 'up' && i.done && i.seen && live, i);
   const clear = await page.evaluate(() => {
@@ -169,12 +171,12 @@ async function size(browser, name) {
   await scrollTo(page, i.marks[2]);
   i = await until(page, (i) => i.state === 'up' && i.done);
   await watch(page);
-  await scrollTo(page, i.h + 160);
+  await scrollTo(page, i.h + (S.past || 160));
   i = await until(page, (i) => i.state === 'off');
   const down = await watched(page);
   ok('past its end the device goes back into the picture', down.some((s) => s.state === 'down') && i.state === 'off', i.state);
   ok('the canvas is never empty on the way', down.every((s) => !s.empty));
-  await scrollTo(page, i.h + 900);
+  await scrollTo(page, i.h + (S.past || 160) + 740);
   await page.waitForTimeout(600);
   i = await info(page);
   ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && i.shot !== S.shot, i);

@@ -41,7 +41,8 @@ SHOTS = [
 # the app's screens, in the story's order (a later one is laid over an earlier): name, width in px, may be left out
 SCREENS = [('phone-day', 720, False), ('phone-booked', 720, False), ('tablet-1', 1600, False), ('tablet-2', 1600, False),
            ('tablet-3', 1600, False), ('attic-open', 720, True), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-white', 720, True),
-           ('attic-marked', 720, False)]
+           ('attic-marked', 720, False),
+           ('attic-done', 720, True)]
 
 
 def run(*cmd):
@@ -303,6 +304,9 @@ def screens(source):
     fallback = os.path.join(source, 'phone-day.png')
     for name, width, optional in SCREENS:
         src = os.path.join(source, name + '.png')
+        # the inspection screen of the live attic scene (tools/scenes) stands in the man's phone
+        if os.path.exists(os.path.join(ROOT, 'tools', 'scenes', 'screens', name + '.png')):
+            src = os.path.join(ROOT, 'tools', 'scenes', 'screens', name + '.png')
         # the tablet's captures with the larger text stand in for the plain ones, on every layout
         if name.startswith('tablet-') and os.path.exists(os.path.join(source, name + '-big.png')):
             src = os.path.join(source, name + '-big.png')
