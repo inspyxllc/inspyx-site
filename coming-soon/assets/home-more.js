@@ -1,4 +1,4 @@
-/* Home page additions (2026-12-22): "Skip the story" lands at the tour at once, the tour's phones turn under a finger
+/* Home page additions (2026-12-22): "Skip the story" lands at the Spex Photo Walk section at once, the tour's phones turn under a finger
    or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and one phone plays a recording of
    the app when asked. It says no word of its own: every label is in the page. */
 (function () {
@@ -8,13 +8,13 @@
   var hover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   // A plain link would glide, running the whole film past in about a second.
-  var skip = document.querySelector('.hint-skip'), head = document.getElementById('tour-h');
+  var skip = document.querySelector('.hint-skip'), head = document.getElementById('walk-h');
   if (skip && head) skip.addEventListener('click', function (e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     root.setAttribute('data-arrive', '');   // home.css: no smooth scrolling while this is set
     head.scrollIntoView({ behavior: 'instant', block: 'start' });
-    if (location.hash !== '#tour-h') history.pushState(null, '', '#tour-h');
+    if (location.hash !== '#walk-h') history.pushState(null, '', '#walk-h');
     head.focus({ preventScroll: true });
     setTimeout(function () { root.removeAttribute('data-arrive'); }, 400);
   });

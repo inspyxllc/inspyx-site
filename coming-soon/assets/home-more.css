@@ -9,7 +9,6 @@
 @media (min-width:960px) and (min-height:520px){
   .hint-skip{left:0; align-self:flex-start; margin-left:218px}
 }
-#tour-h{scroll-margin-top:104px}
 .tm-store{margin:18px 0 0; text-align:center}
 .tm-store .btn{color:var(--ink); border-color:currentColor}
 .tm-store .btn:hover{color:var(--ink); border-color:currentColor; background:rgba(0,0,0,.05)}

@@ -1,5 +1,5 @@
 // Self-checks for the home page's additions (assets/home-more.js and home-more.css, 2026-12-22): the header's button,
-// "Skip the story", the app banner, the App Store button, the plan's condition, the turning phones and the recording.
+// "Skip the story", the Spex Photo Walk section, the app banner, the App Store button, the plan's condition, the turning phones and the recording.
 // usage: node tools/serve.js &   then   node tools/check_home-more.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
@@ -35,18 +35,30 @@ async function open(browser, w, h, more) {
         banner: m && m.getAttribute('content') };
     });
     ok(at + 'the header button says "Start your plan" and opens /pricing', top.btn === 'Start your plan > /pricing', top.btn);
-    ok(at + 'the skip link, named "Skip the story", stands to the right of the scroll hint, in one row, 44 px tall', top.text === (w < 480 ? 'Skip' : 'Skip the story') && top.name === 'Skip the story' && top.href === '#tour-h' && top.h >= 44 && top.row, JSON.stringify(top));
+    ok(at + 'the skip link, named "Skip the story", stands to the right of the scroll hint, in one row, 44 px tall', top.text === (w < 480 ? 'Skip' : 'Skip the story') && top.name === 'Skip the story' && top.href === '#walk-h' && top.h >= 44 && top.row, JSON.stringify(top));
     ok(at + 'the Smart App Banner tag names the app', top.banner === 'app-id=6834978525', String(top.banner));
 
     await page.focus('.hint-skip');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(700);
     const jumped = await page.evaluate(() => {
-      const t = document.getElementById('tour-h').getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(), s = document.querySelector('[data-snd]');
+      const t = document.getElementById('walk-h').getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(), s = document.querySelector('[data-snd]');
       const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
-      return { top: Math.round(t.top), bar: Math.round(bar.bottom), seen: !!hit && !!hit.closest('#tour-h'), focus: document.activeElement.id, snd: s.getAttribute('aria-pressed'), arrive: document.documentElement.hasAttribute('data-arrive') };
+      return { top: Math.round(t.top), bar: Math.round(bar.bottom), seen: !!hit && !!hit.closest('#walk-h'), focus: document.activeElement.id, snd: s.getAttribute('aria-pressed'), arrive: document.documentElement.hasAttribute('data-arrive') };
     });
-    ok(at + 'the skip link lands on the tour heading, clear of the header, with nothing over it and no sound started', jumped.top > jumped.bar && jumped.top < 160 && jumped.seen && jumped.focus === 'tour-h' && jumped.snd === 'false' && !jumped.arrive, JSON.stringify(jumped));
+    ok(at + 'the skip link lands on the Spex Photo Walk heading, clear of the header, with nothing over it and no sound started', jumped.top > jumped.bar && jumped.top < 160 && jumped.seen && jumped.focus === 'walk-h' && jumped.snd === 'false' && !jumped.arrive, JSON.stringify(jumped));
+
+    const walk = await page.evaluate(async () => {
+      const s = document.querySelector('.walk'), pics = [...s.querySelectorAll('img')];
+      pics.forEach((i) => { i.loading = 'eager'; });
+      await Promise.all(pics.map((i) => i.decode().catch(() => {})));
+      const box = s.getBoundingClientRect();
+      return { h: s.querySelector('h2').textContent, sub: s.querySelector('.walk-sub').textContent, pairs: s.querySelectorAll('.walk-pairs li').length, go: s.querySelector('.walk-go a').getAttribute('href'),
+        pics: pics.length === 3 && pics.every((i) => i.naturalWidth === 720 && i.alt.length > 10),
+        text: [...s.querySelectorAll('h2,h3,p,li')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left + 16 && r.right <= box.right - 16 && e.scrollWidth <= e.clientWidth + 1; }),
+        next: s.nextElementSibling.className };
+    });
+    ok(at + 'the Spex Photo Walk section stands before the tour with its headline, three pictured findings and the sample report, every word inside it', walk.h === 'The new way to inspect.' && walk.sub === 'Walk and talk. Spex writes it up.' && walk.pairs === 3 && walk.go === '/sample' && walk.pics && walk.text && walk.next === 'tour', JSON.stringify(walk));
 
     const store = await page.evaluate(() => { const a = document.querySelector('.tour .tm-store a'); return a.textContent + ' > ' + a.getAttribute('href') + ' ' + a.getBoundingClientRect().height; });
     ok(at + 'the tour has "Download on the App Store"', store.startsWith('Download on the App Store > ' + STORE + ' ') && parseFloat(store.split(' ').pop()) >= 44, store);
