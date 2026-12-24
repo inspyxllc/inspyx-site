@@ -202,6 +202,9 @@ def import_shot(side, shot, subjects, device, frames):
         key.update(p)
         if quad:
             key['quad'] = flat(quad)
+            if sum(c[1] for c in quad) / 4 > 1:
+                del key['quad']      # the phone is out of the picture: no screen, and no hand to point at
+                key.pop('hand', None)
             key['_png'] = png
         if side == 'phone':
             key.update(edges(frames[pics[k]][1]))

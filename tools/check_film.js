@@ -185,6 +185,90 @@ async function moments(browser, url, ok) {
   }
 }
 
+// ---- a live app screen is only ever on a phone that is in the picture: at that picture's own corners, as strong as
+// that picture, and never a second one. Scrolled down and up the whole film, resting at the office's and the attic's
+// moments, every frame sampled
+async function screens(browser, url, ok) {
+  for (const [w, h, desktop] of [[1440, 900, true], [390, 844]]) {
+    const { ctx, page } = await open(browser, url, { w, h, desktop });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, frame = () => new Promise((r) => requestAnimationFrame(r)), bad = [], layers = [];
+      let count = 0, worst = 0;
+      const blit = f._blit, draw = f._draw;
+      f._draw = function (...a) { layers.length = 0; return draw.apply(this, a); };
+      f._blit = function (...a) { const out = blit.apply(this, a); if (a[0] === this._ctx && this._placed) layers.push({ src: a[1].src, a: a[6], R: this._placed[this._placed.length - 1] }); return out; };
+      const note = (k) => { if (bad.length < 8 && !bad.some((b) => b.slice(0, 30) === k.slice(0, 30))) bad.push(k); count++; };
+      const look = () => {
+        const s = f._shotNow, sn = f._screenNow, els = [...document.querySelectorAll('.film-screen')].filter((e) => e.style.visibility === 'visible' && +e.style.opacity > 0.01);
+        if (els.length > 1) note('two live screens at ' + Math.round(window.scrollY));
+        if (!s || !layers.length || f._fade || s.shot.id === 'leave') return;
+        const where = s.shot.id + ' ' + s.u.toFixed(2);
+        const keys = f._keys(s.shot), H = f._Hc, W = f._W;
+        let seen = 0; const pts = [[0, 0], [0, 0], [0, 0], [0, 0]];
+        layers.forEach((l, i) => {
+          const k = +/-(\d+)\.webp/.exec(l.src)[1], key = keys[k] && keys[k].quad ? keys[k] : keys.find((x) => x.pic === k && x.quad);
+          if (!key) return;
+          const q = [0, 1, 2, 3].map((j) => [l.R.x + key.quad[2 * j] * l.R.w, l.R.y + key.quad[2 * j + 1] * l.R.h]);
+          if ((q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4 > H) return;    // the phone is out of the picture
+          const weight = l.a * (layers[i + 1] ? 1 - layers[i + 1].a : 1);
+          seen += weight; q.forEach((p, j) => { pts[j][0] += p[0] * weight; pts[j][1] += p[1] * weight; });
+        });
+        const on = sn && els.length;
+        if (!on) return;
+        if (seen < 0.004) return note('a live screen (' + sn.screen + ') with no phone in the picture, ' + where);
+        const off = Math.max(...pts.map((p, j) => Math.hypot(p[0] / seen - sn.pts[j][0], p[1] / seen - sn.pts[j][1])));
+        worst = Math.max(worst, off);
+        if (off > 2) note('the screen is ' + off.toFixed(0) + ' px off its phone, ' + where);
+        if (sn.w >= 72 && Math.abs(sn.a - Math.min(1, seen)) > 0.02) note('the screen is at ' + sn.a.toFixed(2) + ', its picture at ' + seen.toFixed(2) + ', ' + where);
+      };
+      const stops = [0, 1, 2, 3].map((k) => f.deskMoment(k)).concat([0.105, 0.265, 0.45, 0.7, 0.95].map((u) => f.talkScroll(u))).sort((a, b) => a - b);
+      const end = Math.round(f._posOf([4, 'h']));
+      let y = 0;
+      for (const to of stops.concat(end, 0)) {
+        const from = y, ms = Math.abs(to - from) / 900 * 1000, t0 = performance.now();
+        for (;;) { const k = Math.min(1, (performance.now() - t0) / Math.max(1, ms)); window.scrollTo(0, from + (to - from) * k); await frame(); look(); if (k >= 1) break; }
+        for (const t1 = performance.now(); to && to !== end && performance.now() - t1 < 1500;) { await frame(); look(); }
+        y = to;
+      }
+      f._blit = blit; f._draw = draw;
+      return { bad, count, worst };
+    });
+    ok(w + 'x' + h + ': a live screen only on a phone in the picture, at its corners and as strong as it, never two', r.count === 0, r.count ? r.count + ' frames: ' + r.bad.join(' ; ') : 'corners within ' + r.worst.toFixed(2) + ' px');
+    await ctx.close();
+  }
+}
+
+// ---- where a scene's speech or booking card can be read in full, the page's own card of that scene can too
+async function words(browser, url, ok) {
+  for (const [w, h, desktop] of [[1440, 900, true], [1280, 720, true], [390, 844], [375, 667]]) {
+    const { ctx, page } = await open(browser, url, { w, h, desktop });
+    const r = await page.evaluate(async () => {
+      const f = window.__inspyxFilm, frame = () => new Promise((r) => requestAnimationFrame(r)), bad = [], seen = {};
+      const places = [0, 1, 2].map((k) => f.callMoment(k)).concat([0, 1, 2, 3].map((k) => f.deskMoment(k)), [0.105, 0.265, 0.45, 0.7, 0.95].map((u) => f.talkScroll(u)));
+      for (let y = 400; y < f._posOf([4, 240]) + 200; y += 90) places.push(y);
+      places.sort((a, b) => a - b);
+      for (const y of places) {
+        for (let c = window.scrollY, i = 1; i <= 3; i++) { window.scrollTo(0, c + (y - c) * i / 3); await frame(); }
+        await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 900))]);
+        await frame(); await frame();
+        const full = [...document.querySelectorAll('.fc')].some((e) => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.99; });
+        if (!full) continue;
+        // (the line that says who is ringing is not speech or a booking: it comes with the page's card)
+        for (const [n, live] of [[1, (f._callLive || []).filter((t) => !/^(Incoming call|Mia answered)/.test(t))], [2, f._deskLive], [3, f._talkLive]]) {
+          if (!live || !live.length) continue;
+          const el = document.querySelector('[data-scene="' + n + '"] [data-card]'), h2 = el.querySelector('h2');
+          const op = Math.min(+getComputedStyle(el).opacity, +getComputedStyle(h2).opacity);
+          seen[n] = 1;
+          if (op < 0.99) bad.push('scene ' + n + ' at ' + Math.round(y) + ': its card at ' + op.toFixed(2));
+        }
+      }
+      return { bad, n: Object.keys(seen).length };
+    });
+    ok(w + 'x' + h + ': at rest wherever a speech or booking card is up, the page\'s card is whole', r.bad.length === 0 && r.n === 3, r.bad.slice(0, 8).join(' ; ') || r.n + ' scenes');
+    await ctx.close();
+  }
+}
+
 // ---- between two frames of a camera move, neither picture's edge may be seen: the step the upper (closer) one makes
 // along each of its edges, against the steps a few lines further in, for every pair, a quarter, half and three
 // quarters of the way
@@ -419,7 +503,7 @@ async function weight(browser, url, ok) {
 // the cards is measured in real time and takes five minutes more: node tools/check_voice.js
 async function voice(browser, url, ok) { for (const part of ['voiceSilent', 'voiceGuards', 'voiceButton', 'voiceButtonHides', 'voiceButtonClear', 'voiceStillButton']) await VOICE[part](browser, url, ok); }
 
-const PARTS = { weight, opening, controls, still, rest, shots, scrolling, moments, edges, leaving, voice };
+const PARTS = { weight, opening, controls, still, rest, shots, scrolling, moments, screens, words, edges, leaving, voice };
 async function film(browser, url, ok) {
   for (const [name, part] of Object.entries(PARTS)) {
     const t = Date.now();

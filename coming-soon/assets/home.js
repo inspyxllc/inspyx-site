@@ -305,6 +305,7 @@ var DUSK_MS = 240;
 var STACK_ROOM = 118, FOLD_H = 700, FOLDS = { cab: 1, desk: 2 };
 var DISSOLVE_MS = 360, MIX = 0.5, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
+var RAISE_S = 0.25;
 var FEATHER = 0.14, FLUSH = 0.003;
 var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
 var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
@@ -327,6 +328,7 @@ var CARD_AT = {
   3: { in: CARD_ABOVE_VENT, out: [0.02, 0.22] },
   4: { in: CARD_ABOVE_VENT, out: [0.02, 0.22] }
 };
+var CARD_WALK = { 1: 'desk', 2: 'vent', 3: 'out' }, CARD_OUT_PX = 200;
 /* The same on a wide screen, where the words stand in one column over the film: the first scene's card waits until
    the first screen's words have left the screen (`clear`, in px of the scene's way up the screen), so the column
    never shows two blocks of words at once; the others come and go as on a phone. */
@@ -1911,7 +1913,11 @@ if (!at) { g.at = null; continue; }
 /* (clear: where the first screen's words have left the screen, in px of this scene's way up it) */
 const q = { h: hs, end: g.end, off: g.off, ch: g.ch, stick: g.stick, vent: this._ventPlace[1], clear: this._heroEnd != null ? (wide ? this._heroGone() : this._heroEnd) - g.top + hs : 0 };
 let pin = typeof at.in === 'function' ? at.in(q) : [at.in[0] * hs, at.in[1] * hs];
-const pout = typeof at.out === 'function' ? at.out(q) : [g.end + at.out[0] * hs, g.end + at.out[1] * hs];
+let pout = typeof at.out === 'function' ? at.out(q) : [g.end + at.out[0] * hs, g.end + at.out[1] * hs];
+/* (the film's three scenes keep their card whole for as long as their own cards are up to be read: it steps back only
+   as the walk to the next scene begins, where the next shot starts) */
+const walk = this._film && this._shots().find((s) => s.id === CARD_WALK[g.n]), from = walk ? this._posOf(walk.from) : Infinity;
+if (isFinite(from)) { const e = from + hs - g.top; pout = [e, e + CARD_OUT_PX]; }
 /* (wide: the column holds one block of words at a time, so a card starts in only once the card before it is out;
    both ranges are in px of a scene's way up the screen, the earlier one turned into this scene's terms. Its way in
    is CARD_WIDE_IN px at most: a phone's is a share of the screen's height, which on a tall window would leave a
@@ -4295,7 +4301,6 @@ return this._atticScreen();
    the captioned photo. One capture stands for a missing one. */
 _atticScreen() {
 const m = this._markNow || 0, have = (n) => !!this._film.screens[n];
-if (!m && Math.round(this._atticState || 0) === 0 && have('phone-day')) return 'phone-day';
 if (!m && !this._litWas && have('attic-open')) return 'attic-open';
 if (m >= 3) return 'attic-marked';
 if (m === 2 && have('attic-white')) return 'attic-white';
@@ -4340,7 +4345,7 @@ const F = this._film;
 if (!F.screens || !shot.device || !this._keys(shot).some((k) => k.quad)) return;
 const dev = this._device(shot.device);
 if (this._stillOnly()) return;
-for (const key in F.screens) if (key.indexOf(shot.device) === 0 || (shot.device === 'attic' && key === 'phone-day')) this._screenImg(dev, key);
+for (const key in F.screens) if (key.indexOf(shot.device) === 0) this._screenImg(dev, key);
 }
 
 /* Lays the sharp screen on the glass (or takes it away). `fade`: how far a change of shot has come, `dim`: the night
@@ -4592,7 +4597,7 @@ ctx.globalAlpha = 1;
    page for a screen reader), and unfolds it on the way back. */
 _fold(shot) {
 const short = !this._isWide && window.innerHeight <= FOLD_H, i = this._shots().indexOf(shot), Q = this._quad;
-const up = Q ? Math.hypot(Q.pts[1][0] - Q.pts[0][0], Q.pts[1][1] - Q.pts[0][1]) >= SCREEN_FROM : false;
+const up = Q ? Math.hypot(Q.pts[1][0] - Q.pts[0][0], Q.pts[1][1] - Q.pts[0][1]) >= SCREEN_FROM : shot.id === 'attic';
 for (const id in FOLDS) {
 const el = this._foldEls && this._foldEls[id] || ((this._foldEls || (this._foldEls = {}))[id] = doc.querySelector('[data-scene="' + FOLDS[id] + '"] [data-card]'));
 if (!el) continue;
@@ -4678,7 +4683,16 @@ const marked = (this._markNow || 0) >= 3 ? 4 : this._markNow ? 3 : 2;
 this._litWas = lit;
 const state = going ? 4 : this._leftNow ? 3 : lit ? (five ? marked : 2) : up ? 1 : 0;
 const was = this._atticState;
-this._atticState = this._to('talk.state', state, 11, 1);
+/* (between the empty attic, where no phone is in view, and the phone up: one short eased dissolve on the clock, never a
+   spring through a place between; from a later picture the spring comes back to the first with the phone first) */
+const jump = this._snap || this._raise == null, K = this._springs || (this._springs = {});
+const later = !state && !jump && K['talk.state'] && K['talk.state'].x > 1.05, want = state || later ? 1 : 0;
+const r0 = this._raise, r = jump ? want : Math.max(0, Math.min(1, r0 + (want ? 1 : -1) * this._dt / RAISE_S));
+this._raise = r;
+if (r !== r0 && r !== want) this._moving = true;
+if (r < 1) { K['talk.state'] = { x: 1, v: 0, at: this._fc }; this._atticState = this._ease(r); }
+else this._atticState = Math.max(1, this._to('talk.state', later ? 1 : state || 1, 11, 1));
+if (r > 0 && r < 1) this._moving = true;
 if (was !== this._atticState) this._moving = true;
 /* The flash goes off once, on its cue: a white veil over the picture for the first moments of it. */
 const fPose = kPose === 2 ? pm - TP[2].fx.flash : null;
