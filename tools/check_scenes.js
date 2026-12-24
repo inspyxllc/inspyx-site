@@ -185,6 +185,8 @@ async function size(browser, name) {
   await page.waitForTimeout(600);
   i = await info(page);
   ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && (S.stays || i.shot !== S.shot), i);
+  const run = await running(page);
+  ok('gone, nothing of it goes on running', !run.changes && !run.playing, run);
 
   // back again: finished and live, with Replay
   await scrollTo(page, i.marks[2]);
@@ -220,6 +222,169 @@ async function size(browser, name) {
   ok('motion off: no rise', still.every((s) => Math.abs(s.box[2] - still[still.length - 1].box[2]) < 2), still.length);
   ok('motion off: no errors', !m.errors.length, m.errors);
   await m.ctx.close();
+}
+
+// what still happens inside the scene's layer over 1.2 s: changes to it, and videos or sounds playing
+const running = (page) => page.evaluate(() => new Promise((done) => {
+  const x = window.__inspyxFilm._lv.of(window.__n);
+  let changes = 0;
+  const seen = new MutationObserver((l) => { changes += l.length; });
+  setTimeout(() => {
+    seen.observe(x.root, { subtree: true, childList: true, attributes: true, characterData: true });
+    setTimeout(() => { seen.disconnect(); done({ changes, playing: [...x.root.querySelectorAll('video, audio')].filter((m) => !m.paused).length }); }, 1200);
+  }, 300);
+}));
+
+// sound on, from a real tap (a button of the check's own)
+const soundOn = async (page) => {
+  await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.id = '__vtap'; b.textContent = 'sound';
+    b.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;width:44px;height:44px;opacity:0.01';
+    b.onclick = () => window.__inspyxFilm.sound(!window.__inspyxFilm._vo || !window.__inspyxFilm._vo.on);
+    document.body.appendChild(b);
+  });
+  await page.click('#__vtap');
+  for (let n = 0; n < 100; n++) { if (await page.evaluate(() => { const V = window.__inspyxFilm._vo; return !!(V && V.on && V.mode.call === 'voice'); })) return true; await page.waitForTimeout(100); }
+  return false;
+};
+// the scene's lines as the voice logged them: how long each was heard, and how long it is
+const spoken = (page, from = 0) => page.evaluate((from) => { const V = window.__inspyxFilm._vo; return V.log.slice(from).filter((e) => e.scene === 'call' && e.moment === -1).map((e) => ({ line: e.line, heard: e.ended == null ? null : Math.round((e.ended - e.start) * 100) / 100, len: Math.round(V.pl.lines[e.line].len * 100) / 100, how: e.how })); }, from);
+const whole = (l) => l.heard != null && l.heard >= l.len - 0.25;
+const sounding = (page) => page.evaluate(() => !!window.__inspyxFilm._vo.pl.busy());
+const logged = (page) => page.evaluate(() => window.__inspyxFilm._vo.log.length);
+
+/* the lines, the video, Replay and a picture that does not come */
+async function manners(browser) {
+  console.log('\n' + ENGINE + ' lines, video, Replay, a picture that does not come');
+  let ctx, page, errors, i;
+  const up = async (opts, before, w = 390, h = 844) => {
+    ({ ctx, page, errors } = await open(browser, w, h, opts, before));
+    await scrollTo(page, 0);
+    return until(page, (i) => i.ready, 8000);
+  };
+  if (NAMES.includes('mia')) {
+    S = LIVE.mia;
+    i = await up({ reducedMotion: 'reduce' });
+    await soundOn(page);
+    await scrollTo(page, i.marks[0] + 120);
+    const n = await page.evaluate(() => window.__mia.lines.length);
+    let all = [];
+    for (let k = 0; k < 400; k++) { all = await spoken(page); if (all.length >= n && all.every((l) => l.heard != null)) break; await page.waitForTimeout(100); }
+    ok('motion off, sound on: every line plays to its end, once each, in order', all.length === n && all.every(whole) && all.every((l, k) => l.line === 'call' + k), all);
+    await ctx.close();
+    for (const how of ['scrolled away', 'sound off']) {
+      i = await up({ reducedMotion: 'reduce' });
+      await soundOn(page);
+      await scrollTo(page, i.marks[0] + 120);
+      for (let k = 0; k < 50 && !(await sounding(page)); k++) await page.waitForTimeout(100);
+      if (how === 'sound off') await page.click('#__vtap'); else await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(2500);
+      const count = await logged(page);
+      await page.waitForTimeout(1500);
+      ok('motion off, ' + how + ': the voice stops and stays stopped', !(await sounding(page)) && (await logged(page)) === count, await spoken(page));
+      await ctx.close();
+    }
+
+    // Replay past the last mark: at the reading pace, and told again
+    i = await up(null, null, 1440, 900);
+    await soundOn(page);
+    await scrollTo(page, i.marks[0] + 30);
+    await until(page, (i) => i.state === 'up');
+    await scrollTo(page, i.marks[2] + 20);
+    await until(page, (i) => i.done, 30000);
+    await page.waitForTimeout(3000);
+    let from = await logged(page);
+    let r = await centre(page, '[data-replay]');
+    await page.mouse.click(r[0], r[1]);
+    await page.waitForTimeout(400);
+    const a = (await info(page)).t, t0 = Date.now();
+    await page.waitForTimeout(3000);
+    i = await info(page);
+    const rate = (i.t - a) / ((Date.now() - t0) / 1000);
+    ok('Replay past the last mark plays at its own speed', i.seg === 'main' && rate > 0.7 && rate < 1.3, { rate, t: i.t });
+    await until(page, (i) => i.done, 30000);
+    await page.waitForTimeout(2000);
+    let again = await spoken(page, from);
+    ok('Replay tells it again, every line to its end', again.length > 0 && again[0].line === 'call0' && again.every(whole), again);
+    // pressed while a line is being said
+    r = await centre(page, '[data-replay]');
+    await page.mouse.click(r[0], r[1]);
+    for (let k = 0; k < 150 && !(await sounding(page)); k++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    from = await logged(page);
+    await page.mouse.click(r[0], r[1]);
+    await until(page, (i) => i.done, 30000);
+    await page.waitForTimeout(2000);
+    again = await spoken(page, from);
+    ok('Replay in the middle of a line: that line stops and the telling starts over', again.length > 0 && again[0].line === 'call0' && again.every(whole), { again, before: (await spoken(page)).slice(0, from) });
+    await ctx.close();
+
+    // after Replay, a mark not crossed before still hurries it
+    i = await up(null, null, 1440, 900);
+    await scrollTo(page, i.marks[0] + 30);
+    await until(page, (i) => i.done, 30000);
+    r = await centre(page, '[data-replay]');
+    await page.mouse.click(r[0], r[1]);
+    await page.waitForTimeout(500);
+    const b = (await info(page)).t, t1 = Date.now();
+    await scrollTo(page, i.marks[1] + 20);
+    await page.waitForTimeout(1200);
+    i = await info(page);
+    const fast = (i.t - b) / ((Date.now() - t1) / 1000), price = await page.evaluate(() => window.__inspyxFilm._lv.of(window.__n).def.beats.find((x) => x.name === 'price').at);
+    ok('after Replay, a new mark still hurries it', fast > 1.5 || i.t >= price, { rate: fast, t: i.t, price });
+    await ctx.close();
+  }
+
+  if (NAMES.includes('report')) {
+    S = LIVE.report;
+    i = await up(null, null, 1440, 900);
+    await scrollTo(page, i.marks[2]);
+    await until(page, (i) => i.state === 'up' && i.done, 30000);
+    const video = () => page.evaluate(() => { const v = window.__inspyxFilm._lv.of(window.__n).root.querySelector('video'); return { paused: v.paused, t: v.currentTime }; });
+    await page.waitForTimeout(1500);
+    ok('at rest the report\'s video plays', !(await video()).paused, await video());
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    let run = await running(page);
+    ok('tab hidden: the video pauses and its loop stops', !run.changes && !run.playing, run);
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    const press = async () => { const c = await centre(page, '[data-play]'); await page.mouse.move(c[0], c[1]); await page.waitForTimeout(250); await page.mouse.click(c[0], c[1]); };
+    await press();
+    await page.waitForTimeout(1200);
+    ok('back in the tab, it plays when pressed', !(await video()).paused, await video());
+    if ((await video()).paused) await press();
+    await page.waitForTimeout(600);
+    await scrollTo(page, i.marks[0] - 150);
+    await until(page, (i) => i.state === 'off');
+    run = await running(page);
+    ok('scrolled away above it: nothing goes on running', !run.changes && !run.playing, run);
+    await scrollTo(page, i.marks[2]);
+    i = await until(page, (i) => i.state === 'up' && i.done);
+    ok('back again: finished and live', i.seg === 'live', i);
+    await press();
+    await page.waitForTimeout(1500);
+    const x = await video();
+    await page.waitForTimeout(700);
+    ok('and its video works', !x.paused && (await video()).t !== x.t, [x, await video()]);
+    await ctx.close();
+
+    i = await up(null, (p) => p.route(/\/assets\/scenes\/report-face\./, (r) => r.abort()), 1440, 900);
+    await scrollTo(page, i.marks[0] + 30);
+    i = await until(page, (i) => i.state === 'up', 8000);
+    ok('a picture of the report that does not come: the scene still comes up', i.state === 'up', i);
+    await ctx.close();
+  }
+
+  if (NAMES.includes('attic')) {
+    S = LIVE.attic;
+    i = await up(null, (p) => p.route(/\/assets\/scenes\/attic-feed/, (r) => r.abort()), 1440, 900);
+    await scrollTo(page, i.marks[0] + 30);
+    await until(page, (i) => i.state === 'up', 8000);
+    await scrollTo(page, i.marks[2] + 20);
+    i = await until(page, (i) => i.done, 40000);
+    ok('a picture of the attic that does not come: the scene still plays to its end', i.state === 'up' && i.done && !errors.length, { state: i.state, t: i.t, errors: errors.slice(0, 3) });
+    await ctx.close();
+  }
 }
 
 async function pictures(browser) {
@@ -284,14 +449,17 @@ async function inHand(browser) {
 
 (async () => {
   const browser = await pw[ENGINE].launch();
-  for (const name of NAMES) {
+  for (const name of process.env.ONLY === 'manners' ? [] : NAMES) {
     S = LIVE[name];
     console.log('\n-- ' + name);
     for (const s of SIZES) await size(browser, s);
   }
-  if (NAMES.includes('attic')) await inHand(browser);
-  S = LIVE.business;
-  if (NAMES.includes('business')) await pictures(browser);
+  if (process.env.ONLY !== 'manners') {
+    if (NAMES.includes('attic')) await inHand(browser);
+    S = LIVE.business;
+    if (NAMES.includes('business')) await pictures(browser);
+  }
+  await manners(browser);
   await browser.close();
   console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');
   process.exit(failed ? 1 : 0);

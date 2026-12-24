@@ -41,7 +41,7 @@
   function Live(film, cfg, css) {
     var S = this;
     this.film = film; this.cfg = cfg; this.def = Shell.page.defs[cfg.name];
-    this.state = 'off'; this.said = {}; this.seen = false; this.k = 0; this.ready = false; this.sheet = false; this.key = ''; this.up = false;
+    this.state = 'off'; this.reached = 0; this.calm = null; this.said = {}; this.seen = false; this.k = 0; this.ready = false; this.sheet = false; this.key = ''; this.up = false;
     this.section = doc.querySelector('[data-scene="' + cfg.n + '"]');
     this.card = this.section.querySelector('[data-card]');
     var host = this.host = el('div', 'lv-host', this.section);
@@ -79,6 +79,8 @@
     link.onerror = function () { film._lvFail(); };
     link.href = css;
     root.addEventListener('click', function () { S.wake(); });
+    /* Replay: told again from the start at its own pace; only a mark not crossed before hurries it */
+    root.querySelector('[data-replay]').addEventListener('click', function () { S.hush(); S.unsay(0); S.calm = S.reached; });
     /* the keys: a scrolled screen hands them back to the page at its ends (Safari's engine keeps them otherwise) */
     root.addEventListener('keydown', function (ev) {
       var up = ev.key === 'PageUp' || ev.key === 'ArrowUp', down = ev.key === 'PageDown' || ev.key === 'ArrowDown';
@@ -110,7 +112,9 @@
   /* motion off: the still's lines, once each, in order */
   Live.prototype.stillSaid = function () {
     var cfg = this.cfg;
-    if (!cfg.lines || !this.film._still()) return;
+    var V = this.film._vo;
+    /* (one at a time: asked for while another is being said, a line would cut it off) */
+    if (!cfg.lines || !this.film._still() || (V && V.now)) return;
     var n = cfg.lines().length;
     for (var i = 0; i < n; i++) if (!this.said[i]) { if (this.film._lvSay(cfg.pack, i)) this.said[i] = 'said'; return; }
   };
@@ -191,11 +195,11 @@
     return true;
   };
 
-  /* everything it needs is in: its own pictures, the film's frame, a size */
+  /* everything it needs is in: its own pictures (one that will not come holds nothing back), the film's frame, a size */
   Live.prototype.lay = function () {
     var f = this.film, key = f._geoKey + '|' + f._Hs + '|' + f._cv.clientWidth + 'x' + f._cv.clientHeight + '|' + f._stillOnly();
     var imgs = this.root.querySelectorAll('img');
-    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete || !imgs[i].naturalWidth) return false;
+    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete) return false;
     if (this.key !== key) {
       this.g = this.measure();
       if (!this.backdrop()) return false;
@@ -210,7 +214,7 @@
   /* ---- up and down ---- */
   Live.prototype.start = function (finished, atOnce) {
     var p = this.p, api = p.api;
-    this.state = 'up'; this.unsay(0);
+    this.state = 'up'; this.calm = null; this.unsay(0);
     this.root.querySelector('[data-replay]').hidden = !!this.film._still();
     if (finished) {
       this.k = atOnce ? 1 : 0.001;
@@ -287,6 +291,9 @@
      still, speed (px a second), dt (s), gone (the film is off the screen). */
   Live.prototype.step = function (o) {
     if (!this.ready) return;
+    var crossed = o.marks.filter(function (m) { return o.e >= m; }).length;
+    if (!o.gone && crossed > this.reached) this.reached = crossed;
+    if (this.calm != null && this.reached > this.calm) this.calm = null;
     var up = this.state === 'up', inside = o.e >= o.marks[0] - (up ? 40 : 0) && o.e < o.h + o.away;
     var wanted = inside && this.shotAt() && !o.gone;
     /* (with the film off the screen nothing draws again: whatever is on its way ends now) */
@@ -334,7 +341,7 @@
             var t = name == null ? null : beat(def, name);
             to = t == null ? dur : t;
           });
-          if (D.t < to) rate = CATCH;
+          if (D.t < to && this.calm == null) rate = CATCH;
         }
         var was = D.t;
         if (rate > 1) this.hush();
@@ -361,6 +368,10 @@
     mount: function (film, css) {
       var all = SCENES.filter(function (c) { return Shell.page.defs[c.name]; }).map(function (c) { return new Live(film, c, css); });
       all.forEach(function (x) { x.all = all; });
+      /* (a hidden tab draws no frame: whatever a scene runs by itself is stopped here) */
+      doc.addEventListener('visibilitychange', function () {
+        if (doc.hidden) all.forEach(function (x) { if (x.state === 'up' && x.def.leave) x.def.leave(x.p.api); });
+      });
       return { all: all, of: function (n) { return all.filter(function (s) { return s.cfg.n === n; })[0]; } };
     }
   };

@@ -221,12 +221,12 @@
     ctx.translate(W / 2 + sx, H / 2 + sy); ctx.rotate(rot); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
     var near = api.tw(t, T.zoom + T.zoomDur, 0.3, api.E.inOut);
     function wide(img, a) {
-      if (a <= 0) return;
+      if (a <= 0 || !img.naturalWidth) return;   // (one that did not come is left out: drawing it would throw)
       var s = img.naturalWidth / 1080;
       ctx.globalAlpha = a; ctx.drawImage(img, win.x * s, win.y * s, win.w * s, win.h * s, 0, 0, W, H);
     }
     wide(pics.dark, 1); wide(pics.light, light);
-    if (near > 0) { ctx.globalAlpha = near; ctx.drawImage(pics.near, 0, 0, W, H); }
+    if (near > 0 && pics.near.naturalWidth) { ctx.globalAlpha = near; ctx.drawImage(pics.near, 0, 0, W, H); }
     ctx.globalAlpha = 1;
   }
 

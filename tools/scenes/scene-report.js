@@ -303,6 +303,13 @@
       paintLive(); loop();
     },
     live: function () { api.show('report'); api.banner(0); paintLive(); },
+    /* gone from the window: the video pauses and nothing goes on drawing */
+    leave: function () {
+      if (live.play) { live.base = liveAt(); live.play = false; }
+      cancelAnimationFrame(live.raf);
+      if (mode === 'live') paintLive();
+      el.vid.pause();
+    },
     press: function (b) {
       if (b.hasAttribute('data-play')) {
         if (live.play) { live.base = liveAt(); live.play = false; }
