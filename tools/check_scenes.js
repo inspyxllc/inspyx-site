@@ -90,6 +90,8 @@ async function size(browser, name) {
   ok('before its first mark nothing of the layer is seen or reached', i.state === 'off' && i.visible === 0, i);
 
   await watch(page);
+  // (long tasks: only Chromium reports them)
+  await page.evaluate(() => { window.__long = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { const x = window.__inspyxFilm._lv.all[0]; if (x.state === 'up') window.__long.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) { /* not here */ } });
   await scrollTo(page, i.marks[0] + 30);
   i = await until(page, (i) => i.state === 'up');
   ok('it starts at its first mark', i.state === 'up' && i.seg === 'main' && i.t < 2, i);
@@ -101,6 +103,8 @@ async function size(browser, name) {
   let jump = 0;
   for (let k = 1; k < on.length; k++) if (on[k].t < 1.05) jump = Math.max(jump, Math.abs(on[k].box[2] - on[k - 1].box[2]) / w);
   ok('the rise is a move, not a cut', on.length > 10 && jump < 0.3, { frames: on.length, jump });
+  const long = await page.evaluate(() => window.__long);
+  ok('no long task while the device rises', !long.length, long);
   ok('the canvas is never empty', rise.every((s) => !s.empty), rise.filter((s) => s.empty).length);
   ok('the device is never blank', on.every((s) => s.words > 20), on.filter((s) => s.words <= 20).length);
 
