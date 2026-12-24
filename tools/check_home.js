@@ -510,7 +510,7 @@ async function open(browser, opts) {
         JSON.stringify(seen) === JSON.stringify(want) && bad.length === 0 && errs.length === 0, bad.join(' ; ') + ' || ' + seen.join(' || '));
       if (w === 393) {
         const T = await page.evaluate(async () => { const f = window.__inspyxFilm, s = f._scn, fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); window.scrollTo(0, f.deskMoment(2)); await fr(); return [Math.round(f._lastT * 1000) / 1000, f._talkU, s[1].h, s[2].top - s[1].top]; });
-        ok('the office\'s stretch of page is 1,800 px and the film\'s clock runs straight through it: resting on the last booking it is short of the next scene', T[0] > 2.75 && T[0] < 3 && T[1] === 0 && T[2] === 1800 && T[3] === 1800, T.join(', '));
+        ok('the office\'s stretch of page is 1,300 px and the film\'s clock runs straight through it: resting on the last booking it is short of the next scene', T[0] > 2.75 && T[0] < 3 && T[1] === 0 && T[2] === 1300 && T[3] === 1300, T.join(', '));
       }
       await ctx.close();
     }

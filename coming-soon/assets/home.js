@@ -4110,6 +4110,7 @@ _lvInit() {
 const src = window.__gwNoScenes || !this._film ? '' : this._box.getAttribute('data-scenes') || '';
 this._lvSrc = src ? src.split(' ') : null; this._lv = null; this._lvAsked = false;
 if (!this._lvSrc) return;
+doc.documentElement.classList.add('lv-scenes');
 /* the camera arrives at the tailgate as the scene's first mark is reached and holds the last picture from there, the
    one the device rises out of (motion off and data saving: that one too) */
 const desk = this._film.shots.find((s) => s.id === 'desk');
@@ -4133,6 +4134,7 @@ doc.body.appendChild(s);
 _lvFail() {
 if (!this._lvSrc) return;
 this._lvSrc = null;
+doc.documentElement.classList.remove('lv-scenes');
 if (this._lv) for (const x of this._lv.all) { x.ready = false; x.off(); x.host.remove(); }
 this._lv = null;
 const desk = this._film.shots.find((s) => s.id === 'desk');
