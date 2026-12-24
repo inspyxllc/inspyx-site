@@ -27,9 +27,11 @@
 .day b{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:400}
 .day b span{position:relative}
 .day b em{position:absolute;inset:-9px;border-radius:50%;background:radial-gradient(closest-side,#5b9bff,#5b9bff88 55%,transparent);opacity:0}
-.day i{width:6px;height:6px;margin-top:2px;border-radius:50%}
+.day .dots{display:flex;justify-content:center;gap:3px;height:6px;margin-top:2px}
+.day i{width:6px;height:6px;border-radius:50%;background:#9cc2ff}
 .day.out{color:#ffffff73;cursor:default}
-.day.has b{font-weight:700}.day.has i{background:#9cc2ff}
+.day.has b{font-weight:700}
+.day i.toFinish,.key .toFinish i{background:#fbbf24}.day i.done,.key .done i{background:#4ade80}
 .day.today b{box-shadow:0 0 0 1.5px #9cc2ff}
 .day.sel b{background:#fff;color:#0b1426;font-weight:700;box-shadow:0 0 14px #3b82f680}
 .day:not(.out):not(.sel):hover b{background:#ffffff1f}
@@ -97,7 +99,7 @@ html:not(.phone) .body{max-width:600px}
 .phone .dows{margin-top:4px;font-size:12.5px}
 .phone .v-cal .day{height:38px;padding-top:2px}
 .phone .day b{width:28px;height:28px;font-size:15px}
-.phone .day i{width:5px;height:5px;margin-top:1px}
+.phone .day i{width:5px;height:5px}.phone .day .dots{height:5px;margin-top:1px}
 .phone .list{padding:0 8px}
 .phone .lhead{padding:12px 8px 8px}
 .phone .lhead h4{font-size:22px}.phone .lhead p{font-size:14px}.phone .new{font-size:15px}
@@ -118,7 +120,7 @@ html:not(.phone) .body{max-width:600px}
 .short .tools{height:34px}.short .seg span{min-height:26px}
 .short .month h3{font-size:20px}.short .month .ic{height:28px}
 .short .dows{margin-top:0}
-.short .v-cal .day{height:27px;padding-top:1px}.short .day b{width:21px;height:21px;font-size:14px}.short .day i{width:4px;height:4px;margin-top:0}
+.short .v-cal .day{height:27px;padding-top:1px}.short .day b{width:21px;height:21px;font-size:14px}.short .day i{width:4px;height:4px}.short .day .dots{height:4px;margin-top:0}
 .short .band{padding-bottom:4px;border-radius:0 0 20px 20px}
 .short .lhead{padding:6px 8px 4px}.short .lhead h4{font-size:18px}.short .lhead p{display:none}
 .short .jc{padding:6px 24px 6px 10px}.short .jc .who{display:none}.short .when{padding-top:6px}
@@ -144,3 +146,19 @@ html:not(.phone) .ipad .banner{width:440px;margin-left:-220px}
 .phone .tabs{height:76px;padding:0 12px 14px}
 .phone .v-cal .tab{flex:1 1 auto}
 .short .tabs{height:52px;padding-bottom:4px}
+/* each state's pill and edge, in the app's colours (InspyxColors) */
+.jc{border-left-width:4px}
+.job.toFinish .jc{border-left-color:#8a5a00}.job.toFinish .jc .pill{background:#fbf0d9;color:#8a5a00}
+.job.done .jc{border-left-color:#157347}.job.done .jc .pill{background:#e3f4ea;color:#157347}
+/* the key to the dots: ours, quiet, in the app's type */
+.key{display:flex;justify-content:flex-start;gap:8px;margin:6px 0 0;padding:0 0 0 4px;list-style:none;font-size:16px;font-weight:600;color:#ffffffc4}
+.key li{--c:#9cc2ff;display:flex;align-items:center;gap:7px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) calc(var(--lit,0) * 24%),transparent);box-shadow:0 0 calc(var(--lit,0) * 18px) color-mix(in srgb,var(--c) calc(var(--lit,0) * 75%),transparent)}
+.key li.lit{color:#fff}
+.key .toFinish{--c:#fbbf24}.key .done{--c:#4ade80}
+.key i{width:8px;height:8px;border-radius:50%;background:#9cc2ff}
+.phone .key{font-size:11.5px;gap:2px;margin-top:2px;padding:0}.phone .key li{gap:5px;padding:1px 6px}.phone .key i{width:6px;height:6px}
+.short .key{display:none;font-size:11px;margin-top:0}
+.short .v-cal.picked .key{display:flex}
+/* the key takes its height from the grid, so the whole job card stays above the tab bar */
+html.phone:not(.short) .v-cal .day{height:35px;padding-top:1px}
+html.phone:not(.short) .lhead{padding:8px 8px 4px}

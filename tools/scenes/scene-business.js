@@ -10,6 +10,25 @@
   ];
   var LINK = 'https://gablewalk.com/book/coastal-home';
 
+  /* the app's three states, its words and its colours (calendar_tab.dart, CalendarJobState and _light) */
+  var STATES = { booked: 'Booked', started: 'In progress', toFinish: 'Report not made', done: 'Report made' };
+  /* the rest of a one-person firm's January: sample names and addresses. `always`: there from the first frame */
+  function past(day, state, time, ad, city, zip, who, kind) {
+    JOBS.push({ id: 'd' + day, day: day, state: state, always: true, time: time, ad: ad, city: city + ', FL ' + zip, who: who + ' · ' + (kind || 'Residential Inspection') });
+  }
+  past(5, 'done', '9:00 AM', '118 Coral Reed Way', 'Hollywood', '33019', 'Alana Brooks');
+  past(7, 'done', '1:00 PM', '27 Tamarind Court', 'Dania Beach', '33004', 'Victor Hale', 'Four-Point Inspection');
+  past(8, 'done', '10:00 AM', '640 Sable Palm Drive', 'Hollywood', '33021', 'Nina Castell');
+  past(11, 'done', '9:00 AM', '35 Heron Bay Terrace', 'Coral Springs', '33076', 'Owen Pratt');
+  past(13, 'done', '2:00 PM', '902 Mahogany Lane', 'Hallandale Beach', '33009', 'Grace Lin', 'Wind Mitigation Inspection');
+  past(14, 'done', '9:00 AM', '74 Pelican Cove Road', 'Hollywood', '33019', 'Marco Diaz');
+  past(15, 'done', '1:00 PM', '218 Buttonwood Street', 'Davie', '33314', 'Tess Moreland');
+  past(18, 'toFinish', '10:00 AM', '56 Silver Thatch Way', 'Hollywood', '33020', 'Leo Barrett');
+  past(19, 'toFinish', '9:00 AM', '431 Lignum Vitae Drive', 'Cooper City', '33328', 'Hannah Osei');
+  past(20, 'started', '9:00 AM', '118 Seabreeze Lane', 'Fort Lauderdale', '33301', 'Elena Brooks');
+  past(28, 'booked', '9:00 AM', '12 Frangipani Court', 'Hollywood', '33019', 'Ben Alvarez');
+  function jobsOn(day, booked) { return JOBS.filter(function (j) { return j.day === day && (j.always || booked.indexOf(j.id) >= 0); }); }
+
   function svg(d, fill) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path ' + (fill ? '' : 'fill="currentColor" ') + 'd="' + d + '"/></svg>'; }
   var I = {
     home: svg('M12 5.7 17 10.2V18h-2v-6H9v6H7v-7.8L12 5.7M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z'),
@@ -27,6 +46,7 @@
 
   var api, cal, sent;
   var el = {};
+  var shownDay = 21, filmPicks = false;
   var state = { day: 21, booked: ['jordan'], view: 'cal', replies: [], open: {} };
 
   /* ---------- the Calendar tab ---------- */
@@ -35,17 +55,18 @@
     var days = [27, 28, 29, 30, 31], i; for (i = 1; i <= 31; i++) days.push(i); for (i = 1; i <= 6; i++) days.push(i);
     var cells = days.map(function (n, k) {
       var out = k < 5 || k > 35;
-      return '<button type="button" class="day' + (out ? ' out' : '') + (!out && n === 20 ? ' today' : '') + '"' + (out ? ' disabled' : ' data-day="' + n + '" aria-label="January ' + n + '"') + '><b><em></em><span>' + n + '</span></b><i></i></button>';
+      return '<button type="button" class="day' + (out ? ' out' : '') + (!out && n === 20 ? ' today' : '') + '"' + (out ? ' disabled' : ' data-day="' + n + '" aria-label="January ' + n + '"') + '><b><em></em><span>' + n + '</span></b><span class="dots"></span></button>';
     }).join('');
     function tab(icon, label, on, extra) { return '<button type="button" class="tab' + (on ? ' on' : '') + '" ' + (extra || 'tabindex="-1"') + '>' + icon + '<small>' + label + '</small></button>'; }
     return '<div class="band">' + status() +
       '<div class="tools"><span class="seg"><span class="on">Month</span><span>Week</span></span><span class="sp"></span><button type="button" class="today-btn" data-today>Today</button><span class="ic">' + I.check + '</span></div>' +
       '<div class="month"><h3>January 2027</h3><span class="ic">' + I.left + '</span><span class="ic">' + I.right + '</span></div>' +
       '<div class="dows">' + 'SMTWTFS'.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
-      '<div class="grid">' + cells + '</div></div>' +
+      '<div class="grid">' + cells + '</div>' +
+      '<ul class="key" aria-label="What the dots mean">' + ['booked', 'toFinish', 'done'].map(function (k) { return '<li class="' + k + '" data-state="' + k + '"><i aria-hidden="true"></i>' + STATES[k] + '</li>'; }).join('') + '</ul></div>' +
       '<div class="list"><div class="lhead"><div><h4 data-title></h4><p data-count></p></div><span class="new">+ New</span></div>' +
       '<div class="jobs" data-jobs>' + JOBS.map(function (j) {
-        return '<div class="job" data-job="' + j.id + '"><div class="when"><b>' + j.time + '</b><span>3 h</span></div><div class="jc"><span class="ad">' + j.ad + '</span><span class="city">' + j.city + '</span><span class="who">' + j.who + '</span><span class="pill">Booked</span>' + I.right + '</div></div>';
+        return '<div class="job ' + (j.state || 'booked') + '" data-job="' + j.id + '"><div class="when"><b>' + j.time + '</b><span>3 h</span></div><div class="jc"><span class="ad">' + j.ad + '</span><span class="city">' + j.city + '</span><span class="who">' + j.who + '</span><span class="pill">' + STATES[j.state || 'booked'] + '</span>' + I.right + '</div></div>';
       }).join('') + '</div></div>' +
       '<nav class="tabs">' + tab(I.home, 'Inspections') + tab(I.cal, 'Calendar', true) + '<button type="button" class="tab s" data-spex aria-label="Spex: what Spex sent"><img src="assets/spex-tab.png" alt=""></button>' + tab(I.people, 'People') + tab(I.more, 'More') + '</nav>';
   }
@@ -80,19 +101,28 @@
   }
 
   /* ---------- painters ---------- */
-  function paintCal(o) {   /* o = {day, booked, dot: {day, glow}, slide, glow} */
+  function paintCal(o) {   /* o = {day, booked, dot: {day, glow}, slide, glow, lit: the key's word 0..1, picked} */
     api.$$('[data-day]', cal).forEach(function (b) {
-      var n = +b.dataset.day, has = JOBS.some(function (j) { return j.day === n && o.booked.indexOf(j.id) >= 0; });
-      b.classList.toggle('has', has); b.classList.toggle('sel', n === o.day);
+      var n = +b.dataset.day, on = jobsOn(n, o.booked), dots = api.$('.dots', b), want = on.map(function (j) { return j.state || 'booked'; }).join(' ');
+      if (dots.dataset.has !== want) { dots.dataset.has = want; dots.innerHTML = on.map(function (j) { return '<i class="' + (j.state || 'booked') + '"></i>'; }).join(''); }
+      b.classList.toggle('has', !!on.length); b.classList.toggle('sel', n === o.day);
       b.setAttribute('aria-pressed', n === o.day ? 'true' : 'false');
+      b.setAttribute('aria-label', 'January ' + n + (n === 20 ? ', today' : '') + ', ' + (on.length ? on.map(function (j) { return STATES[j.state || 'booked']; }).join(', ') : 'nothing booked'));
       var g = o.dot && o.dot.day === n ? o.dot.glow : 0;
       api.$('em', b).style.opacity = g.toFixed(3);
     });
-    var job = JOBS.filter(function (j) { return j.day === o.day && o.booked.indexOf(j.id) >= 0; })[0];
+    var job = jobsOn(o.day, o.booked)[0];
+    api.$$('.key li', cal).forEach(function (li) {
+      var lit = job && (job.state === 'started' ? 'booked' : job.state || 'booked') === li.dataset.state ? (o.lit || 0) : 0;
+      li.style.setProperty('--lit', lit.toFixed(3));
+      li.classList.toggle('lit', lit > 0.5);
+    });
+    cal.classList.toggle('picked', !!o.picked);
     var d = new Date(2027, 0, o.day), name = o.day === 21 ? 'Tomorrow' : o.day === 20 ? 'Today' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', Jan ' + o.day;
     el.title.textContent = name;
     el.count.textContent = job ? '1 inspection' : 'Nothing booked.';
     api.$('[data-today]', cal).style.visibility = o.day === 20 ? 'hidden' : 'visible';
+    shownDay = o.day;
     JOBS.forEach(function (j) {
       var row = api.$('[data-job="' + j.id + '"]', cal), on = job === j, p = o.slide == null ? 1 : o.slide;
       row.style.display = on ? '' : 'none';
@@ -136,7 +166,7 @@
   /* ---------- the film ---------- */
   var T = {
     note: 1.1, zoom: 1.4, mark: 1.75, cut: 2.95, row: 3.0, fill: 3.05, times: 3.75, hl: 4.1, price: 5.05, link: 6.0, back: 7.0, sent: 7.1, delivered: 7.5,
-    cal: 8.05, book: 8.15, near: 8.65, out: 9.95, note2: 10.35, cut2: 11.35, row2: 11.4, near2: 11.65, hl2: 11.9, cal2: 12.85, book2: 12.95, end: 14
+    cal: 8.05, book: 8.15, near: 8.65, out: 9.95, note2: 10.35, cut2: 11.35, row2: 11.4, near2: 11.65, hl2: 11.8, cal2: 12.6, book2: 12.7, near3: 13.2, yellow: 13.8, green: 14.8, blue: 15.8, out3: 16.65, end: 17.2
   };
   /* the pale blue mark behind the exact words being talked about; it travels between them */
   function mark(id, stops, shown) {
@@ -171,9 +201,17 @@
       else if (t < T.cut2) {
         var got = t >= T.book;
         paintCal({ day: 22, booked: got ? ['jordan', 'dana'] : ['jordan'], dot: { day: 22, glow: api.bump(t, T.book, 1.1) }, slide: api.tw(t, T.book + 0.1, 0.45, api.E.inOut), glow: api.bump(t, T.book + 0.45, 0.8) });
+      } else if (t >= T.yellow) {
+        /* the dots, picked: a yellow day, a green one, and home to the 25th */
+        var at = t < T.green ? T.yellow : t < T.blue ? T.green : T.blue, day = at === T.yellow ? 19 : at === T.green ? 15 : 25;
+        paintCal({ day: day, booked: ['jordan', 'dana', 'marcus'], dot: { day: day, glow: api.bump(t, at, 0.95) }, slide: api.tw(t, at, 0.3, api.E.inOut), lit: api.tw(t, at, 0.35, api.E.inOut), picked: true });
+        var next = t < T.green - 0.25 ? null : t < T.blue - 0.25 ? T.green : T.blue;
+        if (next) api.tap(api.$('[data-day="' + (next === T.green ? 15 : 25) + '"]', cal), (t - next + 0.25) / 0.35);
+        else api.tap(api.$('[data-day="19"]', cal), (t - T.yellow + 0.25) / 0.35);
       } else {
         var g2 = t >= T.book2;
-        paintCal({ day: 25, booked: g2 ? ['jordan', 'dana', 'marcus'] : ['jordan', 'dana'], dot: { day: 25, glow: api.bump(t, T.book2, 1.1) }, slide: api.tw(t, T.book2 + 0.1, 0.45, api.E.inOut), glow: api.bump(t, T.book2 + 0.45, 0.8) });
+        paintCal({ day: 25, booked: g2 ? ['jordan', 'dana', 'marcus'] : ['jordan', 'dana'], dot: { day: 25, glow: api.bump(t, T.book2, 1.1) }, slide: api.tw(t, T.book2 + 0.1, 0.45, api.E.inOut), glow: api.bump(t, T.book2 + 0.45, 0.8), lit: api.tw(t, T.near3, 0.4, api.E.inOut), picked: t >= T.near3 });
+        if (t > T.yellow - 0.3) api.tap(api.$('[data-day="19"]', cal), (t - T.yellow + 0.25) / 0.35);
       }
       return;
     }
@@ -228,6 +266,11 @@
     var x = api.L.phone ? 0 : a.x;   /* a phone keeps its left edge, so the first tab label stays whole */
     return { x: x, w: d.x + d.w - x, y: d.y, h: c.y + c.h - d.y };
   }
+  /* the dots' zoom: the days being picked, the key and the day's row */
+  function meanings() {
+    var d = api.box(api.$('[data-day="15"]', cal)), j = api.box(api.$('[data-jobs]', cal)), x = api.L.phone ? 0 : j.x;
+    return { x: x, w: d.x + d.w - x, y: d.y, h: j.y + j.h - d.y };
+  }
   function camera() {
     var banner = function () { return api.device.querySelector(api.L.phone ? '[data-banner] .bt' : '[data-banner]'); };
     var quoted = function () { return slot('marcus').querySelector('[data-k="quoted"]'); };
@@ -244,7 +287,9 @@
       { at: T.out, dur: 0.4, to: api.home },
       { at: T.cut2, cut: true, to: api.home },
       { at: T.near2, dur: 0.4, to: aim(quoted, 2, 1.45) },
-      { at: T.cal2, cut: true, to: api.home }
+      { at: T.cal2, cut: true, to: api.home },
+      { at: T.near3, dur: 0.45, to: aim(meanings, 1.45, 1.22) },
+      { at: T.out3, dur: 0.45, to: api.home }
     ];
   }
 
@@ -252,13 +297,14 @@
   function enterLive(a, byPress) {
     var was = api.shown;
     state.booked = ['jordan', 'dana', 'marcus'];
-    state.day = 25;
+    state.day = cal.classList.contains('picked') ? shownDay : 25;
+    state.picked = cal.classList.contains('picked');
     state.view = was === 'sent' ? 'sent' : 'cal';
     state.open = {}; el.inner.parentNode.scrollTop = 0;
   }
   function live() {
     api.show(state.view); api.banner(0);
-    if (state.view === 'cal') paintCal({ day: state.day, booked: state.booked });
+    if (state.view === 'cal') paintCal({ day: state.day, booked: state.booked, lit: 1, picked: state.picked });
     else {
       counts(2, 4); scrollTo(0);
       Object.keys(REPLIES).forEach(function (id) { paintRow(id, { p: 1, open: !!state.open[id] }); });
@@ -266,7 +312,7 @@
   }
   function press(b) {
     if (b.hasAttribute('data-banner')) { state.view = 'sent'; return; }
-    if (b.dataset.day) { state.day = +b.dataset.day; state.view = 'cal'; return; }
+    if (b.dataset.day) { state.day = +b.dataset.day; state.view = 'cal'; state.picked = true; return; }
     if (b.hasAttribute('data-today')) { state.day = 20; return; }
     if (b.hasAttribute('data-spex')) { state.view = 'sent'; setTimeout(function () { sent.querySelector('[data-back]').focus({ preventScroll: true }); }, 0); return; }
     if (b.hasAttribute('data-back')) { state.view = 'cal'; setTimeout(function () { cal.querySelector('[data-spex]').focus({ preventScroll: true }); }, 0); return; }
@@ -307,7 +353,7 @@
     clean: clean,
     up: { at: 0.5, dur: 0.55 },
     dur: T.end,
-    beats: [{ at: 0, name: 'wide' }, { at: 0.5, name: 'up' }, { at: T.note, name: 'email' }, { at: T.cut, name: 'reply' }, { at: T.cal, name: 'booked' }, { at: T.note2, name: 'marcus' }],
+    beats: [{ at: 0, name: 'wide' }, { at: 0.5, name: 'up' }, { at: T.note, name: 'email' }, { at: T.cut, name: 'reply' }, { at: T.cal, name: 'booked' }, { at: T.note2, name: 'marcus' }, { at: T.near3, name: 'dots' }],
     build: function (a) {
       api = a;
       /* the widths the app is laid out at, in its own points; the shell scales them to the glass */
