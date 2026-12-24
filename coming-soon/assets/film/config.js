@@ -5,7 +5,7 @@
    fractions of the picture. On phones `top` and `ground` are the colours of the picture's top and last rows, which the
    page puts beyond its edges. `from`/`to` are [scene, px into its stretch]; `still` the one picture for motion off or
    data saving; `device` whose app screens (`screens`) go on the glass. */
-window.__gwFilm = {"v":"e6e20432","base":"/assets/film/","sets":{"wide":{"size":[1280,720],"align":[0.5,0.6]},"phone":{"size":[780,1690],"align":[0.5,1]}},"screens":{"phone-day":{"file":"phone-day.webp"},"phone-booked":{"file":"phone-booked.webp"},"tablet-1":{"file":"tablet-1.webp"},"tablet-2":{"file":"tablet-2.webp"},"tablet-3":{"file":"tablet-3.webp"},"attic-camera":{"file":"attic-camera.webp"},"attic-circle":{"file":"attic-circle.webp"},"attic-white":{"file":"attic-white.webp"},"attic-marked":{"file":"attic-marked.webp"}},"shots":[
+window.__gwFilm = {"v":"f109a376","base":"/assets/film/","sets":{"wide":{"size":[1280,720],"align":[0.5,0.6]},"phone":{"size":[780,1690],"align":[0.5,1]}},"screens":{"phone-day":{"file":"phone-day.webp"},"phone-booked":{"file":"phone-booked.webp"},"tablet-1":{"file":"tablet-1.webp"},"tablet-2":{"file":"tablet-2.webp"},"tablet-3":{"file":"tablet-3.webp"},"attic-open":{"file":"attic-open.webp"},"attic-camera":{"file":"attic-camera.webp"},"attic-circle":{"file":"attic-circle.webp"},"attic-white":{"file":"attic-white.webp"},"attic-marked":{"file":"attic-marked.webp"}},"shots":[
 {"id":"street","from":[0,0],"to":[1,715],"frames":{"wide":12,"phone":12},"still":0,"device":"phone","keys":{
  "wide":[
   {"at":0.0,"focus":[0.62,0.66,1.0],"cab":[0.62,0.66],"eave":[0.74,0.46],"door":[0.82,0.56],"phone":[0.62,0.66]},
