@@ -21,6 +21,9 @@ FILM = os.path.join(ROOT, 'coming-soon', 'assets', 'film')
 SIZES = {'wide': (1280, 720), 'phone': (780, 1690)}
 # weight: a shot; on a phone a frame of it on average (the whole story stays under 6 MB); the very first picture
 SHOT_MAX, PHONE_FRAME, CLIP_MAX = 1500000, 75000, 1200000
+# the pictures a visitor rests on keep their quality; the weight comes off the moving ones
+REST = {'street': 'first', 'cab': 'last', 'desk': 'last', 'attic': 'all', 'evening': 'last'}
+REST_Q = 80
 FIRST_MAX = {'phone': 150000, 'wide': 300000}
 PER_SHEET = 8
 # in story order: where each plays, its device, and the point the camera is on
@@ -104,6 +107,10 @@ def flat(v):
 def points_of(shot, raw):
     """A frame's points under the names the player uses."""
     p = {k: flat(v) for k, v in (raw.get('points') or {}).items()}
+    # where the render gives the inspector's box [x, y, w, h], `man` is its two corners
+    if raw.get('manBox'):
+        x, y, w, h = raw['manBox']
+        p['man'] = flat([x, y, x + w, y + h])
     quad = raw.get('quad')
     if shot in ('street', 'cab') and 'cab' in p:
         p.setdefault('phone', p['cab'][:2])
@@ -157,16 +164,22 @@ def import_shot(side, shot, subjects, device, frames):
         check_shape(side, shot, dimensions(png))
     paths = [os.path.join(out, '%s-%02d.webp' % (shot, k)) for k in sorted(set(pics))]
     budget = SHOT_MAX if side == 'wide' else min(SHOT_MAX, PHONE_FRAME * len(paths))
+    used = sorted(set(pics))
+    rest = {'first': used[:1], 'last': used[-1:], 'all': used}.get(REST.get(shot), [])
+    for k, dst in zip(used, paths):
+        if k in rest:
+            webp(frames[k][1], dst, None, REST_Q)
     for q in (78, 70, 62, 54, 46, 38, 30):
-        for k, dst in zip(sorted(set(pics)), paths):
-            webp(frames[k][1], dst, None, q)
+        for k, dst in zip(used, paths):
+            if k not in rest:
+                webp(frames[k][1], dst, None, q)
         total = sum(os.path.getsize(p) for p in paths)
         if total <= budget:
             break
     else:
         warn('%s/%s is over its budget even at q %d' % (side, shot, q))
     if shot == 'street':
-        for first in range(q, 20, -6):
+        for first in range(REST_Q, 20, -6):
             if os.path.getsize(paths[0]) <= FIRST_MAX[side]:
                 break
             webp(frames[0][1], paths[0], None, first)

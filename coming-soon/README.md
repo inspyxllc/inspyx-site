@@ -29,16 +29,17 @@ GitHub changed nothing live.
   - **Shots,** in story order: street, cab, desk, vent, attic, out, evening, and `leave` (the truck pulling away, on
     the clock). Each is a few pictures a layout (`assets/film/{wide|phone}/<id>-NN.webp`, 16:9 and 780x1690).
     `from` and `to` are places in the page's scroll. Wide is from 960 x 520 px up; phones and tablets take `phone`.
-  - **Weight and sizes.** Each picture keeps its render's own size (places are 0 to 1). A phone's whole story is under
+  - **Weight and sizes.** Rest pictures keep their quality and the moving ones give it up. Each picture keeps its render's own size (places are 0 to 1). A phone's whole story is under
     6 MB, its first picture under 150 kB (computers 300 kB). In the attic, frames whose pictures differ only on the
     glass share one file (`pic`).
   - **The truck leaving** is a clip on the clock: a plate and a band of it at 20 pictures a second, packed in a few
     sheets (`clip`), asked for in the evening shot; it holds the plate at the end, and with motion off shows the plate
     alone.
-  - **A change of shot** is a quick dissolve on the clock (0.3 s): the leaving picture softens and grows 4 %, the two
-    lie over one another only in the middle 22 % of that time, and the new live screen comes once the old picture has
-    gone.
-  - **Desk to vent** dissolves with the desk picture's centre travelling to the vent (the desk renders name no vent).
+  - **A change of shot** is a dissolve on the clock (0.36 s): the leaving picture softens and grows 4 %, the two lie
+    over one another for 0.18 s in its middle, and the new live screen comes once the old picture has gone. From the
+    desk to the vent the desk's own vent travels toward the street's.
+  - **Short phones.** In the attic the picture stands a little lower where the page's card would reach the stain or
+    the screen, and its foot runs into the ground's colour. On a wide screen the photo's print hangs under the stain.
   - **Frames.** Between two pictures both are moved toward the camera's place (`focus` in the config) and blended
     across the middle of the interval only. When the thumb rests, or a call or office card is up, the picture eases
     to one exact frame, so a doubled picture is never held.

@@ -58,6 +58,17 @@ const LOOK = () => {
   if (sn && sn.a > 0.5) keeps.push(['the screen', f._box4(sn.pts)]);
   const man = s && f._keys(s.shot).filter((k) => k.man).pop();
   if (man) keeps.push(['the inspector', f._keeps(s.shot.id).pop()]);
+  // in the attic the stain is seen too, and the page's own card stays off it and off the screen
+  let stain = null;
+  if (s && s.shot.id === 'attic' && s.u > 1.5) { const a = f._anchor('stain'); stain = { x0: a[0], y0: a[1], x1: a[2], y1: a[3] }; keeps.push(['the stain', stain]); }
+  const page = document.querySelector('[data-scene="3"] [data-card]');
+  if (s && s.shot.id === 'attic' && s.u > 1.5 && page) {
+    const r = page.getBoundingClientRect();
+    for (const [name, k] of keeps) {
+      const x = Math.min(r.right - box.left, k.x1) - Math.max(r.left - box.left, k.x0), y = Math.min(r.bottom - box.top, k.y1) - Math.max(r.top - box.top, k.y0);
+      if (+getComputedStyle(page).opacity > 0.6 && x > 3 && y > 3) out.bad.push('the page\'s card covers ' + name + ' by ' + Math.round(x) + 'x' + Math.round(y));
+    }
+  }
   const seen = [];
   for (const el of document.querySelectorAll('.film-cards .fc')) {
     const st = getComputedStyle(el);
@@ -77,7 +88,7 @@ const LOOK = () => {
 };
 
 // (at rest, or after 0.4 s where the camera is still creeping under a card that is up)
-const goTo = (page, y) => page.evaluate(async (y) => { window.scrollTo(0, y); const f = window.__inspyxFilm; f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 400))]); }, y);
+const goTo = (page, y) => page.evaluate(async (y) => { window.scrollTo(0, y); const f = window.__inspyxFilm; f.settle(); await Promise.race([f.rest(), new Promise((r) => setTimeout(r, 400))]); for (let i = 0; i < 40 && f._fade; i++) await new Promise((r) => setTimeout(r, 25)); }, y);
 
 // ---- every shot at every size, at rest: the picture, the app on the glass, and the cards clear of both
 async function shots(browser, url, ok) {

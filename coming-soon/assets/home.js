@@ -300,7 +300,9 @@ var UNDER_GAP = 18, SMALL_CARD = 0.74, DESK_PAIR = 178;
 /* The photo inside the attic's captures: its top and foot, and the pipe, as parts of their height. */
 /* A change of shot: how long it takes, ms, the share of it (in its middle) in which the two pictures lie over one
    another, and how much the leaving one grows. */
-var DISSOLVE_MS = 300, MIX = 0.22, GROW = 0.04;
+/* The room two small cards take under a phone's screen, px. */
+var STACK_ROOM = 118;
+var DISSOLVE_MS = 360, MIX = 0.5, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
 var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
 var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
@@ -2183,8 +2185,10 @@ const gone = this._shots().find((s) => s.id === 'leave'), D = this._driveNow;
 if (now.shot.id === 'evening' && gone && D && (D.u > 0 || D.gone)) now = { shot: gone, u: (D.gone ? 1 : D.u) * (this._count(gone) - 1) };
 const clipT = now.shot === gone && D ? D.t : null;
 const inAttic = now.shot.id === 'attic';
+this._coverOf = now.shot.id;
 if (inAttic) now.u = this._atticState == null ? 0 : this._atticState;
 else now.u = this._stand(now.shot, now.u);
+this._alignDown(now.shot, W, Hc);
 this._shotNow = now;
 /* the pictures of this shot, and of the next once the visitor is near it; before the page has loaded, at the top,
    only the first still */
@@ -2196,7 +2200,9 @@ if (next && (!next.from || this._posOf(next.from) - this._lastFs < 1.2 * this._v
 } else this._pic(this._url(now.shot, this._stillOnly() ? this._stillOf(now.shot) : Math.round(now.u)));
 /* (a change of shot is crossed over 0.3 s; shots that share their end pictures show nothing of it) */
 const was = this._paintWas;
-if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now };
+/* (back to the scene it is still leaving, before the new one has shown: no dissolve, it never left) */
+if (was && was.shot !== now.shot && this._fade && this._fade.shot === now.shot && this._now - this._fade.t0 < DISSOLVE_MS * (0.5 - MIX / 2)) this._fade = null;
+else if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === gone && this._clip(gone) ? null : { shot: was.shot, u: was.u, t0: this._now };
 this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
 this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
@@ -2208,7 +2214,7 @@ if (this._fade) {
    little, gives way in the middle MIX of the time, and the new scene's live screen comes only once it has gone. */
 const p = (this._now - this._fade.t0) / DISSOLVE_MS;
 if (p < 1 && !this._snap) {
-const from = 0.5 - MIX / 2, to = 0.5 + MIX / 2, a = cl((to - p) / MIX);
+const to = 0.5 + MIX / 2, a = this._ease(cl((to - p) / MIX));
 if (a > 0.004) this._paintLeaving(ctx, W, Hc, this._fade, now, cl(p / to), a);
 this._moving = true; shotIn = cl((p - to) / (1 - to));
 }
@@ -2233,6 +2239,12 @@ this._eveWait = !still && !this._isWide && inAttic;
 /* (what lies beyond the picture's edges takes its colours: the phone's ground under the film, the lid over it) */
 const rgb = (name) => { const v = !this._isWide && this._val(now.shot, name, now.u); return v ? 'rgb(' + v.map(Math.round).join(', ') + ')' : now.shot[name] || ''; };
 this._topCol = rgb('top'); this._groundCol = rgb('ground');
+/* (a picture that stands lower ends in a higher row of itself: its foot runs into the ground's colour) */
+if (this._down && this._down[now.shot.id] != null && this._groundCol) {
+const g = ctx.createLinearGradient(0, Hc - 56, 0, Hc - 4), c = this._groundCol;
+g.addColorStop(0, c.replace('rgb(', 'rgba(').replace(')', ', 0)')); g.addColorStop(1, c);
+ctx.fillStyle = g; ctx.fillRect(0, Hc - 56, W, 56);
+}
 /* (as the page opens the phone's sky runs up into the named blue, which Safari's bar has taken) */
 const head = this._isWide || now.shot.id !== 'street' ? 0 : 1 - cl(this._lastFs / 320);
 if (head > 0.004) {
@@ -3320,11 +3332,14 @@ const cs = an.cs, pw = this._photoW(fr, cs), ph = Math.round(pw * 0.75), pb = Ma
 /* the picture (with its marks as far as they have run) is ready whenever the photo or the card's picture shows */
 this._photoPic(pw, ph, pb, land ? { c: 1, wh: 1, cap: 1 } : { c: c, wh: wh, cap: cap }, fst ? fst.cs : cs);
 if (land || (fst && x[2] == null)) return out;
-const y0 = Math.min(Math.max(this._isWide ? CARD_TOP_WIDE : -Infinity, an.top + askH + 8 * cs), an.phone[1] - 8 - ph);
-const rz = 2.5 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz), ry = y0 + ph / 2;
+let y0 = Math.min(Math.max(this._isWide ? CARD_TOP_WIDE : -Infinity, an.top + askH + 8 * cs), an.phone[1] - 8 - ph);
+const rz = 2.5 * Math.PI / 180, co = Math.cos(rz), si = Math.sin(rz);
 /* (on a wide screen its turned corners keep CARD_LEFT_WIDE px and one more inside the free part) */
 const rx = this._isWide && this._frC ? this._frC[0] + CARD_LEFT_WIDE + 1 + (pw * co + ph * si) / 2 : fr.x + 14 + pw / 2;
-let C = [rx, ry], A = [co * pw / 2, si * pw / 2], B = [-si * ph / 2, co * ph / 2];
+/* (on a wide screen it hangs under the stain, never over it) */
+const stain = this._isWide ? this._anchor('stain', true) : [];
+if (stain.length === 4 && rx + pw / 2 > stain[0] && rx - pw / 2 < stain[2]) y0 = Math.max(y0, Math.min(stain[3] + 12, this._Hh - 10 - ph));
+let C = [rx, y0 + ph / 2], A = [co * pw / 2, si * pw / 2], B = [-si * ph / 2, co * ph / 2];
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 if (l < 1) {
 /* taken: from the frame on the roof, up and toward us (a little larger half way), upright */
@@ -4234,6 +4249,7 @@ const rest = this._restQuad(shot);
 if (rest) { const b = this._box4(rest); if (b.x1 - b.x0 >= SCREEN_FROM) out.push(b); }
 const now = this._quad;
 if (now && this._shotNow && this._shotNow.shot === shot) { const b = this._box4(now.pts); if (b.x1 - b.x0 >= SCREEN_FROM) out.push(b); }
+if (id === 'attic') { const s = this._anchor('stain', true); if (s.length === 4) out.push({ x0: s[0], y0: s[1], x1: s[2], y1: s[3] }); }
 const man = this._keys(shot).filter((k) => k.man).pop();
 if (man) {
 const C = this._cover(this._W, this._Hc), m = man.man;
@@ -4415,7 +4431,23 @@ return a[name].map((v, i) => v + (b[name][i] - v) * t);
 /* How a picture covers a W by H box: its scale and its top left corner (the set's `align` says what is kept). */
 _cover(W, H) {
 const S = this._set(), c = Math.max(W / S.size[0], H / S.size[1]), w = S.size[0] * c, h = S.size[1] * c;
-return { w: w, h: h, x: (W - w) * S.align[0], y: (H - h) * S.align[1] };
+const down = this._isWide || !this._down ? null : this._down[this._coverOf];
+return { w: w, h: h, x: (W - w) * S.align[0], y: (H - h) * (down != null ? down : S.align[1]) };
+}
+
+/* On a short phone the page's card in the attic reaches down to the stain and the screen: the picture stands lower
+   there, as far as it has pictures above it and the small cards keep their room under the screen. */
+_alignDown(shot, W, H) {
+const D = this._down || (this._down = {});
+delete D[shot.id];
+if (this._isWide || shot.id !== 'attic') return;
+const keys = this._keys(shot), k = keys[keys.length - 1], S = this._set();
+if (!k || !k.quad || !k.stain) return;
+const c = Math.max(W / S.size[0], H / S.size[1]), h = S.size[1] * c;
+if (h - H < 1) return;
+const y = (H - h) * S.align[1], head = y + h * Math.min(k.quad[1], k.quad[3], k.stain[1]), foot = y + h * Math.max(k.quad[5], k.quad[7]);
+const need = Math.min(this._tops[3] + 8 - head, (this._Hh || H) - UNDER_GAP - STACK_ROOM - foot, -y);
+if (need > 0) D[shot.id] = (y + need) / (H - h);
 }
 
 /* A named place of the picture (a list of points, as fractions of the picture) in the canvas's px. Read from the shot
@@ -4462,9 +4494,15 @@ ctx.globalAlpha = 1;
 }
 
 /* The leaving scene, `p` of the way out, at opacity `a`: painted onto a smaller canvas as it goes (which softens it, in
-   every browser) and laid back a little larger. From the desk to the garage vent it also travels: the desk picture's
-   centre (the desk's renders may name no vent) moves toward where the vent stands in the incoming one. */
+   every browser) and laid back a little larger. From the desk to the garage vent it also travels toward the vent. */
 _paintLeaving(ctx, W, H, was, now, p, a) {
+/* (each scene stands where it stood) */
+this._coverOf = was.shot.id;
+this._paintLeavingAt(ctx, W, H, was, now, p, a);
+this._coverOf = now.shot.id;
+}
+
+_paintLeavingAt(ctx, W, H, was, now, p, a) {
 const c = this._softCv || (this._softCv = doc.createElement('canvas'));
 const k = ctx.getTransform().a / (1 + 2 * p), cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
 if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
@@ -4473,8 +4511,11 @@ x.setTransform(k, 0, 0, k, 0, 0);
 const toVent = was.shot.id === 'desk' && now.shot.id === 'vent', v = toVent && this._val(now.shot, 'focus', now.u);
 const img = v && this._near(was.shot, Math.round(was.u));
 if (img) {
-const z = 1 + p * 2 * Math.max(Math.abs(v[0] - 0.5), Math.abs(v[1] - 0.5));
-this._blit(x, img.img, [0.5, 0.5, 1], [0.5 + (v[0] - 0.5) * p, 0.5 + (v[1] - 0.5) * p, z], W, H, 1, true);
+/* (the desk picture's vent, where its render names one, else its centre, moves toward the street's: as far as the
+   picture can go while it still fills the canvas, growing a fifth at most for the room) */
+const o = this._val(was.shot, 'vent', Math.round(was.u)) || [0.5, 0.5];
+const dx = (v[0] - o[0]) * p, dy = (v[1] - o[1]) * p, z = 1 + Math.min(0.2 * p, 2 * Math.max(Math.abs(dx), Math.abs(dy)));
+this._blit(x, img.img, [o[0], o[1], 1], [o[0] + dx, o[1] + dy, z], W, H, 1, true);
 } else if (!this._paint(x, W, H, was.shot, was.u, 1)) return;
 const g = 1 + GROW * p;
 ctx.globalAlpha = a;
@@ -4522,7 +4563,7 @@ this._sC = this._deskRoomy ? Math.min(1.3, W / 390, roomC / DESK_ROOMY) : Math.m
 /* (with a live screen the cards are small ones under the device: two of the call, or a request with its reply) */
 const small = (room, two) => Math.max(SMALL_CARD, Math.min(1.05, W / 390, room / two));
 const uc = this._under('cab'), ud = this._under('desk');
-if (uc != null) { this._sB = small(H - 8 - uc, CALL_ROOMY); this._callRoomy = H - 8 - uc >= CALL_ROOMY * SMALL_CARD; }
+if (uc != null) { this._sB = small(H - 6 - uc, CALL_ROOMY); this._callRoomy = H - 6 - uc >= CALL_ROOMY * SMALL_CARD; }
 if (ud != null) { this._sC = small(H - 8 - ud, DESK_PAIR); this._deskRoomy = H - 8 - ud >= DESK_PAIR * SMALL_CARD; }
 }
 

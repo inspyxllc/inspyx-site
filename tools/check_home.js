@@ -148,7 +148,7 @@ async function open(browser, opts) {
         return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: kids.map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
           rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, lines, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1),
           // (the truck's cab, and the inspector where the street's pictures name him: points of the opening picture)
-          clear: ['cab', 'man'].every((n) => { const s0 = f._shots()[0], v = f._val(s0, n, 0); if (!v || !v.length) return true; const C = f._cover(f._W, f._Hc), x = cr.left + C.x + v[0] * C.w, y = cr.top + C.y + v[1] * C.h; return y > row.bottom + 8 || x < row.left || x > row.right; }),
+          clear: ['cab', 'man'].every((n) => { const s0 = f._shots()[0], v = f._val(s0, n, 0); if (!v || !v.length) return true; const C = f._cover(f._W, f._Hc), x = cr.left + C.x + v[0] * C.w, y = cr.top + C.y + v[1] * C.h, x1 = v.length > 2 ? cr.left + C.x + v[2] * C.w : x; return y > row.bottom + 8 || x1 < row.left || x > row.right; }),
           apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), miaUnder: bs[2].top >= bs[1].bottom, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
           tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)) };
       });
