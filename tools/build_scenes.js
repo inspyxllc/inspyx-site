@@ -7,7 +7,6 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 
 const ROOT = path.resolve(__dirname, '..'), SRC = path.join(__dirname, 'scenes'), OUT = path.join(ROOT, 'coming-soon', 'assets');
 const SCENES = ['business'];                       // one name for each scene-<name>.js / .css in the page
-const SHIPPED = ['spex-tab.png'];                  // pictures the page asks for (the film's own frames are its backdrops)
 const FILES = ['edit.js', 'shell.js', 'shell.css'].concat(...SCENES.map((n) => ['scene-' + n + '.js', 'scene-' + n + '.css']));
 
 const lab = process.argv[2];
@@ -15,7 +14,8 @@ if (lab) {
   for (const f of FILES) fs.copyFileSync(path.join(lab, f), path.join(SRC, f));
   for (const n of SCENES) {
     const js = fs.readFileSync(path.join(SRC, 'scene-' + n + '.js'), 'utf8');
-    for (const a of new Set([...js.matchAll(/assets\/([\w.-]+)/g)].map((m) => m[1]))) {
+    const css = fs.readFileSync(path.join(SRC, 'scene-' + n + '.css'), 'utf8');
+    for (const a of new Set([...(js + css).matchAll(/assets\/([\w.-]+\.\w+)/g)].map((m) => m[1]))) {
       if (fs.existsSync(path.join(lab, 'assets', a))) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
     }
   }
@@ -77,7 +77,7 @@ function scoped(css) {
 const esbuild = process.env.ESBUILD || path.join(require('os').homedir(), '.npm/_npx/beb367dfa21eb3f5/node_modules/.bin/esbuild');
 const min = (text, loader) => cp.execFileSync(esbuild, ['--minify', '--loader=' + loader, '--log-level=warning'], { input: text, maxBuffer: 64 << 20 });
 const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
-const pictures = (t) => t.replace(/(["'(])assets\/(?=[\w.-]+\.(png|svg))/g, '$1/assets/scenes/');
+const pictures = (t) => t.replace(/(["'(])assets\/(?=[\w.-]+\.\w+)/g, '$1/assets/scenes/');
 
 const js = [read('edit.js'), shell(read('shell.js')), read('page.js')].concat(SCENES.map((n) => pictures(read('scene-' + n + '.js')))).join('\n;\n');
 const css = [scoped(read('shell.css'))].concat(SCENES.map((n) => scoped(pictures(read('scene-' + n + '.css'))))).concat(read('page.css')).join('\n');
@@ -89,8 +89,18 @@ for (const [ext, text] of [['js', min(js, 'js')], ['css', min(css, 'css')]]) {
   fs.writeFileSync(path.join(OUT, names[ext]), text);
   console.log(names[ext] + '  ' + text.length + ' bytes');
 }
+// The pictures and videos the page asks for: every file the scenes name, except a scene's own backdrop (picture.src:
+// the film's own frames are the page's backdrops). A named file that is not there stops the build.
+const ship = new Set();
+for (const n of SCENES) {
+  const t = read('scene-' + n + '.js') + read('scene-' + n + '.css');
+  const backdrops = new Set([...t.matchAll(/\bsrc:\s*['"]assets\/([\w.-]+)/g)].map((m) => m[1]));
+  for (const m of t.matchAll(/assets\/([\w.-]+\.\w+)/g)) if (!backdrops.has(m[1])) ship.add(m[1]);
+}
 fs.mkdirSync(path.join(OUT, 'scenes'), { recursive: true });
-for (const f of SHIPPED) fs.copyFileSync(path.join(SRC, 'assets', f), path.join(OUT, 'scenes', f));
+for (const f of ship) fs.copyFileSync(path.join(SRC, 'assets', f), path.join(OUT, 'scenes', f));
+for (const f of fs.readdirSync(path.join(OUT, 'scenes'))) if (!ship.has(f)) fs.unlinkSync(path.join(OUT, 'scenes', f));
+console.log('scenes/: ' + [...ship].join(' '));
 
 const point = (file) => {
   const p = path.join(ROOT, 'coming-soon', file), was = fs.readFileSync(p, 'utf8');

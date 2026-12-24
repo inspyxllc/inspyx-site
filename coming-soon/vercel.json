@@ -1504,6 +1504,15 @@
       ]
     },
     {
+      "source": "/assets/(.*)\\.(mp4|webm)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/favicon.ico",
       "headers": [
         {
@@ -1540,7 +1549,7 @@
       ]
     },
     {
-      "source": "/assets/scenes.min.c086cdd7.js",
+      "source": "/assets/scenes.min.ba3ba9af.js",
       "headers": [
         {
           "key": "Cache-Control",

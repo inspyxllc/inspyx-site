@@ -8,12 +8,13 @@
   var Shell = window.Shell, Ed = window.Edit, doc = document;
   Shell.page = { defs: {} };
   /* n: the page's scene. shot: the film's shot whose picture holds the device. beats: what the scroll's 2nd, 3rd...
-     mark asks to have been reached (a beat of the scene by name, null = its end). tablet(t): the screen the picture's
-     own tablet shows after the scene was left at t.
+     mark asks to have been reached (a beat of the scene by name; its end for null or a name it does not have).
+     tablet(at): the screen the picture's own tablet shows after the scene was left, where at(name) says whether that
+     beat had been passed. Nothing here depends on how long a scene is or how many beats it has.
      A later scene may add: from: 'below' (the device rises from under the frame: the picture has none);
      heard(film, was, t, hurried) for its spoken lines; a def.leave(api) is called as the device goes down. */
   var SCENES = [
-    { n: 2, name: 'business', shot: 'desk', beats: ['cal', null], tablet: function (t) { return t >= 12.85 ? 3 : t >= 8.15 ? 2 : 1; } }
+    { n: 2, name: 'business', shot: 'desk', beats: ['booked', null], tablet: function (at) { return at('marcus') ? 3 : at('booked') ? 2 : 1; } }
   ];
   /* a rise or a descent the page makes by itself, s (the scene's first rise is its own); and how far above the
      window's foot the device ends, px */
@@ -21,6 +22,7 @@
 
   function el(tag, cls, parent) { var e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
   function pageLeft(e) { var x = 0; for (; e; e = e.offsetParent) x += e.offsetLeft; return x; }
+  function beat(def, name) { var all = def.beats || [], i = 0; for (; i < all.length; i++) if (all[i].name === name) return all[i].at; return null; }
   function mix(a, b, p) { return { s: Ed.lerp(a.s, b.s, p), x: Ed.lerp(a.x, b.x, p), y: Ed.lerp(a.y, b.y, p) }; }
 
   function Live(film, cfg, css) {
@@ -248,10 +250,11 @@
       if (!D.done) {
         var rate = 1;
         if (film) {
-          var to = 0, marks = o.marks, beats = this.def.beats, dur = D.seg.dur;
+          var to = 0, marks = o.marks, def = this.def, dur = D.seg.dur;
           this.cfg.beats.forEach(function (name, i) {
             if (o.e < marks[i + 1]) return;
-            to = name == null ? dur : beats.filter(function (b) { return b.name === name; })[0].at;
+            var t = name == null ? null : beat(def, name);
+            to = t == null ? dur : t;
           });
           if (D.t < to) rate = CATCH;
         }
@@ -270,8 +273,8 @@
 
   /* the screen the picture's own device shows: what the scene had got to */
   Live.prototype.tablet = function () {
-    if (this.seen) return this.cfg.tablet(Infinity);
-    return this.p && this.director.seg === this.p.film ? this.cfg.tablet(this.director.time()) : 1;
+    var def = this.def, t = this.seen ? Infinity : this.p && this.director.seg === this.p.film ? this.director.time() : -1;
+    return this.cfg.tablet(function (name) { var at = beat(def, name); return t >= (at == null ? Infinity : at) || t === Infinity; });
   };
 
   window.__gwScenes = {
