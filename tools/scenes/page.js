@@ -23,7 +23,10 @@
        in the dark, `litFrame` the same one lit, shown from the scene's 'light' beat. tablet() 2 = the light is on.
        Its phone rises only once the man's own is up in the picture. */
     { n: 3, name: 'attic', shot: 'attic', frame: 1, litFrame: 4, beats: ['zoom', null], tablet: function (at) { return at('light') ? 2 : 1; }, pack: 'talk', again: 'up',
-      lines: function () { return window.__gwAtticLines; }, ready: function (film) { return film._raise >= 1; } }
+      lines: function () { return window.__gwAtticLines; }, ready: function (film) { return film._raise >= 1; } },
+    /* The finished report: its phone rises from under the frame, over the evening street, and goes down before the
+       truck pulls away. */
+    { n: 4, name: 'report', shot: 'evening', from: 'below', beats: ['leak', null], tablet: function () { return 1; } }
   ];
   var LEAD = 0.06, LATE = 0.3;
   /* a rise or a descent the page makes by itself, s (the scene's first rise is its own); and how far above the
@@ -76,6 +79,14 @@
     link.onerror = function () { film._lvFail(); };
     link.href = css;
     root.addEventListener('click', function () { S.wake(); });
+    /* the keys: a scrolled screen hands them back to the page at its ends (Safari's engine keeps them otherwise) */
+    root.addEventListener('keydown', function (ev) {
+      var up = ev.key === 'PageUp' || ev.key === 'ArrowUp', down = ev.key === 'PageDown' || ev.key === 'ArrowDown';
+      var box = (up || down) && !ev.defaultPrevented && ev.target.closest && ev.target.closest('.scroll');
+      if (!box || (down ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0)) return;
+      ev.preventDefault();
+      window.scrollBy(0, (down ? 1 : -1) * (ev.key.indexOf('Page') === 0 ? Math.round(window.innerHeight * 0.85) : 40));
+    });
   }
 
   /* the scene's spoken lines, each at its own start on the scene's clock: said once, dropped if the voice cannot take

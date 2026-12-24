@@ -80,7 +80,9 @@ var DESK_MOMENTS = [0.06, 0.43, 0.84], DESK_AWAY = 60, DESK_FROM = 715;
 var CALL_MOMENTS = [0.056, 0.51, 0.776], CALL_AWAY = 60;
 /* the live scenes (tools/scenes): which shot's picture holds each one's device. Mia's marks are px into her stretch:
    the camera arrives at the cab's phone by the first and holds there */
-var LIVE_SHOT = { 1: 'cab', 2: 'desk', 3: 'attic' }, CALL_LIVE = [1000, 1250, 1500], TALK_LIVE = [0.02, 0.5, 0.81], TALK_AWAY_PX = 400;
+var LIVE_SHOT = { 1: 'cab', 2: 'desk', 3: 'attic', 4: 'evening' }, CALL_LIVE = [1000, 1250, 1500], TALK_LIVE = [0.02, 0.5, 0.81], TALK_AWAY_PX = 400;
+/* the report's marks, px into the last scene */
+var REP_LIVE = [800, 1150, 1500];
 /* where the call's part of its stretch starts, px into it (it ends 150 px before the stretch does); the call is drawn
    from 40 px before it (CALL_ON, in film time) */
 var CALL_FROM = 440, CALL_ON = 1 + (CALL_FROM - 40) / 1300;
@@ -2278,7 +2280,7 @@ if (!inAttic) {
 /* (Mia's call is drawn until its cards are put away on the clock, which on a quick scroll is well into the next scene) */
 if (!this._lvOwns(1) && T > CALL_ON && T < 3) this._reception(ctx, W, H, t, T);
 if (!this._lvOwns(2) && T > 2.5 && (T < 3.56 || this._deskUpWas)) this._office(ctx, W, H, t, T);
-if (T > 4.5) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.fill(0); this._pagesShown = false; }
+if (T > 4.5 && !this._lvOwns(4)) this._pagesE(ctx, W, H, t, T); else { if (this._pageU) this._pageU.fill(0); this._pagesShown = false; }
 }
 /* (what the office and the call show, for the self-checks: nothing where they are not drawn) */
 /* (the next scene's card waits while a live device is up, as it does for the office's cards) */
@@ -3722,7 +3724,8 @@ _repMarks() {
 const s4 = (this._scn || []).find((x) => x.n === 4);
 if (!s4) return [Infinity, Infinity];
 const base = s4.top - this._V, P = this._phTop != null ? this._phTop - (this._Hs || this._V) : -Infinity;
-const a = Math.max(base + REP.m1, P - REP.p1), b = Math.max(a + REP.m2, P - REP.p2);
+/* (live: he sets off for home as the report comes up, behind it; the truck waits for the white sheet) */
+const a = this._lvOwns(4) ? base + REP_LIVE[0] : Math.max(base + REP.m1, P - REP.p1), b = Math.max(a + REP.m2, P - REP.p2);
 return [a, b];
 }
 
@@ -4123,7 +4126,7 @@ doc.documentElement.classList.add('lv-scenes');
 this._lvWas = [];
 /* (the attic's shot keeps its own length: the way out follows from its end) */
 for (const n in LIVE_SHOT) {
-if (+n === 3) continue;
+if (+n >= 3) continue;
 const shot = this._film.shots.find((s) => s.id === LIVE_SHOT[n]);
 this._lvWas.push([shot, shot.to, shot.still]);
 shot.to = [+n, 'LV']; shot.still = 1;
@@ -4156,6 +4159,7 @@ this._picsNew = true; this.wake();
 /* a live scene's marks, px into its stretch: the same places the film's own moments start at */
 _lvMarks(n, h) {
 if (n === 1) return CALL_LIVE;
+if (n === 4) return REP_LIVE;
 const sp = this._seqSpan(n, this._V, h);
 return (n === 3 ? TALK_LIVE : DESK_MOMENTS).map((m) => sp[0] + m * (sp[1] - sp[0]));
 }
@@ -4186,7 +4190,9 @@ for (const x of this._lv.all) {
 const n = x.cfg.n, q = (this._scn || []).find((s) => s.n === n);
 if (!q) continue;
 const tab = x.tablet(), seen = x.seen, was = x.state, away = n === 1 ? CALL_AWAY : n === 2 ? DESK_AWAY : TALK_AWAY_PX;
-x.step({ e: fs + this._V - q.top, h: q.h, away: away, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
+/* (the report's stretch ends where the truck pulls away) */
+const h = n === 4 ? this._repMarks()[1] - (q.top - this._V) : q.h;
+x.step({ e: fs + this._V - q.top, h: h, away: n === 4 ? 0 : away, marks: this._lvMarks(n, q.h), vh: this._vh || 800, gone: gone,
 settle: !!settle, held: !!this._held, still: this._still(), speed: this._speed || 0, dt: this._held ? 0 : this._mode === 'step' ? Math.max(0, gapMs) / 1000 : Math.min(Math.max(0, gapMs), 50) / 1000 });
 /* (the canvas is painted again only when what lies on it or around it changes: the picture's own screen, a card) */
 if (x.state !== was || x.tablet() !== tab || x.seen !== seen) this._picsNew = true;

@@ -6,11 +6,13 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..'), SRC = path.join(__dirname, 'scenes'), OUT = path.join(ROOT, 'coming-soon', 'assets');
-const SCENES = ['mia', 'business', 'attic'];                       // one name for each scene-<name>.js / .css in the page
+const SCENES = ['mia', 'business', 'attic', 'report'];                       // one name for each scene-<name>.js / .css in the page
 const FILES = ['edit.js', 'shell.js', 'shell.css'].concat(...SCENES.map((n) => ['scene-' + n + '.js', 'scene-' + n + '.css']));
 
 // pictures a scene asks for by a built name; sent as WebP (the lab's are JPEG, three times the size)
 const WEBP = { attic: ['attic-feed', 'attic-feed-dim', 'attic-feed-lit2'] };
+// other files a scene asks for by a built name
+const NAMED = { report: ['report-leak.mp4', 'report-leak.webm'] };
 
 const lab = process.argv[2];
 if (lab) {
@@ -19,9 +21,10 @@ if (lab) {
     const js = fs.readFileSync(path.join(SRC, 'scene-' + n + '.js'), 'utf8');
     const css = fs.readFileSync(path.join(SRC, 'scene-' + n + '.css'), 'utf8');
     for (const a of new Set([...(js + css).matchAll(/assets\/([\w.-]+\.\w+)/g)].map((m) => m[1]))) {
-      if (fs.existsSync(path.join(lab, 'assets', a))) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
+      if (!/^report-evening/.test(a) && fs.existsSync(path.join(lab, 'assets', a))) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
     }
     for (const a of WEBP[n] || []) fs.copyFileSync(path.join(lab, 'assets', a + '.jpg'), path.join(SRC, 'assets', a + '.jpg'));
+    for (const a of NAMED[n] || []) fs.copyFileSync(path.join(lab, 'assets', a), path.join(SRC, 'assets', a));
   }
 }
 
@@ -57,6 +60,17 @@ const EDITS = [
 
 // The same for a scene file that reaches for the lab page itself: in the home page it lives in its own layer.
 const SCENE_EDITS = {
+  report: [
+    [1, "var hero = document.querySelector('.hero'); hero.style.transform = '';", "var hero = api.root.querySelector('.hero'); hero.style.transform = '';"],
+    [1, "document.querySelector('[data-replay]').addEventListener('click', reset, true);", "a.root.querySelector('[data-replay]').addEventListener('click', reset, true);"],
+    /* the clip is asked for when the scene first shows, not with the page */
+    [1, 'still(); loadClip();', 'still(); vid.load = loadClip;'],
+    [1, 'function player(started, playing, at) {', 'function player(started, playing, at) {\n    if (vid.load) { var load = vid.load; vid.load = null; load(); }'],
+    [1, 'preload="auto"', 'preload="metadata"'],
+    /* the page's rule: nothing in the device takes the wheel or the finger until it has been pressed */
+    [1, "if (mode === 'live') return;\n        a.device.click(); el.area.scrollTop", "return;\n        a.device.click(); el.area.scrollTop"],
+    [1, 'if (lastY == null) return;', 'return;']
+  ],
   attic: [
     [1, "heroEl = document.querySelector('[data-hero]');", "heroEl = a.root.querySelector('[data-hero]');"],
     [1, 'document.body.appendChild(cardBox);', 'api.root.appendChild(cardBox);'],
@@ -136,6 +150,9 @@ for (const n of SCENES) {
   for (const m of t.matchAll(/assets\/([\w.-]+\.\w+)/g)) if (!backdrops.has(m[1]) && !(WEBP[n] || []).includes(m[1].replace(/\.jpg$/, ''))) ship.add(m[1]);
 }
 fs.mkdirSync(path.join(OUT, 'scenes'), { recursive: true });
+for (const n of SCENES) for (const a of NAMED[n] || []) ship.add(a);
+// (the lab's own backdrops for the report: the page shows the film's evening there)
+for (const a of ['report-evening-wide.jpg', 'report-evening-phone.jpg']) ship.delete(a);
 for (const f of ship) fs.copyFileSync(path.join(SRC, 'assets', f), path.join(OUT, 'scenes', f));
 for (const n of SCENES) for (const a of WEBP[n] || []) {
   cp.execFileSync('cwebp', ['-quiet', '-q', '82', '-m', '6', path.join(SRC, 'assets', a + '.jpg'), '-o', path.join(OUT, 'scenes', a + '.webp')]);

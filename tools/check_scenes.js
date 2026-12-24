@@ -13,9 +13,11 @@ const LIVE = {
   business: { n: 2, shot: 'desk', button: '[data-day="22"]', says: /Jan 22/, mark2: 'booked' },
   mia: { n: 1, shot: 'cab', button: '[data-act="done"]', says: /Mark as not done/, mark2: 'price' },
   // (his attic runs half a minute, and its shot goes on a little past its section)
-  attic: { n: 3, shot: 'attic', button: '[data-room="13"]', says: /Attic › Roof deck/, mark2: 'zoom', ends: 40000, past: 520 }
+  attic: { n: 3, shot: 'attic', button: '[data-room="13"]', says: /Attic › Roof deck/, mark2: 'zoom', ends: 40000, past: 520 },
+  // (the report's stretch ends where his truck pulls away, and the evening stays behind it; its clip is playing at rest)
+  report: { n: 4, shot: 'evening', button: '[data-play]', reads: '[data-play]', says: /Play the video/, mark2: 'leak', stays: true }
 };
-const NAMES = (process.env.SCENES || 'mia,business,attic').split(',');
+const NAMES = (process.env.SCENES || 'mia,business,attic,report').split(',');
 
 let failed = 0, S = null;
 const ok = (name, good, note) => { if (!good) failed++; console.log((good ? '  ok   ' : '  FAIL ') + name + (good || note === undefined ? '' : ' -> ' + JSON.stringify(note))); };
@@ -40,9 +42,10 @@ async function open(browser, w, h, opts, before) {
 const info = (page) => page.evaluate(() => {
   const f = window.__inspyxFilm, x = f._lv && f._lv.of(window.__n), q = f._scn.find((s) => s.n === window.__n), at = f._shotAt(f._lastFs);
   const marks = f._lvMarks(window.__n, q.h), e = scrollY + f._V - q.top;
+  const h = window.__n === 4 ? Math.round(f._repMarks()[1] - (q.top - f._V)) : q.h;
   const seen = x ? [...x.root.querySelectorAll('*')].filter((n) => { const c = getComputedStyle(n), r = n.getBoundingClientRect(); return c.visibility === 'visible' && c.display !== 'none' && r.width > 0 && r.height > 0; }).length : 0;
   return {
-    y: scrollY, e: Math.round(e), h: q.h, marks, top0: q.top - f._V, shot: at && at.shot.id, ready: !!x && x.ready,
+    y: scrollY, e: Math.round(e), h, marks, top0: q.top - f._V, shot: at && at.shot.id, ready: !!x && x.ready,
     state: x ? x.state : null, t: x ? x.director.time() : 0, seg: x && x.director.seg ? x.director.seg.name : null, done: x ? x.director.done : true,
     seen: x ? x.seen : false, k: x ? x.k : 0, visible: seen, hostSeen: x ? x.host.style.visibility === 'visible' : false,
     replay: x ? getComputedStyle(x.root.querySelector('[data-replay]')).visibility === 'visible' && !x.root.querySelector('[data-replay]').hidden : false
@@ -156,7 +159,7 @@ async function size(browser, name) {
   // (the pointer arrives, then presses, as a hand does: WebKit can miss a click made in the same instant as the move)
   if (wide) { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(250); await page.mouse.click(at[0], at[1]); } else await page.touchscreen.tap(at[0], at[1]);
   // (up to 3 s: a busy machine can be slow to hand a click over)
-  const screen = () => page.evaluate(() => window.__inspyxFilm._lv.of(window.__n).root.querySelector('.screen').innerText);
+  const screen = () => page.evaluate((sel) => { const r = window.__inspyxFilm._lv.of(window.__n).root; return sel ? r.querySelector(sel).getAttribute('aria-label') : r.querySelector('.screen').innerText; }, P.reads);
   let said = await screen();
   for (let n = 0; n < 30 && !P.says.test(said); n++) { await page.waitForTimeout(100); said = await screen(); }
   await page.waitForTimeout(700);
@@ -179,7 +182,7 @@ async function size(browser, name) {
   await scrollTo(page, i.h + (S.past || 160) + 740);
   await page.waitForTimeout(600);
   i = await info(page);
-  ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && i.shot !== S.shot, i);
+  ok('nothing of it is left over the next shots', i.state === 'off' && i.visible === 0 && (S.stays || i.shot !== S.shot), i);
 
   // back again: finished and live, with Replay
   await scrollTo(page, i.marks[2]);
