@@ -723,6 +723,9 @@ async function open(browser, opts) {
           // (the photo is a picture, not ink on paper)
           return Object.keys(f._cards.cards).filter((k) => k !== 'talk.photo' && f._cards.cards[k].el.classList.contains('on')).map((k) => { const c = f._cards.cards[k], b = c.el.getBoundingClientRect(); return [c.el.classList.contains('fc-glass') ? 'glass' : 'paper', b.right - 12, (b.top + b.bottom) / 2]; });
         }, [u, force]);
+        // (on a first jump the cards are still riding up to their places: read them once they are on the screen)
+        if (cards.some((c) => c[2] > 843)) { await page.waitForTimeout(700); cards.forEach((c) => { c[2] = -1; }); }
+        if (cards.length && cards[0][2] === -1) cards.splice(0, cards.length, ...await page.evaluate(() => { const f = window.__inspyxFilm; return Object.keys(f._cards.cards).filter((k) => k !== 'talk.photo' && f._cards.cards[k].el.classList.contains('on')).map((k) => { const c = f._cards.cards[k], b = c.el.getBoundingClientRect(); return [c.el.classList.contains('fc-glass') ? 'glass' : 'paper', b.right - 12, (b.top + b.bottom) / 2]; }); }));
         const got = [];
         for (const [kind, x, y] of cards) { const v = await px(x, y); got.push(kind + ':' + (kind === 'glass' ? (v < 150 ? 'black' : v) : (v > 600 ? 'white' : v))); }
         ink.push(name + ' ' + got.join(' '));

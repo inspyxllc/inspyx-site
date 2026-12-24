@@ -301,6 +301,7 @@ var UNDER_GAP = 18, SMALL_CARD = 0.74, DESK_PAIR = 178;
 /* A change of shot: how long it takes, ms, the share of it (in its middle) in which the two pictures lie over one
    another, and how much the leaving one grows. */
 /* The room two small cards take under a phone's screen, px. */
+var DUSK_MS = 240;
 var STACK_ROOM = 118, FOLD_H = 700, FOLDS = { cab: 1, desk: 2 };
 var DISSOLVE_MS = 360, MIX = 0.5, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
@@ -2182,7 +2183,7 @@ let now = this._shotAt(this._camStep(this._lastFs));
 if (!now) return;
 /* (at the night's end, "last 2": the truck pulls away on the clock, in its own run of pictures) */
 const gone = this._shots().find((s) => s.id === 'leave'), D = this._driveNow;
-if (now.shot.id === 'evening' && gone && D && (D.u > 0 || D.gone)) now = { shot: gone, u: (D.gone ? 1 : D.u) * (this._count(gone) - 1) };
+if (now.shot.id === 'evening' && gone && D && (D.lights > 0 || D.u > 0 || D.gone)) now = { shot: gone, u: (D.gone ? 1 : D.u) * (this._count(gone) - 1) };
 const clipT = now.shot === gone && D ? D.t : null;
 const inAttic = now.shot.id === 'attic';
 this._coverOf = now.shot.id;
@@ -2206,6 +2207,14 @@ else if (was && was.shot !== now.shot && !this._snap) this._fade = now.shot === 
 this._placed = [];
 this._paint(ctx, W, Hc, now.shot, now.u, 1);
 this._paintClip(ctx, now.shot, this._placed[this._placed.length - 1], clipT);
+/* (the truck pulls away on its own clock, whenever the evening has got: the sky the visitor saw gives way to the
+   drive's night while its lights come on, before the truck moves: the same view, and back again) */
+if (was && gone && was.shot !== now.shot && (was.shot === gone || now.shot === gone) && !this._snap) this._dusk = { shot: was.shot, u: was.u, t0: this._now };
+if (this._dusk) {
+const a = 1 - (this._now - this._dusk.t0) / DUSK_MS;
+if (a > 0 && !this._snap && this._dusk.shot !== now.shot) { const p = this._placed; this._placed = null; this._paint(ctx, W, Hc, this._dusk.shot, this._dusk.u, this._ease(a)); this._placed = p; this._moving = true; }
+else this._dusk = null;
+}
 this._quad = this._quadBlend(now.shot, this._placed);
 this._rectNow = this._placed[0] || null;
 this._placed = null;

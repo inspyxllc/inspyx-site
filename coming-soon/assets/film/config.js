@@ -5,7 +5,7 @@
    fractions of the picture. On phones `top` and `ground` are the colours of the picture's top and last rows, which the
    page puts beyond its edges. `from`/`to` are [scene, px into its stretch]; `still` the one picture for motion off or
    data saving; `device` whose app screens (`screens`) go on the glass. */
-window.__gwFilm = {"v":"4cdb8715","base":"/assets/film/","sets":{"wide":{"size":[1280,720],"align":[0.5,0.6]},"phone":{"size":[780,1690],"align":[0.5,1]}},"screens":{"phone-day":{"file":"phone-day.webp"},"phone-booked":{"file":"phone-booked.webp"},"tablet-1":{"file":"tablet-1.webp"},"tablet-2":{"file":"tablet-2.webp"},"tablet-3":{"file":"tablet-3.webp"},"attic-open":{"file":"attic-open.webp"},"attic-camera":{"file":"attic-camera.webp"},"attic-circle":{"file":"attic-circle.webp"},"attic-white":{"file":"attic-white.webp"},"attic-marked":{"file":"attic-marked.webp"}},"shots":[
+window.__gwFilm = {"v":"9a19a4d8","base":"/assets/film/","sets":{"wide":{"size":[1280,720],"align":[0.5,0.6]},"phone":{"size":[780,1690],"align":[0.5,1]}},"screens":{"phone-day":{"file":"phone-day.webp"},"phone-booked":{"file":"phone-booked.webp"},"tablet-1":{"file":"tablet-1.webp"},"tablet-2":{"file":"tablet-2.webp"},"tablet-3":{"file":"tablet-3.webp"},"attic-open":{"file":"attic-open.webp"},"attic-camera":{"file":"attic-camera.webp"},"attic-circle":{"file":"attic-circle.webp"},"attic-white":{"file":"attic-white.webp"},"attic-marked":{"file":"attic-marked.webp"}},"shots":[
 {"id":"street","from":[0,0],"to":[1,715],"frames":{"wide":12,"phone":12},"still":0,"device":"phone","keys":{
  "wide":[
   {"at":0.0,"focus":[0.6051,0.6264,1.0],"cab":[0.6051,0.6264],"eave":[0.8813,0.5282],"door":[0.71,0.6239],"man":[0.8798,0.5877,0.9082,0.7007],"phone":[0.6051,0.6264]},
@@ -171,16 +171,9 @@ window.__gwFilm = {"v":"4cdb8715","base":"/assets/film/","sets":{"wide":{"size":
   {"at":0.3333,"focus":[0.4763,0.7393,1.0],"vent":[0.1664,0.6751],"door":[0.4763,0.7393],"pages":[0.4762,0.6789,0.5662,0.6789,0.3262,0.6689,0.3862,0.6989,0.3262,0.5589,0.5462,0.5489],"top":[2,58,121],"ground":[40,55,87]},
   {"at":0.6667,"focus":[0.4763,0.7393,1.0],"vent":[0.1664,0.6751],"door":[0.4763,0.7393],"pages":[0.4762,0.6789,0.5662,0.6789,0.3262,0.6689,0.3862,0.6989,0.3262,0.5589,0.5462,0.5489],"top":[1,41,86],"ground":[29,42,69]},
   {"at":1.0,"focus":[0.4763,0.7393,1.0],"vent":[0.1664,0.6751],"door":[0.4763,0.7393],"pages":[0.4762,0.6789,0.5662,0.6789,0.3262,0.6689,0.3862,0.6989,0.3262,0.5589,0.5462,0.5489],"top":[2,27,57],"ground":[22,30,49]}]}},
-{"id":"leave","frames":{"wide":1,"phone":8},"still":1,"top":"rgb(40,55,90)","ground":"rgb(28,31,44)","clip":{"wide":{"band":[0.0,0.498765,1.0,0.501235],"fps":20,"n":48,"per":8,"sheets":6,"px":[1440,406]}},"keys":{
+{"id":"leave","frames":{"wide":1,"phone":1},"still":1,"top":"rgb(40,55,90)","ground":"rgb(28,31,44)","clip":{"wide":{"band":[0.0,0.498765,1.0,0.501235],"fps":20,"n":48,"per":8,"sheets":6,"px":[1440,406]},"phone":{"band":[0.0,0.681657,1.0,0.318343],"fps":20,"n":48,"per":8,"sheets":6,"px":[780,538]}},"keys":{
  "wide":[
   {"vent":[0.5628,0.4885],"door":[0.7103,0.6233],"pages":[0.7107,0.5021,0.8007,0.5021,0.5607,0.4921,0.6207,0.5221,0.5607,0.3821,0.7807,0.3721],"at":0,"focus":[0.5,0.5,1]}],
  "phone":[
-  {"at":0.0,"focus":[0.48,0.73,1.0],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,12,43],"ground":[0,0,2]},
-  {"at":0.1429,"focus":[0.48,0.73,1.015],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,12,43],"ground":[0,0,2]},
-  {"at":0.2857,"focus":[0.48,0.73,1.03],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,13,43],"ground":[0,0,1]},
-  {"at":0.4286,"focus":[0.48,0.73,1.045],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,13,44],"ground":[0,0,0]},
-  {"at":0.5714,"focus":[0.48,0.73,1.06],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,14,44],"ground":[0,0,1]},
-  {"at":0.7143,"focus":[0.48,0.73,1.075],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,15,44],"ground":[0,0,2]},
-  {"at":0.8571,"focus":[0.48,0.73,1.09],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,16,44],"ground":[0,0,2]},
-  {"at":1.0,"focus":[0.48,0.73,1.105],"door":[0.48,0.73],"pages":[0.48,0.75,0.57,0.75,0.33,0.74,0.39,0.77,0.33,0.63,0.55,0.62],"top":[0,16,44],"ground":[0,0,2]}]}}
+  {"vent":[0.1664,0.6751],"door":[0.4763,0.7393],"pages":[0.4762,0.6789,0.5662,0.6789,0.3262,0.6689,0.3862,0.6989,0.3262,0.5589,0.5462,0.5489],"at":0,"focus":[0.5,0.5,1],"top":[2,27,57],"ground":[58,51,59]}]}}
 ]};

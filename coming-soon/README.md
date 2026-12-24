@@ -44,6 +44,7 @@ GitHub changed nothing live.
     stood. A held camera never goes back over a scene's start while the thumb is past it. On a phone 700 px high or
     less the call's and the office's card fold their paragraph away while the screen is up (still read aloud).
     `check_film.js leaving` and `shots` check all three.
+  - **The truck** leaves on its own clock: the evening's picture crosses into the drive's while the lights come on.
   - **Frames.** Between two pictures both are moved toward the camera's place (`focus` in the config) and blended
     across the middle of the interval only. When the thumb rests, or a call or office card is up, the picture eases
     to one exact frame, so a doubled picture is never held.
