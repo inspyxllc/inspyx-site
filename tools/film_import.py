@@ -37,7 +37,7 @@ SHOTS = [
 ]
 # the app's screens, in the story's order (a later one is laid over an earlier): name, width in px, may be left out
 SCREENS = [('phone-day', 720, False), ('phone-booked', 720, False), ('tablet-1', 1600, False), ('tablet-2', 1600, False),
-           ('tablet-3', 1600, False), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-white', 720, True),
+           ('tablet-3', 1600, False), ('attic-open', 720, True), ('attic-camera', 720, False), ('attic-circle', 720, True), ('attic-white', 720, True),
            ('attic-marked', 720, False)]
 
 

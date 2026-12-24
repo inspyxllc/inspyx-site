@@ -42,7 +42,7 @@ GitHub changed nothing live.
   - **The app on the glass.** Where a frame has a `quad` (the lit screen's four corners) the real app's capture
     (`assets/film/screens/`) is laid on it with a perspective transform, at 95 to 100 % brightness, under a faint
     reflection, from 60 CSS px wide. It changes with the story: My Day, then the booked call; the calendar filling on
-    the tablet; in the attic the camera, the red circle, the white one, the captioned photo. The flying photo card is
+    the tablet; in the attic his day, the camera in the dark, lit, the red circle, the white one, the captioned photo. The flying photo card is
     cut from the same captures, so card and phone agree.
   - **Cards keep off.** On computers they stand clear of every screen and of the inspector (`_keeps`, `_clear`). On
     phones they stand under the device, two small ones at most: a request with its reply, then the calendar alone with

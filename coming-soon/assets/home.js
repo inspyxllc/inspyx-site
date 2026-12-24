@@ -4291,10 +4291,13 @@ if (device === 'tablet') return 'tablet-' + (T >= 3 ? 3 : this._tabletN || 1);
 return this._atticScreen();
 }
 
-/* The inspector's phone, and the photo's card, by how far the marking has come: the camera until the circle is asked
-   for, the red circle, the white one, and the captioned photo. One capture stands for a missing one. */
+/* The inspector's phone, and the photo's card, by how far the story has come: his day while the phone is down, the
+   camera in the dark until the light is asked for, the camera lit until the circle, the red circle, the white one, and
+   the captioned photo. One capture stands for a missing one. */
 _atticScreen() {
 const m = this._markNow || 0, have = (n) => !!this._film.screens[n];
+if (!m && Math.round(this._atticState || 0) === 0 && have('phone-day')) return 'phone-day';
+if (!m && !this._litWas && have('attic-open')) return 'attic-open';
 if (m >= 3) return 'attic-marked';
 if (m === 2 && have('attic-white')) return 'attic-white';
 if (m >= 1) return have('attic-circle') ? 'attic-circle' : 'attic-marked';
@@ -4338,7 +4341,7 @@ const F = this._film;
 if (!F.screens || !shot.device || !this._keys(shot).some((k) => k.quad)) return;
 const dev = this._device(shot.device);
 if (this._stillOnly()) return;
-for (const key in F.screens) if (key.indexOf(shot.device) === 0) this._screenImg(dev, key);
+for (const key in F.screens) if (key.indexOf(shot.device) === 0 || (shot.device === 'attic' && key === 'phone-day')) this._screenImg(dev, key);
 }
 
 /* Lays the sharp screen on the glass (or takes it away). `fade`: how far a change of shot has come, `dim`: the night
@@ -4533,6 +4536,7 @@ const due = (k, v) => M[k] && M[k].s != null && now >= ch.due(k, v);
 this._markNow = due(4, TP[4].fx.caption) ? 3 : due(3, TP[3].fx.white) || on(4, 0) ? 2 : due(3, TP[3].fx.circle) ? 1 : 0;
 const five = this._film && this._shots().some((s) => s.id === 'attic' && this._count(s) >= 5);
 const marked = (this._markNow || 0) >= 3 ? 4 : this._markNow ? 3 : 2;
+this._litWas = lit;
 const state = this._leftNow ? (five ? 0 : 3) : lit ? (five ? marked : 2) : up ? 1 : 0;
 const was = this._atticState;
 this._atticState = this._to('talk.state', state, 11, 1);
