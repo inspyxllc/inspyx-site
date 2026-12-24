@@ -35,6 +35,9 @@ GitHub changed nothing live.
   - **The truck leaving** is a clip on the clock: a plate and a band of it at 20 pictures a second, packed in a few
     sheets (`clip`), asked for in the evening shot; it holds the plate at the end, and with motion off shows the plate
     alone.
+  - **A change of shot** is a quick dissolve on the clock (0.3 s): the leaving picture softens and grows 4 %, the two
+    lie over one another only in the middle 22 % of that time, and the new live screen comes once the old picture has
+    gone.
   - **Desk to vent** dissolves with the desk picture's centre travelling to the vent (the desk renders name no vent).
   - **Frames.** Between two pictures both are moved toward the camera's place (`focus` in the config) and blended
     across the middle of the interval only. When the thumb rests, or a call or office card is up, the picture eases

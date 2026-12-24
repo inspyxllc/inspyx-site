@@ -298,6 +298,9 @@ var SCREEN_FROM = 60, SCREEN_FULL = 72, SCREEN_LIT = 0.95, MAN_HALF = [0.05, 0.1
 var UNDER_GAP = 18, SMALL_CARD = 0.74, DESK_PAIR = 178;
 /* Frames: the part of an interval a pair is blended across, the rest before the picture settles, how long a frame takes. */
 /* The photo inside the attic's captures: its top and foot, and the pipe, as parts of their height. */
+/* A change of shot: how long it takes, ms, the share of it (in its middle) in which the two pictures lie over one
+   another, and how much the leaving one grows. */
+var DISSOLVE_MS = 300, MIX = 0.22, GROW = 0.04;
 var PHOTO_AREA = [0.138, 0.738, 0.4];
 var BLEND = [0.3, 0.7], REST_MS = 80, SETTLE_S = 0.16;
 var DEVICE_POINT = { phone: 'phone', tablet: 'tablet', tabletMid: 'tablet', screen: 'tablet', hand: 'attic' };
@@ -2201,11 +2204,13 @@ this._quad = this._quadBlend(now.shot, this._placed);
 this._placed = null;
 let shotIn = 1;
 if (this._fade) {
-const a = 1 - (this._now - this._fade.t0) / 300;
-if (a > 0 && !this._snap) {
-if (this._fade.shot.id === 'desk' && now.shot.id === 'vent') this._paintToVent(ctx, W, Hc, this._fade, now, a);
-else this._paint(ctx, W, Hc, this._fade.shot, this._fade.u, a);
-this._moving = true; shotIn = 1 - a;
+/* A quick film dissolve, on the clock, so the page is never at rest inside one: the leaving scene softens and grows a
+   little, gives way in the middle MIX of the time, and the new scene's live screen comes only once it has gone. */
+const p = (this._now - this._fade.t0) / DISSOLVE_MS;
+if (p < 1 && !this._snap) {
+const from = 0.5 - MIX / 2, to = 0.5 + MIX / 2, a = cl((to - p) / MIX);
+if (a > 0.004) this._paintLeaving(ctx, W, Hc, this._fade, now, cl(p / to), a);
+this._moving = true; shotIn = cl((p - to) / (1 - to));
 }
 else this._fade = null;
 }
@@ -4456,13 +4461,25 @@ ctx.drawImage(img, x, y, w, h);
 ctx.globalAlpha = 1;
 }
 
-/* The desk giving way to the garage vent: the outgoing picture's centre (the desk's renders name no vent) travels to
-   where the vent stands in the incoming one, growing enough to keep the canvas covered. */
-_paintToVent(ctx, W, H, was, now, a) {
-const img = this._near(was.shot, Math.round(was.u)), v = this._val(now.shot, 'focus', now.u);
-if (!img || !v) return;
-const p = 1 - a, z = 1 + p * 2 * Math.max(Math.abs(v[0] - 0.5), Math.abs(v[1] - 0.5));
-this._blit(ctx, img.img, [0.5, 0.5, 1], [0.5 + (v[0] - 0.5) * p, 0.5 + (v[1] - 0.5) * p, z], W, H, a, true);
+/* The leaving scene, `p` of the way out, at opacity `a`: painted onto a smaller canvas as it goes (which softens it, in
+   every browser) and laid back a little larger. From the desk to the garage vent it also travels: the desk picture's
+   centre (the desk's renders may name no vent) moves toward where the vent stands in the incoming one. */
+_paintLeaving(ctx, W, H, was, now, p, a) {
+const c = this._softCv || (this._softCv = doc.createElement('canvas'));
+const k = ctx.getTransform().a / (1 + 2 * p), cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
+if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+const x = c.getContext('2d');
+x.setTransform(k, 0, 0, k, 0, 0);
+const toVent = was.shot.id === 'desk' && now.shot.id === 'vent', v = toVent && this._val(now.shot, 'focus', now.u);
+const img = v && this._near(was.shot, Math.round(was.u));
+if (img) {
+const z = 1 + p * 2 * Math.max(Math.abs(v[0] - 0.5), Math.abs(v[1] - 0.5));
+this._blit(x, img.img, [0.5, 0.5, 1], [0.5 + (v[0] - 0.5) * p, 0.5 + (v[1] - 0.5) * p, z], W, H, 1, true);
+} else if (!this._paint(x, W, H, was.shot, was.u, 1)) return;
+const g = 1 + GROW * p;
+ctx.globalAlpha = a;
+ctx.drawImage(c, -W * (g - 1) / 2, -H * (g - 1) / 2, W * g, H * g);
+ctx.globalAlpha = 1;
 }
 
 /* A shot at frame u: the two frames either side of it, each moved toward the place between them and laid over one
