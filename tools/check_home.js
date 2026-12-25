@@ -280,7 +280,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'See a sample report', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -312,45 +312,18 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // For agents and their clients, and who Gablewalk is for (2026-12-25, Ro)
+  // For agents and their clients (its moving part: check_home_report.js), and who Gablewalk is for (2026-12-25, Ro)
   for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop: w >= 960 });
-    const pics = page.locator('.agents .ag-in img');
+    const pics = page.locator('.agents .ag-view img');
     for (let i = 0; i < await pics.count(); i++) {
       await pics.nth(i).scrollIntoViewIfNeeded();
       await pics.nth(i).evaluate((e) => e.decode().catch(() => {}));
     }
     const r = await page.evaluate(() => ({ sections: ['.agents', '.who'].filter((q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().height > 0; }).length,
-      loaded: [...document.querySelectorAll('.agents .ag-in img')].filter((i) => i.complete && i.naturalWidth > 0).length,
+      loaded: [...document.querySelectorAll('.agents .ag-view img')].filter((i) => i.complete && i.naturalWidth > 0).length,
       to: (document.querySelector('.agents .ag-go a') || { getAttribute: () => null }).getAttribute('href'), sw: document.documentElement.scrollWidth }));
-    const stop = await page.evaluate(() => { const e = document.querySelector('.ag-tiles'); return [e.getAttribute('tabindex'), e.getAttribute('aria-label')]; });
-    ok(w + ' x ' + h + (w < 960 ? ': the tile row, which scrolls, is a named Tab stop' : ': the tile row, which does not scroll, is no extra Tab stop'), JSON.stringify(stop) === JSON.stringify(w < 960 ? ['0', 'What agents get in the report'] : [null, null]), JSON.stringify(stop));
     ok(w + ' x ' + h + ': the agents and who-it-is-for sections are on the page, the three pictures load, the sample button goes to /sample, nothing scrolls sideways', r.sections === 2 && r.loaded === 3 && r.to === '/sample' && r.sw === w && errs.length === 0, JSON.stringify(r) + ' ' + errs.join(' | '));
-    // on phones and tablets the three tiles are one row to swipe: the third can be brought into view, the page stays put
-    if (w < 960) {
-      const row = page.locator('.ag-tiles');
-      await row.scrollIntoViewIfNeeded();
-      await row.evaluate((e) => e.scrollTo({ left: 0, behavior: 'instant' }));   // (loading the pictures above swiped it)
-      await page.waitForTimeout(300);
-      const s = await row.evaluate(async (e) => {
-        const third = e.children[2], seen = () => { const a = third.getBoundingClientRect(); return a.left >= -1 && a.right <= document.documentElement.clientWidth + 1; };
-        const before = seen();
-        e.scrollTo({ left: e.scrollWidth, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 300));
-        return { wider: e.scrollWidth > e.clientWidth, before, after: seen(), moved: Math.round(e.scrollLeft), x: window.scrollX, sw: document.documentElement.scrollWidth };
-      });
-      ok(w + ' x ' + h + ': the tile row scrolls sideways to show the third tile, and the page itself does not', s.wider && !s.before && s.after && s.moved > 0 && s.x === 0 && s.sw === w, JSON.stringify(s));
-      // and the keyboard: Tab stops on the row, with a focus ring, and the arrow keys move it
-      if (engine.name() === 'chromium') {
-        await row.evaluate((e) => e.scrollTo({ left: 0, behavior: 'instant' }));
-        await page.locator('#agents-h').focus();
-        await page.keyboard.press('Tab');
-        const at = await page.evaluate(() => ({ on: document.activeElement.classList.contains('ag-tiles'), o: getComputedStyle(document.activeElement).outlineStyle }));
-        for (let i = 0; i < 6; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(350); }
-        const left = await row.evaluate((e) => Math.round(e.scrollLeft));
-        ok(w + ' x ' + h + ': the keyboard reaches the tile row, sees it, and scrolls it', at.on && at.o !== 'none' && left > 0, JSON.stringify(at) + ' scrolled ' + left);
-      }
-    }
     await ctx.close();
   }
 

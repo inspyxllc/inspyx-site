@@ -45,6 +45,10 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   Below 960 px wide (or under 520 px tall) the three screens are one row to swipe. The board's Report Writer badge
   goes to this section's heading.
 - **Who Gablewalk is for** (`.who`): six kinds of inspectors, above the guide links; one lined card on phones and tablets.
+- **The report on three devices** (`.ag-show`, 2026-12-25): a phone, a tablet and a laptop, each holding `/report-demo`, the
+  real report page and repair request on the made-up sample (`report-demo.html`, `assets/report-demo.js`). The one in front
+  plays itself and the next follows; "Try it yourself" hands it over, at full size on a phone. Nothing is sent, and no
+  step goes into the Back button. The still pictures: `tools/agent_pictures.js`. Checks: `tools/check_home_report.js`.
 - **After the rows:** the agents section, who Gablewalk is for, the guide links, then the plan buttons in one centred column and the
   footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
   `tools/report_pictures.js` made the pictures of the product shot that stood here until 2026-12-25.

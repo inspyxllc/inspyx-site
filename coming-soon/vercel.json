@@ -706,7 +706,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co https://chat---spex-relay-yu5bdad2fa-uc.a.run.app wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co https://chat---spex-relay-yu5bdad2fa-uc.a.run.app wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app; worker-src 'self'; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -1361,6 +1361,31 @@
       ]
     },
     {
+      "source": "/report-demo",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/sample",
       "headers": [
         {
@@ -1556,7 +1581,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.2fdf26e9.css",
+      "source": "/assets/home.min.cbc73b86.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1565,7 +1590,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.983352c0.js",
+      "source": "/assets/home.min.cce7cb15.js",
       "headers": [
         {
           "key": "Cache-Control",
