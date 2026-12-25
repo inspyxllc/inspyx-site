@@ -41,7 +41,9 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
-- **After the rows:** the app's three recordings, the guide links, then the plan buttons in one centred column and the
+- **For agents and their clients** (`.agents`): three screens of the sample report, three points and a button to /sample.
+- **Who Gablewalk is for** (`.who`): six kinds of inspectors, above the guide links.
+- **After the rows:** the agents section, the app's three recordings, who Gablewalk is for, the guide links, then the plan buttons in one centred column and the
   footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
   `tools/report_pictures.js` made the pictures of the product shot that stood here until 2026-12-25.
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own

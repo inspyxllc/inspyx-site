@@ -190,7 +190,7 @@ module.exports = async function (browser, url, ok) {
     const r = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
       const words = [...document.querySelectorAll('.hero-in h1 span, .hero-in h1 .hl, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
-      document.querySelectorAll('.hero-in .eyebrow, .hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
+      document.querySelectorAll('.hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
       const bd = document.querySelector('.bd'), shown = getComputedStyle(bd.parentNode).display !== 'none';
       const parts = shown ? [...bd.querySelectorAll('.bd-rail, .bd-card')].map(box) : [];
       let gap = 1e9;

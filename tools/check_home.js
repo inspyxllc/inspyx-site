@@ -280,7 +280,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'See a sample report', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -308,6 +308,21 @@ async function open(browser, opts) {
     const { ctx, page } = await open(browser);
     const left = await page.evaluate(() => ['[data-shot]', '.plans', '.def', '.sf-feat', '.nr .tag'].filter((q) => document.querySelector(q)));
     ok('no product shot, price list, definition paragraph, "Featured on" or status tag is on the page', left.length === 0, left.join(', '));
+    await ctx.close();
+  }
+
+  // For agents and their clients, and who Gablewalk is for (2026-12-25, Ro)
+  for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop: w >= 960 });
+    const pics = page.locator('.agents .ag-in img');
+    for (let i = 0; i < await pics.count(); i++) {
+      await pics.nth(i).scrollIntoViewIfNeeded();
+      await pics.nth(i).evaluate((e) => e.decode().catch(() => {}));
+    }
+    const r = await page.evaluate(() => ({ sections: ['.agents', '.who'].filter((q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().height > 0; }).length,
+      loaded: [...document.querySelectorAll('.agents .ag-in img')].filter((i) => i.complete && i.naturalWidth > 0).length,
+      to: (document.querySelector('.agents .ag-go a') || { getAttribute: () => null }).getAttribute('href'), sw: document.documentElement.scrollWidth }));
+    ok(w + ' x ' + h + ': the agents and who-it-is-for sections are on the page, the three pictures load, the sample button goes to /sample, nothing scrolls sideways', r.sections === 2 && r.loaded === 3 && r.to === '/sample' && r.sw === w && errs.length === 0, JSON.stringify(r) + ' ' + errs.join(' | '));
     await ctx.close();
   }
 
