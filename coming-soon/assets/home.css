@@ -386,6 +386,10 @@ a.logo{min-height:44px}
 .tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
 .tour-clips{margin-top:44px}
 .tour-note{margin:12px 0 0; text-align:center; font-size:14px; color:var(--ink-faint)}
+/* three photos in the Report Writer's video are licensed on being credited: keep this line while they are in it */
+.tour-credit{max-width:620px; margin:10px auto 0; text-align:center; font-size:12px; line-height:1.5; color:var(--ink-faint); text-wrap:balance}
+.tour-credit span{display:block}
+.tour-credit a{display:inline-flex; align-items:center; min-height:44px; color:inherit; text-decoration:underline; text-underline-offset:2px}
 
 /* Wide screens: the words stand over the picture in a column on the left. --m is the side margin (the words' left edge
    and the header's two ends), --hw the first screen's words. The type follows the window's width and, for a short

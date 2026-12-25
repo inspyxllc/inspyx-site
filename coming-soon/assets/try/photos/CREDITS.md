@@ -13,3 +13,5 @@ Each one is licensed for commercial use on the web: public domain or CC0, Creati
 | attic.jpg | Attic insulation between wooden rafters | Canada's Restoration Services | Unsplash License | https://unsplash.com/photos/attic-insulation-between-wooden-rafters-Nr1Z8LPPt9c |
 
 The sample report (sample-public/) uses the same photos, some cropped and with an arrow or a circle added (tools/build_sample_report.py). The pictures made from a CC BY-SA photo stay under that licence. They are credited on that page.
+
+The home page's Report Writer video (assets/rows/sort-*) shows all seven, cropped. The three that need a credit (CC BY, CC BY-SA) are credited in the line under it (`.tour-credit`).
