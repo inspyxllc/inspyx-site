@@ -166,7 +166,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   }
   function slide(g, to) { g.from = g.at; g.to = to; g.t = 0; g.sliding = true; wake(); }
 
-  var clock = 0, events = [], raf = 0, last = 0, seen = false, opened = false;
+  var clock = 0, events = [], raf = 0, last = 0, seen = false, enough = false, opened = false;
   function later(s, f) { events.push({ t: clock + s, f: f }); wake(); }
   function paint(b) {
     var on = b.a || b.t || b.s;
@@ -223,6 +223,8 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   function push(b, va, vt) {
     if (Math.abs(va) > Math.abs(b.va)) b.va = clamp(va, PUSH);
     if (Math.abs(vt) > Math.abs(b.vt)) b.vt = clamp(vt, PUSH);
+    badges.forEach(function (o) { if (o !== b) o.el.removeAttribute('data-top'); });
+    b.el.setAttribute('data-top', '');
     b.moving = true; wake();
   }
   badges.forEach(function (b) {
@@ -254,7 +256,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     root.classList.remove('board-wait');
   } else opened = true;
   function open() {
-    if (opened || !seen || document.hidden) return;
+    if (opened || !enough || document.hidden) return;
     opened = true;
     [0.5, 0.8, 1.1].forEach(function (s, i) {
       later(s, function () { slide(tags[i], 1); });
@@ -266,8 +268,9 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   new IntersectionObserver(function (es) {
     var e = es[es.length - 1];
     seen = e.isIntersecting;
+    enough = e.intersectionRatio >= 0.4;
     if (!seen) { if (started) rest(); return; }
-    if (e.intersectionRatio >= 0.4) { open(); if (opened) started = true; }
+    if (enough) { open(); if (opened) started = true; }
   }, { threshold: [0, 0.4] }).observe(board);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (opened) rest(); } else open(); });
   reduce.addEventListener && reduce.addEventListener('change', function () { if (reduce.matches) { opened = true; rest(); me.hidden = true; seen = false; } });

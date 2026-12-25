@@ -80,7 +80,7 @@ MUTATIONS = [
      'setTimeout(function () { root.removeAttribute("data-arrive"); }, 400);',
      ''),
     ('the theme-color tag names another colour', HTML,
-     '<meta name="theme-color" media="(max-width: 520px)" content="#94B2CB">',
+     '<meta name="theme-color" media="(max-width: 520px)" content="#F7F8F8">',
      '<meta name="theme-color" media="(max-width: 520px)" content="#FFFFFF">'),
     ('the calculator starts at the old, high numbers again', JS,
      'var v = { insp: 3, hrs: 1, calls: 1, fee: 400 };',

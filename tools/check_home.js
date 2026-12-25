@@ -168,9 +168,9 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the colour a phone's browser gives its own top bar: the page's grounds and the theme-color tag name one blue
+  // ---- the colour a phone's browser gives its own top bar: the page's grounds and the theme-color tag name one colour
   {
-    const SKY = 'rgb(148, 178, 203)';
+    const SKY = 'rgb(247, 248, 248)';
     const { ctx, page } = await open(browser, {});
     const on = await page.evaluate(() => {
       const tag = document.querySelector('meta[name="theme-color"]');
@@ -189,19 +189,19 @@ async function open(browser, opts) {
         return [0.01, 0.5, 0.99].map((x) => Array.from(g.getImageData(Math.floor(i.width * x), 0, 1, 1).data).slice(0, 3));
       }, shot);
       await blank.close();
-      const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
-      ok(w + 'x' + h + ': the top row of the first screen is the named blue, so the bar and the sky meet without a line', far <= 6, row.map((p) => p.join(',')).join(' | ') + '; furthest channel ' + far);
+      const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 247), Math.abs(p[1] - 248), Math.abs(p[2] - 248))));
+      ok(w + 'x' + h + ': the top row of the first screen is the named colour, so the bar and the wall meet without a line', far <= 6, row.map((p) => p.join(',')).join(' | ') + '; furthest channel ' + far);
       await t.ctx.close();
     }
-    ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag and both grounds', on.html === SKY && on.body === SKY && on.media && on.tint.toUpperCase() === '#94B2CB', JSON.stringify(on));
+    ok('on a phone the page names the wall\'s colour wherever a browser may read its top bar\'s colour: the theme-color tag and both grounds', on.html === SKY && on.body === SKY && on.media && on.tint.toUpperCase() === '#F7F8F8', JSON.stringify(on));
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
     const off = await wideCtx.page.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, media: window.matchMedia(document.querySelector('meta[name="theme-color"]').getAttribute('media')).matches }));
     await wideCtx.ctx.close();
-    ok('on a wide screen the root\'s ground is the sky\'s blue and the page names no bar colour', off.html === SKY && off.media === false, JSON.stringify(off));
+    ok('on a wide screen the root\'s ground is the wall\'s colour and the page names no bar colour', off.html === SKY && off.media === false, JSON.stringify(off));
     // the page as it is served, before any script has run
     const served = await (await browser.newContext()).request.get(url);
     const tag = ((await served.text()).match(/<meta name="theme-color"[^>]*>/) || [''])[0];
-    ok('the tag is in the page itself, before any script runs', /media="\(max-width: 520px\)"/.test(tag) && /content="#94B2CB"/.test(tag), tag);
+    ok('the tag is in the page itself, before any script runs', /media="\(max-width: 520px\)"/.test(tag) && /content="#F7F8F8"/.test(tag), tag);
   }
 
   // ---- calculator (Concept A · Idea 2: Morning Sky + Sleek Bottom Switch Bar)
@@ -333,23 +333,26 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the recording', 'Play the recording', 'calc-r-insp', 'calc-r-hrs', 'calc-r-calls', 'calc-r-fee', '1 in 4', 'Half', 'All', 'Week', 'Month', 'Year', 'Start your plan', 'Switching from', 'Add Mia +$24.95/mo', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the recording', 'Play the recording', 'calc-r-insp', 'calc-r-hrs', 'calc-r-calls', 'calc-r-fee', '1 in 4', 'Half', 'All', 'Week', 'Month', 'Year', 'Start your plan', 'Switching from', 'Add Mia +$24.95/mo', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
     await ctx.close();
   }
 
-  // ---- the wide layout: the first screen's picture runs from edge to edge, the words stand over it on the left
+  // ---- the wide layout: the first screen's wall runs from edge to edge, the words stand on it on the left
   for (const [w, h] of [[960, 600], [1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [1600, 1900]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop: true });
     const r = await page.evaluate(() => {
-      const i = document.querySelector('.hero-bg img'), b = i.getBoundingClientRect(), words = document.querySelector('.hero-in').getBoundingClientRect();
-      return { left: Math.round(b.left), width: Math.round(b.width), cw: document.documentElement.clientWidth, loaded: i.complete && i.naturalWidth > 0, words: Math.round(words.right), sw: document.documentElement.scrollWidth };
+      const wall = document.querySelector('.hero-bg'), b = wall.getBoundingClientRect(), words = document.querySelector('.hero-in').getBoundingClientRect();
+      return { left: Math.round(b.left), width: Math.round(b.width), cw: document.documentElement.clientWidth, loaded: [...document.querySelectorAll('.bd img')].every((i) => i.complete && i.naturalWidth > 0), words: Math.round(words.right), sw: document.documentElement.scrollWidth };
     });
-    ok('wide screen (' + w + ' x ' + h + '): the picture spans the window, the words keep to its left, nothing scrolls sideways', r.left === 0 && r.width === r.cw && r.loaded && r.words < r.cw * 0.7 && r.sw === w && errs.length === 0, JSON.stringify(r));
+    ok('wide screen (' + w + ' x ' + h + '): the wall spans the window, the board\'s pictures load, the words keep to the left, nothing scrolls sideways', r.left === 0 && r.width === r.cw && r.loaded && r.words < r.cw * 0.7 && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
+
+  // ---- the office In/Out board
+  await require('./check_board.js')(browser, url, ok);
 
   // ---- the report section: the web report on a phone that stands at an angle, with three cards floating beside it
   {
