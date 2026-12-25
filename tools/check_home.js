@@ -323,6 +323,8 @@ async function open(browser, opts) {
     const r = await page.evaluate(() => ({ sections: ['.agents', '.who'].filter((q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().height > 0; }).length,
       loaded: [...document.querySelectorAll('.agents .ag-in img')].filter((i) => i.complete && i.naturalWidth > 0).length,
       to: (document.querySelector('.agents .ag-go a') || { getAttribute: () => null }).getAttribute('href'), sw: document.documentElement.scrollWidth }));
+    const stop = await page.evaluate(() => { const e = document.querySelector('.ag-tiles'); return [e.getAttribute('tabindex'), e.getAttribute('aria-label')]; });
+    ok(w + ' x ' + h + (w < 960 ? ': the tile row, which scrolls, is a named Tab stop' : ': the tile row, which does not scroll, is no extra Tab stop'), JSON.stringify(stop) === JSON.stringify(w < 960 ? ['0', 'What agents get in the report'] : [null, null]), JSON.stringify(stop));
     ok(w + ' x ' + h + ': the agents and who-it-is-for sections are on the page, the three pictures load, the sample button goes to /sample, nothing scrolls sideways', r.sections === 2 && r.loaded === 3 && r.to === '/sample' && r.sw === w && errs.length === 0, JSON.stringify(r) + ' ' + errs.join(' | '));
     // on phones and tablets the three tiles are one row to swipe: the third can be brought into view, the page stays put
     if (w < 960) {

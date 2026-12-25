@@ -431,4 +431,17 @@ else if (p.nextElementSibling !== row) row.parentNode.insertBefore(p, row);
 place();
 if (wide.addEventListener) wide.addEventListener('change', place); else if (wide.addListener) wide.addListener(place);
 })();
+
+/* Below the wide layout the three report tiles are one row that scrolls sideways. Safari's keyboard does not reach a
+   scrolling list by itself, so the row is a Tab stop, with a name, only while it really scrolls. */
+(function () {
+var row = doc.querySelector('.ag-tiles');
+if (!row) return;
+function stop() {
+if (row.scrollWidth > row.clientWidth) { row.setAttribute('tabindex', '0'); row.setAttribute('aria-label', 'What agents get in the report'); }
+else { row.removeAttribute('tabindex'); row.removeAttribute('aria-label'); }
+}
+stop();
+window.addEventListener('resize', stop);
+})();
 })();
