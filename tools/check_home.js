@@ -1,4 +1,4 @@
-// Self-checks for the home page: the form, the calculator, Stripe's return messages, the keyboard,
+// Self-checks for the home page: the form, Stripe's return messages, the keyboard,
 // tap targets, sideways scroll, motion turned off and the report's product shot. No sign-up is ever sent: the waitlist
 // call is caught here and answered by the test. The four videos have their own checks, tools/check_home-rows.js.
 // usage: node tools/serve.js &   then   node tools/check_home.js
@@ -204,64 +204,11 @@ async function open(browser, opts) {
     ok('the tag is in the page itself, before any script runs', /media="\(max-width: 520px\)"/.test(tag) && /content="#F7F8F8"/.test(tag), tag);
   }
 
-  // ---- calculator (Concept A · Idea 2: Morning Sky + Sleek Bottom Switch Bar)
+  // ---- the savings calculator is gone from the page
   {
     const { ctx, page } = await open(browser);
-    const val = (k) => page.textContent('[data-v="' + k + '"]');
-    const html = await (await page.request.get(url)).text();
-    const inPage = (k) => { const m = html.match(new RegExp('data-v="' + k + '"[^>]*>([^<]*)<')); return m ? m[1] : null; };
-    ok('calculator starts at Spectora ($109/mo): 3 hrs/wk, $200/wk, Save $54/mo ($649/yr)',
-      (await val('insp')) === '3 / wk' && (await val('hrs')) === '1 hr' && (await val('calls')) === '1 / wk' && (await val('fee')) === '$400' && (await val('hoursNum')) === '3' && (await val('revNum')) === '$200' && (await val('savNum')) === 'Save $54/mo' && (await val('savYr')) === '($649/yr on Founding $54.95/mo)',
-      [await val('hoursNum'), await val('revNum'), await val('savNum'), await val('savYr')].join(' | '));
-    ok('the page carries the same starting numbers before its script runs', ['insp', 'hrs', 'calls', 'fee', 'hoursNum', 'revNum', 'savNum'].map(inPage).join(' | ') === '3 / wk | 1 hr | 1 / wk | $400 | 3 | $200 | Save $54/mo', ['insp', 'hrs', 'calls', 'fee', 'hoursNum', 'revNum', 'savNum'].map(inPage).join(' | '));
-    // vendor dropdown + Mia toggle
-    await page.selectOption('[data-vendor-sel]', 'homegauge');
-    ok('HomeGauge ($89/mo) saves $34/mo on Founding', (await val('savNum')) === 'Save $34/mo' && (await val('savYr')) === '($409/yr on Founding $54.95/mo)', (await val('savNum')) + ' ' + (await val('savYr')));
-    await page.click('[data-mia]');
-    ok('Add Mia toggle updates savings to $9/mo vs HomeGauge and surfaces Mia perk', (await val('savNum')) === 'Save $9/mo' && (await val('tag0')) === 'Mia 24/7 receptionist', (await val('savNum')) + ' | ' + (await val('tag0')));
-    await page.selectOption('[data-vendor-sel]', 'fresh');
-    ok('Starting fresh ($0/mo) with Mia shows $79.90/mo cleanly (no negative savings)', (await val('savNum')) === '$79.90/mo', await val('savNum'));
-    await page.click('[data-mia]');
-    ok('Starting fresh ($0/mo) without Mia shows $54.95/mo cleanly', (await val('savNum')) === '$54.95/mo', await val('savNum'));
-    await page.selectOption('[data-vendor-sel]', 'palmtech');
-    ok('PalmTech ($50/mo) shows honest +$5/mo difference', (await val('savNum')) === '+$5/mo', await val('savNum'));
-    // sliders + Year + All close rate
-    await page.selectOption('[data-vendor-sel]', 'spectora');
-    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '6'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '1.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="calls"]').evaluate((el) => { el.value = '3'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="fee"]').evaluate((el) => { el.value = '450'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.click('[data-period="year"]');
-    await page.click('[data-rate="1"]');
-    ok('6 insp x 1.5 hrs + 3 calls x $450 (Year + All): 468 hrs/yr, $70,200/yr',
-      (await val('hoursNum')) === '468' && (await val('revNum')) === '$70,200',
-      [await val('hoursNum'), await val('revNum')].join(' | '));
-    // singular grammar: 1 inspection x 1 hr -> "1 hr / wk", 0.5 -> "0.5 hrs / wk"
-    await page.click('[data-period="week"]');
-    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    const one = (await val('hoursNum')) + ' ' + (await val('hoursUnit'));
-    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '0.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    const half = (await val('hoursNum')) + ' ' + (await val('hoursUnit'));
-    ok('one hour reads "1 hr / wk" and half an hour reads "0.5 hrs / wk"', one === '1 hr / wk' && half === '0.5 hrs / wk', one + ' | ' + half);
-    await ctx.close();
-  }
-  // ---- narrow desktop (960px) and mobile (320px): max Yearly values + switch bar never overflow their cards
-  for (const w of [320, 960, 1024, 1440]) {
-    const { ctx, page } = await open(browser, { w, h: 900, desktop: w >= 960 });
-    await page.locator('[data-range="insp"]').evaluate((el) => { el.value = '20'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="hrs"]').evaluate((el) => { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="calls"]').evaluate((el) => { el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('[data-range="fee"]').evaluate((el) => { el.value = '1500'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.click('[data-period="year"]');
-    await page.click('[data-rate="1"]');
-    await page.selectOption('[data-vendor-sel]', 'stack');
-    const fit = await page.evaluate(() => {
-      const out = document.querySelector('.calc-out');
-      const sw = document.querySelector('.calc-sw');
-      return { sw: document.documentElement.scrollWidth, outOver: out.scrollWidth > out.clientWidth + 1, barOver: sw.scrollWidth > sw.clientWidth + 1 };
-    });
-    ok('calculator @ ' + w + ' px: max Yearly results & switch bar stay inside their cards with no sideways scroll', fit.sw <= w && !fit.outOver && !fit.barOver, JSON.stringify(fit));
+    const n = await page.evaluate(() => document.querySelectorAll('[data-calc], .calc').length);
+    ok('the page has no savings calculator', n === 0, String(n));
     await ctx.close();
   }
 
@@ -333,7 +280,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'calc-r-insp', 'calc-r-hrs', 'calc-r-calls', 'calc-r-fee', '1 in 4', 'Half', 'All', 'Week', 'Month', 'Year', 'Start your plan', 'Switching from', 'Add Mia +$24.95/mo', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -462,10 +409,10 @@ async function open(browser, opts) {
     const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
     const r = await page.evaluate(() => {
       const L = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
-      return { def: L('.def p'), guides: L('.guides-text'), calc: L('.calc'), wait: L('.wait-main'), foot: L('footer.sf .sf-in') };
+      return { def: L('.def p'), guides: L('.guides-text'), wait: L('.wait-main'), foot: L('footer.sf .sf-in') };
     });
     const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 1;
-    ok('a wide screen: the summary, the guides text and the calculator share a left edge, and the plans share the footer\'s', near(r.def, r.guides) && near(r.def, r.calc) && near(r.wait, r.foot) && errs.length === 0, JSON.stringify(r));
+    ok('a wide screen: the summary and the guides text share a left edge, and the plans share the footer\'s', near(r.def, r.guides) && near(r.wait, r.foot) && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
