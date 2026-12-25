@@ -681,6 +681,8 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 @media (min-width:720px){.nr-media{aspect-ratio:4/3;border-radius:28px}}
 /* a phone held sideways, or any window as low or as narrow: the wide picture, whole, inside the window's height */
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-media{aspect-ratio:4/3;width:100%;max-width:calc(80vh * 4 / 3);max-width:calc(80svh * 4 / 3);margin-left:auto;margin-right:auto}.nr-media video{min-height:0}}
+/* there the first screen takes the wide picture, under a veil of light so that the words read over the street */
+@media (orientation:landscape) and (max-height:520px){.hero-bg img{object-position:50% 45%}.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(236,240,244,.82),rgba(236,240,244,.7) 70%,rgba(236,240,244,.35))}}
 /* a phone's top bar takes the named blue: the picture's top runs out of it, so no line shows between them */
 @media (max-width:520px){.hero-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(148,178,203,0))}}
 @media (min-width:960px) and (min-height:520px){
