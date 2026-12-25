@@ -520,7 +520,7 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
     box.className = 'ag-full';
     box.setAttribute('aria-label', 'A sample report');
     var bar = doc.createElement('div'), name = doc.createElement('span'), shut = doc.createElement('button'), f = doc.createElement('iframe');
-    bar.className = 'ag-bar'; name.textContent = 'Sample report'; shut.type = 'button'; shut.textContent = 'Close';
+    bar.className = 'ag-bar'; name.textContent = 'Sample report'; name.tabIndex = -1; name.setAttribute('autofocus', ''); shut.type = 'button'; shut.textContent = 'Close';
     f.title = 'A sample report'; f.src = '/report-demo?free&d=' + devs[on].kind;
     bar.appendChild(name); bar.appendChild(shut); box.appendChild(bar); box.appendChild(f);
     shut.addEventListener('click', function () { box.close(); });
@@ -553,7 +553,12 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
   doc.addEventListener('visibilitychange', paint);
   /* as the videos above: nothing is asked for while the page is only loading */
   var near = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting && !still) { near.disconnect(); wake(devs[on]); } });
+    es.forEach(function (e) { if (!e.isIntersecting || still) return;
+      /* already on its first screen when the visitor gets here */
+      var d = devs[on], mine = turn;
+      near.disconnect();
+      wake(d).then(function () { if (mine === turn) d.el.classList.add('is-ready'); });
+    });
   }, { rootMargin: '600px 0px' });
   function arm() { window.removeEventListener('scroll', arm); near.observe(show); }
   window.addEventListener('scroll', arm, { passive: true });

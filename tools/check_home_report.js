@@ -61,20 +61,21 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
       ok('and closes', !(await f.$('.sheet-finding[open]')));
       await p.waitForTimeout(5000);
       ok('it stays the visitor\'s: nothing moves on by itself', await on(p) === 'tablet');
-      await p.mouse.move(720, 400); const y0 = await f.evaluate(() => scrollY); await p.mouse.wheel(0, 300); await p.waitForTimeout(500);
-      ok('the wheel scrolls the report', await f.evaluate(() => scrollY) > y0);
+      await p.mouse.move(720, 400); const y0 = await f.evaluate(() => scrollY); await p.mouse.wheel(0, 300);
+      ok('the wheel scrolls the report', await f.waitForFunction((y) => scrollY > y, y0, { timeout: 6000 }).then(() => true, () => false));
       await p.click('.ag-pp'); await p.waitForTimeout(600);
       ok('Play takes it back', await p.evaluate(() => !document.querySelector('.is-mine') && document.querySelector('.ag-tablet iframe').hasAttribute('inert')));
-      await p.mouse.click(1240, 480); await p.waitForTimeout(400);
-      ok('a click on a device behind brings it forward', await on(p) === 'laptop', await on(p));
+      const at2 = await p.evaluate(() => { const b = document.querySelector('.ag-laptop').getBoundingClientRect(); return [b.right - 90, b.top + b.height / 2]; });
+      await p.mouse.click(at2[0], at2[1]);
+      ok('a click on a device behind brings it forward', await until(p, isOn, 'laptop'), await on(p));
       ok('no errors', p.bad.length === 0, p.bad.join(' | '));
     },
     async () => {   // a phone
       const p = await open(PHONE); await go(p); await p.waitForTimeout(1200);
       const seen = () => p.evaluate(() => [...document.querySelectorAll('.ag-t')].map((e) => getComputedStyle(e).visibility === 'visible').join());
       ok('on a phone one point stands at a time', await seen() === 'true,false,false', await seen());
-      await p.locator('.ag-pick').nth(2).tap(); await p.waitForTimeout(800);
-      ok('the small picture of a laptop brings the laptop and its point', await on(p) === 'laptop' && await seen() === 'false,false,true');
+      await p.locator('.ag-pick').nth(2).tap();
+      ok('the small picture of a laptop brings the laptop and its point', await until(p, () => document.querySelector('.ag-show').getAttribute('data-on') === 'laptop' && [...document.querySelectorAll('.ag-t')].map((e) => getComputedStyle(e).visibility === 'visible').join() === 'false,false,true'), await on(p) + ' ' + await seen());
       const steps = await p.evaluate(() => history.length);
       await p.tap('.ag-try');
       const full = p.frameLocator('.ag-full iframe');
@@ -100,7 +101,8 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
     async () => {   // every width
       const p = await open(WIDE); await go(p); await p.waitForTimeout(500);
       for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [960, 700], [844, 390], [768, 1024], [430, 932], [375, 667], [320, 568]]) {
-        await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(1100);
+        await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
+        await p.evaluate(() => Promise.all([...document.querySelectorAll('.ag-dev')].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {}))));
         const r = await p.evaluate(() => {
           const s = document.querySelector('.ag-stage').getBoundingClientRect(), t = document.querySelector('.ag-act').getBoundingClientRect();
           const d = document.querySelector('.ag-' + document.querySelector('.ag-show').getAttribute('data-on') + ' .ag-lid').getBoundingClientRect();
