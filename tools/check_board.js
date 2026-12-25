@@ -162,16 +162,16 @@ module.exports = async function (browser, url, ok) {
     await ctx.close();
   }
 
-  /* the coloured phrases in the headings are never cut off, also with the headings' letters at twice their size */
-  for (const [w, times] of [[320, 1], [390, 1], [390, 2], [960, 1], [960, 2], [1000, 1], [1050, 1], [1280, 1], [1280, 2]]) {
+  /* the headings and their coloured phrases are never cut off, also with the headings' letters at twice their size */
+  for (const [w, times] of [[320, 1], [320, 2], [390, 1], [390, 2], [960, 1], [960, 2], [1000, 1], [1050, 1], [1280, 1], [1280, 2]]) {
     const { ctx, page } = await open(w, 800);
     const cut = await page.evaluate((times) => {
-      const all = [...document.querySelectorAll('h2 .k, h3 .k')];
-      if (times > 1) for (const e of all) { const t = e.parentElement; t.style.fontSize = times * parseFloat(getComputedStyle(t).fontSize) + 'px'; }
+      const all = [...new Set([...document.querySelectorAll('h2 .k, h3 .k')].map((e) => e.parentElement))];
+      if (times > 1) for (const e of all) { e.style.fontSize = times * parseFloat(getComputedStyle(e).fontSize) + 'px'; }
       const room = document.documentElement.clientWidth;
-      return all.filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { t: e.textContent, by: Math.round(Math.max(...[...r.getClientRects()].map((q) => q.right)) - Math.min(room, e.parentElement.getBoundingClientRect().right)) }; }).filter((q) => q.by > 1);
+      return all.filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { t: e.textContent, by: Math.round(Math.max(...[...r.getClientRects()].map((q) => q.right)) - Math.min(room, e.getBoundingClientRect().right)) }; }).filter((q) => q.by > 1);
     }, times);
-    ok('headings ' + w + ' px wide, letters x' + times + ': no coloured phrase is cut off', cut.length === 0, JSON.stringify(cut));
+    ok('headings ' + w + ' px wide, letters x' + times + ': no heading is cut off', cut.length === 0, JSON.stringify(cut));
     await ctx.close();
   }
 
