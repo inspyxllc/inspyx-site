@@ -1,26 +1,9 @@
-/* Home page additions (2026-12-22): the tour's App Store button, turning phones and the recordings. */
+/* Home page additions (2026-12-22): the tour's App Store button, and the header's button. */
 #tour-h{scroll-margin-top:104px}
 .tm-store{margin:18px 0 0; text-align:center}
 .tm-store .btn{color:var(--ink); border-color:currentColor}
 .tm-store .btn:hover{color:var(--ink); border-color:currentColor; background:rgba(0,0,0,.05)}
 
-.tour-bd{perspective:900px; touch-action:pan-y; cursor:grab; -webkit-user-select:none; user-select:none}
-.tm-tilt{position:absolute; inset:0; transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .5s cubic-bezier(.2,.76,.3,1.3)}
-.tm-near .tm-tilt{transition:transform .15s ease-out}
-.tm-drag{cursor:grabbing}
-.tm-drag .tm-tilt{transition:none}
-
-.tm-play{position:absolute; z-index:3; left:50%; top:29%; transform:translateX(-50%); display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; min-width:44px; padding:0 18px; border:1px solid rgba(255,255,255,.3); border-radius:999px; background:#111a25; color:#fff; font:600 15px/1 var(--font); white-space:nowrap; cursor:pointer; box-shadow:0 12px 24px -10px rgba(10,20,45,.6)}
-.tm-play[hidden]{display:none}
-.tm-play svg{width:13px; height:13px; fill:currentColor}
-.tm-play .tm-i-pause, .tm-on .tm-play .tm-i-play, .tm-on .tm-play span{display:none}
-.tm-on .tm-play .tm-i-pause{display:block}
-.tm-on .tm-play{left:auto; right:10px; top:10px; transform:none; width:44px; padding:0}
-/* While it plays, the phone draws back so the whole screen is seen (Spex speaks at its foot). */
-.tm-on .tp{--p:47; left:26.5%; top:2%}
-.tm-on ~ .tour-chip{visibility:hidden}
-.tp video{position:absolute; left:calc(var(--p) * .0365cqw); top:calc(var(--p) * .0365cqw); width:calc(100% - var(--p) * .073cqw); height:calc(100% - var(--p) * .073cqw); object-fit:cover; border-radius:calc(var(--p) * .148cqw); background:#f2f3f5}
-@media (prefers-reduced-motion:reduce){ .tm-tilt{transition:none} }
 /* "Start your plan" is a longer button: beside the logo's name it gives up some side padding to stay in the bar. */
 @media (min-width:390px) and (max-width:429px){
   .bar .btn-sm{padding:0 clamp(8px, calc(50vw - 191px), 11px)}

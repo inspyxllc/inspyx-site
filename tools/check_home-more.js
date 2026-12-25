@@ -1,5 +1,5 @@
-// Self-checks for the home page's additions (assets/home-more.js and home-more.css, 2026-12-22): the header's button,
-// the app banner, the App Store button, the plan's condition, the turning phones and the recording.
+// Self-checks for the home page's additions (assets/home-more.css, 2026-12-22): the header's button,
+// the app banner, the App Store button, the plan's condition and the tour's words.
 // usage: node tools/serve.js &   then   node tools/check_home-more.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
@@ -12,20 +12,19 @@ async function open(browser, w, h, more) {
   const desktop = w >= 960;
   const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, hasTouch: !desktop, isMobile: !desktop }, more || {}));
   const page = await ctx.newPage();
-  const errs = [], mp4 = [];
+  const errs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  page.on('request', (r) => { if (/\.mp4(\?|$)/.test(r.url()) && !r.url().includes('/assets/rows/')) mp4.push(r.url()); });
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(600);
-  return { ctx, page, errs, mp4, desktop };
+  return { ctx, page, errs };
 }
 
 (async () => {
   const browser = await engine.launch();
   for (const [w, h] of [[375, 812], [1280, 800]]) {
     const at = w + ' px: ';
-    const { ctx, page, errs, mp4, desktop } = await open(browser, w, h);
+    const { ctx, page, errs } = await open(browser, w, h);
     const top = await page.evaluate(() => {
       const b = document.querySelector('.bar .btn');
       const m = document.querySelector('meta[name="apple-itunes-app"]');
@@ -38,42 +37,8 @@ async function open(browser, w, h, more) {
     const store = await page.evaluate(() => { const a = document.querySelector('.tour .tm-store a'); return a.textContent + ' > ' + a.getAttribute('href') + ' ' + a.getBoundingClientRect().height; });
     ok(at + 'the tour has "Download on the App Store"', store.startsWith('Download on the App Store > ' + STORE + ' ') && parseFloat(store.split(' ').pop()) >= 44, store);
 
-    const panels = await page.$$('.tour-bd');
-    const turned = [];
-    for (const bd of panels) {
-      await bd.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await page.waitForTimeout(150);
-      const b = await bd.boundingBox(), x = b.x + b.width * 0.3, y = b.y + b.height * 0.6;
-      const read = () => bd.evaluate((e) => { const t = e.querySelector('.tm-tilt'); return { ry: parseFloat(t.style.getPropertyValue('--ry')) || 0, rx: parseFloat(t.style.getPropertyValue('--rx')) || 0, m: getComputedStyle(t).transform, pan: getComputedStyle(e).touchAction }; });
-      await page.mouse.move(x, y); await page.mouse.down();
-      await page.mouse.move(x + 60, y - 10, { steps: 4 }); await page.mouse.move(x + 220, y - 140, { steps: 4 });
-      const mid = await read();
-      await page.mouse.up(); await page.mouse.move(1, 1);
-      await page.waitForTimeout(700);
-      const end = await read();
-      turned.push({ mid: [mid.ry, mid.rx, mid.m.slice(0, 8)], end: [end.ry, end.rx], pan: mid.pan, ok: mid.ry > 8 && mid.ry <= 18 && Math.abs(mid.rx) <= 8 && mid.m.startsWith('matrix3d') && end.ry === 0 && end.rx === 0 && mid.pan === 'pan-y' });
-    }
-    ok(at + 'each of the four phone groups turns on a drag, within 18 and 8 degrees, and settles back', turned.length === 4 && turned.every((t) => t.ok), JSON.stringify(turned));
-
-    for (const [n, file] of [['.tour-2', '/assets/show/voice-spex.mp4'], ['.tour-3', '/assets/show/mia-call.mp4']]) {
-      await page.$eval(n + ' .tour-bd', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await page.waitForTimeout(400);
-      const still = await page.evaluate((n) => ({ video: !!document.querySelector(n + ' video'), label: document.querySelector(n + ' .tm-play').getAttribute('aria-label'), text: document.querySelector(n + ' .tm-play').textContent.trim() }), n);
-      ok(at + n + ': before the press the recording is not asked for and the still shows', !mp4.some((u) => u.includes(file)) && !still.video && still.label === 'Play the recording' && still.text === 'Watch the recording', JSON.stringify([still, mp4]));
-      await page.click(n + ' .tm-play');
-      await page.waitForFunction((n) => { const v = document.querySelector(n + ' video'); return v && v.currentTime > 0.3; }, n, { timeout: 8000 }).catch(() => {});
-      const playing = await page.evaluate((n) => {
-        const v = document.querySelector(n + ' video'), b = document.querySelector(n + ' .tour-bd').getBoundingClientRect(), r = v && v.getBoundingClientRect();
-        return v && { t: v.currentTime, muted: v.muted, inline: v.playsInline, src: v.getAttribute('src'), say: v.getAttribute('aria-label').length, label: document.querySelector(n + ' .tm-play').getAttribute('aria-label'), whole: r.top >= b.top - 1 && r.bottom <= b.bottom + 1 };
-      }, n);
-      ok(at + n + ': a press plays the recording, muted and inline, its whole screen in view', !!playing && playing.t > 0 && playing.muted && playing.inline && playing.src === file && playing.say > 40 && playing.label === 'Pause the recording' && playing.whole && mp4.some((u) => u.includes(file)), JSON.stringify(playing));
-      await page.click(n + ' .tm-play');
-      const after = await page.evaluate((n) => ({ video: !!document.querySelector(n + ' video'), label: document.querySelector(n + ' .tm-play').getAttribute('aria-label') }), n);
-      ok(at + n + ': a second press brings the still back', !after.video && after.label === 'Play the recording', JSON.stringify(after));
-      await page.click(n + ' .tm-play');
-      await page.$eval(n + ' video', (v) => v.dispatchEvent(new Event('ended')));
-      ok(at + n + ': when the recording ends the still returns', await page.evaluate((n) => !document.querySelector(n + ' video'), n));
-    }
+    const tour = await page.evaluate(() => ({ h3: [...document.querySelectorAll('.tour h3')].map((e) => e.textContent), rows: document.querySelectorAll('.tour [data-row-video] video').length, note: document.querySelector('.tour-note').textContent }));
+    ok(at + 'the tour is two recordings of the app (check_home-rows.js plays them)', tour.rows === 2 && JSON.stringify(tour.h3) === JSON.stringify(['Say it once. Spex does the rest.', 'One tap. The house facts fill in.']) && tour.note === 'Recorded in the Gablewalk app.', JSON.stringify(tour));
 
     const plan = await page.$eval('.plans li .plan-s', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     ok(at + 'the founding row states its condition, with its spots pill', plan.startsWith('30 days free. For inspectors who share their first-month app numbers.') && await page.$('.plans li [data-places="founder"]') !== null, plan);
@@ -104,14 +69,6 @@ async function open(browser, w, h, more) {
       return { pad: Math.min(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)), links: parts.length, row: parts.every((p) => Math.abs(p.top + p.bottom - parts[0].top - parts[0].bottom) < 4), inside: Math.round(10 * (bar.right - b.right)) / 10, clip: btn.scrollWidth > btn.clientWidth };
     });
     ok(w + ' px: the header button has 8 px or more at each side and stands inside the bar, in one row with the logo and "Sign in"', r.pad >= 7.99 && r.links === 3 && r.row && r.inside >= 3 && !r.clip, JSON.stringify(r));
-    await ctx.close();
-  }
-  {
-    const { ctx, page } = await open(browser, 1280, 800, { reducedMotion: 'reduce' });
-    await page.$eval('.tour-1 .tour-bd', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const b = await (await page.$('.tour-1 .tour-bd')).boundingBox();
-    await page.mouse.move(b.x + 40, b.y + 40); await page.mouse.move(b.x + 90, b.y + 90);
-    ok('motion off: the phones do not follow the pointer', await page.$eval('.tour-1 .tm-tilt', (e) => !e.getAttribute('style')));
     await ctx.close();
   }
   await browser.close();

@@ -380,31 +380,11 @@ a.logo{min-height:44px}
   .foot, .guides-home{max-width:var(--col); margin:0 auto}
 }
 
-/* Inside the app: real app screens in phone and iPad frames, one panel after another. Static: no motion. The backdrop is
-   a size container, so the frames, bezels and corner radii scale with it (cqw) and nothing runs past it. */
+/* Inside the app: two recordings of the app, each in one of the self-playing video rows (see .nr). */
 .tour{margin-top:56px}
 .tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
 .tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
-.tour-p{margin-top:44px; display:flex; flex-direction:column; gap:22px}
-.tour-t h3{margin:0; font-size:26px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
-.tour-t p{margin:10px 0 0; font-size:17px; line-height:1.45; color:var(--ink-soft)}
-.tour-v{position:relative; margin-bottom:30px}
-.tour-bd{position:relative; overflow:hidden; container-type:inline-size; aspect-ratio:1 / 1.02; border-radius:28px}
-.tour-1 .tour-bd{background:linear-gradient(160deg, #DCE8F5, #F4F8FC)}
-.tour-2 .tour-bd{background:linear-gradient(160deg, #F6E7CF, #FBF5EC)}
-.tour-3 .tour-bd{background:linear-gradient(160deg, #D6F0E0, #F2FAF5)}
-.tour-4 .tour-bd{background:linear-gradient(160deg, #DDE1F7, #F4F5FC)}
-.tp{--p:50; position:absolute; box-sizing:border-box; width:calc(var(--p) * 1cqw); padding:calc(var(--p) * .0365cqw); background:#000; border-radius:calc(var(--p) * .185cqw); box-shadow:inset 0 0 0 1px rgba(255,255,255,.24), 0 34px 60px -20px rgba(10,20,45,.5), 0 12px 22px -10px rgba(10,20,45,.34)}
-.tp img{display:block; width:100%; height:auto; border-radius:calc(var(--p) * .148cqw)}
-.tp::before{content:""; position:absolute; z-index:1; left:50%; top:calc(var(--p) * .065cqw); width:calc(var(--p) * .29cqw); height:calc(var(--p) * .088cqw); margin-left:calc(var(--p) * -.145cqw); background:#000; border-radius:999px}
-.tp-nis::before{display:none}
-.tp-b{left:6%; top:9%; transform:rotate(-5deg)}
-.tp-f{left:42%; top:15%; transform:rotate(3deg)}
-.tp-solo{--p:58; left:21%; top:8%; transform:rotate(2deg)}
-.tour-chip{position:absolute; z-index:2; bottom:-24px; width:220px; max-width:calc(100% - 24px); box-sizing:border-box; padding:6px; background:#fff; border-radius:16px; box-shadow:0 16px 32px -12px rgba(10,20,45,.34), 0 0 0 1px rgba(0,0,0,.05)}
-.tour-chip img{display:block; width:100%; height:auto; border-radius:11px}
-.tour-chip.r{right:12px; transform:rotate(1.5deg)}
-.tour-chip.l{left:12px; transform:rotate(-1.5deg)}
+.tour-clips{margin-top:44px}
 .tour-note{margin:12px 0 0; text-align:center; font-size:14px; color:var(--ink-faint)}
 
 /* Wide screens: the words stand over the picture in a column on the left. --m is the side margin (the words' left edge
@@ -465,13 +445,6 @@ a.logo{min-height:44px}
   .tour{margin-top:104px}
   .tour-k{font-size:17px}
   .tour h2{margin-top:8px; font-size:44px}
-  .tour-p{margin-top:88px; display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:0 64px; align-items:center}
-  .tour-p:nth-of-type(even){grid-template-columns:minmax(0, 1.2fr) minmax(0, .8fr)}
-  .tour-p:nth-of-type(even) .tour-v{grid-column:1; grid-row:1}
-  .tour-p:nth-of-type(even) .tour-t{grid-column:2; grid-row:1}
-  .tour-t h3{font-size:34px}
-  .tour-t p{margin-top:14px; font-size:19px}
-  .tour-v{margin-bottom:0}
   .tour-note{margin-top:56px; font-size:15px}
   .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, .95fr); gap:22px 24px; align-items:stretch; padding:44px clamp(28px, 3.8vw, 46px) 38px; border-radius:40px}
   .calc-head, .calc-sw, .calc-est{grid-column:1 / -1}
@@ -653,7 +626,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .nr-words{display:flex;flex-direction:column;gap:10px;min-width:0}
 .nr-words .tag{margin:0}
 .nr-words .kicker{margin:4px 0 0;font-size:17px}
-.nr-words h2{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+.nr-words h2,.nr-words h3{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
 .nr-words .say{margin:2px 0 0;font-size:17px;line-height:1.45;color:var(--ink-soft)}
 .nr-media{position:relative;margin:0;border-radius:22px;overflow:hidden;background:#141a26;box-shadow:0 30px 60px -28px rgba(10,20,45,.42),0 0 0 1px rgba(0,0,0,.05);isolation:isolate}
 .nv-still{position:absolute;inset:0;display:block}
@@ -691,7 +664,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
   .nr-flip{flex-direction:row-reverse}
   .nr-words{flex:5 1 0}
   .nr-media{flex:7 1 0;min-width:0}
-  .nr-words h2{font-size:clamp(32px,3vw,40px);line-height:1.1;letter-spacing:-.025em}
+  .nr-words h2,.nr-words h3{font-size:clamp(32px,3vw,40px);line-height:1.1;letter-spacing:-.025em}
   .nr-words .say{font-size:18px}
 }
 
@@ -801,6 +774,11 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .k{font-style:normal; color:var(--kc)}
 .k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; display:inline-block; max-width:100%; overflow-wrap:break-word}
  .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
-.nr-words h2,.tour h2,.calc h2,.wait h2,.tour-t h3{font-weight:800; overflow-wrap:break-word}
-.nr-words h2{font-size:33px; letter-spacing:-.026em}
-@media (min-width:960px){.nr-words h2{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px} .tour-t h3{font-size:38px}}
+.nr-words h2,.tour h2,.calc h2,.wait h2,.nr-words h3{font-weight:800; overflow-wrap:break-word}
+.nr-words h2,.nr-words h3{font-size:33px; letter-spacing:-.026em}
+@media (min-width:960px){.nr-words h2,.nr-words h3{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px}}
+/* the two "Inside the app" rows: their recordings are 16:10, and 4:5 on an upright phone */
+@media (max-width:719px) and (orientation:portrait){.nr-clip .nr-media video{aspect-ratio:4/5}}
+@media (min-width:720px){.nr-clip .nr-media{aspect-ratio:16/10}}
+@media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-clip .nr-media{aspect-ratio:16/10;max-width:calc(80vh * 16 / 10);max-width:calc(80svh * 16 / 10)}}
+@media (min-width:960px){.tour-clips{margin-left:calc(50% - min(590px, 50vw - 32px));margin-right:calc(50% - min(590px, 50vw - 32px))} .nr-clip .nr-words{flex:4 1 0} .nr-clip .nr-media{flex:8 1 0}}
