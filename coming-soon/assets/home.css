@@ -3,11 +3,11 @@
    (same pattern as home.js / home.min.<hash>.js). Extracted from index.html inline
    <style> on 2026-12-20 for the SEOptimer minify/inline-styles recommendations. */
 /* The Gablewalk home page (2026-11-11; a normal page since 2026-12-24).
-   The first screen's words stand over a picture of the house; four rows of words and video follow.
+   The first screen's words stand on a plain wall beside (or above) the office In/Out board; four rows of words and video follow.
    assets/home.js runs the videos and the calculator; index.html holds every word. */
 :root{
   --ink:#1D1D1F; --ink-soft:#424245; --ink-faint:#6E6E73;
-  --bg:#FFFFFF; --alt:#F5F5F7; --night:#0B0B0C; --sky:#94B2CB;
+  --bg:#FFFFFF; --alt:#F5F5F7; --night:#0B0B0C; --sky:#F7F8F8;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mark:"Noto Sans","Helvetica Neue",Arial,sans-serif;
   --col:520px;
@@ -22,8 +22,8 @@ html{background:var(--bg); -webkit-text-size-adjust:100%; scroll-behavior:smooth
 html[data-arrive]{scroll-behavior:auto}
 body{margin:0; font-family:var(--font); color:var(--ink); line-height:1.45; background:var(--bg); -webkit-font-smoothing:antialiased; overflow-x:clip}
 /* A phone browser colours its own bar at the top (the strip with the clock and the battery) from the page, so on a
-   phone the page's grounds there and the theme-color tag in the head name one blue, --sky: the colour of the first
-   picture's top row. A lighter blue showed as a band on an iPhone. */
+   phone the page's grounds there and the theme-color tag in the head name one colour, --sky: the colour of the top
+   of the first screen's wall. Another colour there showed as a band on an iPhone. */
 @media (max-width:520px){
   html,body{background:var(--sky)}
 }
@@ -642,12 +642,12 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
 
-/* The home page as a normal page: the first screen over its own picture, then four rows of words and video. */
+/* The home page as a normal page: the first screen with the In/Out board, then four rows of words and video. */
 .story-n{position:relative}
 .story-n .hero{position:relative;isolation:isolate}
-.hero-bg{position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;overflow:hidden;background:var(--sky)}
-.hero-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
-@media (min-width:960px) and (min-height:520px){.hero-bg img{object-position:50% 60%}}
+/* the wall: the named colour at the top (solid for 2 px), softly to a light grey toward the bottom right, and white where
+   the rows begin, so that no line shows between them */
+.hero-bg{position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:linear-gradient(var(--sky) 2px,rgba(247,248,248,0) 90px),linear-gradient(rgba(255,255,255,0) calc(100% - 140px),#fff),linear-gradient(160deg,var(--sky) 40%,#E9EDF1)}
 .sheet{border-radius:0;box-shadow:none}
 .nrows{position:relative;z-index:3;left:calc(50% - 50vw);width:100vw;background:var(--bg);padding:96px 16px 112px}
 .nr{display:flex;flex-direction:column;gap:22px;max-width:640px;margin:0 auto}
@@ -681,15 +681,10 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 @media (min-width:720px){.nr-media{aspect-ratio:4/3;border-radius:28px}}
 /* a phone held sideways, or any window as low or as narrow: the wide picture, whole, inside the window's height */
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-media{aspect-ratio:4/3;width:100%;max-width:calc(80vh * 4 / 3);max-width:calc(80svh * 4 / 3);margin-left:auto;margin-right:auto}.nr-media video{min-height:0}}
-/* there the first screen takes the wide picture, under a veil of light so that the words read over the street */
-@media (orientation:landscape) and (max-height:520px){.hero-bg img{object-position:50% 45%}.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(236,240,244,.82),rgba(236,240,244,.7) 70%,rgba(236,240,244,.35))}}
-/* a phone's top bar takes the named blue: the picture's top runs out of it, so no line shows between them */
-@media (max-width:520px){.hero-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(148,178,203,0))}}
 @media (min-width:960px) and (min-height:520px){
-  /* the words in from the edge, over a soft light on their side of the picture */
+  /* the words in from the edge */
   .story-n{padding:0 var(--m)}
   .story-n .hero-in{max-width:var(--hw)}
-  .hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(236,240,244,.9) 0%,rgba(236,240,244,.72) 26%,rgba(236,240,244,0) 48%)}
 }
 @media (min-width:960px){
   .nrows{padding:120px 32px 140px}
@@ -700,4 +695,79 @@ html[data-billing="canceled"] .rv-canceled{display:block}
   .nr-media{flex:7 1 0;min-width:0}
   .nr-words h2{font-size:clamp(32px,3vw,40px);line-height:1.1;letter-spacing:-.025em}
   .nr-words .say{font-size:18px}
+}
+
+/* The office In/Out board on the first screen. Every measure is in centimetres of the real board, times --u (px for
+   one centimetre). The origin is the first peg; the pegs stand 10.7 cm apart. A piece drawn over x0..x1, z0..z1 sits
+   at left (5.45 + x0), top (--y0 - z1). Two boards: the wide one (four in a row) and the tall one (You on top, the
+   staff below) for upright phones and phones held sideways. assets/home.js swings the badges and slides the tags;
+   the page's own markup is the final state (the staff in, you out). */
+.bd-wrap{width:100vw;margin:24px 0 0 calc(50% - 50vw);padding:0 0 14px;overflow-x:clip;pointer-events:none}
+.bd{--u:calc(min(100vw - 48px, 760px) / 43.7);--y0:4.85;--w:43.7;--h:25.8;position:relative;width:calc(var(--u) * var(--w));height:calc(var(--u) * var(--h));margin:0 auto}
+.bd-p{position:absolute;display:block;max-width:none;left:calc(var(--u) * (5.45 + var(--x)));top:calc(var(--u) * (var(--y0) - var(--z)));width:calc(var(--u) * var(--cm));height:auto}
+.bd picture{display:contents}
+.bd img{display:block;max-width:none;-webkit-user-select:none;user-select:none}
+.bd-rail-sh{--x:-12;--z:11;--cm:61.8}
+.bd-rail{--x:-5.9;--z:5;--cm:43.9}
+.bd-sh{--x:calc(var(--k) * 10.7 - 12);--z:6;--cm:30;transform-origin:calc(var(--u) * 12) calc(var(--u) * 6)}
+.bd-badge{--x:calc(var(--k) * 10.7 - 6);--z:1;--cm:12;height:calc(var(--u) * 22.6);transform-origin:calc(var(--u) * 6) var(--u)}
+.bd-badge img{width:100%;height:100%}
+.bd-peg{--x:calc(var(--k) * 10.7 - 1);--z:1;--cm:2}
+.bd-tag{--x:calc(var(--k) * 10.7 + 1.7);--z:3.63;--cm:2.6;height:calc(var(--u) * 1.86)}
+.bd-tag img{width:100%;height:auto}
+.bd-tag > span{position:absolute;inset:0}
+.bd-tag[data-at="IN"] > .bd-out,.bd-tag[data-at="OUT"] > .bd-in{visibility:hidden}
+.bd-you{--x:32.4}
+.bd-peg img{width:100%;height:auto}
+/* before the first paint, for the opening (home-early.js): the staff still out, you still in */
+html.board-wait .bd-tag:not(.bd-you){transform:translateX(calc(var(--u) * -1.4))}
+html.board-wait .bd-tag:not(.bd-you) > .bd-in,html.board-wait .bd-you > .bd-out{visibility:hidden}
+html.board-wait .bd-tag:not(.bd-you) > .bd-out,html.board-wait .bd-you > .bd-in{visibility:visible}
+html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
+/* each badge's card is its button; the pictures take no pointer */
+.bd-card{position:absolute;left:calc(var(--u) * 1);top:calc(var(--u) * 7);width:calc(var(--u) * 10);height:calc(var(--u) * 14.6);margin:0;padding:0;border:0;border-radius:calc(var(--u) * .7);background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.bd-card:focus-visible,.bd-me:focus-visible{outline:3px solid #0A66D8;outline-offset:3px}
+.bd-tip{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1.2 var(--font);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none}
+.bd-card:focus-visible .bd-tip{opacity:1;visibility:visible}
+@media (hover:hover){.bd-card:hover .bd-tip{opacity:1;visibility:visible}}
+.bd-me{--x:27.1;--z:4.2;--cm:10;height:calc(var(--u) * 3);margin:0;padding:0;border:0;border-radius:calc(var(--u) * .5);background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.bd-me[hidden]{display:none}
+#office-h,#report-h{scroll-margin-top:110px}
+#office-h:focus,#report-h:focus{outline:none}
+#office-h:focus-visible,#report-h:focus-visible{outline:3px solid #0A66D8;outline-offset:4px}
+/* the tall board */
+@media (max-width:640px), (orientation:landscape) and (max-height:519.98px){
+  .bd{--u:calc((100vw - 24px) / 33);--y0:8.5;--w:33;--h:29.4}
+  .bd-rail-sh{--z:15;--cm:51.1}
+  .bd-rail{--z:8.6;--cm:33.2}
+  .bd-peg4{display:none}
+  .bd-you{--x:21.7;--z:7.23}
+  .bd-me{--x:-5;--z:7.8;--cm:31.4}
+}
+/* at the right of the words: the board's right edge in line with the header bar's, 28 px or more clear of the widest
+   line of the words (the headline, about 9.8 times its letters; the buttons' row, 426 px, or 668 px once all three
+   share it), as large as that allows and never taller than the space under the header */
+@media (min-width:960px) and (min-height:520px) and (orientation:landscape){
+  .bd-wrap{position:absolute;top:0;bottom:0;left:calc(-1 * var(--m));right:calc(-1 * var(--m));width:auto;margin:0;padding:0}
+  .bd{--row:432px;--words:max(calc(9.8 * clamp(34px, min(3.6vw, 6.4vh), 76px)), var(--row));--u:min((100vw - 2 * var(--m) - var(--words) - 46px) / 43.7, (100vh - 110px) / 26.6);position:absolute;right:calc(var(--m) - var(--u) * .25);top:max(84px, calc(50% + 14px - var(--u) * 12.9));margin:0}
+}
+@media (min-width:1590px) and (min-height:520px) and (orientation:landscape){
+  .bd{--row:672px}
+}
+/* an upright tablet and a tall window keep the wide board under the words */
+@media (min-width:960px) and (min-height:520px) and (orientation:portrait){
+  .hero-in{margin:auto 0 0}
+  .bd-wrap{margin-top:56px;margin-bottom:auto}
+}
+/* a phone held sideways: the tall board at the right of the words where it can be 230 px across or more, else no
+   board, only the wall */
+@media (orientation:landscape) and (max-height:519.98px){
+  .bd-wrap{display:none}
+}
+@media (orientation:landscape) and (max-height:519.98px) and (min-width:700px){
+  .bar{max-width:calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))}
+  .story-n .hero{width:100vw;margin-left:calc(50% - 50vw)}
+  .story-n .hero-in{max-width:400px}
+  .bd-wrap{display:block;position:absolute;top:0;bottom:0;left:0;right:0;width:auto;margin:0;padding:0}
+  .bd{--u:min((100vw - 452px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 33, (100vh - 82px) / 30.2, 13px);position:absolute;right:max(12px, env(safe-area-inset-right, 0px));top:calc(72px + env(safe-area-inset-top, 0px));margin:0}
 }

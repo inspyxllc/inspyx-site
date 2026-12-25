@@ -121,6 +121,159 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
 })();
 
 /* ------------------------------------------------------------------
+   The office In/Out board: the opening, the badges' swing, and what each badge does
+   ------------------------------------------------------------------ */
+(function () {
+  'use strict';
+  var board = document.querySelector('.bd');
+  if (!board) return;
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var still = reduce.matches;
+  /* what each badge does */
+  function go(id) {
+    var h = document.getElementById(id);
+    if (!h) return;
+    var how = reduce.matches ? 'instant' : 'smooth';
+    h.focus({ preventScroll: true });
+    h.scrollIntoView({ behavior: how, block: 'start' });
+  }
+  Array.prototype.forEach.call(board.querySelectorAll('[data-bd]'), function (b) {
+    b.addEventListener('click', function () {
+      var who = b.getAttribute('data-bd');
+      if (who === 'mia') { if (window.InspyxDemos) window.InspyxDemos.openMia(b); }
+      else go(who === 'booker' ? 'office-h' : 'report-h');
+    });
+  });
+  if (still || !window.IntersectionObserver || !window.requestAnimationFrame) { root.classList.remove('board-wait'); return; }
+
+  var MAX = 9, PUSH = 69;   /* degrees; and the speed (degrees a second) that swings that far */
+  function clamp(x, m) { return x > m ? m : x < -m ? -m : x; }
+  var shadows = board.querySelectorAll('.bd-sh');
+  var badges = Array.prototype.map.call(board.querySelectorAll('.bd-badge'), function (el, i) {
+    return { el: el, sh: shadows[i], a: 0, va: 0, t: 0, vt: 0, s: 0, moving: false, x: null, at: 0 };
+  });
+  /* a tag: at = 0 is OUT, 1 is IN; the two tags stand 1.4 cm apart and the pictures change over halfway */
+  var tags = Array.prototype.map.call(board.querySelectorAll('.bd-tag'), function (el) {
+    var home = el.getAttribute('data-at') === 'IN' ? 1 : 0;
+    return { el: el, home: home, at: home, from: home, to: home, t: 0, sliding: false };
+  });
+  var you = tags[tags.length - 1];
+  function place(g) {
+    var d = g.at - g.home;
+    g.el.style.transform = d ? 'translateX(calc(var(--u) * ' + (1.4 * d).toFixed(3) + '))' : '';
+    g.el.setAttribute('data-at', g.at >= 0.5 ? 'IN' : 'OUT');
+  }
+  function slide(g, to) { g.from = g.at; g.to = to; g.t = 0; g.sliding = true; wake(); }
+
+  var clock = 0, events = [], raf = 0, last = 0, seen = false, opened = false;
+  function later(s, f) { events.push({ t: clock + s, f: f }); wake(); }
+  function paint(b) {
+    var on = b.a || b.t || b.s;
+    b.el.style.transform = on ? 'perspective(900px) rotate(' + b.a.toFixed(3) + 'deg) rotateY(' + b.t.toFixed(3) + 'deg)' : '';
+    b.sh.style.transform = on ? 'rotate(' + b.s.toFixed(3) + 'deg)' : '';
+  }
+  function step(dt) {
+    clock += dt;
+    var due = events.filter(function (e) { return e.t <= clock; });
+    events = events.filter(function (e) { return e.t > clock; });
+    due.forEach(function (e) { e.f(); });
+    var busy = events.length > 0;
+    tags.forEach(function (g) {
+      if (!g.sliding) return;
+      g.t += dt;
+      var p = Math.min(1, g.t / 0.26), q = p - 1;
+      /* a tiny overshoot, as a real slider clicks home */
+      g.at = g.from + (g.to - g.from) * (1 + 2.3 * q * q * q + 1.3 * q * q);
+      if (p === 1) { g.at = g.to; g.sliding = false; } else busy = true;
+      place(g);
+    });
+    badges.forEach(function (b) {
+      if (!b.moving) return;
+      for (var left = dt; left > 0; left -= 0.008) {
+        var h = Math.min(0.008, left);
+        b.va += (-38 * b.a - 1.7 * b.va) * h; b.a = clamp(b.a + b.va * h, MAX);
+        b.vt += (-60 * b.t - 2.6 * b.vt) * h; b.t = clamp(b.t + b.vt * h, MAX);
+        b.s += (b.a - b.s) * Math.min(1, h / 0.07);
+      }
+      if (Math.abs(b.a) < 0.06 && Math.abs(b.va) < 0.4 && Math.abs(b.t) < 0.1 && Math.abs(b.vt) < 0.8 && Math.abs(b.s) < 0.08) { b.a = b.va = b.t = b.vt = b.s = 0; b.moving = false; }
+      else busy = true;
+      paint(b);
+    });
+    return busy;
+  }
+  function frame(now) {
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now;
+    raf = step(dt) ? window.requestAnimationFrame(frame) : 0;
+    if (!raf) board.removeAttribute('data-moving');
+  }
+  function wake() {
+    if (raf || !seen || document.hidden) return;
+    last = 0; board.setAttribute('data-moving', '');
+    raf = window.requestAnimationFrame(frame);
+  }
+  /* off screen or hidden: everything comes to rest where it belongs */
+  function rest() {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0; events = []; board.removeAttribute('data-moving');
+    badges.forEach(function (b) { b.a = b.va = b.t = b.vt = b.s = 0; b.moving = false; paint(b); });
+    if (opened) tags.forEach(function (g) { g.at = g.home; g.sliding = false; place(g); });
+  }
+  function push(b, va, vt) {
+    if (Math.abs(va) > Math.abs(b.va)) b.va = clamp(va, PUSH);
+    if (Math.abs(vt) > Math.abs(b.vt)) b.vt = clamp(vt, PUSH);
+    b.moving = true; wake();
+  }
+  badges.forEach(function (b) {
+    var card = b.el.querySelector('button');
+    card.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      var at = e.timeStamp, dt = (at - b.at) / 1000;
+      if (b.x !== null && dt > 0 && dt < 0.1) {
+        var vx = (e.clientX - b.x) / dt;
+        push(b, -vx * 0.04, vx * 0.05);
+      }
+      b.x = e.clientX; b.at = at;
+    });
+    card.addEventListener('pointerleave', function () { b.x = null; });
+    card.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') push(b, b.va < 0 ? -24 : 24, 16); });
+  });
+  var me = board.querySelector('.bd-me');
+  me.hidden = false;
+  me.addEventListener('click', function () {
+    if (!opened || events.length) return;
+    slide(you, 1);
+    later(0.9, function () { slide(you, 0); });
+  });
+
+  /* the opening, once */
+  if (root.classList.contains('board-wait')) {
+    window.__board = true;
+    tags.forEach(function (g) { g.at = 1 - g.home; place(g); });
+    root.classList.remove('board-wait');
+  } else opened = true;
+  function open() {
+    if (opened || !seen || document.hidden) return;
+    opened = true;
+    [0.5, 0.8, 1.1].forEach(function (s, i) {
+      later(s, function () { slide(tags[i], 1); });
+      later(s + 0.13, function () { badges[i].va = i % 2 ? -19 : 19; badges[i].moving = true; });
+    });
+    later(1.9, function () { slide(you, 0); });
+  }
+  var started = false;
+  new IntersectionObserver(function (es) {
+    var e = es[es.length - 1];
+    seen = e.isIntersecting;
+    if (!seen) { if (started) rest(); return; }
+    if (e.intersectionRatio >= 0.4) { open(); if (opened) started = true; }
+  }, { threshold: [0, 0.4] }).observe(board);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (opened) rest(); } else open(); });
+  reduce.addEventListener && reduce.addEventListener('change', function () { if (reduce.matches) { opened = true; rest(); me.hidden = true; seen = false; } });
+})();
+
+/* ------------------------------------------------------------------
    The page's own ground: what an iPhone shows past the page's ends and behind Safari's bars
    ------------------------------------------------------------------ */
 (function () {

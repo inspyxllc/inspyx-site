@@ -46,3 +46,12 @@
   decide();
   window.addEventListener("resize", decide);
 })();
+// The office In/Out board's opening starts with the staff's tags at OUT and yours at IN, set here, before the first
+// paint (assets/home.js plays it). Never with "reduce motion" on. If the page's script does not come, the tags go back
+// to the page's own state: the staff in, you out.
+(function () {
+  var root = document.documentElement;
+  if (!window.IntersectionObserver || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.classList.add("board-wait");
+  setTimeout(function () { if (!window.__board) root.classList.remove("board-wait"); }, 6000);
+})();
