@@ -1,0 +1,83 @@
+/* Mia: the app's Message screen in its own points (360 wide, screens/phone-booked.png), Look A colours */
+.v-ring,.v-msg{display:none;color:#0e1420;letter-spacing:-.1px}
+.v-ring.on,.v-msg.on{display:block}
+.view .st{position:absolute;left:26px;right:12px;top:16px;height:20px;display:flex;align-items:center;justify-content:space-between;font-size:17px;letter-spacing:-.3px}
+.st b{font-weight:600;font-variant-numeric:tabular-nums}
+.st span{display:flex;align-items:center;gap:6px;margin-right:0}
+.view .st svg.sig{width:17px;height:12px}.view .st svg.wifi{width:15px;height:12px}.view .st svg.bat{width:25px;height:12px}
+
+/* ---------- incoming call ---------- */
+.v-ring{background:#141b29;color:#fff;overflow:hidden}
+.rbg{position:absolute;inset:-60px;background:radial-gradient(60% 40% at 30% 26%,#3d5a86,transparent 70%),radial-gradient(70% 45% at 78% 70%,#4a3a63,transparent 70%),linear-gradient(#1c2740,#0b0e16)}
+.rnum{position:absolute;left:0;right:0;top:94px;margin:0;text-align:center;font-size:36px;font-weight:600;letter-spacing:-.6px;white-space:nowrap}
+.rsub{position:absolute;left:0;right:0;top:142px;margin:0;text-align:center;font-size:19px;color:#ffffffb3}
+.ract{position:absolute;left:0;right:0;bottom:44px}
+.ract .small,.ract .big{display:flex;justify-content:space-between;padding:0 42px}
+.ract .small{margin-bottom:30px}
+.rb{width:84px;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:15px;white-space:nowrap}
+.rb i{width:74px;height:74px;border-radius:50%;display:grid;place-items:center}
+.view .rb i svg{width:34px;height:34px}
+.rb.g i{width:56px;height:56px;background:#ffffff26}.view .rb.g i svg{width:26px;height:26px}
+.rb.no i{background:#ff3b30}.rb.no i svg{transform:rotate(135deg)}
+.rb.yes i{background:#34c759}
+.got{position:absolute;left:0;right:0;top:330px;display:flex;flex-direction:column;align-items:center;gap:18px;font-size:28px;letter-spacing:-.4px}
+.got i{position:relative;width:104px;height:104px;border-radius:30px;background:#e8f0fd;color:#1d62d8;display:grid;place-items:center}
+.view .got i>svg{width:58px;height:58px}
+.view .got .tick{position:absolute;right:-12px;bottom:-12px;width:38px;height:38px}
+.tick circle{fill:#157347}.tick path{fill:none;stroke:#fff;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24}
+.device.dark .island{box-shadow:0 0 0 1px #ffffff14}
+
+/* ---------- the Message screen ---------- */
+.v-msg{background:#f2f3f5;letter-spacing:-.27px}
+.abar{position:absolute;left:0;right:0;top:54px;height:44px}
+.abar h3{margin:0;text-align:center;font-size:17px;line-height:44px;font-weight:600;letter-spacing:-.3px}
+.abar .back{position:absolute;left:21px;top:13px;width:12px;height:19px}
+.view .abar .back svg{width:12px;height:19px}
+.strip{position:absolute;left:16px;right:16px;top:104px;height:42px;display:flex;align-items:center;gap:9px;font-size:15px;white-space:nowrap}
+.strip .tile{width:32px;height:32px;border-radius:9px;background:#e8f0fd;color:#1d62d8;display:grid;place-items:center;flex:none}
+.view .strip .tile svg{width:19px;height:19px}
+.strip b{font-weight:600}
+.strip time{font-size:15px;color:#4a5362;font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+.wave{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;height:24px}
+.wave i{width:3px;border-radius:2px;background:#1d62d8}
+.col{position:absolute;left:16px;width:328px;top:110px}
+.mcard{background:#fff;border:1px solid #d9dee5;border-radius:16px;padding:16px 16px 15px}
+.mcard h4{margin:0;height:24px;font-size:22px;line-height:24px;font-weight:600;letter-spacing:-.95px}
+.tt{position:relative;display:inline-grid;white-space:nowrap}
+.tt>span{position:relative;grid-area:1/1}
+.head{margin:4px 0 11px;font-size:12px;line-height:15px;color:#4a5362;letter-spacing:-.18px}
+.row{display:flex;align-items:flex-start;padding-bottom:6px;font-size:14px;line-height:19.200px}
+.ri{position:relative;display:inline-flex;align-items:flex-start}
+.ri .hl,.tt .hl{position:absolute;left:-4px;right:-4px;top:-2px;bottom:-2px;border-radius:5px;background:#dce8fd;transform-origin:0 50%;opacity:0}
+.k{position:relative;width:96px;flex:none;color:#4a5362}
+.k.wait{color:#a3abb7}
+.v{position:relative;display:block;min-width:56px;white-space:nowrap}
+.vt{display:block}
+.ph{position:absolute;left:0;top:5px;width:110px;height:9px;border-radius:5px;background:#eceef2}
+.r-quoted .ph,.r-back .ph{width:60px}
+.r-when{position:relative}
+.view .rtick{position:absolute;left:44px;top:2px;width:15px;height:15px}
+.rtick path{fill:none;stroke:#157347;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20}
+.under{position:relative;margin-top:12px}
+.talk{position:absolute;left:-4px;right:-4px;top:0;display:flex;flex-direction:column;gap:7px}
+.turn{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.turn.mia{align-items:flex-end}
+.turn small{font-size:12px;font-weight:600;color:#5e6876;padding:0 6px}
+.turn p{margin:0;white-space:nowrap;padding:7px 12px;border-radius:16px;font-size:16px;line-height:22px;letter-spacing:-.25px;background:#fff;border:1px solid #d9dee5}
+.turn.mia p{background:#e8f0fd;border-color:#e8f0fd}
+.w{position:relative;white-space:nowrap}
+.w i{position:absolute;left:-2px;right:-2px;top:0;bottom:0;border-radius:4px;background:#dbe7fd;transform-origin:0 50%;opacity:0}
+.mia .w i{background:#c4d8fa}
+.w u{position:relative;text-decoration:none}
+.sum{background:#e8f0fd;border-radius:12px;padding:12px;font-size:14px;line-height:19.200px}
+.sum span{display:block;white-space:nowrap}
+.acts{margin-top:18px;display:flex;flex-direction:column}
+.two{display:flex;gap:8px}
+.v-msg .acts button{border:0;padding:0;background:none;height:38px;border-radius:12px;font-size:14px;font-weight:600;letter-spacing:-.1px;display:flex;align-items:center;justify-content:center;transition:transform .12s,filter .12s}
+.v-msg .acts button.o{flex:1;border:1px solid #808a98;color:#0e1420}
+.v-msg .acts button.f{margin-top:16px;background:#0e1420;color:#fff}
+.v-msg .acts button.t{margin-top:12px;color:#1d62d8}
+.v-msg .acts button.o:hover,.v-msg .acts button.t:hover{background:#0e142010}
+.v-msg .acts button.f:hover{filter:brightness(1.5)}
+.v-msg .acts button:active,.v-msg .acts button.pressed{transform:scale(.97);filter:brightness(.88)}
+.v-msg .acts button.f:active,.v-msg .acts button.f.pressed{filter:brightness(1.9)}

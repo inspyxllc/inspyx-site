@@ -150,7 +150,15 @@ html.film-night .bar .btn-sm{background:var(--glass-btn); color:var(--glass-btn-
 
 /* The film: fixed behind the page on phones */
 .film{position:fixed; top:0; left:max(0px, calc(50% - var(--col) / 2)); width:min(100%, var(--col)); height:100vh; height:100lvh; z-index:0; background:var(--sky) linear-gradient(180deg, var(--sky) 0%, #D9E4EA 55%, #F8DDBE 100%)}
-.film canvas{display:block; width:100%; height:100%}
+.film canvas{display:block; position:relative; width:100%; height:100%}
+/* the first picture, under the canvas until it draws; kept where the canvas keeps it (align in assets/film/config.js) */
+.film-first{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 100%}
+@media (min-width:960px) and (min-height:520px){.film-first{object-position:50% 60%}}
+/* The app on the devices' glass, sharp, over the picture and under the cards (home.js, _layScreen). */
+.film-screens{position:absolute; inset:0; overflow:hidden; pointer-events:none}
+.film-screen{position:absolute; left:0; top:0; transform-origin:0 0; overflow:hidden; background:#000; visibility:hidden; opacity:0; isolation:isolate; backface-visibility:hidden}
+.film-screen img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .26s linear}
+.film-screen i{position:absolute; inset:0; background:linear-gradient(118deg, rgba(255,255,255,0) 8%, rgba(255,255,255,.07) 14%, rgba(255,255,255,.025) 26%, rgba(255,255,255,0) 27%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 /* The attic's cards as page elements, laid over the canvas in the film's own box (home.js, PageCards): moved only by
    the film's own frames (transform and opacity, never a transition), hidden from screen readers and never selected,
    since the page already carries the same words as text. Two materials from the report stage below: paper for
@@ -308,6 +316,19 @@ html .snd.s-load,html .snd.s-on,html .snd.s-speak{--sb:var(--glass-btn); --se:tr
 .scene-talk{min-height:max(2200px, calc(100svh + 1356px))}
 /* so is the Spex Business scene: two requests come in and are booked */
 .scene-desk{min-height:1300px}
+/* (the office, when its scene is live: long enough that the device is up for about a screen and a half of scrolling) */
+html.lv-scenes .scene-desk{min-height:1800px}
+html.lv-scenes .scene-call{min-height:2000px}
+html.lv-scenes .scene-last{min-height:2100px}
+/* While a live device is up (tools/scenes): the words' empty sections let a press through to it, and on a phone the
+   scene's card is its heading only, where the device leaves it room (clear of the sound button on the right). */
+html.lv-up .story-text{pointer-events:none}
+html.lv-up .story-text :is(.card, a, button){pointer-events:auto}
+@media not all and (min-width:960px) and (min-height:520px){
+  .scene > .card.lv-head{top:calc(76px + env(safe-area-inset-top, 0px)); margin-left:-4px; margin-right:-4px; padding:8px 52px 8px 12px; gap:0; border-radius:18px; align-items:center; transition:none}
+  .card.lv-head > .tag, .card.lv-head > .kicker, .card.lv-head > .say{display:none}
+  .card.lv-head h2{font-size:19px; line-height:1.18; text-align:center}
+}
 .card{position:sticky; top:calc(80px + env(safe-area-inset-top, 0px)); padding:18px 20px 20px; display:flex; flex-direction:column; gap:8px; background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border:1px solid var(--glass-edge); border-radius:28px; box-shadow:0 24px 60px -24px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); --ink:var(--glass-ink); --ink-soft:var(--glass-ink-soft); color:var(--ink); transition:background-color .28s ease, border-color .28s ease, color .28s ease}
 /* at night the card's top edge catches the light in the film: Spex's lamp, and the flash (the film sets --hi, how
    much, and --hi-x, where along the edge) */
@@ -340,6 +361,9 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
   @media (prefers-reduced-motion:no-preference){
     html.film-wait-4 .scene[data-scene="4"] > .card, html.film-wait-2 .scene[data-scene="2"] > .card, html.film-wait-3 .scene[data-scene="3"] > .card{animation:card-go .3s ease forwards}
     html.film-come-4 .scene[data-scene="4"] > .card, html.film-come-2 .scene[data-scene="2"] > .card, html.film-come-3 .scene[data-scene="3"] > .card{animation:card-come .3s ease}
+    /* (the words go a little ahead of their glass, and come a little behind it: over a pale sky the glass is gone to the eye long before dark words are) */
+    .scene > .card > *{animation:words-in linear backwards, words-out linear forwards; animation-timeline:--scene, --scene; animation-range:var(--card-in, entry 3% entry 46%), var(--card-out, exit 8% exit 40%)}
+    html.film-wait-4 .scene[data-scene="4"] > .card > *, html.film-wait-2 .scene[data-scene="2"] > .card > *, html.film-wait-3 .scene[data-scene="3"] > .card > *{animation:words-go .2s ease forwards; animation-timeline:auto}
   }
 }
 @supports (animation-timeline: view()){
@@ -355,6 +379,9 @@ html.film-night .card::before{content:""; position:absolute; left:22px; right:22
 @keyframes card-in{0%{opacity:0; transform:translateY(28px) scale(.94)} 60%{opacity:1} 100%{transform:none}}
 @keyframes card-out{to{opacity:0; transform:translateY(10px) scale(.96)}}
 @keyframes card-go{to{opacity:0}}
+@keyframes words-in{from{opacity:0}}
+@keyframes words-out{to{opacity:0}}
+@keyframes words-go{to{opacity:0}}
 @keyframes card-come{from{opacity:0}}
 
 /* The sheet that slides over the film: the report, then the calculator */
@@ -901,3 +928,9 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 @media (max-width:520px){
 .foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
+/* a short phone: the card's paragraph folds away while the scene's screen is up (home.js) */
+.card.can-fold{transition:background-color .28s ease, border-color .28s ease, color .28s ease, padding .35s ease, gap .35s ease}
+.card.can-fold.fold{padding-bottom:12px; gap:6px}
+.card.can-fold .say{max-height:10em; overflow:hidden; transition:max-height .35s ease, margin .35s ease, opacity .25s ease}
+.card.can-fold.fold .say{max-height:0; margin-top:-6px; opacity:0}
+@media (prefers-reduced-motion:reduce){.card.can-fold, .card.can-fold .say{transition:none}}
