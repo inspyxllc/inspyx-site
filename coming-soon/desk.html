@@ -46,6 +46,8 @@
 <p data-say="photo" hidden>Couldn't open a photo. Try again in a moment.</p>
 <p data-say="stale" hidden>Couldn't check for news. Trying again.</p>
 <p data-say="allowance" hidden>This month's allowance for Spex Office is used up, so this job can't start yet. What you wrote and the files you chose are still here.</p>
+<p data-say="busy" hidden>Another job is still running. Carry on with this one when it has finished.</p>
+<p data-say="used-up" hidden>This month's allowance for Spex Office is used up, so this job can't carry on yet.</p>
 <p data-say="wide" hidden>That folder is too big to allow. Choose a folder inside it, such as the one your inspection files go to.</p>
 </div>
 
@@ -181,12 +183,13 @@
 <section class="card" data-fail hidden>
 <h2>What happened</h2>
 <p data-fail-why="too_long" hidden>This job was too long to finish. Give it fewer files or one property at a time.</p>
-<p data-fail-why="ai_off" hidden>Spex Office's AI is switched off right now.</p>
-<p data-fail-why="ai_down" hidden>The AI didn't answer. Start the job again in a while.</p>
+<p data-fail-why="ai_off" hidden>Spex Office's AI is switched off right now. The job can carry on once it's back.</p>
+<p data-fail-why="ai_down" hidden>The AI didn't answer. Press Carry on in a while, and it goes on from where it stopped.</p>
 <p data-fail-why="allowance" hidden>This month's allowance for Spex Office is used up.</p>
 <p data-fail-why="job_limit" hidden>This job reached its limit. Anything it drafted is still here for you to look over.</p>
 <p data-fail-why="bad_file" hidden>One of the files couldn't be read. Take it out and start again.</p>
-<p data-fail-why="other" hidden>Something went wrong. Start the job again.</p>
+<p data-fail-why="other" hidden>Something went wrong. Press Carry on, and it goes on from where it stopped.</p>
+<button class="pill dark" type="button" data-carry hidden>Carry on</button>
 </section>
 <section class="card" data-never-arrived hidden>
 <h2>This job never got all its files</h2>
@@ -220,7 +223,15 @@
 <p class="back-row"><button class="pill small" type="button" data-to-work>Back to the work</button></p>
 <p class="done-word" data-done-word role="status"></p>
 <div class="review-body">
+<div class="lists">
 <nav class="list" aria-label="Drafted findings" data-list></nav>
+<section class="list" data-small hidden aria-labelledby="small-title">
+<h2 id="small-title">Small things</h2>
+<p>Upkeep a client may not need in the report. Tap one to look at it.</p>
+<nav aria-labelledby="small-title" data-list="small"></nav>
+<button class="pill small" type="button" data-small-out hidden></button>
+</section>
+</div>
 <article data-article hidden>
 <div class="evidence">
 <figure data-figure>
@@ -371,6 +382,9 @@
 <span data-w="from-note">Note {name}</span>
 <span data-w="said-approved">Approved: {name}</span>
 <span data-w="said-left_out">Left out: {name}</span>
+<span data-w="small-out">Leave out all {n}</span>
+<span data-w="said-small">Left out {n} small things. Undo brings each one back.</span>
+<span data-w="said-small-some">Left out {n}, and the rest didn't go through. Try again.</span>
 <span data-w="said-undo">Back to waiting: {name}</span>
 <span data-w="no-place">No place in the template yet</span>
 <span data-w="show-all">Show all {n}</span>

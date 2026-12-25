@@ -847,6 +847,7 @@
     var why = str(job.fail);
     if (!one('[data-fail-why="' + why + '"]')) why = 'other';
     all('[data-fail-why]').forEach(function (p) { p.hidden = p.getAttribute('data-fail-why') !== why; });
+    one('[data-carry]').hidden = ['ai_down', 'ai_off', 'other'].indexOf(why) < 0;
     one('[data-never-arrived]').hidden = state !== 'uploading';
 
     var houses = one('[data-houses]');
@@ -910,7 +911,12 @@
 
   /* ---- the review ------------------------------------------------------------------------------------------- */
 
-  function mineOf(house) { return arr(S.job.findings).filter(function (f) { return f.inspection_id === house; }); }
+  /* An inspection's findings in the order they are shown: upkeep comes last. */
+  function mineOf(house) {
+    var mine = arr(S.job.findings).filter(function (f) { return f.inspection_id === house; });
+    return mine.filter(function (f) { return !isSmall(f); }).concat(mine.filter(isSmall));
+  }
+  var isSmall = function (f) { return f.rating === 'maintenance' && !f.look_closely; };
   var waiting = function (f) { return f.state === 'draft' || f.state === 'approving'; };
   var changesOf = function () { return arr(S.job && S.job.changes).filter(function (c) { return c && c.id !== undefined; }); };
   function current() {
@@ -972,19 +978,27 @@
     }, function (id) { S.house = houses.filter(function (h) { return String(h.id) === id; })[0].id; say(null); setText(one('[data-done-word]'), ''); drawReview(); });
 
     var f = current();
-    keyed(one('[data-list]'), mine, function (b, x) {
+    var fill = function (b, x) {
       if (!b.firstChild) { b.appendChild(el('strong')); b.appendChild(el('span')); }
       setText(b.firstChild, value(x, 'title') || W('no-title'));
       var key = x.state !== 'draft' ? x.state : x.look_closely ? 'eye' : 'ready';
       b.lastChild.className = key === 'approved' ? 'done' : key === 'left_out' ? 'out' : key === 'eye' || key === 'approving' ? 'eye' : '';
       setText(b.lastChild, W('list-' + key));
       b.setAttribute('aria-pressed', String(!!f && x.id === f.id));
-    }, function (id) {
+    };
+    var pick = function (id) {
       S.at[S.house] = mine.filter(function (x) { return String(x.id) === id; })[0].id;
       say(null);
       setText(one('[data-done-word]'), '');
       drawReview();
-    });
+    };
+    var small = mine.filter(isSmall), out = small.filter(function (x) { return x.state === 'draft'; }).length;
+    keyed(one('[data-list=""]'), mine.filter(function (x) { return !isSmall(x); }), fill, pick);
+    keyed(one('[data-list="small"]'), small, fill, pick);
+    one('[data-small]').hidden = !small.length;
+    one('[data-small-out]').hidden = out < 2;
+    one('[data-small-out]').disabled = S.busy;
+    setText(one('[data-small-out]'), W('small-out', { n: out }));
     drawFinding(f);
     drawOthers(house);
     drawChanges(changes, only);
@@ -1431,6 +1445,30 @@
     });
   }
 
+  /* Leaves out the small ones still waiting, one after the other. Each can be brought back. */
+  function leaveSmall() {
+    if (S.busy) return;
+    var ids = mineOf(S.house).filter(function (f) { return isSmall(f) && f.state === 'draft'; }).map(function (f) { return f.id; });
+    var done = 0;
+    S.busy = true;
+    say(null);
+    setText(one('[data-done-word]'), '');
+    drawReview();
+    enqueue(function () {
+      return ids.reduce(function (before, id) {
+        return before.then(function (ok) {
+          return ok && change({ action: 'leave_out', finding: id }).then(function (r) { if (good(r)) done++; return good(r); });
+        });
+      }, Promise.resolve(true)).then(function () {
+        S.busy = false;
+        if (S.view !== 'review') return;
+        drawReview();
+        setText(one('[data-done-word]'), W(done === ids.length ? 'said-small' : 'said-small-some', { n: done }));
+        one('[data-house-name]').focus();
+      });
+    });
+  }
+
   /* ---- wiring ------------------------------------------------------------------------------------------------ */
 
   if (app) {
@@ -1484,6 +1522,19 @@
   one('[data-stop-yes]').addEventListener('click', function () {
     say(null);
     enqueue(function () { return change({ action: 'stop' }).then(function (r) { if (!good(r)) say('failed'); else one('[data-work-title]').focus(); }); });
+  });
+  one('[data-small-out]').addEventListener('click', leaveSmall);
+  one('[data-carry]').addEventListener('click', function () {
+    var b = this;
+    b.disabled = true;
+    say(null);
+    enqueue(function () {
+      return change({ action: 'carry_on' }).then(function (r) {
+        var why = r.status === 409 && r.json ? str(r.json.error) : '';
+        if (good(r)) one('[data-work-title]').focus();
+        else say(why === 'busy' ? 'busy' : why === 'allowance' ? 'used-up' : 'failed');
+      }).then(function () { b.disabled = false; }, function (e) { b.disabled = false; throw e; });
+    });
   });
   one('[data-review]').addEventListener('click', function () { say(null); show('review'); drawReview(); one('[data-house-name]').focus(); });
   function toWork() { say(null); show('work'); drawWork(); one('[data-work-title]').focus(); }

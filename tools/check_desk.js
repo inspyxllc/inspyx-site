@@ -138,6 +138,7 @@ function server(o) {
     if (body.action === 'undo') f.state = 'draft';
     if (body.action === 'file_photos') { const h = j.inspections.find((x) => x.id === body.inspection); h.filed = h.photos; }
     if (body.action === 'stop') j.state = 'stopped';
+    if (body.action === 'carry_on') { j.state = 'working'; j.fail = null; }
     if (/_change$/.test(body.action)) {
       if (s.changeError) return { status: s.changeError === 'role' ? 403 : 409, json: { error: s.changeError } };
       const c = j.changes.find((x) => x.id === body.change);
@@ -550,6 +551,38 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     await until(async () => (await shown(o.page, '[data-work-title]')) !== '');
     return Object.assign(o, { s });
   };
+
+  for (const [label, w] of [['small things wide', WIDE], ['small things phone', 390]]) {
+    await group(label, async () => {
+      const f = (id, title, rating, more) => Object.assign({ id, inspection_id: 'h1', place: 'Roof', files: [], quotes: [], title, rating, details: 'x', implication: '', recommendation: '', trade: '', location: '', check_note: '', look_closely: false, state: 'draft' }, more);
+      const { page, ctx, s, errs } = await openJob({ id: 'job-9', request: 'x', state: 'ready', summary: 'Done.', fail: null, doing: '', counts: { files: 1, placed: 1, aside: 0 }, inspections: [{ id: 'h1', title: 'Oak', address: '', photos: 0, places: [] }], questions: [], files: [],
+        findings: [f('m1', 'Oven is dirty', 'maintenance'), f('r1', 'Shingles torn', 'recommendation'), f('m2', 'Faucet has deposits', 'maintenance'), f('m3', 'Hazy glass', 'maintenance', { look_closely: true })] }, w);
+      await page.click('[data-review]');
+      ok(label + ': upkeep is listed apart, one to look at closely is not', /Shingles torn.*Hazy glass/s.test(await shown(page, '[data-list=""]')) && !/Oven/.test(await shown(page, '[data-list=""]')) && /Oven.*Faucet/s.test(await shown(page, '[data-list="small"]')) && (await shown(page, '[data-small-out]')) === 'Leave out all 2');
+      ok(label + ': the first one shown is a real problem, and nothing is too wide', await page.inputValue('#f-title') === 'Shingles torn' && await sideways(page) && (await small(page)).length === 0, JSON.stringify(await small(page)));
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, label.replace(/ /g, '-') + '.png'), fullPage: true });
+      await page.click('[data-small-out]');
+      ok(label + ': all small ones left out with one tap, the rest untouched', await until(async () => /Left out 2 small things/.test(await shown(page, '[data-done-word]'))) && made(s, 'leave_out').map((b) => b.finding).join() === 'm1,m2' && s.jobs['job-9'].findings.filter((x) => x.state === 'draft').length === 2);
+      await page.click('[data-list="small"] button');
+      await page.click('[data-undo]');
+      ok(label + ': one brought back', await until(async () => s.jobs['job-9'].findings[0].state === 'draft') && errs.length === 0);
+      await ctx.close();
+    });
+  }
+  await group('carry on', async () => {
+    const job = (id, fail) => ({ id, request: 'x', state: 'failed', summary: null, fail, doing: '', counts: { files: 2, placed: 1, aside: 0 }, inspections: [], questions: [], findings: [], files: [] });
+    const { page, ctx, s } = await openJob(job('job-5', 'ai_down'), 390);
+    s.fail = { action: 'carry_on', status: 409, error: 'busy' };
+    await page.click('[data-carry]');
+    ok('carry on while another runs: says so', await until(async () => /Another job is still running/.test(await shown(page, '[data-say]'))));
+    s.fail = null;
+    await page.click('[data-carry]');
+    ok('carry on: the job works again', await until(async () => s.jobs['job-5'].state === 'working' && (await shown(page, '[data-fail]')) === ''));
+    await ctx.close();
+    const used = await openJob(job('job-6', 'job_limit'), 390);
+    ok('a job at its limit offers no Carry on', await until(async () => /reached its limit/.test(await shown(used.page, '[data-fail]'))) && (await shown(used.page, '[data-carry]')) === '');
+    await used.ctx.close();
+  });
 
   for (const [label, w] of [['changes wide', WIDE], ['changes phone', 390]]) {
     await group(label, async () => {
