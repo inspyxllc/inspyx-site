@@ -181,11 +181,14 @@ async function open(browser, opts) {
       const t = await open(browser, { w, h });
       await t.page.waitForTimeout(900);
       const shot = (await t.page.screenshot({ clip: { x: 0, y: 0, width: w, height: 1 } })).toString('base64');
-      const row = await t.page.evaluate(async (b64) => {
+      // read in an empty page: the home page's own rule would not load the picture
+      const blank = await browser.newPage();
+      const row = await blank.evaluate(async (b64) => {
         const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
         const c = document.createElement('canvas'); c.width = i.width; c.height = 1; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
         return [0.01, 0.5, 0.99].map((x) => Array.from(g.getImageData(Math.floor(i.width * x), 0, 1, 1).data).slice(0, 3));
       }, shot);
+      await blank.close();
       const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
       ok(w + 'x' + h + ': the top row of the first screen is the named blue, so the bar and the sky meet without a line', far <= 6, row.map((p) => p.join(',')).join(' | ') + '; furthest channel ' + far);
       await t.ctx.close();
