@@ -25,16 +25,16 @@ const WORDS = [
  ],
  [
   "Available now",
-  "Spex Business, your office",
+  "Spex Office, your office",
   "Grow your inspection business and leave the office to us.",
-  "A new client's request comes in by email or through your booking page. Spex Business writes back with your open times, your price and your booking link.",
-  "In the video, two requests come in and Spex Business books them both.",
+  "A new client's request comes in by email or through your booking page. The Booker writes back with your open times, your price and your booking link.",
+  "In the video, two requests come in and the Booker books them both.",
   "Already on your calendar: tomorrow at 9:00 AM, booked by Mia on the phone.",
   "An email from Dana, an agent: Can you inspect 412 Palm Ave on Friday afternoon?",
-  "Spex Business replies: Friday at 2:00 PM is open. The inspection is $425.",
+  "The Booker replies: Friday at 2:00 PM is open. The inspection is $425.",
   "Booked on your calendar: Friday at 2:00 PM.",
   "The form on your website, filled out by Marcus: I need a pre-listing inspection early next week.",
-  "Spex Business replies: Monday at 10:00 AM is open. The inspection is $375.",
+  "The Booker replies: Monday at 10:00 AM is open. The inspection is $375.",
   "Booked on your calendar: Monday at 10:00 AM."
  ],
  [
