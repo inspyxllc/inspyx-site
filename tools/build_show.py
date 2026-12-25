@@ -8,7 +8,7 @@
 # Two kinds. "call": the phone's screen is a call drawn in the page; "exchanges" are {"ask", "answer"}, the page's own
 # words. "recordings": one to three {"key", "title", "lines" (may be left out), "shows" (the screen reader's sentence)};
 # "lines" are {"label", "text"}, each label a card (lines of one label in a row share it), the label one of LABELS.
-# One recording gets no chips; its title stands in a pill on the stage. The files are /assets/show/<key>.mp4 and /assets/show/<key>-poster.jpg. "try" is "mia", "spex" or left out; "tel": true adds the tap-to-call link.
+# One recording gets no chips; its title stands in a pill on the stage, unless the page says "pill": false. The files are /assets/show/<key>.mp4 and /assets/show/<key>-poster.jpg. "try" is "mia", "spex" or left out; "tel": true adds the tap-to-call link.
 import html, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,7 +55,7 @@ def _call_face(d):
         '</div>'])
 
 # The recordings' speech cards: who says it decides the card's glass (assets/show.css's three).
-LABELS = {'You say': 'say', 'You ask': 'say', 'You wrote': 'say', 'Spex says': 'ask', 'Spex’s version': 'report'}
+LABELS = {'You say': 'say', 'You ask': 'say', 'You wrote': 'say', 'Spex says': 'ask', 'Spex’s version': 'report', 'Caller asks': 'say', 'Mia answers': 'ask'}
 WAVE = '<span class="sh-wave" aria-hidden="true">' + '<i></i>' * 9 + '</span>'
 ORB = '<span class="sh-orb" aria-hidden="true"></span>'
 
@@ -101,7 +101,7 @@ def block(d):
         kind = 'sh-recordings ' + ('sh-nocards' if not most else 'sh-long' if most > 130 else 'sh-short')
         if most and not items[0].get('lines'):
             kind += ' sh-bare'
-        before = ['<p class="sh-pill">%s</p>' % _t(items[0]['title'])] if len(items) == 1 else []
+        before = ['<p class="sh-pill">%s</p>' % _t(items[0]['title'])] if len(items) == 1 and d.get('pill', True) else []
         cards = ['<div class="sh-cards" aria-live="polite">'] + [_group(r, i) for i, r in enumerate(items)] + ['</div>'] if most else []
         chips = ['<button type="button" class="sh-chip" aria-pressed="%s" data-key="%s" data-shows="%s">%s</button>' % ('false' if i else 'true', _a(r['key']), _a(r['shows']), _t(r['title'])) for i, r in enumerate(items)]
         group = 'Recordings'

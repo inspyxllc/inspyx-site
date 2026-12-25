@@ -1,16 +1,24 @@
 {
  "ai-receptionist-for-home-inspectors": {
-  "kind": "call",
-  "exchanges": [
+  "kind": "recordings",
+  "recordings": [
    {
-    "ask": "“How much for a 2,000-square-foot house?”",
-    "answer": "“A house that size is $425.”"
-   },
-   {
-    "ask": "“Can you come tomorrow morning?”",
-    "answer": "“Yes. You’re booked for 9:00 AM.”"
+    "key": "mia-call",
+    "title": "A call Mia takes while you work",
+    "lines": [
+     {
+      "label": "Caller asks",
+      "text": "How much to inspect 12 Palm Way?"
+     },
+     {
+      "label": "Mia answers",
+      "text": "A home inspection is $400. Which day is good for you?"
+     }
+    ],
+    "shows": "A phone rings on the roof; Mia answers and quotes the price, her message shows in the app, a hand taps Start an inspection, and the new inspection has the house and the client in it."
    }
   ],
+  "pill": false,
   "note": "(The house and price are an example.)",
   "try": "mia",
   "tel": true

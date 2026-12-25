@@ -1,6 +1,6 @@
 /* A page that shows Spex working (2026-12-21): turns the 3D stage with a finger or the mouse, puts a chip for each row
-   of the page's sample table under it, plays and pauses
-   the recording on the phone, and pops the chat bubbles in as they come into view. It says no word of its
+   of the page's sample table under it, puts that row's recording on the phone, plays and pauses
+   it, and pops the chat bubbles in as they come into view. It says no word of its
    own: every line it shows is read from the table already on the page. Without it the page shows the first row. */
 (function () {
   'use strict';
@@ -11,7 +11,9 @@
 
   // ---- the rows: a chip for each; pressing one plays it on the cards
   var rows = [].map.call(document.querySelectorAll('#sample-findings ~ .table-wrap tbody tr'), function (tr) {
-    return [].map.call(tr.querySelectorAll('td'), function (td) { return td.textContent; });
+    var row = [].map.call(tr.querySelectorAll('td'), function (td) { return td.textContent; });
+    row.key = tr.getAttribute('data-key'); row.shows = tr.getAttribute('data-shows');
+    return row;
   }).filter(function (r) { return r.length === 3; });
   var words = [].slice.call(stage.querySelectorAll('.sh-words'));
   // The other rows' words lie unseen under each card's words, so a card is as tall as its longest.
@@ -32,6 +34,7 @@
       buttons.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
       words.forEach(function (p, i) { p.textContent = r[i]; });
       play();
+      film(r);
     });
     chips.appendChild(b);
     return b;
@@ -57,6 +60,18 @@
   video.addEventListener('pause', shown);
   video.addEventListener('click', toggle);
   pp.addEventListener('click', toggle);
+  // The row's own recording, from its start; one the visitor paused stays on its poster until played.
+  var on = rows.length ? rows[0].key : '';
+  function film(r) {
+    if (!r.key || r.key === on) return;
+    on = r.key;
+    video.pause();
+    video.poster = '/assets/show/' + r.key + '-poster.jpg';
+    video.setAttribute('aria-label', r.shows);
+    video.querySelector('source').src = '/assets/show/' + r.key + '.mp4';
+    video.load();
+    if (!stopped) start(); else shown();
+  }
   video.muted = true;
   stopped = still.matches;   // less motion asked for: the poster, and nothing loaded, until the visitor presses play
   shown();

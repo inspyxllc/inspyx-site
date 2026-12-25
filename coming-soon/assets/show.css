@@ -150,3 +150,6 @@ html body main#main.doc article ul.sh-chat{list-style:none; padding-left:0; gap:
 @keyframes sh-orb{50%{transform:scale(1.18)}}
 @keyframes sh-ring{0%{opacity:.9; transform:scale(.96)} 100%{opacity:0; transform:scale(1.12)}}
 @keyframes sh-pop{from{opacity:0; transform:translateY(16px) rotateX(-28deg) rotateY(14deg) scale(.9)}}
+/* the sample table: what the inspector saw, over what they said */
+.sh-seen{display:block; width:100%; height:auto; aspect-ratio:3 / 2; object-fit:cover; margin:2px 0 12px; border-radius:12px; background:#E8EAEE}
+@media (min-width:700px){ td:has(> .sh-seen){width:36%} }
