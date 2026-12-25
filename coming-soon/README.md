@@ -37,6 +37,11 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
 - **The report's product shot** uses pictures taken from the real report page: `tools/report_sample_touch.js` prepares
   the private sample (not in this repo), then `tools/report_pictures.js` takes them.
+- **The Spex Photo Walk section** (`.walk`, `assets/home-walk.css`, pictures in `assets/walk/`; 2026-12-24) stands
+  between the report's product shot and the app tour, with no script. It shows three spoken lines and the finding each
+  becomes. A finding there has only what the walk's sort writes: a title, a category, the place, and one text of one or
+  two sentences. Its words were approved by Ro on 2026-12-24; change them only with a yes. It says "every plan that
+  includes Spex" because the Your own AI plan has no Spex. Check: `check_home-more.js`.
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own
   database (Supabase), with the project's publishable key. See `../backend/waitlist/schema.sql`.
   That database piece was applied to the company's own project on 2026-11-11 (the migration `website_waitlist`),

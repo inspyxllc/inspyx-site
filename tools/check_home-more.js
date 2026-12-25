@@ -1,5 +1,5 @@
 // Self-checks for the home page's additions (assets/home-more.js and home-more.css, 2026-12-22): the header's button,
-// the app banner, the App Store button, the plan's condition, the turning phones and the recording.
+// the Spex Photo Walk section, the app banner, the App Store button, the plan's condition, the turning phones and the recording.
 // usage: node tools/serve.js &   then   node tools/check_home-more.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
@@ -34,6 +34,18 @@ async function open(browser, w, h, more) {
     });
     ok(at + 'the header button says "Start your plan" and opens /pricing', top.btn === 'Start your plan > /pricing', top.btn);
     ok(at + 'the Smart App Banner tag names the app', top.banner === 'app-id=6834978525', String(top.banner));
+
+    const walk = await page.evaluate(async () => {
+      const s = document.querySelector('.walk'), pics = [...s.querySelectorAll('img')];
+      pics.forEach((i) => { i.loading = 'eager'; });
+      await Promise.all(pics.map((i) => i.decode().catch(() => {})));
+      const box = s.getBoundingClientRect();
+      return { h: s.querySelector('h2').textContent, sub: s.querySelector('.walk-sub').textContent, pairs: s.querySelectorAll('.walk-pairs li').length, go: s.querySelector('.walk-go a').getAttribute('href'),
+        pics: pics.length === 3 && pics.every((i) => i.naturalWidth === 720 && i.alt.length > 10),
+        text: [...s.querySelectorAll('h2,h3,p,li')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left + 16 && r.right <= box.right - 16 && e.scrollWidth <= e.clientWidth + 1; }),
+        next: s.nextElementSibling.className };
+    });
+    ok(at + 'the Spex Photo Walk section stands before the tour with its headline, three pictured findings and the sample report, every word inside it', walk.h === 'The new way to inspect.' && walk.sub === 'Walk and talk. Spex writes it up.' && walk.pairs === 3 && walk.go === '/sample' && walk.pics && walk.text && walk.next === 'tour', JSON.stringify(walk));
 
     const store = await page.evaluate(() => { const a = document.querySelector('.tour .tm-store a'); return a.textContent + ' > ' + a.getAttribute('href') + ' ' + a.getBoundingClientRect().height; });
     ok(at + 'the tour has "Download on the App Store"', store.startsWith('Download on the App Store > ' + STORE + ' ') && parseFloat(store.split(' ').pop()) >= 44, store);

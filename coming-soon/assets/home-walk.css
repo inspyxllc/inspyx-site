@@ -1,0 +1,57 @@
+/* The home page's Spex Photo Walk section (2026-12-24), between the report and the tour: a few spoken words, and the
+   finding they become in the report. It sells the easy inspection, not the app's screens, in the first screen's morning-sky colours
+   (Ro, 2026-12-24). No script. */
+.walk{--w-ink:#10131A; --w-soft:#333A45; position:relative; overflow:hidden; margin:56px calc(-1 * max(20px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(20px, env(safe-area-inset-left, 0px))); padding:44px max(20px, env(safe-area-inset-right, 0px)) 40px max(20px, env(safe-area-inset-left, 0px)); border-radius:32px; color:var(--w-ink);
+  background:linear-gradient(180deg, #A9C3D8 0%, #D9E4EA 46%, #F8DDBE 100%)}
+.walk-k{display:flex; align-items:center; justify-content:center; gap:8px; width:max-content; margin:0 auto; padding:6px 7px 6px 10px; border-radius:999px; background:rgba(255,255,255,.72); font-size:15px; line-height:1.4; font-weight:650}
+.walk-k i{width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 35% 28%, #F2FBFF 0%, #8FD3FF 30%, #3B8CF5 72%, #2A62D8 100%)}
+.walk-k b{padding:1px 9px; border-radius:999px; background:var(--w-ink); color:#fff; font-size:12.5px; line-height:1.6; font-weight:700}
+.walk h2{margin:16px 0 0; text-align:center; font-size:clamp(38px, 11.6vw, 50px); line-height:1.02; letter-spacing:-.035em; font-weight:750; text-wrap:balance; scroll-margin-top:104px}
+.walk-sub{margin:12px 0 0; text-align:center; font-size:20px; line-height:1.35; font-weight:500; color:var(--w-soft); text-wrap:balance}
+
+/* What is said, and the finding it becomes. */
+.walk-pairs{list-style:none; display:grid; grid-template-columns:minmax(0,1fr); gap:22px; margin:30px 0 0; padding:0}
+.walk-q{position:relative; z-index:1; display:flex; align-items:center; gap:10px; width:max-content; max-width:100%; box-sizing:border-box; margin:0 0 -12px; padding:11px 16px 11px 13px; border-radius:18px 18px 18px 5px; background:#111A25; color:#fff; font-size:16px; line-height:1.3; font-weight:600; box-shadow:0 10px 20px -10px rgba(10,20,45,.55)}
+.walk-q svg{flex:none; width:20px; height:16px; fill:none; stroke:#6DB9FF; stroke-width:2; stroke-linecap:round}
+.walk-f{display:grid; grid-template-columns:104px minmax(0,1fr); margin-left:12px; border-radius:20px; overflow:hidden; background:#fff; color:#1D1D1F; box-shadow:0 1px 2px rgba(10,20,45,.08), 0 26px 44px -22px rgba(10,20,45,.42)}
+.walk-f img{display:block; width:100%; height:100%; object-fit:cover; object-position:59% 50%}
+.walk-ft{padding:22px 14px 15px}
+.walk-c{display:inline-block; padding:3px 10px 3px 9px; border-radius:999px; font-size:12px; line-height:1.5; font-weight:700}
+.walk-c.md{background:#FDEBD6; color:#9A4A05}
+.walk-c::before{content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:currentColor; vertical-align:1px}
+.walk-c.mn{background:#E4F3DA; color:#2F6B12}
+.walk-ft h3{margin:7px 0 0; font-size:17px; line-height:1.22; letter-spacing:-.01em; font-weight:700; text-wrap:balance}
+.walk-ft p{margin:7px 0 0; font-size:14.5px; line-height:1.42; color:#424245}
+.walk-ft .walk-r{margin-top:3px; font-size:13px; color:#6E6E73}
+
+.walk-easy{list-style:none; display:grid; gap:20px; margin:36px 0 0; padding:0; text-align:center}
+.walk-easy h3{margin:0; font-size:30px; line-height:1.1; letter-spacing:-.025em; font-weight:750}
+.walk-easy p{max-width:21em; margin:5px auto 0; font-size:17px; line-height:1.42; color:var(--w-soft); text-wrap:balance}
+.walk-go{margin:32px 0 0; text-align:center}
+.walk-note{margin:18px auto 0; max-width:44em; text-align:center; font-size:13.5px; line-height:1.45; color:var(--w-soft); text-wrap:balance}
+
+.walk-note span{display:inline-block}
+
+@media (min-width:960px) and (min-height:520px){
+  .walk{margin:104px -40px 0; padding:72px 48px 60px; border-radius:48px}
+  .walk-k{font-size:18px; padding:8px 10px 8px 13px; gap:10px}
+  .walk-k i{width:22px; height:22px}
+  .walk-k b{font-size:14px; padding:2px 11px}
+  .walk h2{margin-top:22px; font-size:80px}
+  .walk-sub{margin-top:18px; font-size:27px}
+  .walk-pairs{grid-template-columns:repeat(3, minmax(0,1fr)); gap:28px; margin-top:52px}
+  .walk-pairs li{display:flex; flex-direction:column}
+  .walk-q{margin-bottom:-20px; padding:13px 18px 13px 15px; font-size:clamp(14px, 1.36vw, 17px); white-space:nowrap}
+  .walk-f{flex:1; display:flex; flex-direction:column; margin-left:14px; padding:8px; border-radius:26px}
+  .walk-f img{height:auto; aspect-ratio:3 / 2; border-radius:19px}
+  .walk-ft{padding:18px 16px 20px}
+  .walk-c{font-size:13px}
+  .walk-ft h3{margin-top:11px; font-size:22px; letter-spacing:-.018em}
+  .walk-ft p{margin-top:11px; font-size:16.5px; line-height:1.5}
+  .walk-ft .walk-r{font-size:14px}
+  .walk-easy{grid-template-columns:repeat(3, minmax(0,1fr)); gap:28px; margin-top:60px}
+  .walk-easy h3{font-size:44px}
+  .walk-easy p{margin-top:10px; font-size:19px}
+  .walk-go{margin-top:48px}
+  .walk-note{margin-top:22px; font-size:15px}
+}
