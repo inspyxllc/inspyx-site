@@ -37,6 +37,17 @@ module.exports = async function (browser, url, ok) {
     await two.reload({ waitUntil: 'domcontentloaded' });
     await go(two, 700); await sleep(3500);
     ok(name + 'a scroll made while it loads is left alone', Math.abs(await at(two) - 700) < 60, String(await at(two)));
+    /* reloaded, then left before it had loaded: Back still returns to the old place. Not in Safari's engine, which keeps
+       the setting of before pagehide and opens at the top: accepted (2026-12-25), since giving it back sooner could pull
+       a visitor down again while the page loads. */
+    if (browser.browserType().name() !== 'webkit') {
+      await two.reload({ waitUntil: 'domcontentloaded' });
+      await go(two, 700); await sleep(300);
+      await two.goto(new URL('/pricing', url).href, { waitUntil: 'domcontentloaded' });
+      await two.unroute(/\.(webp|png|jpg)/);
+      await two.goBack({ waitUntil: 'load' }); await sleep(900);
+      ok(name + 'left before it had loaded, Back still returns there', Math.abs(await at(two) - 700) < 60, String(await at(two)));
+    }
     ok(name + 'no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }));

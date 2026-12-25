@@ -10,9 +10,9 @@
     if (!nav || nav.type !== "reload") return;
     history.scrollRestoration = "manual";
     if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-    window.addEventListener("load", function () {
-      setTimeout(function () { history.scrollRestoration = "auto"; }, 400);
-    });
+    var back = function () { history.scrollRestoration = "auto"; };
+    window.addEventListener("load", function () { setTimeout(back, 400); });
+    window.addEventListener("pagehide", back); // left before it had loaded
   } catch (err) { /* an old browser: it keeps its own way */ }
 })();
 // Stripe sends inspectors back here from Inspyx's plan pages (the billing
