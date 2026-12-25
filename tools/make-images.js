@@ -1,4 +1,4 @@
-// Draws the small pictures the site needs from the Gablewalk Keystone mark and film:
+// Draws the small pictures the site needs from the Gablewalk Keystone mark and the home page's picture:
 //   coming-soon/favicon.ico and assets/favicon-192.png (the icon beside our name in Google), assets/favicon-32.png,
 //   apple-touch-icon.png and share.png (the picture a pasted link shows).
 // usage: NODE_PATH=/Users/moisesavila/inspyx-lanes/tools/pw/node_modules node tools/make-images.js
@@ -71,8 +71,6 @@ const ico = (pictures) => {
     console.log('wrote ' + name);
   }
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  // one fixed moment for the film's own clock, so the picture is the same every time
-  await ctx.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (fn) => raf(() => fn(5000)); });
   const page = await ctx.newPage();
   await page.goto('file://' + path.join(__dirname, 'share-image.html'));
   await page.waitForTimeout(900);

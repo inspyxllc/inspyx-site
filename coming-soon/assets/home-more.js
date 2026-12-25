@@ -1,23 +1,10 @@
-/* Home page additions (2026-12-22): "Skip the story" lands at the tour at once, the tour's phones turn under a finger
+/* Home page additions (2026-12-22): the tour's phones turn under a finger
    or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and two phones play a recording of
    the app when asked. It says no word of its own: every label is in the page. */
 (function () {
   'use strict';
-  var root = document.documentElement;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
   var hover = window.matchMedia('(hover: hover) and (pointer: fine)');
-
-  // A plain link would glide, running the whole film past in about a second.
-  var skip = document.querySelector('.hint-skip'), head = document.getElementById('tour-h');
-  if (skip && head) skip.addEventListener('click', function (e) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    root.setAttribute('data-arrive', '');   // home.css: no smooth scrolling while this is set
-    head.scrollIntoView({ behavior: 'instant', block: 'start' });
-    if (location.hash !== '#tour-h') history.pushState(null, '', '#tour-h');
-    head.focus({ preventScroll: true });
-    setTimeout(function () { root.removeAttribute('data-arrive'); }, 400);
-  });
 
   // ---- turning: ±18 degrees sideways, ±8 up and down
   var clamp = function (v, m) { return Math.max(-m, Math.min(m, v)); };

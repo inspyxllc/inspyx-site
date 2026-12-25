@@ -1556,7 +1556,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.c4040f21.css",
+      "source": "/assets/home.min.e7e0f856.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1565,25 +1565,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.d619da17.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/assets/scenes.min.60a6d40c.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/assets/scenes.min.956e5fb1.css",
+      "source": "/assets/home.min.e5ede914.js",
       "headers": [
         {
           "key": "Cache-Control",
