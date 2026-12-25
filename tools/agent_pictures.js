@@ -4,7 +4,9 @@
 // usage: node tools/agent_pictures.js <out folder>        writes open.png, ranked.png and repair.png, 780 by 1200
 //        (CHROME=<path to Chrome> when it isn't found; needs Node 22 and nothing installed)
 //
-// Run it on a Mac: the report's lettering is the device's own, and a Mac has an iPhone's. Then, for each picture:
+// Run it on a Mac: the report's lettering is the device's own, and a Mac has an iPhone's. (Chrome doesn't find the
+// headings' New York by its name, so the Mac's own file is lent to the page here; it never goes on the site.)
+// Then, for each picture:
 //   cwebp -q 86 open.png -o open.webp    and    convert open.png -quality 86 open.jpg
 // In these pictures the water heater's rust is the safety hazard and the subpanel is not, so that the first finding
 // in the list and the second in the repair request are the same one, with its photo.
@@ -32,8 +34,10 @@ function sample() {
   return answer;
 }
 
+const NEW_YORK = '/System/Library/Fonts/NewYork.ttf';
 const PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/assets/report.css"><link rel="stylesheet" href="/assets/repair.css"></head><body><div id="app" aria-busy="true"></div>
+<link rel="stylesheet" href="/assets/report.css"><link rel="stylesheet" href="/assets/repair.css">
+<style>${fs.existsSync(NEW_YORK) ? '@font-face{font-family:"New York"; src:url(/ny.ttf); font-weight:400 1000}' : ''}</style></head><body><div id="app" aria-busy="true"></div>
 <script>window.fetch = function (u, i) { var b = JSON.parse(i.body); return Promise.resolve(new Response(JSON.stringify(b.repair === 'get' ? { state: 'repair', role: 'agent', items: [], note: '' } : { state: 'saved', total_cents: 85000 }), { status: 200, headers: { 'Content-Type': 'application/json' } })); };
 window.INSPYX_REPORT = { answer: ${JSON.stringify(sample()).replace(/</g, '\\u003c')} };</script>
 <script src="/assets/repair.js"></script><script src="/assets/report.js"></script>
@@ -43,6 +47,7 @@ const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpe
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(q.url.split('?')[0]);
   if (p === '/') { r.setHeader('Content-Type', 'text/html; charset=utf-8'); return r.end(PAGE); }
+  if (p === '/ny.ttf' && fs.existsSync(NEW_YORK)) { r.setHeader('Content-Type', 'font/ttf'); return r.end(fs.readFileSync(NEW_YORK)); }
   const f = path.join(SITE, p);
   if (!f.startsWith(SITE + path.sep) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
   r.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream');
@@ -76,6 +81,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
     await wait(1200);
     await run(`Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); })).then(() => 1)`);
+    await run('document.fonts.ready.then(() => 1)');
     await wait(600);
   };
   fs.mkdirSync(out, { recursive: true });
