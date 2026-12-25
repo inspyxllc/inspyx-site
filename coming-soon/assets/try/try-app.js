@@ -137,6 +137,17 @@
       feedEl.appendChild(row);
     });
   }
+  // One phrase is lit at a time: the first one not yet said, so a visitor always knows what comes next.
+  function lightNext() {
+    if (!S || !root) return;
+    var next = W.side_prompts.filter(function (p) { return !S.donePrompts[p.id]; })[0];
+    [].forEach.call(root.querySelectorAll('[data-ty-prompt]'), function (b) {
+      var on = !!next && b.getAttribute('data-ty-prompt') === next.id;
+      cl(b, on ? 'add' : 'remove', 'chip-next');
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    if (!next) setHint(W.hint_report);
+  }
   function markPromptDone(id) {
     if (!S || !root) return;
     S.donePrompts[id] = true;
@@ -146,6 +157,7 @@
       var b = btn.querySelector('.ty-chip-badge');
       if (b) b.textContent = '\u2713 Done';
     }
+    lightNext();
   }
   function showToast(text, onUndo) {
     if (!root) return;
@@ -1156,7 +1168,7 @@
     add(stage, slot, side);
     add(root, topBar, x, stage);
     root.addEventListener('click', function (e) { if (e.target === root || e.target === stage) close(); });
-    renderFeed();
+    renderFeed(); lightNext();
   }
 
   function onKey(e) { if (e.key === 'Escape') close(); }

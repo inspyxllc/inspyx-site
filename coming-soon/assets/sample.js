@@ -2,7 +2,8 @@
    An inspector links it from their own website. It is the client's report page (report.js) on a made-up report kept
    in /sample-public/report.json, with the inspector's company and name put in. Those two are all it takes from the
    inspector: the booking page's own public answer (the same call book.js makes), nothing else. An unknown or missing
-   name, or an answer that fails, leaves Gablewalk's own name: the sample always opens, never an error page. */
+   name, or an answer that fails, leaves the made-up inspector of the app's own examples, whose signature it then
+   shows (a real inspector's is never drawn for them): the sample always opens, never an error page. */
 (function () {
   'use strict';
   var ENDPOINT = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/booking';
@@ -10,7 +11,7 @@
   var slug = (location.pathname.match(/^\/sample\/([a-z0-9-]{3,40})\/?$/) || [])[1] || '';
 
   function who() {
-    var own = { company: 'Gablewalk', inspector: 'Sample inspector' };
+    var own = { company: 'Rivera Home Inspections', inspector: 'Alex Rivera', madeUp: true };
     if (!slug) return Promise.resolve(own);
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
@@ -39,7 +40,10 @@
         var text = JSON.stringify(answer)
           .split('{{company}}').join(JSON.stringify(w.company).slice(1, -1))
           .split('{{inspector}}').join(JSON.stringify(w.inspector).slice(1, -1));
-        return JSON.parse(text);
+        var out = JSON.parse(text), note = document.querySelector('.sample-note');
+        if (w.madeUp) { if (note) note.textContent = 'This is a sample report. The people, address and findings are made up.'; }
+        else out.report.signature.image = null;
+        return out;
       });
     }
   };

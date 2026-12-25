@@ -1,5 +1,5 @@
 /* Home page additions (2026-12-22): the tour's phones turn under a finger
-   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and one phone plays a recording of
+   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and two phones play a recording of
    the app when asked. It says no word of its own: every label is in the page. */
 (function () {
   'use strict';
@@ -46,35 +46,35 @@
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
   });
 
-  // ---- the recording: nothing is fetched before the press, and the still returns when it ends or is paused
-  var play = document.querySelector('.tm-play');
-  if (!play) return;
-  var bd = play.parentNode, phone = bd.querySelector('.tp'), video = null;
-  var back = function () {
-    if (!video) return;
-    var v = video; video = null;
-    v.pause(); v.remove();
-    bd.classList.remove('tm-on');
-    play.setAttribute('aria-label', 'Play the recording');
-  };
-  play.addEventListener('click', function () {
-    if (video) { back(); return; }
-    var v = video = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'none';
-    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-    v.setAttribute('aria-label', play.getAttribute('data-shows'));
-    v.poster = '/assets/show/spex-hey-poster.jpg';
-    v.src = '/assets/show/spex-hey.mp4';
-    ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { if (video === v) back(); }); });
-    phone.appendChild(v);
-    bd.classList.add('tm-on');
-    play.setAttribute('aria-label', 'Pause the recording');
-    var p = v.play();
-    if (p) p.catch(function () { if (video === v) back(); });
+  // ---- the recordings: nothing is fetched before the press, and the still returns when one ends or is paused
+  [].forEach.call(document.querySelectorAll('.tm-play'), function (play) {
+    var bd = play.parentNode, phone = bd.querySelector('.tp'), video = null, file = '/assets/show/' + play.getAttribute('data-key');
+    var back = function () {
+      if (!video) return;
+      var v = video; video = null;
+      v.pause(); v.remove();
+      bd.classList.remove('tm-on');
+      play.setAttribute('aria-label', 'Play the recording');
+    };
+    play.addEventListener('click', function () {
+      if (video) { back(); return; }
+      var v = video = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'none';
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.setAttribute('aria-label', play.getAttribute('data-shows'));
+      v.poster = file + '-poster.jpg';
+      v.src = file + '.mp4';
+      ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { if (video === v) back(); }); });
+      phone.appendChild(v);
+      bd.classList.add('tm-on');
+      play.setAttribute('aria-label', 'Pause the recording');
+      var p = v.play();
+      if (p) p.catch(function () { if (video === v) back(); });
+    });
+    play.hidden = false;
+    // Off the screen it stops.
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      if (!es[es.length - 1].isIntersecting) back();
+    }).observe(bd);
   });
-  play.hidden = false;
-  // Off the screen it stops.
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
-    if (!es[es.length - 1].isIntersecting) back();
-  }).observe(bd);
 })();

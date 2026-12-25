@@ -228,6 +228,7 @@ footer nav a{padding:0 8px}
 .rate{display:inline-block; margin-right:4px; padding:1px 9px; border-radius:999px; background:#E8F0F7; color:var(--navy); font-size:13px; font-weight:650; line-height:1.5}
 .rate-safety{background:#FBE4E1; color:#8A1C12}
 .rate-recommendation{background:#FFF1D6; color:#7A4A00}
+.doc article .seen{display:block; width:100%; max-width:360px; height:auto; aspect-ratio:3 / 2; object-fit:cover; margin:6px 0 10px; border-radius:14px; background:#E8EAEE}
 .doc article .close{margin-top:32px}
 
 /* Live Founding 10 and Early 100 spot-number counter pills (2026-12-14). */
