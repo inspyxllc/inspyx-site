@@ -103,6 +103,11 @@ input[type="text"]:disabled, textarea:disabled{background:var(--ground); color:v
 .step-state.later{color:#5A5A60}
 .steps li div{min-width:0}
 .step-note{display:block; font-size:15px; color:#5A5A60}
+.permit{margin:auto; width:min(520px,calc(100vw - 32px)); padding:26px; border:0; border-radius:24px; background:#FFFFFF; color:var(--ink)}
+.permit::backdrop{background:rgba(0,0,0,.45)}
+.permit h2{margin:0 0 10px}
+.permit p{margin:0 0 16px}
+.permit-acts{display:flex; flex-wrap:wrap; gap:10px}
 .stop-row{margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center}
 .work-side{flex:1 1 min(440px, 100%); min-width:0; display:flex; flex-direction:column; gap:22px}
 [data-questions]{display:flex; flex-direction:column; gap:22px}

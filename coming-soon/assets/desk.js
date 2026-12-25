@@ -399,11 +399,36 @@
     if (e.kind === 'note') return { kind: 'note', name: e.name, text: e.text };
     return { kind: e.kind, name: e.name, mime: e.mime, bytes: e.bytes, sha256: e.sha256, taken_at: e.taken_at, lat: e.lat, lon: e.lon };
   }
+  /* The words of the permission box in desk.html. New words there need a new number here and on the server. */
+  var AI_WORDS = 1;
+  var permit = document.querySelector('[data-permit]'), afterPermit = null;
+  function askPermission(then) {
+    S.allowed = false;
+    afterPermit = then;
+    permit.querySelector('[data-permit-failed]').hidden = true;
+    if (!permit.open) permit.showModal();
+  }
+  function allowAI() {
+    var yes = permit.querySelector('[data-permit-yes]'), failed = permit.querySelector('[data-permit-failed]');
+    yes.disabled = true;
+    failed.hidden = true;
+    api({ action: 'allow', words: AI_WORDS }).then(function (r) {
+      yes.disabled = false;
+      if (!good(r) || r.json.allowed !== true) { failed.hidden = false; return; }
+      S.allowed = true;
+      var then = permit.open ? afterPermit : null;
+      permit.close();
+      if (then) then();
+    });
+  }
+  var needsPermission = function (r) { return r.status === 409 && !!r.json && r.json.error === 'permission'; };
+
   function start() {
     if (S.sending || S.reading) return;
     say(null);
     var request = one('[data-ask]').value.trim();
     if (!request) { say('words'); one('[data-ask]').focus(); return; }
+    if (S.allowed === false) { askPermission(start); return; }
     var entries = S.entries.slice();
     var files = entries.map(asSent);
     var picked = S.insp.map(function (i) { return i.id; }).filter(function (id) { return S.picked[id]; });
@@ -416,6 +441,7 @@
       var need = entries.filter(function (e) { return e.kind !== 'note'; });
       var job = good(r) ? str(r.json.job) : '';
       if (usedUp(r)) { sayUsedUp(); return; }
+      if (needsPermission(r)) { S.sending = null; go.disabled = false; askPermission(start); return; }
       if (!JOB_ID.test(job) || arr(r.json.uploads).length !== need.length) {
         S.sending = null;
         go.disabled = false;
@@ -659,6 +685,7 @@
     api({ action: 'open' }).then(function (r) {
       if (mine !== S.seq) return;
       if (!good(r)) { pageState('failed'); return; }
+      S.allowed = r.json.allowed;
       S.insp = arr(r.json.inspections);
       S.jobs = arr(r.json.jobs);
       drawMeter(r.json.meter);
@@ -1504,6 +1531,8 @@
   });
   one('[data-cant-clear]').addEventListener('click', function () { S.cant = []; drawFiles(); one('[data-pick-files]').focus(); });
   one('[data-start]').addEventListener('click', start);
+  permit.querySelector('[data-permit-yes]').addEventListener('click', allowAI);
+  permit.querySelector('[data-permit-no]').addEventListener('click', function () { permit.close(); });
   all('[data-example]').forEach(function (b) {
     b.addEventListener('click', function () {
       var ask = one('[data-ask]');
@@ -1532,6 +1561,7 @@
       return change({ action: 'carry_on' }).then(function (r) {
         var why = r.status === 409 && r.json ? str(r.json.error) : '';
         if (good(r)) one('[data-work-title]').focus();
+        else if (needsPermission(r)) askPermission(function () { b.click(); });
         else say(why === 'busy' ? 'busy' : why === 'allowance' ? 'used-up' : 'failed');
       }).then(function () { b.disabled = false; }, function (e) { b.disabled = false; throw e; });
     });
