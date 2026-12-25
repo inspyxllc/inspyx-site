@@ -454,10 +454,10 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
   /* the frame's own page, once its report stands; asked for once, and again after each run */
   function wake(d) {
     if (d.up) return d.up;
-    d.up = new Promise(function (done) {
+    var up = d.up = new Promise(function (done, no) {
       var came = function () {
-        var demo = d.frame.contentWindow && d.frame.contentWindow.REPORT_DEMO;
-        if (demo) demo.ready.then(function () { done(demo); });
+        var demo = demoOf(d);
+        if (demo) demo.ready.then(function () { done(demo); }, no); else no(new Error('no page'));
       };
       if (d.frame) { d.frame.onload = came; d.frame.contentWindow.location.reload(); return; }
       var f = d.frame = doc.createElement('iframe');
@@ -467,9 +467,18 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
       f.src = '/report-demo?d=' + d.kind;
       d.view.insertBefore(f, d.view.firstChild);
     });
-    return d.up;
+    /* it couldn't be had: the still picture stands, and the next time it is wanted it is asked for again */
+    up.catch(function () {
+      if (d.up !== up) return;
+      d.up = null;
+      if (d.frame) { d.view.removeChild(d.frame); d.frame = null; }
+    });
+    return up;
   }
-  function demoOf(d) { return d.frame && d.frame.contentWindow && d.frame.contentWindow.REPORT_DEMO; }
+  function quiet() { /* wake() has seen to it */ }
+  function demoOf(d) {
+    try { return d.frame && d.frame.contentWindow && d.frame.contentWindow.REPORT_DEMO; } catch (e) { return null; /* the browser's own error page */ }
+  }
   /* back to its picture, and a fresh page for the next time */
   function rest(d) {
     var demo = demoOf(d);
@@ -482,7 +491,7 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
     var d = devs[on], going = seen && !held && !taken && !doc.hidden && !full;
     show.setAttribute('data-on', d.kind);
     show.classList.toggle('is-playing', !held && !taken);
-    show.classList.toggle('is-taken', taken);
+    if (!taken) show.classList.remove('is-taken');
     pp.setAttribute('aria-label', !held && !taken ? 'Pause' : 'Play');
     devs.forEach(function (x, i) {
       x.cap.classList.toggle('is-on', i === on);
@@ -494,8 +503,8 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
       if (mine !== turn || taken) return;
       d.el.classList.add('is-ready');
       if (seen && !held && !doc.hidden && !full) demo.play(function () { if (mine === turn && !taken) front((on + 1) % devs.length); });
-      wake(devs[(on + 1) % devs.length]);
-    });
+      wake(devs[(on + 1) % devs.length]).catch(quiet);
+    }, quiet);
   }
   function front(i) {
     rest(devs[on]);
@@ -504,15 +513,16 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
   }
   function take() {
     if (!wide.matches) { openFull(); return; }
+    if (taken) return;
     var d = devs[on], mine = turn;
     taken = true; paint();
     wake(d).then(function (demo) {
       if (mine !== turn || !taken) return;
       demo.take();
-      d.el.classList.add('is-ready', 'is-mine');
+      d.el.classList.add('is-ready', 'is-mine'); show.classList.add('is-taken');
       d.frame.removeAttribute('inert'); d.frame.removeAttribute('tabindex'); d.frame.removeAttribute('aria-hidden');
       d.frame.focus({ preventScroll: true });
-    });
+    }, function () { if (mine === turn) location.assign('/sample'); });
   }
   function openFull() {
     var box = doc.createElement('dialog');
@@ -557,7 +567,7 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
       /* already on its first screen when the visitor gets here */
       var d = devs[on], mine = turn;
       near.disconnect();
-      wake(d).then(function () { if (mine === turn) d.el.classList.add('is-ready'); });
+      wake(d).then(function () { if (mine === turn) d.el.classList.add('is-ready'); }, quiet);
     });
   }, { rootMargin: '600px 0px' });
   function arm() { window.removeEventListener('scroll', arm); near.observe(show); }

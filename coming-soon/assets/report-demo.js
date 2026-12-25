@@ -226,11 +226,12 @@
     doc.body.appendChild(mail.box);
   }
 
-  /* ---- ready: the report is drawn, the pictures it starts on are in, the first screen stands ---- */
-  var ready = new Promise(function (done) {
-    var since = Date.now();
+  /* ---- ready: the report is drawn, the pictures it starts on are in, the first screen stands. However long that takes;
+     refused once report.js says that it couldn't load the report ---- */
+  var ready = new Promise(function (done, no) {
     (function look() {
-      if (!q('#glance')) { if (Date.now() - since < 15000) setTimeout(look, 40); return; }
+      if (q('[data-state="failed"]')) { no(new Error('the report did not load')); return; }
+      if (!q('#glance')) { setTimeout(look, 40); return; }
       doc.dispatchEvent(new CustomEvent('inspyx:report-open', { detail: { key: 'SampleReportOnTheHome', version: 1, report: adapted.report } }));
       Array.prototype.forEach.call(doc.querySelectorAll('.row img, .cover img, header img'), function (i) { i.loading = 'eager'; });
       setTimeout(function () {
@@ -243,6 +244,7 @@
     })();
   });
 
+  ready.catch(function () { /* the home page keeps the still picture */ });
   var started = false;
   window.REPORT_DEMO = {
     ready: ready,

@@ -10,7 +10,9 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
 (async () => {
   const b = await playwright.chromium.launch();
   const open = async (o) => {
-    const p = await (await b.newContext(o)).newPage();
+    const { before, ...how } = o, c = await b.newContext(how);
+    if (before) await before(c);
+    const p = await c.newPage();
     p.bad = []; p.asked = []; p.posts = [];
     p.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) p.bad.push(m.text()); });
     p.on('pageerror', (e) => p.bad.push(e.message));
@@ -97,6 +99,16 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
       const q = await open(Object.assign({ javaScriptEnabled: false }, PHONE));
       const r = await q.locator('.ag-show').evaluate((e) => ({ pics: e.querySelectorAll('img').length, words: [...e.querySelectorAll('.ag-t')].filter((x) => getComputedStyle(x).visibility === 'visible').length, act: getComputedStyle(e.querySelector('.ag-act')).display }));
       ok('without the script: three pictures, all three points, no dead buttons', r.pics === 3 && r.words === 3 && r.act === 'none', JSON.stringify(r));
+    },
+    async () => {   // the report comes late, or not at all
+      const slow = await open(Object.assign({ before: (c) => c.route('**/sample-public/report.json', async (r) => { await new Promise((d) => setTimeout(d, 17000)); await r.continue(); }) }, WIDE));
+      await go(slow);
+      ok('a report that takes 17 seconds still plays', await until(slow, () => !!document.querySelector('.ag-phone.is-ready'), null, 25000));
+      const p = await open(Object.assign({ before: (c) => c.route('**/sample-public/report.json', (r) => r.abort()) }, WIDE));
+      await go(p); await p.waitForTimeout(1500);
+      ok('a report that cannot be had leaves the still picture and the button', await p.evaluate(() => !document.querySelector('.is-ready') && getComputedStyle(document.querySelector('.ag-try')).display !== 'none'));
+      await p.click('.ag-try');
+      ok('and "Try it yourself" goes to the sample report\'s own page', await p.waitForURL('**/sample', { timeout: 8000 }).then(() => true, () => false), p.url());
     },
     async () => {   // every width
       const p = await open(WIDE); await go(p); await p.waitForTimeout(500);
