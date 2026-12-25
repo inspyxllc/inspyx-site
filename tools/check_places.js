@@ -1,5 +1,5 @@
 // Self-checks for the live Founding 10 & Early 100 spot-number counters and Your own AI (BYOAI) pricing visibility
-// across /, /pricing, /founders, and /signup (2026-12-14).
+// across /pricing, /founders, and /signup, and the home page's link to Your own AI (2026-12-14).
 // usage: node tools/serve.js &   then   node tools/check_places.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
@@ -65,14 +65,13 @@ async function open(browser, where, opts) {
   const browser = await engine.launch();
   console.log('browser: ' + engine.name() + ' ' + browser.version());
 
-  // 1. Default open state (Spot #1 of 10, Spot #1 of 100) across all 4 pages, phone + wide
-  for (const [where, expectCount] of [['', 2], ['pricing', 3], ['founders', 1], ['signup', 4]]) {
+  // 1. Default open state (Spot #1 of 10, Spot #1 of 100) across the 3 pages that show them, phone + wide
+  for (const [where, expectCount] of [['pricing', 3], ['founders', 1], ['signup', 4]]) {
     for (const w of [390, 1280]) {
       const r = await open(browser, where, { w });
       const label = '/' + where + ' @ ' + w;
       const posted = r.calls.length === 1 && r.calls[0].method === 'POST' && r.calls[0].body === '{"action":"places"}';
-      const allOpen = r.state.pills.length === expectCount && r.state.pills.every((p) => !p.hidden && p.open && !p.full && (where === '' ? /^(10 of 10|100 of 100) spots left$/.test(p.text) : /Spot #1 of (10|100)/.test(p.text)));
-      if (where === '') ok(label + ': home pills read exactly "10 of 10 spots left" / "100 of 100 spots left", early group visible', r.state.pills.map((p) => p.text).join(' | ') === '10 of 10 spots left | 100 of 100 spots left' && r.state.groups.length === 1 && r.state.groups[0].visible && !r.state.groups[0].hidden, JSON.stringify({ pills: r.state.pills.map((p) => p.text), groups: r.state.groups }));
+      const allOpen = r.state.pills.length === expectCount && r.state.pills.every((p) => !p.hidden && p.open && !p.full && /Spot #1 of (10|100)/.test(p.text));
       ok(label + ': fetches same-origin /api/places once, renders exact Spot #1 pills, no errors, no sideways scroll',
         posted && allOpen && r.errs.length === 0 && r.away.length === 0 && r.state.sw <= w,
         JSON.stringify({ calls: r.calls, pills: r.state.pills.map((p) => p.text), errs: r.errs, away: r.away, sw: r.state.sw }));
@@ -87,11 +86,6 @@ async function open(browser, where, opts) {
     ok('/pricing mid-run: shows exact next spot numbers (#2 of 10, 7 left; #13 of 100, 88 left)',
       texts.join(' | ') === 'founder:Spot #2 of 10 available now · 7 left | founder:Spot #2 of 10 available now · 7 left | early:Spot #13 of 100 available now · 88 left',
       texts.join(' | '));
-    const h = await open(browser, '', { places: mid });
-    const hTexts = h.state.pills.map((x) => x.text);
-    ok('/ mid-run: shows founder (7 of 10 spots left) and early (88 of 100 spots left) pills',
-      hTexts[0] === '7 of 10 spots left' && hTexts[1] === '88 of 100 spots left',
-      JSON.stringify(hTexts));
   }
 
   // 3. Founding full, Early open
@@ -106,18 +100,7 @@ async function open(browser, where, opts) {
       JSON.stringify(p.state.pills));
   }
 
-  // 4. Both full
-  {
-    const bothFull = { founder_left: 0, founder_spots: 10, founder_next: null, early_left: 0, early_spots: 100, early_next: null };
-    const h = await open(browser, '', { places: bothFull });
-    ok('/ both full: both pills switch to full text and muted state',
-      h.state.pills.every((x) => x.full && !x.open && !x.hidden) &&
-      h.state.pills[0].text === 'All 10 spots taken' &&
-      h.state.pills[1].text === 'All 100 spots taken',
-      JSON.stringify(h.state.pills));
-  }
-
-  // 5. Fail closed on offline, HTTP 500, and malformed data (e.g. left > 0 with null next)
+  // 4. Fail closed on offline, HTTP 500, and malformed data (e.g. left > 0 with null next)
   for (const [label, payload] of [['offline', 'offline'], ['http500', 'http500'], ['malformed', { founder_left: 5, founder_spots: 10, founder_next: null, early_left: -1, early_spots: 100, early_next: 1 }]]) {
     const r = await open(browser, 'pricing', { places: payload });
     ok('/pricing ' + label + ': fails closed with all pills hidden and no pageerror',
@@ -125,7 +108,7 @@ async function open(browser, where, opts) {
       JSON.stringify({ pills: r.state.pills, errs: r.errs }));
   }
 
-  // 6. Company invitee on /signup never sees paid spot counters even when /api/places succeeds
+  // 5. Company invitee on /signup never sees paid spot counters even when /api/places succeeds
   {
     const r = await open(browser, 'signup', { invite: true });
     ok('/signup company invitee: paid counter pills remain visually hidden inside data-paid-only fieldset',
@@ -133,7 +116,7 @@ async function open(browser, where, opts) {
       JSON.stringify({ visible: r.state.pills.map((x) => x.visible), errs: r.errs, away: r.away }));
   }
 
-  // 7. BYOAI ($19.99/mo, $215/yr, /signup?want=ownai) visibly present on home page and /pricing hero + #own-ai
+  // 6. BYOAI: linked from the home page; $19.99/mo, $215/yr and /signup?want=ownai on /pricing's hero + #own-ai
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
@@ -141,10 +124,10 @@ async function open(browser, where, opts) {
     const home = await page.evaluate(() => {
       const w = document.getElementById('waitlist');
       const btn = w && w.querySelector('a[href="/signup?want=ownai"]');
-      return { text: w ? w.textContent : '', btnText: btn ? btn.textContent.trim() : '' };
+      return { btnText: btn ? btn.textContent.trim() : '' };
     });
-    ok('/ home page #waitlist: shows BYOAI ($19.99/mo, $215/yr) and links directly to /signup?want=ownai',
-      home.text.includes('$19.99/mo') && home.text.includes('$215/yr') && home.btnText === 'Your own AI ($19.99/mo)',
+    ok('/ home page #waitlist: links directly to /signup?want=ownai as "Bring your own AI"',
+      home.btnText === 'Bring your own AI',
       JSON.stringify({ btnText: home.btnText }));
     await page.goto(url + 'pricing', { waitUntil: 'load' });
     const pricing = await page.evaluate(() => {

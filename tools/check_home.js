@@ -1,5 +1,5 @@
 // Self-checks for the home page: the form, Stripe's return messages, the keyboard,
-// tap targets, sideways scroll, motion turned off and the report's product shot. No sign-up is ever sent: the waitlist
+// tap targets, sideways scroll, motion turned off and the pieces that were taken off the page. No sign-up is ever sent: the waitlist
 // call is caught here and answered by the test. The four videos have their own checks, tools/check_home-rows.js.
 // usage: node tools/serve.js &   then   node tools/check_home.js
 //        (the page served somewhere else: URL=http://localhost:4174/ node tools/check_home.js)
@@ -54,14 +54,14 @@ async function open(browser, opts) {
     const app = await page.evaluate(() => {
       const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((x) => x['@type'] === 'MobileApplication') || {};
       const store = [...document.querySelectorAll('a[href*="apps.apple.com/"]')].map((a) => a.getAttribute('href'));
-      return { install: ld.installUrl, os: ld.operatingSystem, cat: ld.applicationCategory, offers: Array.isArray(ld.offers) && ld.offers.length > 0 && ld.offers.every((o) => o['@type'] === 'Offer' && !!o.price) ? 'ok' : 'bad', store, bing: (document.querySelector('meta[name="msvalidate.01"]') || {}).content || null };
+      return { install: ld.installUrl, os: ld.operatingSystem, cat: ld.applicationCategory, store, bing: (document.querySelector('meta[name="msvalidate.01"]') || {}).content || null };
     });
-    ok('the app block names the App Store link the page links to, iOS and a business app', !!app.install && app.store.includes(app.install) && /^iOS /.test(app.os || '') && app.cat === 'BusinessApplication' && app.offers === 'ok', JSON.stringify(app));
+    ok('the app block names the App Store link the page links to, iOS and a business app', !!app.install && app.store.includes(app.install) && /^iOS /.test(app.os || '') && app.cat === 'BusinessApplication', JSON.stringify(app));
     const founder = await page.evaluate(() => { const o = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((x) => x['@type'] === 'Organization') || {}; return o.founder || null; });
     ok('the Organization block names Moises Avila as founder', !!founder && founder['@type'] === 'Person' && founder.name === 'Moises Avila', JSON.stringify(founder));
     ok('the Bing site-verification tag is on the home page', /^[0-9A-F]{32}$/.test(app.bing || ''), String(app.bing));
     ok('one main heading, and the page says it is in English', head.h1 === 1 && head.lang === 'en');
-    for (const f of ['favicon.ico', 'assets/favicon-192.png', 'assets/share.jpg', 'assets/favicon.svg', 'assets/favicon-32.png', 'assets/apple-touch-icon.png', 'robots.txt', 'llms.txt', 'ecd1d6f9572fff5a8988265dde30ba8d.txt', 'sitemap.xml', 'assets/report-web.webp', 'assets/report-web.jpg', 'assets/report-leak.webp', 'assets/report-leak.jpg', 'assets/report-signature.png']) {
+    for (const f of ['favicon.ico', 'assets/favicon-192.png', 'assets/share.jpg', 'assets/favicon.svg', 'assets/favicon-32.png', 'assets/apple-touch-icon.png', 'robots.txt', 'llms.txt', 'ecd1d6f9572fff5a8988265dde30ba8d.txt', 'sitemap.xml']) {
       const r = await page.request.get(url + f);
       ok('file is served: ' + f, r.status() === 200, String(r.status()));
     }
@@ -212,7 +212,7 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons, BYO AI learn more, and App Store link stay
+  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons, plan links, and App Store link stay
   {
     const { ctx, page, calls } = await open(browser);
     const s = await page.evaluate(() => {
@@ -221,8 +221,8 @@ async function open(browser, opts) {
       return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
         text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
     });
-    ok('the last section keeps its #waitlist anchor, BYO AI Learn more link, its two plan buttons and two plan links, and the App Store link', s.sec && s.labelled === 'wait-h' &&
-      s.links === '/connect-ai /signup?want=plan /signup?want=both /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the last section keeps its #waitlist anchor, its two plan buttons, the pricing link and two plan links, and the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links === '/signup?want=plan /signup?want=both /pricing /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
     ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
     ok('the promise and its terms sit under the buttons', /Faster reports, or three months free\./.test(s.text) && /you choose: three months free, or walk away\./.test(s.text));
     await ctx.close();
@@ -280,7 +280,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Learn more', 'Start Gablewalk plan', 'Start plan + Mia', 'Your own AI ($19.99/mo)', 'Get Mia only ($24.95/mo)', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'badge', 'badge', 'badge', 'badge', 'badge', 'badge', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Download on the App Store', 'Play the video', 'Play the video', 'Play the video', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -302,117 +302,31 @@ async function open(browser, opts) {
   await require('./check_board.js')(browser, url, ok);
   await require('./check_reload.js')(browser, url, ok);
 
-  // ---- the report section: the web report on a phone that stands at an angle, with three cards floating beside it
+  // ---- taken off the page on the owner's word (2026-12-25): the product shot, the price list, the one-paragraph
+  // definition, the "Featured on" badges and the videos' status tags
   {
-    // what is on the stage, measured as the screen shows it (a box turned in 3D is measured as it is drawn)
-    const stage = () => {
-      const box = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
-      // words count only where they can be seen
-      const t = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden' ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
-      const shot = document.querySelector('[data-shot]');
-      const imgs = [...shot.querySelectorAll('img')];
-      return {
-        imgs: imgs.map((i) => ({ src: (i.currentSrc || i.src).replace(/^.*\/assets\//, ''), nw: i.complete ? i.naturalWidth : 0, alt: i.alt, all: [i.getAttribute('src')].concat(i.parentElement.tagName === 'PICTURE' ? [i.parentElement.querySelector('source').getAttribute('srcset')] : []) })),
-        ph: box('.ph-body'), clip: box('.fl-clip'), sign: box('.fl-sign'), pdf: box('.fl-pdf'), sheet: box('.sheet'),
-        turn: getComputedStyle(document.querySelector('.ph')).transform, cards: ['.fl-clip', '.fl-sign', '.fl-pdf'].map((q) => getComputedStyle(document.querySelector(q)).transform),
-        drift: getComputedStyle(document.querySelector('.fl-clip')).animationName, ease: getComputedStyle(document.querySelector('.ph')).transitionDuration,
-        p: shot.style.getPropertyValue('--p'), mx: shot.style.getPropertyValue('--mx'),
-        words: [t('.fl-kind'), t('.fl-time'), t('.fl-clip figcaption'), t('.fl-lab'), t('.fl-sign figcaption'), t('.fl-pdf')],
-        say: t('.pages-say'), tag: t('.pages-tag'), note: t('.pages-note'), sw: document.documentElement.scrollWidth, iw: window.innerWidth, vh: window.innerHeight,
-      };
-    };
-    // puts the stage's top edge this far below the top of the screen
-    const bring = async (page, down) => { await page.evaluate((down) => { const e = document.querySelector('[data-shot]'); window.scrollTo(0, e.getBoundingClientRect().top + window.pageYOffset - down); }, down); };
-    const whole = (r, wide) => [r.ph, r.clip, r.sign, r.pdf].every((b) => b && b.l >= 0 && b.r <= wide && b.w > 0) && r.sw <= wide && r.iw === wide;
-    const places = (r) => ['ph', 'clip', 'sign', 'pdf'].map((k) => k + ' ' + Math.round(r[k].l) + '..' + Math.round(r[k].r)).join(', ') + '; page ' + r.sw + ' wide, screen ' + r.iw;
-
-    // -- on a phone
-    const { ctx, page, errs } = await open(browser, {});
-    const wide = page.viewportSize().width;
-    // on its way in: a stage that has just come up from the bottom of the screen
-    await bring(page, 844 - 150); await page.waitForTimeout(600);
-    const way = await page.evaluate(stage);
-    await bring(page, 120); await page.waitForTimeout(900);
-    const r = await page.evaluate(stage);
-    // a browser takes the WebP and never asks for the JPEG that stands behind it: every address is asked for here
-    const all = [];
-    for (const i of r.imgs) for (const a of i.all) all.push(a + ' ' + (await page.request.get(new URL(a, url).href)).status());
-    ok('the report section shows three pictures that load: the web report on a phone, the photo of a finding, the inspector\'s signature', r.imgs.length === 3 && /^report-web\./.test(r.imgs[0].src) && r.imgs[0].nw === 600 && /^report-leak\./.test(r.imgs[1].src) && r.imgs[1].nw === 480 && /^report-signature\.(webp|png)$/.test(r.imgs[2].src) && r.imgs[2].nw === 560 && errs.length === 0, r.imgs.map((i) => i.src + ' ' + i.nw).join(', ') + (errs.length ? ' | ' + errs.join(' | ') : ''));
-    ok('every address those pictures name is served: the WebP and the JPEG behind it, twice, and the signature', all.length === 5 && all.every((b) => / 200$/.test(b)), all.join(', '));
-    ok('each of the three says what it shows, for people who can\'t see it', /web page on a phone/.test(r.imgs[0].alt) && /with his picture/.test(r.imgs[0].alt) && /leak/.test(r.imgs[1].alt) && /signature/.test(r.imgs[2].alt), r.imgs.map((i) => i.alt.slice(0, 40)).join(' | '));
-    const area = (b) => b.w * b.h;
-    ok('the phone stands at an angle with the three cards floating in front of it, all drawn in 3D, and the phone is the largest', /^matrix3d/.test(r.turn) && r.cards.every((c) => /^matrix3d/.test(c)) && [r.clip, r.sign, r.pdf].every((b) => area(b) < area(r.ph)) && r.drift === 'shot-drift', 'phone ' + r.turn.slice(0, 9) + ', cards ' + r.cards.map((c) => c.slice(0, 9)).join(' ') + ', drift ' + r.drift);
-    ok('on a phone, at rest: the phone and the three cards are whole on the screen, and the page does not scroll sideways', whole(r, wide), places(r));
-    ok('the cards\' words can be read: a video of 12 seconds, the finding, the inspector of record, the PDF', JSON.stringify(r.words) === JSON.stringify(['Video', '0:12', 'RecommendationActive leakAttic', 'Inspector of record', 'Moises AvilaLicense HI18352', 'Download the PDF']), r.words.join(' | '));
-    ok('the section\'s words, each where it can be seen: what the web report does, that it is available now, and where the sample comes from', r.say === 'Your client opens the report as a web page, with the PDF one tap away. A dripping leak plays as video, a flickering light in slow motion.' && r.tag === 'Available now' && r.note === 'From a real Gablewalk report, with the details anonymized.', [r.say, r.tag, r.note].join(' | '));
-    ok('the phone turns toward the reader as the stage scrolls in, and the page stays as wide as the screen on the way', parseFloat(way.p) > 0 && parseFloat(way.p) < 0.5 && r.p === '1.000' && way.turn !== r.turn && way.sw <= wide && way.iw === wide, 'on the way in --p ' + way.p + ', at rest ' + r.p + '; page ' + way.sw + ' wide on the way');
-    await page.mouse.move(300, 400); await page.waitForTimeout(120);
-    const touch = await page.evaluate(stage);
-    ok('on a touch screen nothing leans toward a pointer', touch.mx === '', 'mx ' + JSON.stringify(touch.mx));
+    const { ctx, page } = await open(browser);
+    const left = await page.evaluate(() => ['[data-shot]', '.plans', '.def', '.sf-feat', '.nr .tag'].filter((q) => document.querySelector(q)));
+    ok('no product shot, price list, definition paragraph, "Featured on" or status tag is on the page', left.length === 0, left.join(', '));
     await ctx.close();
-
-    // -- on a small phone
-    {
-      const { ctx, page } = await open(browser, { w: 320, h: 568 });
-      await bring(page, 30); await page.waitForTimeout(900);
-      const s = await page.evaluate(stage);
-      ok('on a small phone, at rest: the phone and the three cards are whole on the screen, and the page does not scroll sideways', s.p === '1.000' && whole(s, 320), '--p ' + s.p + '; ' + places(s));
-      await ctx.close();
-    }
-
-    // -- on a wide screen, with a mouse
-    {
-      const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-      await bring(page, 80); await page.waitForTimeout(900);
-      const w = await page.evaluate(stage);
-      ok('on a wide screen: the stage is whole, inside the sheet (the phone does not stand out above it), with no sideways scroll', whole(w, 1440) && w.ph.t >= w.sheet.t && w.ph.w > 280 && errs.length === 0, places(w) + '; phone top ' + Math.round(w.ph.t) + ', sheet top ' + Math.round(w.sheet.t));
-      await page.mouse.move(w.ph.r + 180, w.ph.b - 60); await page.waitForTimeout(500);
-      const lean = await page.evaluate(stage);
-      await page.mouse.move(700, 5); await page.waitForTimeout(500);
-      const back = await page.evaluate(stage);
-      ok('a mouse over the stage leans the scene toward it, and it settles back when the mouse leaves', parseFloat(lean.mx) > 0.2 && lean.turn !== w.turn && back.mx === '0' && back.turn === w.turn, 'mx over ' + lean.mx + ', after leaving ' + back.mx);
-      await ctx.close();
-    }
-
-    // -- on the narrowest desk screen: the stage's own cut must not shave the side cards
-    {
-      const { ctx, page } = await open(browser, { w: 960, h: 600, desktop: true });
-      await bring(page, 40); await page.waitForTimeout(900);
-      const n = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(); const s = b('[data-shot]'); return { l: Math.round(s.left), r: Math.round(s.right), sign: Math.round(b('.fl-sign').left), clip: Math.round(b('.fl-clip').right), sw: document.documentElement.scrollWidth }; });
-      ok('on the narrowest desk screen (960 x 600) the side cards are whole: neither stands out past the stage, which cuts off what does', n.sign >= n.l && n.clip <= n.r && n.sw <= 960, JSON.stringify(n));
-      await ctx.close();
-    }
-
-    // -- with motion turned off
-    {
-      const { ctx, page } = await open(browser, { still: true });
-      await bring(page, 844 - 150); await page.waitForTimeout(500);
-      const q = await page.evaluate(stage);
-      ok('motion off: the phone rests in its final pose from the start, and the cards do not drift', q.p === '' && q.turn === r.turn && q.drift === 'none' && q.ease === '0s', '--p ' + JSON.stringify(q.p) + ', drift ' + q.drift + ', easing ' + q.ease);
-      await ctx.close();
-    }
   }
 
-  // The closing sections (2026-12-21, his "Build them"): touch rows of at least 44 px, five price rows, no footer close on the home
-  // page, and the columns of the page share their left edges.
+  // The closing sections (2026-12-21, his "Build them"): touch rows of at least 44 px, no footer close on the home
+  // page, and the plan buttons stand in one centred column.
   for (const [w, h] of [[390, 844], [820, 1180]]) {
     const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const links = Array.from(document.querySelectorAll('.guides-home a, .wait-more a'));
       const short = links.filter((a) => a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 24) + ' ' + Math.round(a.getBoundingClientRect().height));
-      return { n: links.length, short, plans: document.querySelectorAll('ul.plans li').length, cta: document.querySelectorAll('footer.sf .sf-cta').length };
+      return { n: links.length, short, cta: document.querySelectorAll('footer.sf .sf-cta').length };
     });
-    ok(w + ' x ' + h + ': every guides and "own AI / Mia only" link is at least 44 px tall, the price list has 5 rows, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.plans === 5 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
+    ok(w + ' x ' + h + ': every guides and "See pricing / own AI / Mia only" link is at least 44 px tall, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
   {
     const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const r = await page.evaluate(() => {
-      const L = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
-      return { def: L('.def p'), guides: L('.guides-text'), wait: L('.wait-main'), foot: L('footer.sf .sf-in') };
-    });
-    const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 1;
-    ok('a wide screen: the summary and the guides text share a left edge, and the plans share the footer\'s', near(r.def, r.guides) && near(r.wait, r.foot) && errs.length === 0, JSON.stringify(r));
+    const r = await page.evaluate(() => ['.wait h2', '.wait-side', '.wait-more a:nth-child(2)'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return Math.round(b.left + b.width / 2 - document.documentElement.clientWidth / 2); }));
+    ok('a wide screen: the closing heading, buttons and links stand in one centred column', Math.abs(r[0]) <= 1 && Math.abs(r[1]) <= 1 && Math.abs(r[2]) <= 60 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 

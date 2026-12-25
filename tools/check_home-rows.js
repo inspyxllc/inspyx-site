@@ -13,7 +13,6 @@ const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PA
 // then the two app recordings and the Report Writer's
 const WORDS = [
  [
-  "Available now",
   "Mia, your voice receptionist",
   "Keep your calendar filled without answering the phone.",
   "Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.",
@@ -25,7 +24,6 @@ const WORDS = [
   "Booked on your calendar: tomorrow at 9:00 AM."
  ],
  [
-  "Available now",
   "Spex Office, your office",
   "Grow your inspection business and leave the office to us.",
   "A new client's request comes in by email or through your booking page. The Booker writes back with your open times, your price and your booking link.",
@@ -39,7 +37,6 @@ const WORDS = [
   "Booked on your calendar: Monday at 10:00 AM."
  ],
  [
-  "Working today",
   "Spex, your inspection companion",
   "Let your voice do the paperwork.",
   "Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.",
