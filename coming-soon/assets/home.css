@@ -4,7 +4,7 @@
    <style> on 2026-12-20 for the SEOptimer minify/inline-styles recommendations. */
 /* The Gablewalk home page (2026-11-11; a normal page since 2026-12-24).
    The first screen's words stand on a plain wall beside (or above) the office In/Out board; four rows of words and video follow.
-   assets/home.js runs the videos and the calculator; index.html holds every word. */
+   assets/home.js runs the videos; index.html holds every word. */
 :root{
   --ink:#1D1D1F; --ink-soft:#424245; --ink-faint:#6E6E73;
   --bg:#FFFFFF; --alt:#F5F5F7; --night:#0B0B0C; --sky:#F7F8F8;
@@ -140,7 +140,7 @@ a.logo{min-height:44px}
 .tag-now svg{stroke-width:1.8}
 .kicker{margin-top:4px; font-size:15px; font-weight:600; color:var(--ink-soft)}
 
-/* The rest of the page: the report, then the calculator */
+/* The rest of the page: the report, then the tour */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
 .sheet-in{display:flex; flex-direction:column}
 /* The finished report as a product shot: the web report on a phone that stands at an angle, with three cards
@@ -201,103 +201,6 @@ a.logo{min-height:44px}
 .pages-say{margin:22px auto 0; max-width:31em; text-align:center; font-size:16px; line-height:1.45; color:var(--ink-soft)}
 .pages-tag{align-self:center; margin-top:14px}
 .pages-note{margin-top:12px; text-align:center; font-size:14px; color:var(--ink-faint)}
-
-/* Interactive Time & Switching Savings Calculator — Concept A (Idea 2: Morning Sky + Bottom Switch Bar)
-   Pure frosted Concept A top cards with one sleek horizontal "Switching from" bar underneath. */
-.calc{position:relative; overflow:hidden; margin-top:36px; display:flex; flex-direction:column; gap:18px; padding:26px 16px 22px; border-radius:30px; background:linear-gradient(175deg, #D8EAF9 0%, #EAF3FB 46%, #FBF0E4 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.92)}
-.calc::before, .calc::after{content:""; position:absolute; pointer-events:none; border-radius:50%}
-.calc::before{right:-12%; top:-30%; width:56%; height:78%; background:radial-gradient(closest-side, rgba(255,255,255,.78), rgba(255,255,255,0))}
-.calc::after{left:-10%; bottom:-30%; width:54%; height:74%; background:radial-gradient(closest-side, rgba(255,212,168,.55), rgba(255,212,168,0))}
-.calc > *{position:relative; z-index:1}
-
-.calc-head{display:flex; flex-direction:column; gap:10px; max-width:740px}
-.calc h2{font-size:26px; line-height:1.1; letter-spacing:-.025em; font-weight:700; color:#111827; text-wrap:balance}
-.calc-sub{font-size:15.5px; line-height:1.48; color:#2C3E50; max-width:600px}
-
-.calc-card{background:rgba(255,255,255,.93); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-radius:24px; box-shadow:0 24px 48px -32px rgba(15,40,80,.32), inset 0 1px 0 rgba(255,255,255,.96)}
-
-/* Top-left card: 4 workload sliders + close-rate selector */
-.calc-inputs{padding:8px 18px 20px; display:flex; flex-direction:column; justify-content:space-between}
-.calc-rows{display:flex; flex-direction:column}
-.calc-row{padding:14px 0 6px; border-bottom:1px solid rgba(0,0,0,.06)}
-.calc-row:last-child{border-bottom:0}
-.calc-row-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
-.calc-label{font-size:15.5px; font-weight:500; color:var(--ink)}
-.calc-val{font-size:17.5px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap}
-
-/* Sleek 44px touch-height Apple slider */
-.calc-range{-webkit-appearance:none; appearance:none; width:100%; height:44px; margin:0; padding:0; background:transparent; cursor:pointer}
-.calc-range::-webkit-slider-runnable-track{height:4px; border-radius:999px; background:linear-gradient(90deg, #1F4E79 0%, #1F4E79 var(--pct, 15%), rgba(0,0,0,.11) var(--pct, 15%), rgba(0,0,0,.11) 100%)}
-.calc-range::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:22px; height:22px; margin-top:-9px; border-radius:50%; background:#FFFFFF; border:1px solid rgba(0,0,0,.14); box-shadow:0 3px 10px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.12); transition:transform .12s ease}
-.calc-range:hover::-webkit-slider-thumb{transform:scale(1.08)}
-.calc-range:active::-webkit-slider-thumb{transform:scale(.96)}
-.calc-range::-moz-range-track{height:4px; border-radius:999px; background:rgba(0,0,0,.11)}
-.calc-range::-moz-range-progress{height:4px; border-radius:999px; background:#1F4E79}
-.calc-range::-moz-range-thumb{width:22px; height:22px; border-radius:50%; background:#FFFFFF; border:1px solid rgba(0,0,0,.14); box-shadow:0 3px 10px rgba(0,0,0,.18)}
-
-.calc-rate{margin-top:6px; padding-top:14px; border-top:1px solid rgba(0,0,0,.06); display:flex; flex-direction:column; gap:10px}
-.calc-seg{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); padding:3px; border-radius:999px; background:#EDF1F5}
-.calc-seg-btn{min-height:44px; min-width:44px; padding:0 8px; border:0; border-radius:999px; background:transparent; color:var(--ink-soft); font:600 13.5px/1.1 var(--font); cursor:pointer; transition:background-color .15s ease, color .15s ease, box-shadow .15s ease; white-space:nowrap}
-.calc-seg-btn:hover{color:var(--ink)}
-.calc-seg-btn[aria-pressed="true"]{background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(10,30,60,.12)}
-
-/* Top-right card: Pure, airy live numbers + CTA */
-.calc-out{padding:22px 18px 20px; display:flex; flex-direction:column; justify-content:space-between; gap:20px}
-.calc-out-top{display:flex; flex-direction:column; gap:10px}
-.calc-out-k{font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint); white-space:nowrap}
-
-.calc-stats{display:flex; flex-direction:column; gap:18px}
-.calc-stat{padding-bottom:18px; border-bottom:1px solid rgba(0,0,0,.07)}
-.calc-stat:last-child{padding-bottom:0; border-bottom:0}
-.calc-stat-l{font-size:14.5px; color:var(--ink-soft)}
-.calc-stat-n{margin-top:4px; font-size:36px; line-height:1.04; font-weight:700; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere}
-.calc-stat-u{font-size:18px; font-weight:600; color:var(--ink-faint); letter-spacing:0; white-space:nowrap}
-.calc-stat-sub{margin-top:6px; font-size:14px; line-height:1.4; color:var(--ink-faint); font-variant-numeric:tabular-nums}
-.calc-stat-rev .calc-stat-n{color:#0F5A30}
-
-.calc-bar{margin-top:12px; height:8px; border-radius:999px; background:#E9EDF2; overflow:hidden; display:flex; gap:2px}
-.calc-bar-site{width:var(--site-pct, 71%); background:#7BA7D7; border-radius:999px 0 0 999px; transition:width .2s ease}
-.calc-bar-desk{width:var(--desk-pct, 29%); background:#1D1D1F; border-radius:0 999px 999px 0; transition:width .2s ease}
-
-.calc-cta{width:100%; height:52px}
-
-/* Bottom sleek horizontal "Switching from" bar */
-.calc-sw{padding:18px 16px; display:grid; grid-template-columns:1fr; gap:16px; align-items:center}
-.calc-sw-pick{display:flex; flex-direction:column; gap:6px; min-width:0}
-.calc-sw-l{font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint)}
-.calc-sel-wrap{position:relative; display:flex; align-items:center; padding:6px; margin:-6px; overflow:clip}
-.calc-sel{-webkit-appearance:none; appearance:none; width:100%; max-width:100%; min-height:46px; padding:0 36px 0 14px; border-radius:14px; border:1px solid rgba(15,40,75,.16); background:#F6F8FB; color:var(--ink); font:600 14.5px/1.2 var(--font); cursor:pointer; text-overflow:ellipsis; transition:border-color .15s ease, background-color .15s ease}
-.calc-sel:hover{border-color:rgba(15,40,75,.36); background:#fff}
-.calc-sel-ic{position:absolute; right:19px; width:12px; height:8px; fill:none; stroke:var(--ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
-
-.calc-sw-mid{display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:14px; border-top:1px solid rgba(0,0,0,.08)}
-.calc-sw-line{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px}
-.calc-sw-num{font-size:28px; line-height:1.05; font-weight:700; letter-spacing:-.025em; font-variant-numeric:tabular-nums; color:var(--ink)}
-.calc-sw-num.is-save{color:#0F5A30}
-.calc-sw-yr{font-size:14.5px; font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums}
-.calc-sw-num.is-save + .calc-sw-yr{color:#2B6B44}
-.calc-sw-tags{display:flex; flex-wrap:wrap; gap:5px 14px; font-size:13.5px; line-height:1.38; color:var(--ink-soft)}
-.calc-sw-tags span::before{content:"✓ "; color:#17924F; font-weight:700}
-
-.calc-mia-btn{display:inline-flex; align-items:center; gap:10px; min-height:48px; min-width:44px; padding:6px 12px 6px 8px; border:1px solid rgba(15,40,75,.10); border-radius:16px; background:#F6F8FB; color:var(--ink); font:inherit; text-align:left; cursor:pointer; transition:background-color .15s ease, border-color .15s ease}
-.calc-mia-btn:hover{background:#fff; border-color:rgba(15,40,75,.25)}
-.calc-mia-btn[aria-pressed="true"]{background:#EEF7F1; border-color:rgba(23,146,79,.28)}
-.calc-mia-pill{position:relative; width:44px; height:26px; border-radius:999px; background:#D4D9E0; flex:none; transition:background-color .15s ease}
-.calc-mia-pill::after{content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.22); transition:transform .15s ease}
-.calc-mia-btn[aria-pressed="true"] .calc-mia-pill{background:#17924F}
-.calc-mia-btn[aria-pressed="true"] .calc-mia-pill::after{transform:translateX(18px)}
-.calc-mia-txt{display:flex; flex-direction:column; line-height:1.2}
-.calc-mia-txt strong{font-size:14px; font-weight:650; color:var(--ink)}
-.calc-mia-txt small{font-size:12.5px; font-weight:500; color:var(--ink-faint); font-variant-numeric:tabular-nums}
-
-.calc-est{margin:0; padding:0 4px; font-size:12.5px; line-height:1.45; color:#4A5A6A}
-
-@media (min-width:520px){
-  .calc-rate{flex-direction:row; align-items:center; justify-content:space-between}
-  .calc-rate .calc-seg{width:196px; flex:none}
-  .calc-out-top{flex-direction:row; align-items:center; justify-content:space-between}
-  .calc-period{width:198px; flex:none}
-}
 
 /* The definition: one plain sentence under the sheet, for people and search engines to read and quote */
 .def{position:relative; z-index:2; background:var(--bg); padding:0 max(20px, env(safe-area-inset-right, 0px)) 52px max(20px, env(safe-area-inset-left, 0px))}
@@ -446,18 +349,7 @@ a.logo{min-height:44px}
   .tour-k{font-size:17px}
   .tour h2{margin-top:8px; font-size:44px}
   .tour-note{margin-top:56px; font-size:15px}
-  .calc{margin-top:64px; display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, .95fr); gap:22px 24px; align-items:stretch; padding:44px clamp(28px, 3.8vw, 46px) 38px; border-radius:40px}
-  .calc-head, .calc-sw, .calc-est{grid-column:1 / -1}
-  .calc h2{max-width:740px; font-size:38px; line-height:1.08}
-  .calc-sub{font-size:16.5px}
-  .calc-inputs{padding:12px 28px 22px}
-  .calc-out{padding:28px}
-  .calc-stat-n{font-size:clamp(34px, 3.6vw, 46px)}
-  .calc-sw{padding:20px 26px; grid-template-columns:minmax(216px, 248px) minmax(0, 1fr) auto; gap:16px 24px}
-  .calc-sw-mid{padding-top:0; border-top:0; padding-left:22px; border-left:1px solid rgba(0,0,0,.08)}
-  .calc-sw-num{font-size:clamp(26px, 2.4vw, 32px)}
-  .calc-est{font-size:13px}
-  /* the summary and the guides share the calculator's column (1,040 px), the plans the footer's (1,176 px), so each
+  /* the summary and the guides share the sheet's column (1,040 px), the plans the footer's (1,176 px), so each
      band of the page's end has one left edge */
   .def{padding:0 max(40px, calc((100% - 1040px) / 2)) 72px}
   .def p{max-width:760px; font-size:20px}
@@ -474,21 +366,15 @@ a.logo{min-height:44px}
   .wait h2{font-size:48px}
   .foot{padding:48px 40px 64px}
 }
-/* On a large monitor (1920 px wide and more) the lower page's two boxes of reading grow with the window: the
-   calculator's inner sheet up to 1,360 px, centred on the sheet's column, its type one step up, and the waitlist's
-   column to 620 px. Widths and type only: nothing moves out of its place in the page or its order. */
+/* On a large monitor (1920 px wide and more) the summary and the guides grow with the window, up to a 1,360 px
+   column. Width only: nothing moves out of its place in the page or its order. */
 @media (min-width:1920px) and (min-height:520px){
-  .calc{--cx:min(1360px, 100vw - 160px); width:var(--cx); margin-left:calc((100% - var(--cx)) / 2); margin-right:calc((100% - var(--cx)) / 2); padding:56px; gap:34px 32px}
-  .calc h2{max-width:900px; font-size:44px}
-  .calc-label{font-size:17px}
-  .calc-stat-n{font-size:50px}
-  .calc-est{font-size:14px}
   .def, .guides-home{padding-left:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2)); padding-right:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2))}
 }
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .btn,.calc-seg-btn,.calc-sel,.calc-mia-btn,.calc-mia-pill,.calc-mia-pill::after,.calc-bar-site,.calc-bar-desk,.calc-range::-webkit-slider-thumb,.plan-more,.bar-link{transition:none}
+  .btn,.plan-more,.bar-link{transition:none}
   .bar,.bar .btn,.bar .logo,.bar .logo path{transition:none}
   .fl{animation:none}
   .ph,.fl{transition:none}
@@ -774,7 +660,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .k{font-style:normal; color:var(--kc)}
 .k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; display:inline-block; max-width:100%; overflow-wrap:break-word}
  .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
-.nr-words h2,.tour h2,.calc h2,.wait h2,.nr-words h3{font-weight:800; overflow-wrap:break-word}
+.nr-words h2,.tour h2,.wait h2,.nr-words h3{font-weight:800; overflow-wrap:break-word}
 .nr-words h2,.nr-words h3{font-size:33px; letter-spacing:-.026em}
 @media (min-width:960px){.nr-words h2,.nr-words h3{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px}}
 /* the two "Inside the app" rows: their recordings are 16:10, and 4:5 on an upright phone */

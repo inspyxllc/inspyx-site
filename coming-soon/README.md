@@ -60,7 +60,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 
 ```
 node tools/serve.js &              # the site at http://localhost:4173/, with clean URLs like Vercel's
-node tools/check_home.js           # the In/Out board (check_board.js), calculator, Stripe messages, keyboard, tap targets, report shot
+node tools/check_home.js           # the In/Out board (check_board.js), Stripe messages, keyboard, tap targets, report shot
 node tools/check_home-rows.js      # the page's videos; BROWSER=webkit for Safari's engine
 node tools/check_home-more.js      # the header's button, the app banner, the tour
 node tools/make-images.js          # redraws the tab icons and the link-preview picture (save share.png as share.jpg, quality 88)
