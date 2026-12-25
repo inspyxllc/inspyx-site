@@ -127,6 +127,13 @@ const shot = async (page, sel, name) => {
       ok(label + ': picked, each says so, and the bar counts them with the total', (await page.locator('[data-rr-add="C1.1"]').getAttribute('aria-pressed')) === 'true' &&
         /2 findings/.test(await page.locator('[data-rr-bar]').textContent()) && /Total credit requested: \$0\.00/.test(await page.locator('[data-rr-bar]').textContent()));
       await shot(page, null, label + '-1-picked');
+      // In "In this report" a chapter's number stands beside its name, not across the page from it.
+      const gap = await page.evaluate(() => {
+        const a = document.querySelector('.toc-doc a'), r = document.createRange();
+        r.selectNodeContents(a.lastChild);
+        return r.getBoundingClientRect().left - a.querySelector('.fid').getBoundingClientRect().right;
+      });
+      ok(label + ': each chapter\'s number stands beside its name', gap >= 0 && gap < 40, String(gap));
       await page.locator('[data-rr-open]').click();
       const item = page.locator('[data-rr-item="C1.1"]');
       await item.locator('[data-rr-ask="credit"]').click();

@@ -216,7 +216,7 @@ a{color:var(--blue); text-underline-offset:2px}
 .notice .prose + .prose{margin-top:8px}
 .toc-doc{margin-top:10px}
 /* The number stands beside its name, not across the page from it. */
-.toc-doc li a{justify-content:flex-start}
+.toc.toc-doc li a{justify-content:flex-start}
 .card-b{padding:13px}
 .card-b .eyebrow{margin-bottom:3px}
 .card-b .prose + .eyebrow{margin-top:13px}
