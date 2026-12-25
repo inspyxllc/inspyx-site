@@ -795,9 +795,12 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .hl{color:inherit; padding:0 .09em .02em; margin-left:-.09em; border-radius:.14em; background:linear-gradient(100deg,#6FF7B4,#3DEB9A) 0 88%/100% 66% no-repeat}
 @keyframes hl-draw{from{background-size:0 66%}}
 @media (prefers-reduced-motion:no-preference){html:not([data-no-opening]) .hl{animation:hl-draw .6s cubic-bezier(.6,.05,.25,1) .75s backwards}}
+/* a high-contrast screen sets its own colours: the phrase keeps the page's text colour */
+@media (forced-colors:active){.hl{color:CanvasText; background:none}}
 .sub b, .say b{font-weight:700; color:var(--ink)}
 .k{font-style:normal; color:var(--kc)}
-.k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; white-space:nowrap} .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
+.k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; display:inline-block; max-width:100%; overflow-wrap:break-word}
+ .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
 .nr-words h2,.tour h2,.calc h2,.wait h2,.tour-t h3{font-weight:800}
 .nr-words h2{font-size:33px; letter-spacing:-.026em}
 @media (min-width:960px){.nr-words h2{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px} .tour-t h3{font-size:38px}}

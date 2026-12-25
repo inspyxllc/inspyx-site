@@ -162,6 +162,28 @@ module.exports = async function (browser, url, ok) {
     await ctx.close();
   }
 
+  /* the coloured phrases in the headings are never cut off, also with the headings' letters at twice their size */
+  for (const [w, times] of [[320, 1], [390, 1], [390, 2], [960, 1], [960, 2], [1000, 1], [1050, 1], [1280, 1], [1280, 2]]) {
+    const { ctx, page } = await open(w, 800);
+    const cut = await page.evaluate((times) => {
+      const all = [...document.querySelectorAll('h2 .k, h3 .k')];
+      if (times > 1) for (const e of all) { const t = e.parentElement; t.style.fontSize = times * parseFloat(getComputedStyle(t).fontSize) + 'px'; }
+      const room = document.documentElement.clientWidth;
+      return all.filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { t: e.textContent, by: Math.round(Math.max(...[...r.getClientRects()].map((q) => q.right)) - Math.min(room, e.parentElement.getBoundingClientRect().right)) }; }).filter((q) => q.by > 1);
+    }, times);
+    ok('headings ' + w + ' px wide, letters x' + times + ': no coloured phrase is cut off', cut.length === 0, JSON.stringify(cut));
+    await ctx.close();
+  }
+
+  /* a high-contrast screen (Chromium can play one): the highlighted words are still told from the page behind them */
+  if (browser.browserType().name() === 'chromium') {
+    const { ctx, page } = await open(1280, 720);
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    const c = await page.evaluate(() => { const g = (q) => getComputedStyle(document.querySelector(q)); return { hl: g('.hl').color, h1: g('.hero h1').color, bg: g('.hl').backgroundImage }; });
+    ok('high contrast: the highlighted words have the colour of the rest of the headline', c.hl === c.h1 && c.bg === 'none', JSON.stringify(c));
+    await ctx.close();
+  }
+
   for (const [w, h, kind] of SIZES) {
     const { ctx, page, errs } = await open(w, h);
     await sleep(3800);
