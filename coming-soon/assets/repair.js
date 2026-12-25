@@ -118,9 +118,19 @@
     Array.prototype.forEach.call(doc.querySelectorAll('[data-finding-card]'), function (card) {
       var id = card.getAttribute('data-finding-card');
       if (!state.findings[id] || card.querySelector('.rr-add')) return;
-      var b = el('button', { class: 'rr-add', type: 'button', 'data-rr-add': id, on: { click: function () { toggle(id); } } });
-      (card.querySelector('.card-h') || card).appendChild(b);
+      (card.querySelector('.card-h') || card).appendChild(addButton(id));
     });
+    decorateOpen();
+  }
+  function addButton(id) {
+    return el('button', { class: 'rr-add', type: 'button', 'data-rr-add': id, on: { click: function () { toggle(id); } } });
+  }
+  /* The finding open over the page, tapped in "At a glance": most people read it there and never reach its card, so
+     it has the same button (2026-12-25). report.js draws that sheet again for each finding and says so. */
+  function decorateOpen() {
+    var head = doc.querySelector('[data-finding-open]');
+    var id = head && head.getAttribute('data-finding-open');
+    if (head && state.findings[id] && !head.querySelector('.rr-add')) head.appendChild(addButton(id));
     paintCards();
   }
   function paintCards() {
@@ -338,6 +348,8 @@
   }
 
   /* ---- start: what this link already holds ---- */
+  var ready = false;   // the builder is on this page: its button goes on every finding opened from here on
+  doc.addEventListener('inspyx:finding-shown', function () { if (ready) decorateOpen(); });
   doc.addEventListener('inspyx:report-open', function (ev) {
     var d = ev.detail || {};
     if (!d.key || typeof d.version !== 'number' || !d.report) return;
@@ -358,6 +370,7 @@
       state.missing = Array.isArray(j.missing) ? j.missing.length : 0;
       state.savedOnce = state.order.length > 0;
       doc.documentElement.classList.add('has-rr');
+      ready = true;
       decorate(); paintBar();
     }, function () { /* the report stands without the builder */ });
   });

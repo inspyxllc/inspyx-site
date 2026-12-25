@@ -23,7 +23,8 @@ html.has-rr body{padding-bottom:84px}
 .rr-bar p{margin:0}
 .rr-bar-total{flex:1 1 auto; font-weight:600}
 .rr-open{min-height:42px; padding:0 18px; border:0; border-radius:999px; background:#FFFFFF; color:#0F2238; font:700 15px var(--rr-font); cursor:pointer}
-.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); padding:0; border:0; border-radius:20px;
+/* margin:auto keeps it in the middle: report.css takes every dialog's own margin away. */
+.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); margin:auto; padding:0; border:0; border-radius:20px;
   color:var(--rr-ink); font:15px/1.45 var(--rr-font); box-shadow:0 24px 60px rgba(15,34,56,.35); overflow:auto}
 .rr-sheet::backdrop{background:rgba(15,34,56,.45)}
 .rr-sheet > *{margin-left:20px; margin-right:20px}
