@@ -16,7 +16,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
    ------------------------------------------------------------------ */
 (function () {
   'use strict';
-  var small = window.matchMedia('(max-width: 719px)');
+  var small = window.matchMedia('(max-width: 719px) and (orientation: portrait)');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var items = Array.prototype.map.call(document.querySelectorAll('[data-row-video] .nr-media'), function (box) {
     var v = box.querySelector('video');
@@ -28,11 +28,24 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   /* the file for this width of screen; the still picture under it is the page's own <picture> */
   function file(it) { return it.v.getAttribute(small.matches ? 'data-phone' : 'data-wide'); }
   function load(it) { if (!it.v.getAttribute('src')) { it.v.preload = 'auto'; it.v.src = file(it); } }
-  function resize() { items.forEach(function (it) { if (!it.v.getAttribute('src')) return; it.box.classList.remove('started', 'failed'); it.v.src = file(it); if (it.seen && !it.held && !it.asked) play(it); }); }
+  /* the phone was turned: the other shape's file, from the same moment, with the sound if it was on */
+  function resize() {
+    items.forEach(function (it) {
+      if (!it.v.getAttribute('src')) return;
+      var at = it.v.currentTime, on = it.seen && !it.held && !it.asked;
+      it.box.classList.remove('started', 'failed');
+      it.v.src = file(it);
+      if (at) it.v.addEventListener('loadedmetadata', function () { try { it.v.currentTime = at; } catch (e) {} }, { once: true });
+      if (on) play(it);
+    });
+  }
   function paint(it) {
     var on = !it.v.paused;
+    var had = doc.activeElement === it.big;
     it.box.classList.toggle('playing', on);
     it.box.classList.toggle('still', !on && it.asked);
+    /* the large button is going: its focus moves to the small one */
+    if (had && !it.box.classList.contains('still')) it.pp.focus({ preventScroll: true });
     it.pp.setAttribute('aria-label', on ? 'Pause the video' : 'Play the video');
     if (it.hear) {
       var loud = on && !it.v.muted;
@@ -44,7 +57,11 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   function play(it) {
     load(it);
     var p = it.v.play();
-    if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError') { it.asked = true; paint(it); } });
+    if (p && p.catch) p.catch(function (e) {
+      if (!e || e.name !== 'NotAllowedError') return;
+      if (!it.v.muted) { it.v.muted = true; play(it); return; }
+      it.asked = true; paint(it);
+    });
   }
   function hush(it) { it.v.muted = true; paint(it); }
   items.forEach(function (it) {
@@ -93,13 +110,41 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     es.forEach(function (e) {
       items.forEach(function (it) {
         if (it.box !== e.target) return;
-        it.seen = e.intersectionRatio >= 0.5;
+        /* half of it in view, or enough of it to fill most of the window: no screen is too low to play it */
+        it.seen = e.intersectionRatio >= 0.5 || (e.isIntersecting && e.intersectionRect.height >= 0.6 * window.innerHeight);
         if (!it.seen) { it.v.muted = true; if (!it.v.paused) it.v.pause(); if (still) it.asked = true; paint(it); }
         else if (!it.held && !it.asked && !doc.hidden) play(it);
       });
     });
-  }, { threshold: [0, 0.5] });
+  }, { threshold: Array.apply(null, Array(21)).map(function (x, i) { return i / 20; }) });
   items.forEach(function (it) { view.observe(it.box); paint(it); });
+})();
+
+/* ------------------------------------------------------------------
+   The page's own ground: what an iPhone shows past the page's ends and behind Safari's bars
+   ------------------------------------------------------------------ */
+(function () {
+  'use strict';
+  var rows = document.querySelector('.nrows'), wait = document.querySelector('.wait');
+  if (!rows || !wait) return;
+  var wide = window.matchMedia(WIDE_Q), now = '';
+  /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the closing
+     section on. Phones (up to 520 px) and wide screens; between them the stylesheet's dark ground stays. */
+  function ground() {
+    var h = window.innerHeight, c = '';
+    if (wide.matches || window.innerWidth <= 520) {
+      if (wait.getBoundingClientRect().top < h) c = '#000';
+      else if (rows.getBoundingClientRect().top < h / 2) c = '#fff';
+    }
+    if (c === now) return;
+    now = c;
+    document.documentElement.style.backgroundColor = c;
+    document.body.style.backgroundColor = c;
+  }
+  window.addEventListener('scroll', ground, { passive: true });
+  window.addEventListener('resize', ground);
+  window.addEventListener('load', ground);
+  ground();
 })();
 
 /* ------------------------------------------------------------------

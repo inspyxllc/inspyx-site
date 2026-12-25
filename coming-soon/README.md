@@ -29,7 +29,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 - **First screen:** the words stand over a picture of the house (`assets/home/street-{wide|phone}.<hash>.webp`;
   wide is from 960 x 520 px up).
 - **Four rows** of words and video (Mia, Spex Business, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
-  `.mp4` and `.jpg` (phones are under 720 px). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
+  `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
   never while the page loads; it plays at half in view. "Hear Mia" / "Hear Spex" start it over with sound. Where
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.

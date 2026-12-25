@@ -664,8 +664,11 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .nr-media video{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:cover;opacity:0}
 .nr-media.started video{opacity:1}
 .nr-media.failed button{display:none!important}
+.nr-media.failed{padding-bottom:0}
+.nr-media.failed .nv-still{bottom:0}
 /* phones: the buttons stand on a strip of their own under the picture, so they never lie over the app's words */
-@media (max-width:719px){.nr-media{padding-bottom:68px}.nv-still{bottom:68px}.nr-media video{aspect-ratio:780/1240;height:auto}.nr-media button{bottom:12px}.nr-media .nv-big{top:calc(50% - 34px);bottom:auto}}
+/* an upright phone takes the upright files (the same query as the stills\' <source> and assets/home.js) */
+@media (max-width:719px) and (orientation:portrait){.nr-media:not(.failed){padding-bottom:68px}.nr-media:not(.failed) .nv-still{bottom:68px}.nr-media video{aspect-ratio:780/1240;height:auto}.nr-media button{bottom:12px}.nr-media .nv-big{top:calc(50% - 34px);bottom:auto}}
 .nr-media button{position:absolute;z-index:2;border:0;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 8px 20px -8px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
 .nr-media button svg{display:block;width:20px;height:20px;fill:currentColor}
 .nv-pp{right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
@@ -676,6 +679,10 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .still .nv-big{display:grid!important}.nr-media .nv-big svg{width:38px;height:38px}
 .still .nv-pp{display:none}
 @media (min-width:720px){.nr-media{aspect-ratio:4/3;border-radius:28px}}
+/* a phone held sideways, or any window as low or as narrow: the wide picture, whole, inside the window's height */
+@media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-media{aspect-ratio:4/3;width:100%;max-width:calc(80vh * 4 / 3);max-width:calc(80svh * 4 / 3);margin-left:auto;margin-right:auto}.nr-media video{min-height:0}}
+/* a phone's top bar takes the named blue: the picture's top runs out of it, so no line shows between them */
+@media (max-width:520px){.hero-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(148,178,203,0))}}
 @media (min-width:960px) and (min-height:520px){
   /* the words in from the edge, over a soft light on their side of the picture */
   .story-n{padding:0 var(--m)}

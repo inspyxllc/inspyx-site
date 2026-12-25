@@ -61,6 +61,8 @@ const WORDS = [
  ]
 ];
 const NAMES = ['mia', 'business', 'attic', 'report'];
+// an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
+const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,7 +115,7 @@ const layout = (page) => page.evaluate(() => {
     if (i && box(rows[i - 1]).bottom > box(r).top + 1) bad.push('row over row ' + i);
     const bs = [...r.querySelectorAll('.nv-pp, .nv-hear')].map(box);
     if (bs.length > 1 && hit(bs[0], bs[1])) bad.push('button over button ' + i);
-    if (innerWidth < 720) { const v = box(r.querySelector('video')); bs.forEach((b) => { if (hit(b, v)) bad.push('button over the video ' + i); }); }
+    if (matchMedia('(max-width: 719px) and (orientation: portrait)').matches) { const v = box(r.querySelector('video')); bs.forEach((b) => { if (hit(b, v)) bad.push('button over the video ' + i); }); }
   });
   const hero = [...document.querySelectorAll('.story-n .hero-in > *, .story-n .cta > *')].filter((e) => e.offsetParent && box(e).height > 0);
   hero.forEach((a, i) => hero.slice(i + 1).forEach((b) => { if (!a.contains(b) && !b.contains(a) && hit(box(a), box(b))) bad.push('first screen: ' + a.className + ' over ' + b.className); }));
@@ -121,7 +123,7 @@ const layout = (page) => page.evaluate(() => {
 });
 
 async function size(browser, wh) {
-  const at = wh.join('x'), small = wh[0] < 720, kind = small ? 'phone' : 'wide';
+  const at = wh.join('x'), small = upright(wh), kind = small ? 'phone' : 'wide';
   const { ctx, page, errs, asked } = await open(browser, wh);
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   say('no video file is asked for on load', asked.length === 0, asked.join(' '));
@@ -196,6 +198,57 @@ async function size(browser, wh) {
   await ctx.close();
 }
 
+// the box of row i's picture against the video and the still in it, and the window
+const fit = (page, i) => page.evaluate((i) => {
+  const m = document.querySelectorAll('[data-row-video] .nr-media')[i], b = m.getBoundingClientRect(), v = m.querySelector('video').getBoundingClientRect(), s = m.querySelector('.nv-still img').getBoundingClientRect();
+  const fills = (r) => Math.abs(r.top - b.top) < 1.5 && Math.abs(r.bottom - b.bottom) < 1.5 && Math.abs(r.width - b.width) < 1.5;
+  return { w: Math.round(b.width), h: Math.round(b.height), ih: innerHeight, mid: Math.round(b.left + b.width / 2 - document.documentElement.clientWidth / 2), still: fills(s), video: fills(v), sw: document.documentElement.scrollWidth - innerWidth };
+}, i);
+
+// a phone held sideways: the whole video inside the window, and it plays
+async function sideways(browser, wh) {
+  const at = wh.join('x');
+  const { ctx, page, errs, asked } = await open(browser, wh);
+  for (let i = 0; i < 4; i++) {
+    await goto(page, i);
+    const went = await moves(page, i), f = await fit(page, i), s = (await state(page))[i];
+    ok(at + ': ' + NAMES[i] + ' fits the window, centred, with the wide file, and plays', went && f.h <= f.ih * 0.8 + 1 && Math.abs(f.w / f.h - 4 / 3) < 0.02 && Math.abs(f.mid) <= 1 && f.still && f.video && f.sw <= 0 && s.src.includes(NAMES[i] + '-wide.mp4'), JSON.stringify(f) + ' ' + s.src);
+    ok(at + ': ' + NAMES[i] + ' still shows its wide picture', await page.evaluate((i) => document.querySelectorAll('.nv-still img')[i].currentSrc.includes('-wide.jpg'), i));
+  }
+  ok(at + ': no upright file asked for, no errors', asked.every((a) => a.endsWith('wide')) && errs.length === 0, asked.join(' ') + ' ' + errs.join(' | '));
+  await ctx.close();
+}
+
+// the phone turned over while a video plays, and while its sound is on
+async function turned(browser) {
+  const { ctx, page, errs } = await open(browser, [390, 844]);
+  const src = async (i) => (await state(page))[i].src;
+  const turn = async (w, h, i) => { await page.setViewportSize({ width: w, height: h }); await sleep(400); await goto(page, i); await sleep(400); };
+  await goto(page, 1); await moves(page, 1);
+  await turn(844, 390, 1);
+  ok('turned while playing: the wide file, and it goes on playing, silent', await until(async () => (await src(1)).includes('business-wide')) && await moves(page, 1) && (await state(page))[1].muted, await src(1));
+  await turn(390, 844, 1);
+  ok('turned back: the upright file, playing', await until(async () => (await src(1)).includes('business-phone')) && await moves(page, 1), await src(1));
+  await goto(page, 0); await moves(page, 0);
+  await page.locator('[data-row-video]').first().locator('.nv-hear').click(); await sleep(1500);
+  await turn(667, 375, 0);
+  const went = await moves(page, 0), s = (await state(page))[0];
+  const label = await page.locator('.nv-hear').first().evaluate((b) => b.getAttribute('aria-pressed') + ' ' + b.textContent.trim());
+  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Sound off'), JSON.stringify(s) + ' ' + label);
+  ok('turning: no errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+// the page's ground: the sky on the first screen, white over the rows and sections, black from the closing section on
+async function grounds(browser, wh) {
+  const { ctx, page } = await open(browser, wh);
+  const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };
+  const got = [await at(0), await at('mid'), await at('end'), await at(0)];
+  const two = (c) => 'rgb(' + c + ')/rgb(' + c + ')';
+  ok(wh.join('x') + ': the ground is the sky at the top, white in the middle, black at the footer, and the sky again', got.join(' ') === [two('148, 178, 203'), two('255, 255, 255'), two('0, 0, 0'), two('148, 178, 203')].join(' '), got.join(' '));
+  await ctx.close();
+}
+
 async function others(browser, wh) {
   const at = wh.join('x');
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
@@ -208,6 +261,10 @@ async function others(browser, wh) {
     await through(page);
     say('reduce motion: nothing is asked for, a still picture and a large play button in every row', asked.length === 0 && await until(() => stills(page)) && await bigs(page) === 4, asked.join(' ') + ' ' + await bigs(page));
     say('reduce motion: one tap plays', await tap(page));
+    await goto(page, 1); await sleep(300);
+    const big = page.locator('.nv-big').nth(1);
+    await big.focus(); await page.keyboard.press('Enter');
+    say('the large button gone, its focus is on the small pause button', await until(() => page.evaluate(() => document.activeElement === document.querySelectorAll('.nv-pp')[1])) && await moves(page, 1), await page.evaluate(() => document.activeElement.className));
     say('reduce motion: no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
@@ -228,11 +285,18 @@ async function others(browser, wh) {
     await through(page);
     const gone = () => page.evaluate(() => [...document.querySelectorAll('.nr-media')].every((b) => b.classList.contains('failed') && !b.classList.contains('started') && [...b.querySelectorAll('button')].every((x) => getComputedStyle(x).display === 'none')));
     say('a file that fails: the still picture stays and no button is left', await until(gone) && await stills(page));
+    const boxes = [];
+    for (let i = 0; i < 4; i++) boxes.push(await fit(page, i));
+    say('a file that fails: each still fills its box, with no empty strip', boxes.every((f) => f.still && f.h > 100), JSON.stringify(boxes));
     await ctx.close();
   }
   {
     const { ctx, page, errs, asked } = await open(browser, wh, { noscript: true });
     await page.locator('.nr-media').last().scrollIntoViewIfNeeded();
+    const boxes = [];
+    for (let i = 0; i < 4; i++) boxes.push(await fit(page, i));
+    say('no script: each still fills its box, with no empty strip', boxes.every((f) => f.still && f.h > 100), JSON.stringify(boxes));
+    say('every video is muted and inline in the page itself', await page.evaluate(() => [...document.querySelectorAll('[data-row-video] video')].every((v) => v.hasAttribute('muted') && v.hasAttribute('playsinline'))));
     const w = await words(page);
     const seen = await page.evaluate(() => [...document.querySelectorAll('[data-row-video] h2, [data-row-video] .say')].every((e) => e.offsetParent && e.getBoundingClientRect().height > 0));
     say('no script: the words and the still pictures are all there, and no button', JSON.stringify(w) === JSON.stringify(WORDS) && seen && await until(() => stills(page)) && await bigs(page) === 0 && await page.evaluate(() => [...document.querySelectorAll('.nr-media button')].every((b) => getComputedStyle(b).display === 'none')) && asked.length === 0);
@@ -247,6 +311,9 @@ async function others(browser, wh) {
   console.log('browser: ' + (webkit ? 'webkit' : 'chromium') + ' ' + browser.version());
   for (let k = 0; k < SIZES.length; k += 2) await Promise.all(SIZES.slice(k, k + 2).map((s) => size(browser, s)));
   await Promise.all([[1440, 900], [390, 844]].map((s) => others(browser, s)));
+  await Promise.all([[667, 375], [844, 390]].map((s) => sideways(browser, s)));
+  await turned(browser);
+  for (const s of [[390, 844], [1440, 900]]) await grounds(browser, s);
   {
     const { ctx, page } = await open(browser, [320, 640]);
     const l = await layout(page);

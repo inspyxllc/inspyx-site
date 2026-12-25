@@ -177,6 +177,19 @@ async function open(browser, opts) {
       return { html: getComputedStyle(document.documentElement).backgroundColor, body: getComputedStyle(document.body).backgroundColor, media: window.matchMedia(tag.getAttribute('media')).matches, tint: tag.getAttribute('content') };
     });
     await ctx.close();
+    for (const [w, h] of [[390, 844], [375, 667]]) {
+      const t = await open(browser, { w, h });
+      await t.page.waitForTimeout(900);
+      const shot = (await t.page.screenshot({ clip: { x: 0, y: 0, width: w, height: 1 } })).toString('base64');
+      const row = await t.page.evaluate(async (b64) => {
+        const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+        const c = document.createElement('canvas'); c.width = i.width; c.height = 1; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+        return [0.01, 0.5, 0.99].map((x) => Array.from(g.getImageData(Math.floor(i.width * x), 0, 1, 1).data).slice(0, 3));
+      }, shot);
+      const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
+      ok(w + 'x' + h + ': the top row of the first screen is the named blue, so the bar and the sky meet without a line', far <= 6, row.map((p) => p.join(',')).join(' | ') + '; furthest channel ' + far);
+      await t.ctx.close();
+    }
     ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag and both grounds', on.html === SKY && on.body === SKY && on.media && on.tint.toUpperCase() === '#94B2CB', JSON.stringify(on));
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
     const off = await wideCtx.page.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, media: window.matchMedia(document.querySelector('meta[name="theme-color"]').getAttribute('media')).matches }));
