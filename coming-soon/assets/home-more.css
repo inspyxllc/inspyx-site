@@ -1,8 +1,4 @@
-/* Home page additions (2026-12-22): the tour's App Store button, and the header's button. */
-#tour-h{scroll-margin-top:104px}
-.tm-store{margin:18px 0 0; text-align:center}
-.tm-store .btn{color:var(--ink); border-color:currentColor}
-.tm-store .btn:hover{color:var(--ink); border-color:currentColor; background:rgba(0,0,0,.05)}
+/* Home page additions (2026-12-22): the header's button. */
 
 /* "Start your plan" is a longer button: beside the logo's name it gives up some side padding to stay in the bar. */
 @media (min-width:390px) and (max-width:429px){

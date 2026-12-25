@@ -141,7 +141,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     b.addEventListener('click', function () {
       var who = b.getAttribute('data-bd');
       if (who === 'mia') { if (window.InspyxDemos) window.InspyxDemos.openMia(b); }
-      else go(who === 'booker' ? 'office-h' : 'report-h');
+      else go(who === 'booker' ? 'office-h' : 'agents-h');
     });
   });
   /* a badge reached with the keyboard is brought on screen, its label with it */

@@ -135,7 +135,7 @@ a.logo{min-height:44px}
 }
 .kicker{margin-top:4px; font-size:15px; font-weight:600; color:var(--ink-soft)}
 
-/* The rest of the page: the tour */
+/* The rest of the page: the sheet under the rows */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
 .sheet-in{display:flex; flex-direction:column}
 /* The guides (2026-12-21, his "Build them": moved above the plans). One grouped list of rows,
@@ -197,10 +197,8 @@ a.logo{min-height:44px}
   .sheet{padding-top:48px}
 }
 
-/* Inside the app: two recordings of the app, each in one of the self-playing video rows (see .nr). */
+/* The small line over the agents section's heading */
 .tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
-.tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
-.tour-clips{margin-top:44px}
 
 /* Wide screens: the words stand over the picture in a column on the left. --m is the side margin (the words' left edge
    and the header's two ends), --hw the first screen's words. The type follows the window's width and, for a short
@@ -224,7 +222,6 @@ a.logo{min-height:44px}
   .sheet{border-radius:56px 56px 0 0; padding:0 40px 96px}
   .sheet-in{width:100%; max-width:1040px; margin:0 auto}
   .tour-k{font-size:17px}
-  .tour h2{margin-top:8px; font-size:44px}
   /* the guides share the sheet's column (1,040 px) */
   .guides-home{padding:24px max(40px, calc((100% - 1040px) / 2)) 120px}
   .guides-in{display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:32px 72px; align-items:start}
@@ -375,7 +372,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .nr+.nr{margin-top:72px}
 .nr-words{display:flex;flex-direction:column;gap:10px;min-width:0}
 .nr-words .kicker{margin:4px 0 0;font-size:17px}
-.nr-words h2,.nr-words h3{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+.nr-words h2{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
 .nr-words .say{margin:2px 0 0;font-size:17px;line-height:1.45;color:var(--ink-soft)}
 .nr-media{position:relative;margin:0;border-radius:22px;overflow:hidden;background:#141a26;box-shadow:0 30px 60px -28px rgba(10,20,45,.42),0 0 0 1px rgba(0,0,0,.05);isolation:isolate}
 .nv-still{position:absolute;inset:0;display:block}
@@ -413,7 +410,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
   .nr-flip{flex-direction:row-reverse}
   .nr-words{flex:5 1 0}
   .nr-media{flex:7 1 0;min-width:0}
-  .nr-words h2,.nr-words h3{font-size:clamp(32px,3vw,40px);line-height:1.1;letter-spacing:-.025em}
+  .nr-words h2{font-size:clamp(32px,3vw,40px);line-height:1.1;letter-spacing:-.025em}
   .nr-words .say{font-size:18px}
 }
 
@@ -462,9 +459,9 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 /* (your plate, at least 44 px tall to press) */
 .bd-me{--x:27.1;--z:4.2;--cm:10;height:max(44px, var(--u) * 3);margin:calc((var(--u) * 3 - max(44px, var(--u) * 3)) / 2) 0 0;padding:0;border:0;border-radius:calc(var(--u) * .5);background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .bd-me[hidden]{display:none}
-#office-h,#report-h{scroll-margin-top:110px}
-#office-h:focus,#report-h:focus{outline:none}
-#office-h:focus-visible,#report-h:focus-visible{outline:3px solid #0A66D8;outline-offset:4px}
+#office-h,#agents-h{scroll-margin-top:110px}
+#office-h:focus,#agents-h:focus{outline:none}
+#office-h:focus-visible,#agents-h:focus-visible{outline:3px solid #0A66D8;outline-offset:4px}
 /* the tall board */
 @media (max-width:640px), (orientation:landscape) and (max-height:519.98px){
   .bd{--u:calc((100vw - 24px) / 33);--y0:8.5;--w:33;--h:29.4}
@@ -523,14 +520,14 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .k{font-style:normal; color:var(--kc)}
 .k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; display:inline-block; max-width:100%; overflow-wrap:break-word}
  .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
-.nr-words h2,.tour h2,.wait h2,.nr-words h3{font-weight:800; overflow-wrap:break-word}
-.nr-words h2,.nr-words h3{font-size:33px; letter-spacing:-.026em}
-@media (min-width:960px){.nr-words h2,.nr-words h3{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px}}
-/* the two "Inside the app" rows: their recordings are 16:10, and 4:5 on an upright phone */
+.nr-words h2,.wait h2{font-weight:800; overflow-wrap:break-word}
+.nr-words h2{font-size:33px; letter-spacing:-.026em}
+@media (min-width:960px){.nr-words h2{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px}}
+/* the Report Writer's row: its recording is 16:10, and 4:5 on an upright phone */
 @media (max-width:719px) and (orientation:portrait){.nr-clip .nr-media video{aspect-ratio:4/5}}
 @media (min-width:720px){.nr-clip .nr-media{aspect-ratio:16/10}}
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-clip .nr-media{aspect-ratio:16/10;max-width:calc(80vh * 16 / 10);max-width:calc(80svh * 16 / 10)}}
-@media (min-width:960px){.tour-clips{margin-left:calc(50% - min(590px, 50vw - 32px));margin-right:calc(50% - min(590px, 50vw - 32px))} .nr-clip .nr-words{flex:4 1 0} .nr-clip .nr-media{flex:8 1 0}}
+@media (min-width:960px){.nr-clip .nr-words{flex:4 1 0} .nr-clip .nr-media{flex:8 1 0}}
 
 /* For agents and their clients (2026-12-25, Ro): what the report does for the people who refer inspectors. Three tiles,
    each a real screen of the sample report rising from the foot of the tile, then three short points. The pictures
@@ -548,13 +545,21 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .ag-more{display:grid; gap:24px; margin-top:34px; padding:0 4px}
 .ag-end{margin-top:40px; font-size:19px; font-weight:600; color:var(--ink)}
 .ag-go{margin:20px 0 0; text-align:center}
-.agents + .tour{margin-top:88px}
 
 /* Who Gablewalk is for (2026-12-25, Ro) */
 .who{position:relative; z-index:2; background:var(--bg); padding:20px max(20px, env(safe-area-inset-right, 0px)) 56px max(20px, env(safe-area-inset-left, 0px))}
 .who h2{margin:0; text-align:center; font-size:33px; line-height:1.1; letter-spacing:-.026em; font-weight:800; text-wrap:balance; overflow-wrap:break-word}
-.who-list{display:grid; gap:12px; margin-top:26px}
-.who-list li{padding:22px; border-radius:22px; background:var(--alt)}
+.who-list{margin-top:26px}
+/* on a phone the three report tiles are one row to swipe, and the groups one card with lines, so the page stays short */
+@media (max-width:959px), (max-height:519px){
+  .ag-tiles{grid-auto-flow:column; grid-auto-columns:min(80%, 320px); gap:12px; margin-left:-20px; margin-right:-20px; padding:0 20px 4px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-left:20px; scrollbar-width:none}
+  .ag-tiles::-webkit-scrollbar{display:none}
+  .ag-tile{scroll-snap-align:start; padding:24px 22px 0}
+  .ag-in{aspect-ratio:780/1040}
+  .who-list{padding:4px 20px; border-radius:22px; background:var(--alt)}
+  .who-list li{padding:15px 0} .who-list li + li{border-top:1px solid rgba(11,13,16,.1)}
+  .who-list h3{font-size:18px} .who-list p{margin-top:4px}
+}
 @media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){.who{max-width:var(--col); margin:0 auto}}
 @media (min-width:960px) and (min-height:520px){
   .agents h2,.who h2{font-size:52px}
@@ -566,8 +571,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
   .ag-tile h3{font-size:24px} .ag-tile p{font-size:17px}
   .ag-more{gap:20px; margin-top:44px} .ag-more li{padding:0 30px} .ag-more p{font-size:17px}
   .ag-end{margin-top:60px; font-size:24px; line-height:1.35; letter-spacing:-.012em} .ag-go{margin-top:26px}
-  .agents + .tour{margin-top:150px}
   .who{padding:24px max(32px, calc((100% - 1180px) / 2)) 104px}
-  .who-list{grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:44px}
-  .who-list li{padding:28px 30px 32px; border-radius:26px} .who-list p{font-size:17px}
+  .who-list{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:44px}
+  .who-list li{padding:28px 30px 32px; border-radius:26px; background:var(--alt)} .who-list p{font-size:17px}
 }

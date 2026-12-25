@@ -1,10 +1,9 @@
 // Self-checks for the home page's additions (assets/home-more.css, 2026-12-22): the header's button,
-// the app banner, the App Store button, the plan's condition and the tour's words.
+// the app banner and the Report Writer's row.
 // usage: node tools/serve.js &   then   node tools/check_home-more.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
 const url = process.env.URL || 'http://localhost:4173/';
-const STORE = 'https://apps.apple.com/app/id6834978525';
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 
@@ -34,11 +33,10 @@ async function open(browser, w, h, more) {
     ok(at + 'the header button says "Start your plan" and opens /pricing', top.btn === 'Start your plan > /pricing', top.btn);
     ok(at + 'the Smart App Banner tag names the app', top.banner === 'app-id=6834978525', String(top.banner));
 
-    const store = await page.evaluate(() => { const a = document.querySelector('.tour .tm-store a'); return a.textContent + ' > ' + a.getAttribute('href') + ' ' + a.getBoundingClientRect().height; });
-    ok(at + 'the tour has "Download on the App Store"', store.startsWith('Download on the App Store > ' + STORE + ' ') && parseFloat(store.split(' ').pop()) >= 44, store);
-
-    const tour = await page.evaluate(() => ({ h3: [...document.querySelectorAll('.tour h3')].map((e) => e.textContent), rows: document.querySelectorAll('.tour [data-row-video] video').length }));
-    ok(at + 'the tour is three recordings (check_home-rows.js plays them)', tour.rows === 3 && JSON.stringify(tour.h3) === JSON.stringify(['Say it once. Spex does the rest.', 'One tap. The house facts fill in.', 'Drop in your photos and walk away.']), JSON.stringify(tour));
+    // "Inside the app" is gone (2026-12-25); of its three recordings the Report Writer's stays, as the last of the rows
+    const rows = await page.evaluate(() => ({ tour: document.querySelectorAll('.tour, .tm-store').length, n: document.querySelectorAll('.nrows [data-row-video] video').length,
+      all: document.querySelectorAll('[data-row-video]').length, last: ([...document.querySelectorAll('.nrows [data-row-video] h2')].pop() || {}).textContent }));
+    ok(at + 'no "Inside the app"; four rows of video, the Report Writer\'s last (check_home-rows.js plays them)', rows.tour === 0 && rows.n === 4 && rows.all === 4 && rows.last === 'Drop in your photos and walk away.', JSON.stringify(rows));
 
     ok(at + 'no console errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
