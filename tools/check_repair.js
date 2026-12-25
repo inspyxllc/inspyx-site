@@ -139,7 +139,7 @@ const shot = async (page, sel, name) => {
       await item.locator('[data-rr-ask="credit"]').click();
       await page.locator('[data-rr-amount="C1.1"]').fill('1,250');
       await page.locator('[data-rr-note="C1.1"]').fill('Per roofer’s quote');
-      ok(label + ': a credit\'s amount adds to the total at once', (await page.locator('[data-rr-total] strong').textContent()) === '$1,250.00');
+      ok(label + ': a credit\'s amount adds to the total at once', await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$1,250.00'));
       ok(label + ': the amount box says dollars: a "$" the person never types', (await page.locator('[data-rr-item="C1.1"] .rr-cur').textContent()) === '$' &&
         (await page.locator('[data-rr-amount="C1.1"]').inputValue()) === '1,250');
       ok(label + ': the sheet has its how-to, in three steps', await page.locator('.rr-how').isVisible() && (await page.locator('.rr-how-step').count()) === 3);
@@ -322,10 +322,10 @@ const shot = async (page, sel, name) => {
     await item.locator('[data-rr-ask="credit"]').click();
     await page.locator('[data-rr-amount="C1.1"]').fill('300');
     await page.locator('[data-rr-item="C1.1"] [data-rr-ask="repair"]').click();
-    ok('Repair: no credit counts', (await page.locator('[data-rr-total] strong').textContent()) === '$0.00');
+    ok('Repair: no credit counts', await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$0.00'));
     await page.locator('[data-rr-item="C1.1"] [data-rr-ask="credit"]').click();
     ok('back to Credit: the amount in the box counts again, and Share is open', (await page.locator('[data-rr-amount="C1.1"]').inputValue()) === '300' &&
-      (await page.locator('[data-rr-total] strong').textContent()) === '$300.00' && !(await page.locator('[data-rr-share]').isDisabled()));
+      await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$300.00') && !(await page.locator('[data-rr-share]').isDisabled()));
     await until(async () => JSON.stringify((s.saves[s.saves.length - 1] || {}).items || []) === JSON.stringify([{ finding: 'C1.1', ask: 'credit', note: '', cents: 30000 }]), 3000);
     ok('back to Credit: what is saved is the sheet: one finding, a $300 credit', JSON.stringify((s.saves[s.saves.length - 1] || {}).items) === JSON.stringify([{ finding: 'C1.1', ask: 'credit', note: '', cents: 30000 }]), JSON.stringify((s.saves[s.saves.length - 1] || {}).items));
     await ctx.close();

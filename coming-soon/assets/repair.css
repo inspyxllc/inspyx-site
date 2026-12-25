@@ -12,13 +12,14 @@
   box-shadow:inset 0 0 0 1.5px #BFD3E8}
 .rr-add::before{content:"+"; font-weight:700}
 .rr-add[aria-pressed="true"]{background:var(--rr-navy); color:#FFFFFF; box-shadow:none}
-.rr-add[aria-pressed="true"]::before{content:"✓"}
+/* The tick is two edges of a small box, so it can be drawn when a finding is picked. */
+.rr-add[aria-pressed="true"]::before{content:""; flex:none; width:6px; height:11px; margin:-3px 3px 0 2px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg)}
 .rr-add:focus-visible, .rr-open:focus-visible, .rr-share:focus-visible, .rr-asks button:focus-visible{outline:3px solid #9CC3EA; outline-offset:2px}
 html.has-rr body{padding-bottom:84px}
 .rr-bar{position:fixed; z-index:40; left:max(12px, env(safe-area-inset-left, 0px)); right:max(12px, env(safe-area-inset-right, 0px));
   bottom:max(12px, env(safe-area-inset-bottom, 0px)); display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px;
   max-width:760px; margin:0 auto; padding:10px 10px 10px 18px; border-radius:18px; background:#0F2238; color:#FFFFFF;
-  box-shadow:0 12px 32px rgba(15,34,56,.35); font:15px var(--rr-font)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(15,34,56,.18), 0 18px 40px -8px rgba(15,34,56,.45); font:15px var(--rr-font)}
 .rr-bar[hidden]{display:none}
 .rr-bar p{margin:0}
 .rr-bar-total{flex:1 1 auto; font-weight:600}
@@ -65,7 +66,31 @@ html.has-rr body{padding-bottom:84px}
 .rr-done-b{display:flex; gap:10px; margin-top:10px}
 .rr-copy, .rr-go{display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border:0; border-radius:999px; background:var(--rr-navy); color:#FFFFFF; font:600 14.5px var(--rr-font); text-decoration:none; cursor:pointer}
 .rr-go{background:#FFFFFF; color:var(--rr-navy); box-shadow:inset 0 0 0 1.5px #BFD3E8}
-@media (prefers-reduced-motion: no-preference){ .rr-bar{transition:transform .2s ease} }
+/* Movement (2026-12-25): the tick draws itself, the bar rises when the first finding is picked, the sheet glides open
+   and closed, and what can be pressed gives a little. */
+@media (prefers-reduced-motion: no-preference){
+  .rr-add, .rr-open, .rr-share, .rr-copy, .rr-go, .rr-x, .rr-asks button{transition:scale .16s ease-out, background-color .18s ease-out, color .18s ease-out, box-shadow .18s ease-out}
+  .rr-add:active, .rr-open:active, .rr-share:not(:disabled):active, .rr-copy:active, .rr-go:active, .rr-x:active, .rr-asks button:active{scale:.96}
+  .rr-add.is-new{animation:rr-pop .34s ease-out}
+  .rr-add.is-new::before{animation:rr-tick .34s .06s ease-out both}
+  .rr-bar{transition:translate .36s cubic-bezier(.2,.85,.25,1)}
+  .rr-sheet{z-index:50; transition:translate .3s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .2s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
+  .rr-sheet::backdrop{transition:background-color .26s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
+  .rr-sheet:not([open]){translate:0 28px; scale:.98; opacity:0; pointer-events:none}
+  .rr-sheet:not([open])::backdrop{background-color:transparent}
+  @starting-style{
+    .rr-bar{translate:0 calc(100% + 40px)}
+    .rr-sheet[open]{translate:0 28px; scale:.98; opacity:0}
+    .rr-sheet[open]::backdrop{background-color:transparent}
+  }
+}
+@keyframes rr-pop{ 0%{scale:.96} 55%{scale:1.035} 100%{scale:1} }
+@keyframes rr-tick{ 0%{clip-path:inset(calc(100% - 2px) 100% 0 0)} 35%{clip-path:inset(calc(100% - 2px) 0 0 0)} 100%{clip-path:inset(0)} }
+.rr-add, .rr-open, .rr-share, .rr-copy, .rr-go, .rr-x, .rr-asks button{-webkit-tap-highlight-color:transparent}
+@media (hover:hover){
+  .rr-add:not([aria-pressed="true"]):hover, .rr-go:hover, .rr-asks button:not([aria-checked="true"]):hover, .rr-open:hover{background:#EAF2FA}
+  .rr-share:not(:disabled):hover, .rr-copy:hover{background:#2A5F91}
+}
 /* Its how-to: a finger adds a finding, picks a credit, and the link to send appears. 9 s, looping; still on the
    result with less motion. */
 .rr-how{display:grid; grid-template-columns:minmax(0, 220px) 1fr; gap:10px 16px; align-items:center; margin-top:4px; margin-bottom:12px; padding:10px; border-radius:14px; background:var(--rr-wash)}
