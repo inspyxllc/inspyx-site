@@ -168,6 +168,16 @@
     return b;
   }
 
+  // One phrase is lit at a time: the first one not yet said, so a visitor always knows what comes next.
+  function lightNext() {
+    if (!S || !root) return;
+    var next = W.prompts.filter(function (p) { return !S.donePrompts[p.id]; })[0];
+    [].forEach.call(root.querySelectorAll('[data-mia-prompt]'), function (b) {
+      var on = !!next && b.getAttribute('data-mia-prompt') === next.id;
+      cl(b, on ? 'add' : 'remove', 'chip-next');
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+  }
   function markPromptDone(id) {
     if (!S || !root) return;
     S.donePrompts[id] = true;
@@ -177,6 +187,7 @@
       var badge = btn.querySelector('.ty-chip-badge');
       if (badge) badge.textContent = '\u2713 Done';
     }
+    lightNext();
   }
 
   function renderDesk() {
@@ -865,7 +876,7 @@
     add(stage, slot, side);
     add(root, topBar, x, stage);
     root.addEventListener('click', function (e) { if (e.target === root || e.target === stage) close(); });
-    renderDesk();
+    renderDesk(); lightNext();
   }
 
   function onKey(e) { if (e.key === 'Escape') close(); }

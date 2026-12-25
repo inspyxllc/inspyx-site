@@ -1,13 +1,12 @@
 /* The home page's Spex Photo Walk section (2026-12-24), between the report and the tour: a few spoken words, and the
-   finding they become in the report. It sells the easy inspection, not the app's screens, on the film's own morning sky (Ro, 2026-12-24).
-   No script. */
+   finding they become in the report. It sells the easy inspection, not the app's screens, in the first screen's morning-sky colours
+   (Ro, 2026-12-24). No script. */
 .walk{--w-ink:#10131A; --w-soft:#333A45; position:relative; overflow:hidden; margin:56px calc(-1 * max(20px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(20px, env(safe-area-inset-left, 0px))); padding:44px max(20px, env(safe-area-inset-right, 0px)) 40px max(20px, env(safe-area-inset-left, 0px)); border-radius:32px; color:var(--w-ink);
   background:linear-gradient(180deg, #A9C3D8 0%, #D9E4EA 46%, #F8DDBE 100%)}
 .walk-k{display:flex; align-items:center; justify-content:center; gap:8px; width:max-content; margin:0 auto; padding:6px 7px 6px 10px; border-radius:999px; background:rgba(255,255,255,.72); font-size:15px; line-height:1.4; font-weight:650}
 .walk-k i{width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 35% 28%, #F2FBFF 0%, #8FD3FF 30%, #3B8CF5 72%, #2A62D8 100%)}
 .walk-k b{padding:1px 9px; border-radius:999px; background:var(--w-ink); color:#fff; font-size:12.5px; line-height:1.6; font-weight:700}
 .walk h2{margin:16px 0 0; text-align:center; font-size:clamp(38px, 11.6vw, 50px); line-height:1.02; letter-spacing:-.035em; font-weight:750; text-wrap:balance; scroll-margin-top:104px}
-.walk h2:focus{outline:none}
 .walk-sub{margin:12px 0 0; text-align:center; font-size:20px; line-height:1.35; font-weight:500; color:var(--w-soft); text-wrap:balance}
 
 /* What is said, and the finding it becomes. */

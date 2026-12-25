@@ -97,10 +97,11 @@ async function drag(page, at) {
   ok(at + 'a sideways drag turns the stage in 3D, and letting go brings it back', turned !== rest && /matrix3d/.test(turned) && back === rest, [rest.slice(0, 30), turned.slice(0, 40), back.slice(0, 30)].join(' / '));
 }
 // Chips 2 and 3 put their row's words on the cards.
-async function chips(page, at, rows) {
+async function chips(page, at, rows, still) {
   const n = await page.locator('.sh-chip').count();
   const sizes = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => ({ h: c.getBoundingClientRect().height, text: c.textContent, on: c.getAttribute('aria-pressed') })));
   ok(at + 'a chip for each row of the table, its "You say" line, at least 44 px high', n === rows.length && sizes.every((c, i) => c.h >= 44 && c.text === rows[i][0].text && c.on === String(i === 0)), JSON.stringify(sizes));
+  const film = () => page.evaluate(() => { const v = document.querySelector('.sh-face video'), key = [...document.querySelectorAll('#sample-findings ~ .table-wrap tbody tr')].map((tr) => tr.dataset.key); return { key, src: v.currentSrc, poster: v.poster, label: v.getAttribute('aria-label'), paused: v.paused, ready: v.readyState }; });
   for (const i of [1, 2]) {
     const before = await page.evaluate(() => document.querySelector('.sh').offsetHeight);
     if (i === 1) await page.locator('.sh-chip').nth(i).click();
@@ -109,6 +110,8 @@ async function chips(page, at, rows) {
     const s = await cards(page);
     const pressed = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => c.getAttribute('aria-pressed') === 'true'));
     ok(at + 'chip ' + (i + 1) + ' puts its row\'s words on the cards, and nothing below moves', shows(s, rows[i]) && pressed.every((v, k) => v === (k === i)) && (await page.evaluate(() => document.querySelector('.sh').offsetHeight)) === before, JSON.stringify(s.map((x) => x.text)));
+    const f = await film();
+    ok(at + 'chip ' + (i + 1) + ' puts its row\'s own recording on the phone, ' + (still ? 'on its poster' : 'playing'), new Set(f.key).size === rows.length && f.src.endsWith('/assets/show/' + f.key[i] + '.mp4') && f.poster.endsWith('/assets/show/' + f.key[i] + '-poster.jpg') && f.label.includes(rows[i][0].text) && f.paused === !!still && (still || f.ready >= 2), JSON.stringify(f));
   }
 }
 
@@ -198,9 +201,9 @@ async function recording(page, at, w) {
     ok(at + 'motion turned off: all three cards are there at once, and nothing moves by itself', now.length === 3 && now.every((x) => x.seen) && moving === 0, JSON.stringify({ seen: now.map((x) => x.seen), moving }));
     await still.page.waitForTimeout(700);
     const q = await still.page.evaluate(() => { const v = document.querySelector('.sh-face video'); return { paused: v.paused, at: v.currentTime, poster: v.poster, name: document.querySelector('.sh-pp').getAttribute('aria-label'), shown: getComputedStyle(document.querySelector('.sh-pp')).opacity }; });
-    ok(at + 'motion turned off: the recording waits on its poster, with the play button showing', q.paused && q.at === 0 && /voice-spex-poster\.jpg$/.test(q.poster) && q.name === 'Play the recording' && q.shown === '1', JSON.stringify(q));
+    ok(at + 'motion turned off: the recording waits on its poster, with the play button showing', q.paused && q.at === 0 && /voice-duct-poster\.jpg$/.test(q.poster) && q.name === 'Play the recording' && q.shown === '1', JSON.stringify(q));
     await drag(still.page, at + 'motion turned off: ');
-    await chips(still.page, at + 'motion turned off: ', await rowsOf(still.page));
+    await chips(still.page, at + 'motion turned off: ', await rowsOf(still.page), true);
     await still.ctx.close();
 
     const bare = await open(browser, { w, h, noScript: true });

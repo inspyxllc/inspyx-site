@@ -2,7 +2,7 @@
 
 > Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx) is the iPhone app for home inspectors and inspection companies.
 
-Run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Business runs your office and Spex writes your reports. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
+Run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Office runs your office and Spex writes your reports. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
 
 ## Core Pages
 
@@ -12,7 +12,7 @@ Run a fully staffed inspection business without hiring anyone. Mia answers your 
 - [Switch to Gablewalk](https://gablewalk.com/switch): Moving from your current home inspection software? Export first, confirm what can be brought over with support@gablewalk.com, then inspect by talking with Gablewalk.
 - [Inspect by voice](https://gablewalk.com/voice-inspection-reports): Say what you see during the inspection while Spex takes the photo, files the finding in the right room, and drafts your report for your approval.
 - [AI receptionist](https://gablewalk.com/ai-receptionist-for-home-inspectors): Mia answers your calls in your business's name, quotes your prices, and books inspections on your calendar for $24.95/mo.
-- [AI inspection software](https://gablewalk.com/ai-home-inspection-software): Home inspection software with voice-to-report drafting (Spex), office request handling (Spex Business), and an AI phone receptionist (Mia).
+- [AI inspection software](https://gablewalk.com/ai-home-inspection-software): Home inspection software with voice-to-report drafting (Spex), office request handling (Spex Office), and an AI phone receptionist (Mia).
 - [Report writing software](https://gablewalk.com/home-inspection-report-writing-software): Write the report as you walk the house so findings and photos are filed before you leave the driveway.
 - [Comment library](https://gablewalk.com/home-inspection-comment-library): 446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations.
 - [About](https://gablewalk.com/about): Gablewalk (formerly Inspyx) is made by INSPYX LLC, founded in 2026 by Moises Avila, a licensed Florida home inspector (HI18352).

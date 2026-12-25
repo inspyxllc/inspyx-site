@@ -1,14 +1,5 @@
-/* Home page additions (2026-12-22): the skip link beside the scroll hint, the tour's App Store button, turning
-   phones and the recording. The film's own files are not touched. */
-/* The skip link: a small pill to the right of the hint. It adds no height (-42 + 44 - 2) and no width to the flow, so
-   the hint stands exactly where it did. The hint is about 207 px wide. */
-.hint-skip{position:relative; left:130px; align-self:center; flex:none; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; height:44px; min-width:44px; margin:-42px 0 -2px; padding:0 8px; color:#0b0d10; font-size:12px; font-weight:600; text-decoration:underline; text-underline-offset:3px; white-space:nowrap}
-.hint-skip::before{content:""; position:absolute; z-index:-1; inset:2px 0; border-radius:999px; background:rgba(255,255,255,.88); box-shadow:0 10px 24px -12px rgba(0,0,0,.35)}
-@media (max-width:479px){ .hs-more{display:none} }
-@media (min-width:480px){ .hint-skip{left:170px; font-size:13px; padding:0 10px} }
-@media (min-width:960px) and (min-height:520px){
-  .hint-skip{left:0; align-self:flex-start; margin-left:218px}
-}
+/* Home page additions (2026-12-22): the tour's App Store button, turning phones and the recordings. */
+#tour-h{scroll-margin-top:104px}
 .tm-store{margin:18px 0 0; text-align:center}
 .tm-store .btn{color:var(--ink); border-color:currentColor}
 .tm-store .btn:hover{color:var(--ink); border-color:currentColor; background:rgba(0,0,0,.05)}

@@ -10,8 +10,7 @@
   }
 })();
 // Opened at a place on the page (/#waitlist, from the pricing page's button):
-// stand there at once. Smooth scrolling would first run the whole film past in
-// about a second. Once the page has loaded, its own buttons glide as before.
+// stand there at once: smooth scrolling would first run the whole page past. Once the page has loaded, its own buttons glide as before.
 (function () {
   if (location.hash.length > 1) {
     var root = document.documentElement;
@@ -21,14 +20,10 @@
     });
   }
 })();
-// The opening (the first seconds at the top of the page: the words arrive, the morning comes up in the film) is for
-// a visitor who lands at the top. One who arrives at a place further down sees the page as it stands; so does a
-// tool whose clock holds the film still or puts it at a moment (see OPEN in home.js). Said once, here, before the
-// first paint, so the words' entrance (index.html) and the film agree.
+// The opening (the first screen's words arrive, assets/home.css) is for a visitor who lands at the top. One who
+// arrives at a place further down sees the page as it stands. Said once, here, before the first paint.
 (function () {
-  var c = window.__inspyxClock;
-  var tool = !!(c && typeof c.now === "function") && (c.mode === "hold" || !c.opening);
-  if (location.hash.length > 1 || tool) document.documentElement.setAttribute("data-no-opening", "");
+  if (location.hash.length > 1) document.documentElement.setAttribute("data-no-opening", "");
 })();
 // A short phone (index.html, html.hero-short: the first screen's three lines are left out under 620 px high) is
 // decided from the small viewport's height, the screen's height with the browser's bars shown (the one the page's

@@ -38,6 +38,11 @@ const blobs = (p) => ruled.some((r) => new RegExp(r.src).test(p) && /img-src 'se
 ok('/profile may show pictures held in the page (img-src blob:), under one rule only', blobs('/profile') && ruled.filter((r) => new RegExp(r.src).test('/profile')).length === 1);
 const others = ['/', '/signin', '/account', '/plan', '/reset', '/signup', '/today', '/numbers', '/reports', '/prices', '/agreements', '/inspections', '/calendar', '/people', '/r', '/a', '/agent', '/report', '/profile/x', '/profiles', '/assets/profile.js'];
 ok('no other page may show blob: pictures', !ruled.some((r) => /blob:/.test(r.headers['Content-Security-Policy']) && others.some((p) => new RegExp(r.src).test(p))), others.filter((p) => ruled.some((r) => /blob:/.test(r.headers['Content-Security-Policy']) && new RegExp(r.src).test(p))).join(' '));
+// The desk (2026-12-24): the inspector's photos come from Inspyx's file store by a signed link, so /desk has a rule of
+// its own: the signed-in pages' rule, plus img-src blob: and Inspyx's server.
+const DESK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://btxlrfvqifnrnxffohsz.supabase.co; connect-src https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const desk = ruled.filter((r) => new RegExp(r.src).test('/desk'));
+ok('/desk may show pictures held in the page and from Inspyx\'s server, under one rule of its own', desk.length === 1 && desk[0].headers['Content-Security-Policy'] === DESK_CSP && desk[0].headers['Referrer-Policy'] === 'no-referrer' && ['/', '/desks', '/desk/x', '/assets/desk.js', '/assets/desk.css'].every((p) => !new RegExp(desk[0].src).test(p)));
 // The client's report page (2026-11-14): a new link is /r#<key> (the browser asks for /r alone), an old one
 // /r/<key>. Both must open the report page, under the report page's own rules.
 const opensReport = (p) => (out.routes || []).some((r) => r.dest && /^\/report(\?|$)/.test(r.dest) && new RegExp(r.src).test(p));

@@ -358,5 +358,6 @@ dialog::backdrop{background:rgba(16,22,30,.55)}
 
 /* The public sample report (sample.html, 2026-12-19): a plain note above it, and the link back below it. */
 .sample-note{margin:0; padding:10px var(--gr) 10px var(--gl); background:var(--wash); color:var(--muted); font-size:13px; text-align:center}
+.sample-credit{margin:0; padding:22px var(--gr) 0 var(--gl); text-align:center; font-size:12px; line-height:1.5; color:var(--muted)}
 .sample-made{margin:0; padding:14px var(--gr) calc(22px + env(safe-area-inset-bottom, 0px)) var(--gl); text-align:center; font-size:13px; color:var(--muted)}
 .sample-made a{color:inherit; text-decoration:underline; display:inline-block; padding:14px 10px}

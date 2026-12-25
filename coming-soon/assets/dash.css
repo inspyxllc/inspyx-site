@@ -74,6 +74,7 @@ html[data-money="0"] a[href="/plan"],
 html[data-money="0"] [data-pay-form],
 html[data-money="0"] [data-money-only],
 html[data-role="office"] a[href="/inspections"],
+html[data-role="office"] a[href="/desk"],
 html[data-role="office"] a[href="/reports"],
 html[data-role="office"] a[href="/templates"],
 html[data-role="office"] a[href="/template"],
@@ -89,7 +90,7 @@ html[data-role="inspector"] [data-setup-undo],
 html[data-role="office"] [data-setup-undo] { display: none !important; }
 /* The menu's rows go with their links. */
 html[data-money="0"] nav.dash li:has(> a[href="/prices"], > a[href="/payments"]),
-html[data-role="office"] nav.dash li:has(> a[href="/inspections"]) { display: none; }
+html[data-role="office"] nav.dash li:has(> a[href="/inspections"], > a[href="/desk"]) { display: none; }
 /* So do the setup tiles: a hidden link's tile would stay behind as an empty space in the grid. */
 html[data-money="0"] .acct-links li:has(> a[href="/prices"]),
 html[data-money="0"] .acct-links li:has(> a[href="/payments"]),

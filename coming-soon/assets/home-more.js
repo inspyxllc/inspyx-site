@@ -1,23 +1,10 @@
-/* Home page additions (2026-12-22): "Skip the story" lands at the Spex Photo Walk section at once, the tour's phones turn under a finger
-   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and one phone plays a recording of
+/* Home page additions (2026-12-22): the tour's phones turn under a finger
+   or the mouse (the turning of assets/show-set.js, copied, with smaller limits), and two phones play a recording of
    the app when asked. It says no word of its own: every label is in the page. */
 (function () {
   'use strict';
-  var root = document.documentElement;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
   var hover = window.matchMedia('(hover: hover) and (pointer: fine)');
-
-  // A plain link would glide, running the whole film past in about a second.
-  var skip = document.querySelector('.hint-skip'), head = document.getElementById('walk-h');
-  if (skip && head) skip.addEventListener('click', function (e) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    root.setAttribute('data-arrive', '');   // home.css: no smooth scrolling while this is set
-    head.scrollIntoView({ behavior: 'instant', block: 'start' });
-    if (location.hash !== '#walk-h') history.pushState(null, '', '#walk-h');
-    head.focus({ preventScroll: true });
-    setTimeout(function () { root.removeAttribute('data-arrive'); }, 400);
-  });
 
   // ---- turning: ±18 degrees sideways, ±8 up and down
   var clamp = function (v, m) { return Math.max(-m, Math.min(m, v)); };
@@ -59,35 +46,35 @@
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
   });
 
-  // ---- the recording: nothing is fetched before the press, and the still returns when it ends or is paused
-  var play = document.querySelector('.tm-play');
-  if (!play) return;
-  var bd = play.parentNode, phone = bd.querySelector('.tp'), video = null;
-  var back = function () {
-    if (!video) return;
-    var v = video; video = null;
-    v.pause(); v.remove();
-    bd.classList.remove('tm-on');
-    play.setAttribute('aria-label', 'Play the recording');
-  };
-  play.addEventListener('click', function () {
-    if (video) { back(); return; }
-    var v = video = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'none';
-    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-    v.setAttribute('aria-label', play.getAttribute('data-shows'));
-    v.poster = '/assets/show/spex-hey-poster.jpg';
-    v.src = '/assets/show/spex-hey.mp4';
-    ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { if (video === v) back(); }); });
-    phone.appendChild(v);
-    bd.classList.add('tm-on');
-    play.setAttribute('aria-label', 'Pause the recording');
-    var p = v.play();
-    if (p) p.catch(function () { if (video === v) back(); });
+  // ---- the recordings: nothing is fetched before the press, and the still returns when one ends or is paused
+  [].forEach.call(document.querySelectorAll('.tm-play'), function (play) {
+    var bd = play.parentNode, phone = bd.querySelector('.tp'), video = null, file = '/assets/show/' + play.getAttribute('data-key');
+    var back = function () {
+      if (!video) return;
+      var v = video; video = null;
+      v.pause(); v.remove();
+      bd.classList.remove('tm-on');
+      play.setAttribute('aria-label', 'Play the recording');
+    };
+    play.addEventListener('click', function () {
+      if (video) { back(); return; }
+      var v = video = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'none';
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.setAttribute('aria-label', play.getAttribute('data-shows'));
+      v.poster = file + '-poster.jpg';
+      v.src = file + '.mp4';
+      ['ended', 'pause', 'error'].forEach(function (t) { v.addEventListener(t, function () { if (video === v) back(); }); });
+      phone.appendChild(v);
+      bd.classList.add('tm-on');
+      play.setAttribute('aria-label', 'Pause the recording');
+      var p = v.play();
+      if (p) p.catch(function () { if (video === v) back(); });
+    });
+    play.hidden = false;
+    // Off the screen it stops.
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      if (!es[es.length - 1].isIntersecting) back();
+    }).observe(bd);
   });
-  play.hidden = false;
-  // Off the screen it stops.
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
-    if (!es[es.length - 1].isIntersecting) back();
-  }).observe(bd);
 })();
