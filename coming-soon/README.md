@@ -34,14 +34,18 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   The board is measured in centimetres of the real thing times one CSS length, `--u`, from the first peg; the pegs are
   10.7 cm apart, and a badge turns about its peg. Two boards: wide (four in a row, 43.7 cm) and tall (You on top,
   33 cm) for upright phones and phones held sideways.
-- **Four rows** of words and video (Mia, Spex Office, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
+- **Four rows** of words and video (Mia, Spex Office, Spex, the Report Writer). `assets/rows/<name>-{wide|phone}`
   `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
-  never while the page loads; it plays at half in view. Three more, 16:10 and 4:5, stand under "Inside the app" (`.nr-clip`): the smoke alarm, the house facts and the Report Writer sorting two inspections. "Hear Mia" / "Hear Spex" start it over with sound. Where
+  never while the page loads; it plays at half in view. The Report Writer's (sorting two inspections) is 16:10, and 4:5 on an upright phone (`.nr-clip`). "Hear Mia" / "Hear Spex" start it over with sound. Where
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
-- **After the rows:** the app's three recordings, the guide links, then the plan buttons in one centred column and the
+- **For agents and their clients** (`.agents`): three screens of the sample report, three points and a button to /sample.
+  Below 960 px wide (or under 520 px tall) the three screens are one row to swipe. The board's Report Writer badge
+  goes to this section's heading.
+- **Who Gablewalk is for** (`.who`): six kinds of inspectors, above the guide links; one lined card on phones and tablets.
+- **After the rows:** the agents section, who Gablewalk is for, the guide links, then the plan buttons in one centred column and the
   footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
   `tools/report_pictures.js` made the pictures of the product shot that stood here until 2026-12-25.
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own
@@ -63,7 +67,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 node tools/serve.js &              # the site at http://localhost:4173/, with clean URLs like Vercel's
 node tools/check_home.js           # the In/Out board (check_board.js), Stripe messages, keyboard, tap targets
 node tools/check_home-rows.js      # the page's videos; BROWSER=webkit for Safari's engine
-node tools/check_home-more.js      # the header's button, the app banner, the tour
+node tools/check_home-more.js      # the header's button, the app banner, the Report Writer's row
 node tools/make-images.js          # redraws the tab icons and the link-preview picture (save share.png as share.jpg, quality 88)
 python3 -I tools/undo_checks.py . --rows    # breaks the page one way at a time and sees that a check fails (commit first)
 ```

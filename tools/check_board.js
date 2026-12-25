@@ -87,7 +87,7 @@ module.exports = async function (browser, url, ok) {
 
     const tips = await page.evaluate(() => [...document.querySelectorAll('.bd-card')].map((b) => b.getAttribute('aria-label') + '/' + getComputedStyle(b.querySelector('.bd-tip')).visibility));
     ok('board: three badges, named, their labels not shown until pointed at', tips.join(' ') === 'Call Mia/hidden Meet the Booker/hidden See a finished report/hidden', tips.join(' '));
-    for (const [i, id] of [[1, 'office-h'], [2, 'report-h']]) {
+    for (const [i, id] of [[1, 'office-h'], [2, 'agents-h']]) {
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await sleep(300);
       await page.locator('.bd-card').nth(i).click();
@@ -190,7 +190,7 @@ module.exports = async function (browser, url, ok) {
     const r = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
       const words = [...document.querySelectorAll('.hero-in h1 span, .hero-in h1 .hl, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
-      document.querySelectorAll('.hero-in .eyebrow, .hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
+      document.querySelectorAll('.hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
       const bd = document.querySelector('.bd'), shown = getComputedStyle(bd.parentNode).display !== 'none';
       const parts = shown ? [...bd.querySelectorAll('.bd-rail, .bd-card')].map(box) : [];
       let gap = 1e9;
