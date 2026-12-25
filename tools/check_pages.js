@@ -169,7 +169,7 @@ async function open(browser, name, opts) {
     ok('signed-in pages: none of the eleven carries the directory badge row', badged.length === 0, badged.join(', '));
   });
 
-  // ---- "Featured on" (the directory badges) is on the home page and on no other page (2026-12-23)
+  // ---- "Featured on" (the directory badges) is on no page (off the home page too since 2026-12-25)
   await group('featured on', async () => {
     const all = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5));
     const badged = [];
@@ -177,7 +177,7 @@ async function open(browser, name, opts) {
       const res = await fetch(url + (name === 'index' ? '' : name === '404' ? 'no-such-page' : name));
       if (/foot-badge|>Featured on</.test(await res.text())) badged.push(name);
     }
-    ok('featured on: on the home page and on no other page', same(badged, ['index']), all.length + ' pages looked at, carried by: ' + badged.join(', '));
+    ok('featured on: on no page', same(badged, []), all.length + ' pages looked at, carried by: ' + badged.join(', '));
   });
 
   // ---- the pricing page: the plan, and its card

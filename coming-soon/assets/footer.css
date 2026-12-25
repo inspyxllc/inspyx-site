@@ -1,7 +1,7 @@
 /* The site's footer: one look on every public page (the home page, the pricing and policy pages, and the guides).
    A black band closes every page (2026-12-21, Moises: "Build the dark footer", from the mockup he was shown): a soft
    blue glow at its top, the tagline as a closing headline with the plan and the app, then the brand, the social
-   profiles and three link columns, the listings that feature Gablewalk, the policies, and a faded wordmark.
+   profiles and three link columns, the policies, and a faded wordmark.
    Black, the home page's waitlist black, so the home page's script can give the screen's edges the same ground.
    A phone gets one stacked column; a wide footer (its own width, not the window's, so the home page's tablet column
    keeps the phone layout) gets the brand on the left and three link columns.
@@ -29,7 +29,7 @@ footer.sf a:focus-visible{outline:3px solid #fff; outline-offset:3px; border-rad
 footer.sf nav{display:block; margin:0; gap:0; justify-content:flex-start}
 footer.sf nav a{padding:0; height:auto; min-width:0; font-size:15px; font-weight:400}
 
-.sf-cta, .sf-in, .sf-feat, .sf-base, .sf-wm{max-width:1176px; margin-left:auto; margin-right:auto}
+.sf-cta, .sf-in, .sf-base, .sf-wm{max-width:1176px; margin-left:auto; margin-right:auto}
 
 /* The closing headline and its two buttons. */
 .sf-cta{display:flex; flex-direction:column; gap:26px; padding:64px 0 48px; margin-bottom:44px; border-bottom:1px solid rgba(255,255,255,.12)}
@@ -68,15 +68,6 @@ footer.sf .sf-col a:hover, footer.sf .sf-contact a:hover{color:#fff}
 footer.sf .sf-contact a[href^="tel:"]{font-size:15px; font-weight:600; letter-spacing:-.01em; color:#fff}
 footer.sf .sf-contact address span{display:block; padding-top:6px; font-size:14px; color:#8E8E93}
 
-/* The listings that feature Gablewalk: one quiet row between two hairlines. Five of the six badges are black, so on
-   this ground they sit as part of it. */
-.sf-feat{display:flex; flex-direction:column; gap:10px; margin-top:32px; padding:20px 0 16px; border-top:1px solid rgba(255,255,255,.12)}
-footer.sf .sf-feat .sf-h{margin:0; color:#8E8E93}
-footer.sf .foot-badge{display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:4px 10px; margin:0; max-width:none}
-footer.sf .foot-badge a{display:inline-flex; align-items:center; min-height:44px; padding:0; border-radius:8px; transition:transform .18s ease, opacity .18s ease}
-footer.sf .foot-badge a:hover{transform:translateY(-2px)}
-footer.sf .foot-badge img{display:block; width:auto; height:30px; border-radius:7px}
-
 /* The last line: who we are on the left, the policies on the right. */
 .sf-base{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 24px; padding-top:6px; border-top:1px solid rgba(255,255,255,.12); font-size:13px}
 .sf-in + .sf-base{margin-top:32px}
@@ -100,7 +91,6 @@ footer.sf .sf-base nav a:hover{color:#fff}
   footer.sf .sf-col a, footer.sf .sf-contact a{min-height:34px}
   footer.sf .sf-contact a[href^="tel:"]{min-height:38px}
   footer.sf .sf-h{margin-bottom:8px}
-  .sf-feat{flex-direction:row; align-items:center; gap:20px; margin-top:52px}
   .sf-in + .sf-base{margin-top:52px}
   footer.sf .sf-base p{padding:12px 0}
 }
@@ -112,6 +102,6 @@ footer.sf .sf-base nav a:hover{color:#fff}
   footer.sf .sf-contact a[href^="tel:"]{min-height:44px}
 }
 @media (prefers-reduced-motion: reduce){
-  footer.sf .sf-social a, footer.sf .foot-badge a, footer.sf .sf-btn{transition:none}
-  footer.sf .sf-social a:hover, footer.sf .foot-badge a:hover, footer.sf .sf-btn:hover{transform:none}
+  footer.sf .sf-social a, footer.sf .sf-btn{transition:none}
+  footer.sf .sf-social a:hover, footer.sf .sf-btn:hover{transform:none}
 }

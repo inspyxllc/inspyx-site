@@ -1,5 +1,5 @@
-/* The Gablewalk home page: the four videos, the waitlist form, the promise's place under the first
-   screen's buttons, and the report's product shot. Plain JavaScript, no libraries. The words all live in index.html.
+/* The Gablewalk home page: the four videos, the waitlist form and the promise's place under the first
+   screen's buttons. Plain JavaScript, no libraries. The words all live in index.html.
    The page loads the minified copy of this file, home.min.<hash>.js (the first 8 of its SHA-256): after a change here,
    make it again with esbuild --minify and name it in index.html and vercel.json. */
 (function () {
@@ -430,37 +430,5 @@ else if (p.nextElementSibling !== row) row.parentNode.insertBefore(p, row);
 }
 place();
 if (wide.addEventListener) wide.addEventListener('change', place); else if (wide.addListener) wide.addListener(place);
-})();
-
-/* The report's product shot: --p runs 0 to 1 as it scrolls into view, and the stylesheet
-   turns the phone toward the reader by it. With "reduce motion" on it is left alone, at its resting pose. */
-(function () {
-var shot = doc.querySelector('[data-shot]');
-if (!shot || !window.requestAnimationFrame) return;
-if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-var asked = false;
-function turn() {
-asked = false;
-var r = shot.getBoundingClientRect(), vh = window.innerHeight || 1;
-var p = (vh - r.top) / (vh * 0.62 + r.height * 0.3);
-shot.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
-}
-function ask() { if (!asked) { asked = true; window.requestAnimationFrame(turn); } }
-window.addEventListener('scroll', ask, { passive: true });
-window.addEventListener('resize', ask);
-turn();
-// a mouse over the stage leans the scene a little toward it (never on touch screens, where a finger is scrolling)
-if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-shot.addEventListener('pointermove', function (e) {
-if (e.pointerType && e.pointerType !== 'mouse') return;
-var r = shot.getBoundingClientRect();
-if (!r.width || !r.height) return;
-shot.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
-shot.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
-});
-shot.addEventListener('pointerleave', function () {
-shot.style.setProperty('--mx', '0');
-shot.style.setProperty('--my', '0');
-});
 })();
 })();

@@ -14,7 +14,7 @@
   /* the glass of the header bar */
   --glass:rgba(255,255,255,.8); --glass-bar:rgba(255,255,255,.74);
   --glass-edge:rgba(255,255,255,.7); --glass-edge-bar:rgba(255,255,255,.65);
-  --glass-ink:var(--ink); --glass-ink-soft:var(--ink-soft); --glass-chip:rgba(0,0,0,.06);
+  --glass-ink:var(--ink); --glass-ink-soft:var(--ink-soft);
   --glass-btn:#000; --glass-btn-ink:#fff; --glass-mark:#000;
 }
 *{box-sizing:border-box}
@@ -134,86 +134,17 @@ a.logo{min-height:44px}
 .cta{display:flex; flex-wrap:wrap; gap:10px; margin-top:clamp(10px, calc(6.218svh - 30.97px), 22px)}
 @media (prefers-reduced-motion:no-preference){
 }
-.tag{align-self:flex-start; display:flex; align-items:center; gap:6px; height:26px; padding:0 11px 0 8px; border-radius:999px; background:var(--glass-chip); color:var(--ink-soft); font-size:12.5px; font-weight:600}
-.tag svg{display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
-.tag-now{color:var(--ink)}
-.tag-now svg{stroke-width:1.8}
 .kicker{margin-top:4px; font-size:15px; font-weight:600; color:var(--ink-soft)}
 
-/* The rest of the page: the report, then the tour */
+/* The rest of the page: the tour */
 .sheet{position:relative; z-index:2; display:flex; flex-direction:column; background:var(--bg); border-radius:32px 32px 0 0; padding:0 max(20px, env(safe-area-inset-right, 0px)) 44px max(20px, env(safe-area-inset-left, 0px)); box-shadow:0 -30px 60px -30px rgba(0,0,0,.5)}
 .sheet-in{display:flex; flex-direction:column}
-/* The finished report as a product shot: the web report on a phone that stands at an angle, with three cards
-   floating beside it (a finding's video, the inspector's signature, the PDF). The stage gives all of them one
-   point of view, so they read as one scene.
-   --p runs from 0 to 1 as the stage scrolls into view (home.js) and turns the phone toward the reader; with
-   no script, or with "reduce motion" on, it stays at 1, the resting pose. --mx and --my follow a mouse over
-   the stage (each from -1 to 1) and lean the scene a little toward it; they stay 0 on touch screens. */
-/* The stage runs from edge to edge of the screen and cuts off what would stand out sideways: a card on its way
-   in may not make the page wider than the screen (a phone's browser would then shrink the whole page). */
-/* The phone stands 88 px above the sheet's top edge. */
-.shot{position:relative; margin:-88px calc(-1 * max(20px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(20px, env(safe-area-inset-left, 0px))); overflow-x:clip}
-.shot-stage{position:relative; height:532px; perspective:1250px; perspective-origin:50% 45%}
-.shot-glow{position:absolute; left:0; right:0; top:120px; height:380px; margin:0 auto; max-width:470px; border-radius:50%; background:radial-gradient(closest-side, rgba(31,78,121,.22), rgba(31,78,121,0)); pointer-events:none}
-.shot-floor{position:absolute; left:50%; top:466px; width:250px; height:44px; margin-left:-125px; border-radius:50%; background:radial-gradient(closest-side, rgba(8,12,24,.24), rgba(8,12,24,0)); pointer-events:none}
-.ph{position:absolute; left:50%; top:0; width:212px; margin-left:-106px; transform-style:preserve-3d; transition:transform .3s ease-out;
-  transform:rotateY(calc(-34deg + 16deg * var(--p, 1) + 5deg * var(--mx, 0))) rotateX(calc(13deg - 6deg * var(--p, 1) - 4deg * var(--my, 0))) rotateZ(calc(3deg - 2deg * var(--p, 1)))}
-.ph-edge{position:absolute; inset:0; border-radius:38px; background:linear-gradient(180deg, #2B2E34, #050506); transform:translateZ(-9px)}
-.ph-body{position:relative; padding:7px; border-radius:38px; background:linear-gradient(145deg, #4A4E57 0%, #111216 30%, #1D1F24 100%); box-shadow:0 0 0 1px rgba(255,255,255,.10) inset, 0 50px 60px -30px rgba(8,12,24,.6), 0 22px 28px -18px rgba(8,12,24,.45)}
-.ph-in{position:relative; overflow:hidden; border-radius:31px; background:#fff}
-.ph-bar{display:flex; align-items:center; justify-content:space-between; height:30px; padding:0 18px 0 22px; font-size:11px; font-weight:600; color:#111}
-.ph-bar svg{display:block; width:42px; height:11px; fill:currentColor}
-.ph-screen{display:block; width:100%; height:auto}
-.ph-island{position:absolute; left:50%; top:14px; width:58px; height:17px; margin-left:-29px; border-radius:9px; background:#000}
-.ph-gloss{position:absolute; inset:0; background:linear-gradient(rgba(255,255,255,0) 88%, #fff 98%), linear-gradient(118deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 30%); pointer-events:none}
-.fl{position:absolute; margin:0; border-radius:18px; background:#fff; box-shadow:0 34px 50px -24px rgba(8,12,24,.5), 0 10px 18px -10px rgba(8,12,24,.22), 0 0 0 1px rgba(8,12,24,.06); transition:transform .3s ease-out}
-.fl b{display:block; font-size:13.5px; font-weight:700; letter-spacing:-.01em; color:var(--ink)}
-.fl-sub{display:block; font-size:11.5px; color:var(--ink-faint)}
-.fl figcaption{padding:8px 4px 0}
-.fl-clip{right:max(16px, calc(50% - 176px)); top:264px; width:142px; padding:7px 7px 10px;
-  transform:translate3d(calc(36px * (1 - var(--p, 1)) + 9px * var(--mx, 0)), calc(6px * var(--my, 0)), 80px) rotateY(-16deg) rotateX(5deg)}
-.fl-media{position:relative; overflow:hidden; border-radius:12px}
-.fl-media img{display:block; width:100%; height:auto}
-.fl-kind{position:absolute; left:6px; top:6px; display:flex; align-items:center; gap:4px; height:20px; padding:0 8px 0 6px; border-radius:10px; background:rgba(255,255,255,.94); font-size:10.5px; font-weight:700; color:var(--ink)}
-.fl-kind svg{display:block; width:12px; height:10px; fill:currentColor}
-.fl-play{position:absolute; left:50%; top:50%; display:grid; place-items:center; width:40px; height:40px; margin:-20px 0 0 -20px; border-radius:50%; background:rgba(255,255,255,.95); box-shadow:0 6px 16px rgba(0,0,0,.35)}
-.fl-play svg{display:block; width:15px; height:16px; margin-left:3px; fill:#1F4E79}
-.fl-time{position:absolute; right:6px; bottom:6px; height:18px; padding:0 6px; border-radius:9px; background:rgba(0,0,0,.66); color:#fff; font-size:10.5px; font-weight:600; line-height:18px}
-.fl-cat{display:inline-block; margin-bottom:3px; padding:2px 7px; border-radius:6px; background:#FDEFD9; color:#A4560A; font-size:10px; font-weight:700}
-.fl-sign{left:max(26px, calc(50% - 172px)); top:388px; width:158px; padding:11px 12px 11px;
-  transform:translate3d(calc(-36px * (1 - var(--p, 1)) + 6px * var(--mx, 0)), calc(4px * var(--my, 0)), 60px) rotateY(20deg) rotateX(4deg) rotateZ(-2deg)}
-.fl-sign figcaption{padding:5px 0 0}
-.fl-lab{display:block; font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; color:var(--ink-faint)}
-.fl-sig{display:block; width:100%; height:auto; margin-top:3px; padding-bottom:2px; border-bottom:1px solid rgba(0,0,0,.14)}
-.fl-pdf{left:max(28px, calc(50% - 170px)); top:108px; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 6px; border-radius:14px; font-size:12.5px; font-weight:600; color:var(--ink); white-space:nowrap;
-  transform:translate3d(calc(-18px * (1 - var(--p, 1)) + 12px * var(--mx, 0)), calc(8px * var(--my, 0)), 100px) rotateY(18deg) rotateX(6deg)}
-.fl-ic{display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:#1F4E79; color:#fff}
-.fl-ic svg{display:block; width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
-/* the cards drift a little, each at its own pace */
-@keyframes shot-drift{0%,100%{translate:0 0} 50%{translate:0 -7px}}
-.fl{animation:shot-drift 6.6s ease-in-out infinite}
-.fl-sign{animation-duration:7.8s; animation-delay:-2.2s}
-.fl-pdf{animation-duration:5.8s; animation-delay:-3.5s}
-/* between a phone and a desk screen (a tablet upright, a phone on its side) the same scene, a size larger */
-@media (min-width:600px){
-  .shot-stage{transform:scale(1.3); transform-origin:50% 0; margin-bottom:160px}
-}
-.pages-say{margin:22px auto 0; max-width:31em; text-align:center; font-size:16px; line-height:1.45; color:var(--ink-soft)}
-.pages-tag{align-self:center; margin-top:14px}
-.pages-note{margin-top:12px; text-align:center; font-size:14px; color:var(--ink-faint)}
-
-/* The definition: one plain sentence under the sheet, for people and search engines to read and quote */
-.def{position:relative; z-index:2; background:var(--bg); padding:0 max(20px, env(safe-area-inset-right, 0px)) 52px max(20px, env(safe-area-inset-left, 0px))}
-.def p{font-size:17px; line-height:1.55; font-weight:400; color:var(--ink-soft); text-wrap:pretty}
-
-/* The guides (2026-12-21, his "Build them": moved above the plans, after the summary). One grouped list of rows,
+/* The guides (2026-12-21, his "Build them": moved above the plans). One grouped list of rows,
    the places round buttons; every link is a tap target of at least 44 px on any screen (the iPad's were 19 px). */
-.guides-home{position:relative; z-index:2; background:var(--bg); padding:8px max(20px, env(safe-area-inset-right, 0px)) 72px max(20px, env(safe-area-inset-left, 0px))}
+.guides-home{position:relative; z-index:2; background:var(--bg); padding:28px max(20px, env(safe-area-inset-right, 0px)) 72px max(20px, env(safe-area-inset-left, 0px))}
 .guides-in{display:flex; flex-direction:column; gap:22px}
-.guides-text{display:flex; flex-direction:column; gap:10px}
 .guides-home h2{font-size:26px; line-height:1.15; letter-spacing:-.02em; font-weight:700; color:var(--ink); text-wrap:balance}
 .guides-home h3{font-size:15px; line-height:1.35; font-weight:600; color:var(--ink-faint)}
-.guides-text p{font-size:16px; line-height:1.5; color:var(--ink-soft)}
 .guides-list{list-style:none; margin:0; padding:0; background:var(--alt); border-radius:20px; overflow:hidden}
 .guides-list li + li{border-top:1px solid rgba(0,0,0,.07)}
 .guides-list a{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 20px; font-size:17px; font-weight:500; color:var(--ink); text-decoration:none}
@@ -225,39 +156,21 @@ a.logo{min-height:44px}
 .guides-places a{display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid rgba(0,0,0,.14); font-size:15px; font-weight:500; color:var(--ink); text-decoration:none}
 .guides-places a:hover{border-color:var(--ink)}
 
-/* The close: the plans (the waitlist once; #waitlist stays its anchor). It carries the blue glow the footer opens
+/* The close: the plan buttons, one centred column (#waitlist stays its anchor). It carries the blue glow the footer opens
    with on the other pages: here the footer follows it on the same black (2026-12-21). */
 .wait{position:relative; z-index:2; overflow:hidden; background:#000; color:#fff; padding:calc(92px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px))}
 .wait::before{content:""; position:absolute; left:50%; top:-260px; width:1100px; max-width:180%; height:520px; transform:translateX(-50%); background:radial-gradient(closest-side, rgba(52,120,246,.30), rgba(52,120,246,0)); pointer-events:none}
-.wait-in{position:relative; display:flex; flex-direction:column; gap:28px}
+.wait-in{position:relative; display:flex; flex-direction:column; align-items:center; gap:28px; text-align:center}
 .wait-main, .wait-side{display:flex; flex-direction:column; gap:16px}
-/* The prices, one row each; the live spots left sit under their tier (places.js fills them, or leaves them out) */
-.plans{list-style:none; margin:4px 0 0; padding:0; border-top:1px solid rgba(255,255,255,.16)}
-.plans li{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px 16px; align-items:baseline; padding:14px 0; border-bottom:1px solid rgba(255,255,255,.16)}
-.plans li.plan-add{margin-top:22px; border-top:1px solid rgba(255,255,255,.16)}
-/* (one hairline above the add-ons, not two) */
-.plans li:has(+ .plan-add){border-bottom:0}
-.plan-n, .plan-p{font-size:17px; line-height:1.35; font-weight:600; color:#fff}
-.plan-p{font-variant-numeric:tabular-nums; white-space:nowrap}
-.plan-s{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:14.5px; line-height:1.4; color:rgba(255,255,255,.66)}
-.plan-s .spot-pill{padding:3px 10px; gap:7px; font-size:13px}
-.plan-s .spot-pill::before{width:7px; height:7px}
-.plan-more{display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.07); color:#fff; font-size:13.5px; font-weight:600; text-decoration:none; transition:background-color .15s ease, border-color .15s ease}
-.plan-more:hover{background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.6); color:#fff}
+.wait-side{width:100%; max-width:400px}
 /* the two other plans, as links under the two buttons (each a 44 px tap target) */
-.wait-more{display:flex; flex-wrap:wrap; gap:0 22px; margin-top:-6px}
+.wait-more{display:flex; flex-wrap:wrap; justify-content:center; gap:0 22px; margin-top:-6px}
 .wait-more a{display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#fff; text-decoration:underline; text-decoration-color:rgba(255,255,255,.4); text-underline-offset:4px}
 .wait-more a:hover{text-decoration-color:#fff}
-/* the footer under the plans: no glow of its own (the plans carry it), a hairline where it begins */
+/* the footer under the close: no glow of its own (the close carries it), a hairline where it begins */
 .foot.sf::before{display:none}
 .foot.sf .sf-in{padding-top:48px; border-top:1px solid rgba(255,255,255,.12)}
 .wait h2{font-size:32px; line-height:1.08; letter-spacing:-.02em; font-weight:700}
-.spot-pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; font-size:14px; line-height:1.35; font-weight:600; font-variant-numeric:tabular-nums; max-width:100%}
-.spot-pill::before{content:""; width:8px; height:8px; flex:none; border-radius:50%}
-.spot-pill.is-open{background:rgba(48,209,88,.14); color:#9BF0B4; border:1px solid rgba(48,209,88,.34)}
-.spot-pill.is-open::before{background:#30D158; box-shadow:0 0 0 3px rgba(48,209,88,.24)}
-.spot-pill.is-full{background:rgba(255,255,255,.08); color:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.18)}
-.spot-pill.is-full::before{background:rgba(255,255,255,.45)}
 .wait-acts{display:flex; flex-wrap:wrap; gap:10px; margin-top:4px}
 .wait-acts .btn{flex:1 1 170px}
 .btn-outline{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.46); box-shadow:none}
@@ -281,14 +194,14 @@ a.logo{min-height:44px}
 @media (min-width:521px) and (max-width:959px), (min-width:960px) and (max-height:519px){
   html,body{background:var(--night)}
   .foot, .guides-home{max-width:var(--col); margin:0 auto}
+  /* the sheet's column begins where the rows' full-width white ends: room above its first words */
+  .sheet{padding-top:48px}
 }
 
 /* Inside the app: two recordings of the app, each in one of the self-playing video rows (see .nr). */
-.tour{margin-top:56px}
 .tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
 .tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
 .tour-clips{margin-top:44px}
-.tour-note{margin:12px 0 0; text-align:center; font-size:14px; color:var(--ink-faint)}
 
 /* Wide screens: the words stand over the picture in a column on the left. --m is the side margin (the words' left edge
    and the header's two ends), --hw the first screen's words. The type follows the window's width and, for a short
@@ -309,75 +222,34 @@ a.logo{min-height:44px}
   .sub{margin-top:20px; font-size:22px}
   .hero .btn{margin-top:30px; height:60px; padding:0 34px; font-size:19px}
   .promise{order:1; margin-top:16px; font-size:16px}
-  .tag{height:30px; padding:0 13px 0 10px; font-size:13.5px}
   .kicker{margin-top:8px; font-size:clamp(15px, 1.2vw, 19px)}
   .sheet{border-radius:56px 56px 0 0; padding:0 40px 96px}
   .sheet-in{width:100%; max-width:1040px; margin:0 auto}
-  .shot{margin:64px -40px 0}
-  .shot-stage{height:750px; perspective:1700px; transform:none; margin-bottom:0}
-  .shot-glow{top:150px; max-width:780px; height:580px}
-  .shot-floor{top:662px; width:360px; height:62px; margin-left:-180px}
-  .ph{width:300px; margin-left:-150px}
-  .ph-edge,.ph-body{border-radius:52px}
-  .ph-edge{transform:translateZ(-12px)}
-  .ph-body{padding:10px}
-  .ph-in{border-radius:43px}
-  .ph-bar{height:42px; padding:0 26px 0 32px; font-size:15px}
-  .ph-bar svg{width:58px; height:15px}
-  .ph-island{top:20px; width:82px; height:24px; margin-left:-41px; border-radius:12px}
-  .fl{border-radius:24px}
-  .fl b{font-size:19px}
-  .fl-sub{font-size:15px}
-  .fl figcaption{padding:12px 6px 2px}
-  .fl-clip{right:calc(50% - 372px); top:356px; width:232px; padding:10px 10px 14px}
-  .fl-media{border-radius:16px}
-  .fl-kind{left:9px; top:9px; height:28px; padding:0 11px 0 9px; border-radius:14px; font-size:13.5px; gap:6px}
-  .fl-kind svg{width:15px; height:13px}
-  .fl-play{width:60px; height:60px; margin:-30px 0 0 -30px}
-  .fl-play svg{width:22px; height:24px; margin-left:4px}
-  .fl-time{right:9px; bottom:9px; height:25px; padding:0 9px; border-radius:13px; font-size:13.5px; line-height:25px}
-  .fl-cat{margin-bottom:5px; padding:3px 9px; border-radius:8px; font-size:12.5px}
-  .fl-sign{left:calc(50% - 380px); top:540px; width:232px; padding:16px 18px 16px}
-  .fl-lab{font-size:11.5px; letter-spacing:.12em}
-  .fl-pdf{left:calc(50% - 356px); top:150px; height:56px; padding:0 20px 0 9px; border-radius:19px; font-size:16.5px; gap:11px}
-  .fl-ic{width:38px; height:38px; border-radius:12px}
-  .fl-ic svg{width:20px; height:20px}
-  .pages-say{margin-top:34px; font-size:19px}
-  .pages-tag{margin-top:18px}
-  .pages-note{margin-top:14px; font-size:15px}
-  .tour{margin-top:104px}
   .tour-k{font-size:17px}
   .tour h2{margin-top:8px; font-size:44px}
-  .tour-note{margin-top:56px; font-size:15px}
-  /* the summary and the guides share the sheet's column (1,040 px), the plans the footer's (1,176 px), so each
-     band of the page's end has one left edge */
-  .def{padding:0 max(40px, calc((100% - 1040px) / 2)) 72px}
-  .def p{max-width:760px; font-size:20px}
+  /* the guides share the sheet's column (1,040 px) */
   .guides-home{padding:24px max(40px, calc((100% - 1040px) / 2)) 120px}
-  .guides-in{display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1fr); gap:32px 72px; align-items:start}
+  .guides-in{display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:32px 72px; align-items:start}
   .guides-text, .guides-places{grid-column:1}
   .guides-list{grid-column:2; grid-row:1 / span 2}
   .guides-home h2{font-size:34px}
   .wait{padding:120px max(24px, calc((100% - 1176px) / 2)) 104px}
-  .wait-in{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 400px); gap:40px 96px; align-items:start}
-  .wait-side{padding-top:12px}
+  .wait-in{gap:40px}
   .wait-side .wait-acts{flex-direction:column}
   .wait-side .wait-acts .btn{flex:none}
   .wait h2{font-size:48px}
   .foot{padding:48px 40px 64px}
 }
-/* On a large monitor (1920 px wide and more) the summary and the guides grow with the window, up to a 1,360 px
+/* On a large monitor (1920 px wide and more) the guides grow with the window, up to a 1,360 px
    column. Width only: nothing moves out of its place in the page or its order. */
 @media (min-width:1920px) and (min-height:520px){
-  .def, .guides-home{padding-left:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2)); padding-right:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2))}
+  .guides-home{padding-left:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2)); padding-right:max(40px, calc((100% - min(1360px, 100% - 160px)) / 2))}
 }
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .btn,.plan-more,.bar-link{transition:none}
+  .btn,.bar-link{transition:none}
   .bar,.bar .btn,.bar .logo,.bar .logo path{transition:none}
-  .fl{animation:none}
-  .ph,.fl{transition:none}
 }
 
 /* "Try Spex now": its look is here, in the page, so the first screen is whole at its first paint; the overlay's own
@@ -493,12 +365,6 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .rv-foot nav{margin-top:6px}
 .rv-foot nav a{display:inline-block; margin:0 8px}
 
-.foot-badge{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
-/* phones: every footer badge is a tap target of at least 44 px */
-@media (max-width:520px){
-.foot-badge a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-}
-
 /* The home page as a normal page: the first screen with the In/Out board, then four rows of words and video. */
 .story-n{position:relative}
 .story-n .hero{position:relative;isolation:isolate}
@@ -510,7 +376,6 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .nr{display:flex;flex-direction:column;gap:22px;max-width:640px;margin:0 auto}
 .nr+.nr{margin-top:72px}
 .nr-words{display:flex;flex-direction:column;gap:10px;min-width:0}
-.nr-words .tag{margin:0}
 .nr-words .kicker{margin:4px 0 0;font-size:17px}
 .nr-words h2,.nr-words h3{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
 .nr-words .say{margin:2px 0 0;font-size:17px;line-height:1.45;color:var(--ink-soft)}
