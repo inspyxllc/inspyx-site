@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-gate="in">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spex Office by Gablewalk</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="/assets/desk.css">
+<script src="/assets/auth.js"></script>
+<script src="/assets/desk.js" defer></script>
+</head>
+<body>
+<header class="desk-bar">
+<a class="logo" href="/" aria-label="Gablewalk, home">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M31.72 13A16 16 0 1 0 31.97 17L18.5 17A0.5 0.5 0 0 0 18 17.5L18 20.5A0.5 0.5 0 0 0 18.5 21L22.5 21A0.5 0.5 0 0 1 23 21.5L23 24.5A0.5 0.5 0 0 1 22.5 25L9.5 25A0.5 0.5 0 0 1 9 24.5L9 13.21A0.5 0.5 0 0 1 9.15 12.85L15.65 6.35A0.5 0.5 0 0 1 16.35 6.35L22.85 12.85A0.5 0.5 0 0 0 23.21 13L31.72 13Z" fill="#0B0D10" stroke="none"/></svg>
+<span>GABLEWALK</span>
+</a>
+<span class="desk-name">Spex Office</span>
+<button class="pill ghost" type="button" data-home hidden>Start something new</button>
+</header>
+
+<main class="desk" data-desk hidden>
+
+<div class="page-state" data-page-state role="status">
+<p data-state="loading">Opening Spex Office…</p>
+<p data-state="role" hidden>This page is for inspectors. A sign-in for office staff can't use it.</p>
+<p data-state="off" hidden>Spex Office isn't switched on for your account.</p>
+<p data-state="missing" hidden>That job isn't here.</p>
+<p data-state="failed" hidden>Couldn't reach Gablewalk. Check your connection and try again.</p>
+</div>
+<button class="pill" type="button" data-again hidden>Try again</button>
+
+<div class="say" role="alert">
+<p data-say="failed" hidden>That didn't go through. Try again.</p>
+<p data-say="save" hidden>Couldn't save your change. Try again before you approve.</p>
+<p data-say="rating" hidden>Choose a rating first, then approve.</p>
+<p data-say="published" hidden>This inspection's report is already published, so nothing more can be added to it.</p>
+<p data-say="changed" hidden>This changed since you opened it. Look it over again, then approve.</p>
+<p data-say="words" hidden>Write what you want done first.</p>
+<p data-say="start" hidden>Couldn't send that. Your files are still here. Try again.</p>
+<p data-say="photo" hidden>Couldn't open a photo. Try again in a moment.</p>
+<p data-say="stale" hidden>Couldn't check for news. Trying again.</p>
+<p data-say="allowance" hidden>This month's allowance for Spex Office is used up, so this job can't start yet. What you wrote and the files you chose are still here.</p>
+<p data-say="busy" hidden>Another job is still running. Carry on with this one when it has finished.</p>
+<p data-say="used-up" hidden>This month's allowance for Spex Office is used up, so this job can't carry on yet.</p>
+<p data-say="wide" hidden>That folder is too big to allow. Choose a folder inside it, such as the one your inspection files go to.</p>
+</div>
+
+<!-- Give the job -->
+<div class="tell" data-view="tell" hidden>
+<section class="tell-ask">
+<h1>What needs to get done?</h1>
+<label class="ask-label" for="ask">Say it the way you would to someone who works for you.</label>
+<textarea id="ask" data-ask rows="5" maxlength="4000"></textarea>
+<div class="examples" role="group" aria-labelledby="examples-title">
+<span id="examples-title">Or start from one of these:</span>
+<button class="example" type="button" data-example>I did two inspections today. Sort everything and draft both reports.</button>
+<button class="example" type="button" data-example>Make me a condo template from my usual one, without the roof and the yard.</button>
+<button class="example" type="button" data-example>Change my booking hours to 8 to 5, Monday to Friday.</button>
+</div>
+<fieldset class="recent-insp" data-recent-insp hidden>
+<legend>Which inspections is it about? Leave these empty to have it worked out from what you wrote.</legend>
+<ul data-insp-list></ul>
+</fieldset>
+<div class="go">
+<button class="pill dark big" type="button" data-start>Get started</button>
+<span data-web>You can close the computer once it's all sent.</span>
+<span data-app hidden>Keep this app open. It may need files from this computer.</span>
+</div>
+<div class="meter" data-meter hidden>
+<p class="meter-line"><strong id="meter-left" data-meter-left></strong> <span data-meter-jobs></span></p>
+<progress data-meter-bar max="100" value="0" aria-labelledby="meter-left"></progress>
+<p class="meter-warn" data-meter-warn="low" hidden>A quarter or less of this month is left.</p>
+<p class="meter-warn" data-meter-warn="lower" hidden>Almost all of this month is used.</p>
+<p class="meter-date" data-meter-date></p>
+</div>
+</section>
+<section class="tell-files" aria-labelledby="files-title">
+<h2 id="files-title">Files, if the job needs them</h2>
+<div class="drop" data-drop>
+<p>Drop photos, voice recordings and notes here. They don't need sorting.</p>
+<div class="drop-acts">
+<button class="pill" type="button" data-pick-files>Choose files</button>
+<button class="pill" type="button" data-pick-folder>Choose a folder</button>
+</div>
+<input type="file" multiple data-files hidden accept="image/*,.heic,.heif,.m4a,.mp3,.wav,.aac,.txt,.md">
+<input type="file" multiple data-folder hidden webkitdirectory>
+</div>
+<p class="reading" data-reading role="status"></p>
+<p class="added-again" data-again-count role="status"></p>
+<div class="added" data-added></div>
+<div class="cant" data-cant hidden>
+<h3>Not added</h3>
+<ul data-cant-list></ul>
+<button class="pill small" type="button" data-cant-clear>Clear this list</button>
+</div>
+<div class="allowed" data-app hidden>
+<h3>Folders on this computer it may look in</h3>
+<p>It only reads them. You can also start with no files: say which job, and it looks for them here.</p>
+<ul data-allowed-list></ul>
+<p data-allowed-none hidden>No folders yet.</p>
+<button class="pill small" type="button" data-allow>Add a folder</button>
+</div>
+<p class="note-line">Work already on your phone is here too, so you only add what is missing.</p>
+</section>
+<section class="sending" data-sending hidden aria-labelledby="send-title">
+<h2 id="send-title" data-with-files>Sending your files</h2>
+<p data-send-line data-with-files role="status"></p>
+<progress data-with-files data-send-bar max="1" value="0" aria-labelledby="send-title"></progress>
+<div data-missing hidden>
+<p>These didn't arrive. The work starts once they do.</p>
+<ul data-missing-list></ul>
+<button class="pill dark" type="button" data-resend>Send them again</button>
+</div>
+<div data-unstarted hidden>
+<p data-with-files>Your files are sent, but the work hasn't started.</p>
+<p data-no-files hidden>The work hasn't started.</p>
+<button class="pill dark" type="button" data-restart>Try again</button>
+</div>
+</section>
+<section class="jobs" data-jobs hidden aria-labelledby="jobs-title">
+<h2 id="jobs-title">Recent work</h2>
+<ul data-job-list></ul>
+</section>
+</div>
+
+<!-- The work -->
+<div class="work" data-view="work" hidden>
+<div>
+<h1 data-work-title tabindex="-1"></h1>
+<p class="lede" data-work-request></p>
+<p class="doing" data-doing role="status"></p>
+</div>
+<div class="cols-2">
+<section class="panel steps" data-steps aria-label="The work">
+<div data-step-list>
+<h2>The work</h2>
+<ul>
+<li data-step="files"><span class="step-state"></span><div><strong>Take in your files</strong><span class="step-note"></span></div></li>
+<li data-step="sort"><span class="step-state"></span><div><strong>Sort everything by property</strong><span class="step-note"></span></div></li>
+<li data-step="draft"><span class="step-state"></span><div><strong>Draft the findings</strong><span class="step-note"></span></div></li>
+<li data-step="ready"><span class="step-state"></span><div><strong>Hand them to you</strong><span class="step-note">Nothing is changed until you say so.</span></div></li>
+</ul>
+</div>
+<div class="stop-row" data-stop-row hidden>
+<button class="pill small" type="button" data-stop>Stop this job</button>
+<span data-stop-sure hidden><span>Stop it for good?</span> <button class="pill small dark" type="button" data-stop-yes>Yes, stop it</button> <button class="pill small" type="button" data-stop-no>Keep going</button></span>
+</div>
+</section>
+<div class="work-side">
+<section class="panel" data-need-app hidden>
+<h2>Waiting for your computer</h2>
+<p>Open the Gablewalk app on your computer to carry on. The files it needs are there.</p>
+</section>
+<section class="panel errand" data-errand hidden>
+<h2 data-errand-kind="find">Looking on your computer for</h2>
+<h2 data-errand-kind="bring">Bringing in from your computer</h2>
+<p data-errand-words></p>
+<p data-errand-dates></p>
+<p data-errand-types></p>
+<ul data-errand-list></ul>
+<p class="why" data-errand-why></p>
+<div data-errand-folders hidden>
+<p>It needs a folder it may look in. Add one, or say no and it carries on without.</p>
+<button class="pill dark" type="button" data-errand-add>Add a folder</button>
+<button class="pill" type="button" data-errand-no>Don't look</button>
+</div>
+</section>
+<div data-questions></div>
+<section class="blue" data-ready hidden>
+<h2 data-ready-title>Ready for you to look over</h2>
+<h2 data-early-title>Some drafts are ready to look over</h2>
+<h2 data-answer-title>Here is your answer</h2>
+<p data-summary></p>
+<p class="ready-count" data-ready-count></p>
+<button class="pill" type="button" data-review>Look them over</button>
+</section>
+<section class="card" data-fail hidden>
+<h2>What happened</h2>
+<p data-fail-why="too_long" hidden>This job was too long to finish. Give it fewer files or one property at a time.</p>
+<p data-fail-why="ai_off" hidden>Spex Office's AI is switched off right now. The job can carry on once it's back.</p>
+<p data-fail-why="ai_down" hidden>The AI didn't answer. Press Carry on in a while, and it goes on from where it stopped.</p>
+<p data-fail-why="allowance" hidden>This month's allowance for Spex Office is used up.</p>
+<p data-fail-why="job_limit" hidden>This job reached its limit. Anything it drafted is still here for you to look over.</p>
+<p data-fail-why="bad_file" hidden>One of the files couldn't be read. Take it out and start again.</p>
+<p data-fail-why="other" hidden>Something went wrong. Press Carry on, and it goes on from where it stopped.</p>
+<button class="pill dark" type="button" data-carry hidden>Carry on</button>
+</section>
+<section class="card" data-never-arrived hidden>
+<h2>This job never got all its files</h2>
+<p>Stop it, then start it again with your files.</p>
+</section>
+<section class="houses" data-houses aria-label="Inspections"></section>
+<section class="panel brought" data-brought hidden aria-labelledby="brought-title">
+<h2 id="brought-title">Brought from your computer</h2>
+<ul data-brought-list></ul>
+</section>
+<section class="card" data-aside hidden aria-labelledby="aside-title">
+<h2 id="aside-title">Left out, and why</h2>
+<ul data-aside-list></ul>
+</section>
+</div>
+</div>
+</div>
+
+<!-- The review -->
+<div class="review" data-view="review" hidden>
+<div class="review-head">
+<div>
+<h1 data-house-name tabindex="-1"></h1>
+<p class="lede" data-house-line role="status"></p>
+</div>
+<div class="tabs" role="group" aria-label="Inspections" data-tabs></div>
+</div>
+<p data-jump-row hidden><button class="pill small dark" type="button" data-jump></button></p>
+<p class="all-done" data-all-done hidden>Every finding is decided. The report is finished on your side: open the inspection on your phone and send it from there.</p>
+<div class="waiting-q" data-waiting hidden><span>A question still waits for your answer.</span> <button class="pill small" type="button" data-back-work>Back to the questions</button></div>
+<p class="back-row"><button class="pill small" type="button" data-to-work>Back to the work</button></p>
+<p class="done-word" data-done-word role="status"></p>
+<div class="review-body">
+<div class="lists">
+<nav class="list" aria-label="Drafted findings" data-list></nav>
+<section class="list" data-small hidden aria-labelledby="small-title">
+<h2 id="small-title">Small things</h2>
+<p>Upkeep a client may not need in the report. Tap one to look at it.</p>
+<nav aria-labelledby="small-title" data-list="small"></nav>
+<button class="pill small" type="button" data-small-out hidden></button>
+</section>
+</div>
+<article data-article hidden>
+<div class="evidence">
+<figure data-figure>
+<img data-photo alt="">
+<p class="no-photo" data-no-photo hidden>No photo. This one rests on your notes.</p>
+<figcaption data-caption></figcaption>
+<div class="shots" data-shots hidden>
+<button class="pill small" type="button" data-prev>Previous photo</button>
+<span data-shot-count></span>
+<button class="pill small" type="button" data-next>Next photo</button>
+</div>
+</figure>
+<div class="fields">
+<p class="place" data-place></p>
+<label for="f-title">Title</label>
+<textarea id="f-title" data-f="title" rows="2" maxlength="200"></textarea>
+<div class="ratings" role="group" aria-label="Rating">
+<button type="button" data-rating="safety_hazard" aria-pressed="false">Safety hazard</button>
+<button type="button" data-rating="recommendation" aria-pressed="false">Recommendation</button>
+<button type="button" data-rating="maintenance" aria-pressed="false">Maintenance</button>
+</div>
+<label for="f-details">What was found</label>
+<textarea id="f-details" data-f="details" rows="5" maxlength="4000"></textarea>
+<label for="f-implication">What it means</label>
+<textarea id="f-implication" data-f="implication" rows="3" maxlength="4000"></textarea>
+<label for="f-recommendation">What to do</label>
+<textarea id="f-recommendation" data-f="recommendation" rows="3" maxlength="4000"></textarea>
+<label for="f-trade">Who should fix it</label>
+<input id="f-trade" data-f="trade" type="text" maxlength="200">
+<label for="f-location">Location</label>
+<input id="f-location" data-f="location" type="text" maxlength="200">
+</div>
+</div>
+<div class="proof">
+<div><h3>Where this came from</h3><ul data-from></ul></div>
+<div><h3>What to check</h3><p class="look" data-look hidden>Look closely: the evidence alone doesn't settle this one.</p><p data-check></p><p data-check-none hidden>Nothing particular. Read it as you would any finding.</p></div>
+</div>
+<div class="acts">
+<strong class="need-rating" data-need-rating hidden>Choose a rating above to approve this one.</strong>
+<button class="pill dark big" type="button" data-approve hidden>Approve</button>
+<button class="pill big" type="button" data-leave hidden>Leave out</button>
+<strong data-decided="approved" hidden>Approved</strong>
+<strong data-decided="left_out" hidden>Left out</strong>
+<strong data-decided="approving" hidden>Not finished being added. Approve it again.</strong>
+<button class="pill big" type="button" data-undo hidden>Undo</button>
+</div>
+</article>
+</div>
+<section class="panel others" data-others hidden aria-labelledby="others-title">
+<h2 id="others-title">Your other photos, by place</h2>
+<div data-places></div>
+<div class="file-row">
+<button class="pill dark" type="button" data-file hidden>File these photos</button>
+<p data-filed role="status"></p>
+</div>
+</section>
+<section class="changes" data-changes hidden aria-labelledby="changes-title">
+<h2 id="changes-title" data-changes-title tabindex="-1">Changes to make</h2>
+<p data-changes-note>Nothing here is changed until you press Make this change.</p>
+<p class="done-word" data-change-word role="status"></p>
+<div data-change-list></div>
+<div class="say" role="alert" data-change-say>
+<p data-say="change-changed" hidden>What this would change was edited since it was drafted, and the draft no longer fits. Leave it out and ask again.</p>
+<p data-say="change-since" hidden>It was changed again since, so it can't be undone here.</p>
+<p data-say="change-role" hidden>Your sign-in isn't allowed to make this change. Ask your company's owner.</p>
+<p data-say="full" hidden>There's no room: your account already holds 200 template files. Delete one on the Templates page, then try again.</p>
+<p data-say="change-failed" hidden>That didn't go through. Try again.</p>
+</div>
+</section>
+</div>
+
+</main>
+<noscript><p class="page-state">This page needs JavaScript turned on in this browser.</p></noscript>
+
+<footer>
+<a href="mailto:support@gablewalk.com">support@gablewalk.com</a> · <a href="tel:+18887722919">(888) 772-2919</a>
+</footer>
+
+<template data-words>
+<span data-w="kind-photo">Photos</span>
+<span data-w="kind-voice">Voice recordings</span>
+<span data-w="kind-note">Notes</span>
+<span data-w="job-fetching">Waiting for your computer</span>
+<span data-w="title-fetching">Looking on your computer</span>
+<span data-w="keep-open">It may need more files from your computer, so leave the Gablewalk app open there.</span>
+<span data-w="remove-folder">Stop looking in {name}</span>
+<span data-w="remove">Remove</span>
+<span data-w="remove-name">Remove {name}</span>
+<span data-w="remove-all">Remove all of these</span>
+<span data-w="reading">Reading your files, {n} to go.</span>
+<span data-w="again">{n} already added, counted once.</span>
+<span data-w="cant-photo">This browser can't open this photo. Export it as a JPEG and add it again.</span>
+<span data-w="cant-type">This kind of file can't be used here.</span>
+<span data-w="cant-voice">This recording is over 10 MB. Send a shorter one.</span>
+<span data-w="cant-note">This note is over 60,000 characters. Split it in two.</span>
+<span data-w="cant-empty">This file is empty.</span>
+<span data-w="cant-read">This file couldn't be read.</span>
+<span data-w="cant-full">A job holds 400 files. This one didn't fit.</span>
+<span data-w="sent">Sent {n} of {total}. Keep this page open until they are all sent.</span>
+<span data-w="job-uploading">Files not all sent</span>
+<span data-w="job-working">Working</span>
+<span data-w="job-asking">Waiting for your answer</span>
+<span data-w="job-ready">Ready to look over</span>
+<span data-w="job-failed">Stopped short</span>
+<span data-w="job-stopped">Stopped by you</span>
+<span data-w="job-left-one">1 to look over</span>
+<span data-w="job-left">{n} to look over</span>
+<span data-w="title-uploading">Your files haven't all arrived</span>
+<span data-w="title-working">Working on it</span>
+<span data-w="title-asking">A question for you</span>
+<span data-w="title-ready">Done. Your turn.</span>
+<span data-w="title-failed">The work stopped short</span>
+<span data-w="title-stopped">You stopped this job</span>
+<span data-w="you-asked">You asked: {words}</span>
+<span data-w="close-ok">You can close the computer. This carries on without you.</span>
+<span data-w="state-done">Done</span>
+<span data-w="state-working">Working</span>
+<span data-w="state-asking">Asking</span>
+<span data-w="state-next">Next</span>
+<span data-w="state-stopped">Stopped</span>
+<span data-w="note-files">{n} files</span>
+<span data-w="note-file-one">1 file</span>
+<span data-w="note-sort">{placed} placed, {aside} left out, of {files}</span>
+<span data-w="note-draft">{n} drafted</span>
+<span data-w="answer-rest">The rest of the work carries on while this waits for you.</span>
+<span data-w="more-photos">and {n} more</span>
+<span data-w="photo-of">Photo {name}</span>
+<span data-w="photos">photos</span>
+<span data-w="photo">photo</span>
+<span data-w="unnamed">Inspection without a title</span>
+<span data-w="tab-left">{name}, {n} left</span>
+<span data-w="tab-done">{name}, all decided</span>
+<span data-w="tab-none">{name}, nothing drafted</span>
+<span data-w="line-none">No findings were drafted for this inspection.</span>
+<span data-w="line-done">You have decided every finding here. Finish the report and send it from your phone.</span>
+<span data-w="line-one">1 finding is waiting for you. Only what you approve goes in the report.</span>
+<span data-w="line-many">{n} findings are waiting for you. Only what you approve goes in the report.</span>
+<span data-w="list-approved">Approved</span>
+<span data-w="list-left_out">Left out</span>
+<span data-w="list-approving">Not finished</span>
+<span data-w="list-eye">Look closely</span>
+<span data-w="list-ready">Ready to check</span>
+<span data-w="no-title">Finding without a title</span>
+<span data-w="shot">{n} of {total}</span>
+<span data-w="quote">“{words}” from {name}</span>
+<span data-w="from-photo">Photo {name}</span>
+<span data-w="from-voice">Voice recording {name}</span>
+<span data-w="from-note">Note {name}</span>
+<span data-w="said-approved">Approved: {name}</span>
+<span data-w="said-left_out">Left out: {name}</span>
+<span data-w="small-out">Leave out all {n}</span>
+<span data-w="said-small">Left out {n} small things. Undo brings each one back.</span>
+<span data-w="said-small-some">Left out {n}, and the rest didn't go through. Try again.</span>
+<span data-w="said-undo">Back to waiting: {name}</span>
+<span data-w="no-place">No place in the template yet</span>
+<span data-w="show-all">Show all {n}</span>
+<span data-w="filed-all">Filed under their places.</span>
+<span data-w="filed-some">{n} of {total} photos filed.</span>
+<span data-w="meter-left">{n}% of this month left</span>
+<span data-w="meter-job">About 1 more job like your recent ones.</span>
+<span data-w="meter-jobs">About {n} more jobs like your recent ones.</span>
+<span data-w="meter-nojob">Less than one more job like your recent ones.</span>
+<span data-w="meter-resets">A new month starts {date}.</span>
+<span data-w="meter-out">New jobs wait until {date}. Jobs already running will finish.</span>
+<span data-w="title-answer">Done.</span>
+<span data-w="count-finding">1 finding is waiting for you.</span>
+<span data-w="count-findings">{n} findings are waiting for you.</span>
+<span data-w="count-change">1 change is waiting for you.</span>
+<span data-w="count-changes">{n} changes are waiting for you.</span>
+<span data-w="count-none">Everything here is decided.</span>
+<span data-w="changes-title">Changes to make</span>
+<span data-w="jump-one">See the 1 change to make</span>
+<span data-w="jump">See the {n} changes to make</span>
+<span data-w="jump-done">See the changes</span>
+<span data-w="change-new">New</span>
+<span data-w="change-edit">Change to what you have</span>
+<span data-w="make">Make this change</span>
+<span data-w="leave">Leave it out</span>
+<span data-w="undo">Undo</span>
+<span data-w="change-approved">Made</span>
+<span data-w="change-left_out">Left out</span>
+<span data-w="change-undone">Undone. It is as it was before.</span>
+<span data-w="change-approving">Not finished being made. Press Make this change again.</span>
+<span data-w="said-change-approved">Made: {name}</span>
+<span data-w="said-change-left_out">Left out: {name}</span>
+<span data-w="said-change-undone">Undone: {name}</span>
+<span data-w="before">Before</span>
+<span data-w="after">After</span>
+<span data-w="added">Added</span>
+<span data-w="removed">Removed</span>
+<span data-w="nothing">Nothing</span>
+<span data-w="more">Show all {n} changes in {where}</span>
+<span data-w="more-nowhere">Show all {n} changes</span>
+<span data-w="open-all">Open every list</span>
+<span data-w="day-1">Monday</span>
+<span data-w="day-2">Tuesday</span>
+<span data-w="day-3">Wednesday</span>
+<span data-w="day-4">Thursday</span>
+<span data-w="day-5">Friday</span>
+<span data-w="day-6">Saturday</span>
+<span data-w="day-7">Sunday</span>
+<span data-w="closed">{day}: no bookings</span>
+<span data-w="hours">{day}: {times}</span>
+<span data-w="span">{from} to {to}</span>
+<span data-w="what-template">Template name</span>
+<span data-w="what-rating-label">Category name</span>
+<span data-w="what-stop">Stop name</span>
+<span data-w="what-item">Item name</span>
+<span data-w="what-add-stop">New stop</span>
+<span data-w="what-add-item">New item</span>
+<span data-w="what-add-line">New comment</span>
+<span data-w="what-move-stop">Stop moved</span>
+<span data-w="what-move-item">Item moved</span>
+<span data-w="what-delete-stop">Stop</span>
+<span data-w="what-delete-item">Item</span>
+<span data-w="what-delete-line">Comment</span>
+<span data-w="what-system">Report section</span>
+<span data-w="what-line.name">Comment name</span>
+<span data-w="what-line.text">Comment words</span>
+<span data-w="what-line.rating">Category</span>
+<span data-w="what-line.recommendation">What to do</span>
+<span data-w="what-line.answerType">Kind of answer</span>
+<span data-w="what-line.options">Choices</span>
+<span data-w="what-templateId">New inspections start from</span>
+<span data-w="what-inspectorName">Your name</span>
+<span data-w="what-licenseNumber">License number</span>
+<span data-w="what-associationNumbers">Association numbers</span>
+<span data-w="what-companyName">Company name</span>
+<span data-w="what-companyPhone">Company phone</span>
+<span data-w="what-companyEmail">Company email</span>
+<span data-w="what-week">Booking hours</span>
+<span data-w="what-maxPerDay">Most inspections a day</span>
+<span data-w="what-minNoticeHours">Hours of notice needed</span>
+<span data-w="what-daysAhead">Days ahead clients can book</span>
+<span data-w="what-gapMinutes">Minutes between inspections</span>
+<span data-w="what-timeZone">Time zone</span>
+<span data-w="sum-adds">adds {what}</span>
+<span data-w="sum-removes">removes {what}</span>
+<span data-w="sum-changes">changes {what}</span>
+<span data-w="n-stop">1 stop</span>
+<span data-w="n-stops">{n} stops</span>
+<span data-w="n-item">1 item</span>
+<span data-w="n-items">{n} items</span>
+<span data-w="n-comment">1 comment</span>
+<span data-w="n-comments">{n} comments</span>
+<span data-w="n-detail">1 detail</span>
+<span data-w="n-details">{n} details</span>
+<span data-w="n-setting">1 setting</span>
+<span data-w="n-settings">{n} settings</span>
+<span data-w="gone-stop">Removed: {name}, with {items} and {comments}</span>
+<span data-w="gone-item">Removed: {name}, with {comments}</span>
+<span data-w="see-in">See what is in it</span>
+<span data-w="more-item">Show 1 more item</span>
+<span data-w="more-items">Show {n} more items</span>
+<span data-w="value-safety_hazard">Safety hazard</span>
+<span data-w="value-recommendation">Recommendation</span>
+<span data-w="value-maintenance">Maintenance</span>
+<span data-w="value-choice">Pick one</span>
+<span data-w="value-multi_choice">Pick any</span>
+<span data-w="value-boolean">Yes or no</span>
+<span data-w="value-checkbox">Check boxes</span>
+<span data-w="value-date">Date</span>
+<span data-w="value-number">Number</span>
+<span data-w="value-range">Range</span>
+<span data-w="value-text">Text</span>
+<span data-w="value-condition">Condition</span>
+</template>
+</body>
+</html>
