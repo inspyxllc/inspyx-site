@@ -154,7 +154,7 @@ const turnDone = { serverContent: { turnComplete: true } };
     // Close with Esc: back where it was.
     await page.keyboard.press('Escape');
     ok('Esc closes it, and the page is where it was', (await page.locator('.ty-try-veil').count()) === 0 && (await page.evaluate(() => window.scrollY)) === y && (await page.evaluate(() => document.documentElement.style.overflow)) === '');
-    ok('the home page\'s story is untouched', (await page.locator('[data-scene]').count()) >= 5);
+    ok('the home page\'s story is untouched', (await page.locator('[data-row-video]').count()) === 4);
     await page.evaluate(() => document.querySelector('[data-try]').click());
     await page.waitForSelector('.ty-try-veil');
     await page.mouse.click(30, 450);
