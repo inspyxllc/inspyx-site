@@ -21,6 +21,8 @@ const PAGE = (browser, url) => async (prep) => {
   const asked = [];
   ctx.on('request', (r) => { if (/\/assets\/voice\//.test(r.url())) asked.push(r.url().split('/').pop()); });
   if (prep) await prep(ctx);
+  // (the voices checked here are the film's own; the live scenes' lines are checked by tools/check_scenes.js)
+  await ctx.addInitScript(() => { window.__gwNoScenes = true; });
   const page = await ctx.newPage();
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(m.text()); });

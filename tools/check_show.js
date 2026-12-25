@@ -88,7 +88,7 @@ const shown = (page) => page.evaluate(() => {
     talk: b ? [...b.children].map((e) => f(e.textContent)) : null, label: v ? v.getAttribute('aria-label') : null, src: v ? v.querySelector('source').getAttribute('src') : null, poster: v ? v.getAttribute('poster') : null };
 });
 // The labels each recording's cards must carry, written here too so that a slip in the definitions is caught.
-const SPEECH = { 'spex-hey': ['You say', 'Spex says'], 'spex-photo': ['You ask', 'Spex says'], 'spex-polish': ['You wrote', 'Spex’s version'], 'spex-go': ['You say', 'Spex says'], 'template-bring': ['Spex says'],
+const SPEECH = { 'mia-call': ['Caller asks', 'Mia answers'], 'spex-hey': ['You say', 'Spex says'], 'spex-photo': ['You ask', 'Spex says'], 'spex-polish': ['You wrote', 'Spex’s version'], 'spex-go': ['You say', 'Spex says'], 'template-bring': ['Spex says'],
   'report-send': [], 'photo-mark': [], 'booking-hours': [], 'service-price': [], 'agreement-sign': [] };
 // Every card and pill that is seen keeps clear of the phone, where the recording shows what happens.
 const covered = (page) => page.evaluate(() => {
@@ -137,8 +137,9 @@ async function stageChecks(browser, slug, d, w) {
     await page.waitForTimeout(2300);
     const chips = await page.evaluate(() => [...document.querySelectorAll('.sh-chip')].map((c) => ({ tag: c.tagName, text: c.textContent, on: c.getAttribute('aria-pressed'), h: c.getBoundingClientRect().height })));
     if (chipped) ok(at + 'the chips: real buttons, 44 px or more, their exact words, the first pressed', chips.length === labels.length && chips.every((c, i) => c.tag === 'BUTTON' && c.h >= 44 && c.text === labels[i] && c.on === String(i === 0)), JSON.stringify(chips));
+    else if (DEFS[slug].pill === false) ok(at + 'one recording: no chip row, and no title', chips.length === 0 && (await page.locator('.sh-chips').count()) === 0);
     else ok(at + 'one recording: no chip row, and its title in a pill on the stage', chips.length === 0 && (await page.locator('.sh-chips').count()) === 0 && flat(await page.locator('.sh-stage .sh-pill').textContent()) === labels[0]);
-    if (!call) ok(at + 'no caption card, no title outside its chip or pill, and no card at all where no recording speaks', (await page.locator('.sh-caption, .sh-line').count()) === 0 && (await page.locator('.sh-pill').count()) === (chipped ? 0 : 1) && (items.some((r) => SPEECH[r.key].length) || (await page.locator('.sh-cards, .sh-glass').count()) === 0));
+    if (!call) ok(at + 'no caption card, no title outside its chip or pill, and no card at all where no recording speaks', (await page.locator('.sh-caption, .sh-line').count()) === 0 && (await page.locator('.sh-pill').count()) === (chipped || DEFS[slug].pill === false ? 0 : 1) && (items.some((r) => SPEECH[r.key].length) || (await page.locator('.sh-cards, .sh-glass').count()) === 0));
     if (!call) ok(at + 'no card lies over the recording', (await covered(page)) === 0, String(await covered(page)));
     ok(at + 'the first one is on the phone and the cards', is(await shown(page), 0), JSON.stringify(await shown(page)));
     if (still) {

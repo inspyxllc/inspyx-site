@@ -70,10 +70,14 @@ const at = tokens.findIndex((v, i) => v !== want[i]);
 ok('the visible words are the page\'s own words, the headings, the counts and the rating labels, and nothing else', tokens.length === want.length && at < 0, at < 0 ? tokens.length + ' text pieces' : 'piece ' + at + ': "' + String(tokens[at]).slice(0, 80) + '" vs "' + String(want[at]).slice(0, 80) + '"');
 
 // Counts, order, and links.
-const lis = [...main.matchAll(/<li><span class="rate rate-(\w+)">([^<]*)<\/span> ([\s\S]*?)<\/li>/g)];
+const lis = [...main.matchAll(/<li>(?:<img class="seen" [^>]*>)?<span class="rate rate-(\w+)">([^<]*)<\/span> ([\s\S]*?)<\/li>/g)];
 ok('exactly 446 comments appear', lis.length === 446, String(lis.length));
 ok('every comment appears verbatim (unescaped) and in order, with its rating label', lis.length === 446 && lis.every((m, i) => unescape(m[3]) === order[i]) && lis.every((m) => Object.values(RATE).includes(m[2])));
 const h2 = [...main.matchAll(/<h2 id="([^"]+)">([^<]*)<\/h2>/g)].map((m) => [m[1], unescape(m[2])]);
+// The pictures: each a file of ours, sized, described, loaded late, and none of them twice.
+const pics = [...main.matchAll(/<img ([^>]*)>/g)].map((m) => m[1]);
+const seenAt = pics.map((a) => (a.match(/^class="seen" src="\/assets\/seen\/([a-z-]+\.webp)" width="720" height="480" alt="[^"]{20,}" loading="lazy"$/) || [])[1]);
+ok('the eight pictures are there, each described, sized and in coming-soon/assets/seen/', pics.length === 8 && new Set(seenAt).size === 8 && seenAt.every((f) => f && fs.existsSync(path.join(root, 'coming-soon', 'assets', 'seen', f))), String(pics.length));
 const jump = [...main.matchAll(/<li><a href="#([^"]+)">([^<]*)<\/a><\/li>/g)].map((m) => [m[1], unescape(m[2])]);
 ok('the Jump to list links each system\'s heading by its name, in order', h2.length === 12 && jump.length === 12 && h2.every((h, i) => jump[i][0] === h[0] && h[1].startsWith(jump[i][1] + ' (') && jump[i][1] === SYSTEMS[i]) && new Set(h2.map((h) => h[0])).size === 12);
 const links = [...main.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]).filter((h) => !h.startsWith('#'));

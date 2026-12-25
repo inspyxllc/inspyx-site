@@ -1,0 +1,164 @@
+/* the app's look: InspyxColors, Look A */
+.v-cal,.v-sent{background:#f2f3f5;color:#0e1420;display:none;flex-direction:column;letter-spacing:-.005em}
+.v-cal.on,.v-sent.on{display:flex}
+.view svg{width:24px;height:24px;flex:none}
+.view button{border:0;background:none;padding:0}
+.status{flex:none;display:flex;justify-content:space-between;align-items:center;height:30px;padding:2px 24px 0;font-size:15px;font-weight:600}
+.status i{font-style:normal}
+.status .right{display:flex;align-items:center;gap:7px}
+.status svg{width:18px;height:18px}.status .right svg:last-child{width:26px}
+
+/* ---------- Calendar (tablet captures, 1210 x 834 pt) ---------- */
+.band{flex:none;color:#fff;border-radius:0 0 28px 28px;padding:0 14px 12px;background-color:#10213f;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),radial-gradient(60% 90% at 88% 8%,#24477f,transparent 70%),linear-gradient(105deg,#0b1426 0%,#12244a 45%,#1a3766 80%,#121f3a 100%);background-size:27px 27px,27px 27px,100% 100%,100% 100%}
+.band .status{margin:0 -14px;padding:2px 24px 0}
+.tools{display:flex;align-items:center;gap:14px;height:52px;margin-top:6px}
+.seg{display:flex;padding:3px;border-radius:999px;background:#ffffff1f;border:1px solid #ffffff33}
+.seg span{min-height:36px;padding:0 17px;display:flex;align-items:center;border-radius:999px;font-size:17px;font-weight:700}
+.seg span.on{background:#fff;color:#0b1426}
+.sp{flex:1}
+.v-cal .today-btn{font-size:17px;font-weight:600;color:#fff;min-width:56px;min-height:40px}
+.ic{display:grid;place-items:center;width:40px;height:40px}
+.month{display:flex;align-items:center;gap:6px;padding-left:6px}
+.month h3{flex:1;margin:0;font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.015em}
+.dows,.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dows{margin-top:8px;font-size:13px;font-weight:700;color:#9cc2ff}
+.grid{margin-top:4px}
+.v-cal .day{display:flex;flex-direction:column;align-items:center;height:46px;padding-top:3px;color:#fff}
+.day b{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:400}
+.day b span{position:relative}
+.day b em{position:absolute;inset:-9px;border-radius:50%;background:radial-gradient(closest-side,#5b9bff,#5b9bff88 55%,transparent);opacity:0}
+.day .dots{display:flex;justify-content:center;gap:3px;height:6px;margin-top:2px}
+.day i{width:6px;height:6px;border-radius:50%;background:#9cc2ff}
+.day.out{color:#ffffff73;cursor:default}
+.day.has b{font-weight:700}
+.day i.toFinish,.key .toFinish i{background:#fbbf24}.day i.done,.key .done i{background:#4ade80}
+.day.today b{box-shadow:0 0 0 1.5px #9cc2ff}
+.day.sel b{background:#fff;color:#0b1426;font-weight:700;box-shadow:0 0 14px #3b82f680}
+.day:not(.out):not(.sel):hover b{background:#ffffff1f}
+.list{flex:1;min-height:0;padding:0 16px;overflow:hidden}
+.lhead{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 12px}
+.lhead h4{margin:0;font-size:30px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+.lhead p{margin:2px 0 0;font-size:22px;color:#4a5362}
+.new{font-size:21px;font-weight:600;color:#1d62d8}
+.job{display:flex;gap:4px}
+.when{width:118px;flex:none;padding:14px 0 0 4px}
+.when b{display:block;font-size:23px;font-weight:700;white-space:nowrap}
+.when span{display:block;font-size:20px;color:#4a5362;margin-top:4px}
+.jc{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 46px 12px 16px;text-align:left;background:#fff;border-radius:16px;border-left:3px solid #1d62d8;box-shadow:0 0 0 calc(var(--glow,0) * 4px) #5b9bff88,0 0 calc(var(--glow,0) * 26px) #5b9bffaa}
+.jc .ad{font-size:25px;font-weight:700;line-height:1.2}
+.jc .city{font-size:22px;color:#4a5362}
+.jc .who{font-size:21px;color:#4a5362;margin-top:2px}
+.jc .pill{margin-top:6px;padding:5px 13px;border-radius:999px;background:#e8f0fd;color:#1d62d8;font-size:19px;font-weight:700}
+.jc>svg{position:absolute;right:14px;top:50%;margin-top:-12px;color:#5e6876}
+.tabs{flex:none;display:flex;height:74px;background:#fff;border-top:1px solid #d9dee5;padding-bottom:8px}
+.v-cal .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#5e6876}
+.tab small{font-size:14px;font-weight:600}
+.v-cal .tab.on{color:#1d62d8}
+.tab.s img{width:38px;height:44px;mix-blend-mode:multiply}
+
+/* ---------- Spex answers new clients ---------- */
+.abar{flex:none;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 8px}
+.abar h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.018em;white-space:nowrap}
+.v-sent .abar .ic{color:#0e1420}
+.scroll{flex:1;min-height:0;overflow:hidden}
+html:not(.playing) .scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
+.inner{padding:0 16px 40px}
+.peek{height:12px;border:1px solid #d9dee5;border-top:0;border-radius:0 0 16px 16px;background:#fff}
+.sh{margin:20px 0 4px;font-size:12px;font-weight:600;letter-spacing:1.2px}
+.counts{margin:0 0 10px;font-size:14px;color:#4a5362}
+.slot{overflow:hidden;padding-bottom:10px}
+.row{position:relative;padding:14px;background:#fff;border:1px solid #d9dee5;border-radius:16px;box-shadow:inset 0 0 0 calc(var(--glow,0) * 2px) #5b9bff,inset 0 0 calc(var(--glow,0) * 34px) #5b9bff66}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:16px;font-weight:600;letter-spacing:-.012em}
+.st{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:#e7e9ed;color:#4a5362}
+.st.queued{background:#e8f0fd;color:#1d62d8}
+.st.delivered{background:#e3f4ea;color:#157347}
+/* the tick that draws itself */
+.st.delivered::before{content:"";width:9px;height:5px;margin-top:-2px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg);clip-path:inset(-3px calc((1 - var(--tick,1)) * 100%) -3px -3px)}
+.meta{margin:4px 0 0;font-size:12px;color:#4a5362}
+.body{margin-top:8px;font-size:14px;line-height:20px;letter-spacing:-.007em}
+.body p{margin:0}.body p.gap{margin-top:20px}.body p.gap+p.times,.body p.times{margin-top:0}
+.times span{display:block}
+.times,[data-k]{width:max-content;max-width:100%}
+.times span{white-space:nowrap}
+.body u{text-decoration:none;overflow-wrap:anywhere}
+html:not(.phone) .body{max-width:600px}
+.body [data-k="link"]{display:inline-block}
+.row:not(.open) .body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;max-height:100px}
+.v-sent .more{min-height:36px;min-width:44px;text-align:left;color:#1d62d8;font-size:14px;font-weight:600}
+.quoted{margin:6px 0 0;font-size:14px;font-weight:600}
+
+/* ---------- phone: the app's phone sizes (calendar_tab.dart) ---------- */
+.phone .status{height:34px;padding:4px 18px 0}
+.phone .status i{display:none}
+.phone .band{padding:0 8px 10px}.phone .band .status{margin:0 -8px}
+.phone .tools{height:44px;margin-top:0;gap:6px}
+.phone .seg span{min-height:32px;padding:0 13px;font-size:14px}
+.phone .v-cal .today-btn{font-size:14px}
+.phone .month h3{font-size:28px}
+.phone .ic{width:34px;height:34px}
+.phone .dows{margin-top:4px;font-size:12.5px}
+.phone .v-cal .day{height:38px;padding-top:2px}
+.phone .day b{width:28px;height:28px;font-size:15px}
+.phone .day i{width:5px;height:5px}.phone .day .dots{height:5px;margin-top:1px}
+.phone .list{padding:0 8px}
+.phone .lhead{padding:12px 8px 8px}
+.phone .lhead h4{font-size:22px}.phone .lhead p{font-size:14px}.phone .new{font-size:15px}
+.phone .when{width:70px;padding-top:12px}
+.phone .when b{font-size:15px}.phone .when span{font-size:14px}
+.phone .jc{padding:12px 28px 12px 12px;gap:2px}
+.phone .jc .ad{font-size:16px}.phone .jc .city,.phone .jc .who{font-size:14px}
+.phone .jc .pill{font-size:14px;padding:3px 10px}
+.phone .jc>svg{right:4px}
+.phone .tabs{height:68px}
+.phone .tab small{font-size:12px}
+.phone .tab.s img{width:32px;height:37px}
+.phone .body{font-size:16px;line-height:22px}.phone .body p.gap{margin-top:14px}
+.phone .meta{font-size:14px}
+.phone .inner{padding:0 12px 40px}
+/* short phones */
+.short .status{height:26px;padding-top:2px}
+.short .tools{height:34px}.short .seg span{min-height:26px}
+.short .month h3{font-size:20px}.short .month .ic{height:28px}
+.short .dows{margin-top:0}
+.short .v-cal .day{height:27px;padding-top:1px}.short .day b{width:21px;height:21px;font-size:14px}.short .day i{width:4px;height:4px}.short .day .dots{height:4px;margin-top:0}
+.short .band{padding-bottom:4px;border-radius:0 0 20px 20px}
+.short .lhead{padding:6px 8px 4px}.short .lhead h4{font-size:18px}.short .lhead p{display:none}
+.short .jc{padding:6px 24px 6px 10px}.short .jc .who{display:none}.short .when{padding-top:6px}
+.short .tabs{height:50px;padding-bottom:2px}.short .tab small{display:none}.short .tab.s img{height:32px;width:28px}
+.short .abar{height:40px}.short .sh{margin-top:12px}
+/* narrow computer windows */
+.slim .when{width:104px}.slim .when b{font-size:21px}
+.slim .jc .ad{font-size:23px}
+.slim .v-cal .day{height:42px}.slim .lhead{padding:14px 4px 8px}
+/* the mark that leads the eye, and a banner narrow enough to come close to */
+.hl{position:absolute;left:0;top:0;z-index:0;border-radius:6px;background:#d3e4ff;opacity:0;pointer-events:none}
+.body,.quoted{position:relative;z-index:1}
+.body b,.quoted b{font-weight:inherit}
+.body u{display:inline-block;max-width:100%;vertical-align:top}
+.pb{display:none}
+.ipad .banner mark i{background:#cfe0ff}
+html:not(.phone) .ipad .banner{width:440px;margin-left:-220px}
+.phone .ipad .bt{max-width:252px}
+.phone .body [data-k="times-head"]{display:inline-block;max-width:250px}
+.phone .pb{display:inline}
+.phone .body u{display:block;width:max-content}
+/* clear of the screen's round bottom corners */
+.phone .tabs{height:76px;padding:0 12px 14px}
+.phone .v-cal .tab{flex:1 1 auto}
+.short .tabs{height:52px;padding-bottom:4px}
+/* each state's pill and edge, in the app's colours (InspyxColors) */
+.jc{border-left-width:4px}
+.job.toFinish .jc{border-left-color:#8a5a00}.job.toFinish .jc .pill{background:#fbf0d9;color:#8a5a00}
+.job.done .jc{border-left-color:#157347}.job.done .jc .pill{background:#e3f4ea;color:#157347}
+/* the key to the dots: ours, quiet, in the app's type */
+.key{display:flex;justify-content:flex-start;gap:8px;margin:6px 0 0;padding:0 0 0 4px;list-style:none;font-size:16px;font-weight:600;color:#ffffffc4}
+.key li{--c:#9cc2ff;display:flex;align-items:center;gap:7px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) calc(var(--lit,0) * 24%),transparent);box-shadow:0 0 calc(var(--lit,0) * 18px) color-mix(in srgb,var(--c) calc(var(--lit,0) * 75%),transparent)}
+.key li.lit{color:#fff}
+.key .toFinish{--c:#fbbf24}.key .done{--c:#4ade80}
+.key i{width:8px;height:8px;border-radius:50%;background:#9cc2ff}
+.phone .key{font-size:11.5px;gap:2px;margin-top:2px;padding:0}.phone .key li{gap:5px;padding:1px 6px}.phone .key i{width:6px;height:6px}
+.short .key{display:none;font-size:11px;margin-top:0}
+.short .v-cal.picked .key{display:flex}
+/* the key takes its height from the grid, so the whole job card stays above the tab bar */
+html.phone:not(.short) .v-cal .day{height:35px;padding-top:1px}
+html.phone:not(.short) .lhead{padding:8px 8px 4px}

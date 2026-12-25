@@ -1365,7 +1365,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -1390,7 +1390,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -1529,6 +1529,15 @@
       ]
     },
     {
+      "source": "/assets/(.*)\\.(mp4|webm)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/favicon.ico",
       "headers": [
         {
@@ -1547,7 +1556,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.0b9bb7d3.css",
+      "source": "/assets/home.min.c4040f21.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1556,7 +1565,25 @@
       ]
     },
     {
-      "source": "/assets/home.min.9be5c145.js",
+      "source": "/assets/home.min.d619da17.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/scenes.min.60a6d40c.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/scenes.min.956e5fb1.css",
       "headers": [
         {
           "key": "Cache-Control",
