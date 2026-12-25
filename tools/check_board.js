@@ -167,13 +167,13 @@ module.exports = async function (browser, url, ok) {
     await sleep(3800);
     const r = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
-      const words = [...document.querySelectorAll('.hero-in h1 > span, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
+      const words = [...document.querySelectorAll('.hero-in h1 span, .hero-in h1 .hl, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
       document.querySelectorAll('.hero-in .eyebrow, .hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
       const bd = document.querySelector('.bd'), shown = getComputedStyle(bd.parentNode).display !== 'none';
       const parts = shown ? [...bd.querySelectorAll('.bd-rail, .bd-card')].map(box) : [];
       let gap = 1e9;
       parts.forEach((a) => words.forEach((q) => { gap = Math.min(gap, Math.max(q.left - a.right, a.left - q.right, q.top - a.bottom, a.top - q.bottom)); }));
-      const head = [...document.querySelectorAll('.hero h1 > span')].map(box);
+      const head = [...document.querySelectorAll('.hero h1 span')].map(box);
       const rail = parts[0], cards = parts.slice(1);
       return { shown, gap, sw: document.documentElement.scrollWidth, bar: box(document.querySelector('.bar')).bottom, barRight: box(document.querySelector('.bar')).right,
         head: Math.max(...head.map((q) => q.right)) - Math.min(...head.map((q) => q.left)), wordsRight: Math.max(...words.map((q) => q.right)), wordsBottom: Math.max(...words.map((q) => q.bottom)),

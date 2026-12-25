@@ -588,12 +588,12 @@ a.logo{min-height:44px}
    headline's words rise one after another, then the three lines, the two buttons and the promise. Only for a visit
    that lands at the top with motion (home-early.js says otherwise with data-no-opening). The headline's words are
    boxes of their own only so that each can move; the heading is still one heading with one text. */
-.hero h1 > span, .sub > span{display:inline-block}
+.hero h1 span, .sub > span{display:inline-block}
 @keyframes open-down{from{transform:translateY(-12px)}}
 @keyframes open-rise{from{transform:translateY(14px)}}
 @media (prefers-reduced-motion:no-preference){
   html:not([data-no-opening]) .bar{animation:open-down .6s cubic-bezier(.2,.7,.25,1) backwards}
-  html:not([data-no-opening]) .eyebrow, html:not([data-no-opening]) .hero h1 > span{animation:open-rise .46s cubic-bezier(.2,.7,.25,1) backwards}
+  html:not([data-no-opening]) .eyebrow, html:not([data-no-opening]) .hero h1 span{animation:open-rise .46s cubic-bezier(.2,.7,.25,1) backwards}
   html:not([data-no-opening]) .sub > span, html:not([data-no-opening]) .hero-in > .promise, html:not([data-no-opening]) .cta > .btn, html:not([data-no-opening]) .cta > .try-btn{animation:open-rise .3s cubic-bezier(.2,.7,.25,1) backwards}
   html:not([data-no-opening]) .hero h1 > span:nth-child(1){animation-delay:28ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(2){animation-delay:56ms}
@@ -601,9 +601,9 @@ a.logo{min-height:44px}
   html:not([data-no-opening]) .hero h1 > span:nth-child(4){animation-delay:112ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(5){animation-delay:140ms}
   html:not([data-no-opening]) .hero h1 > span:nth-child(6){animation-delay:168ms}
-  html:not([data-no-opening]) .hero h1 > span:nth-child(7){animation-delay:196ms}
-  html:not([data-no-opening]) .hero h1 > span:nth-child(8){animation-delay:224ms}
-  html:not([data-no-opening]) .hero h1 > span:nth-child(9){animation-delay:252ms}
+  html:not([data-no-opening]) .hero h1 .hl > span:nth-child(1){animation-delay:196ms}
+  html:not([data-no-opening]) .hero h1 .hl > span:nth-child(2){animation-delay:224ms}
+  html:not([data-no-opening]) .hero h1 .hl > span:nth-child(3){animation-delay:252ms}
   html:not([data-no-opening]) .sub > span:nth-of-type(1){animation-delay:300ms} html:not([data-no-opening]) .sub > span:nth-of-type(2){animation-delay:360ms}
   html:not([data-no-opening]) .sub > span:nth-of-type(3){animation-delay:420ms}
   /* (in the order the eye reads them: on a phone the promise, then the row; on a wide screen the row, then the
@@ -786,3 +786,18 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
   .bd-wrap{display:block;position:absolute;top:0;bottom:0;left:0;right:0;width:auto;margin:0;padding:0}
   .bd{--u:min((100vw - 452px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 33, (100vh - 94px) / 30.2, 13px);position:absolute;right:max(12px, env(safe-area-inset-right, 0px));top:calc(82px + env(safe-area-inset-top, 0px));margin:0}
 }
+
+/* Words that stand out: one phrase in each heading, never more. The first screen's phrase lies under a highlighter
+   stroke in the green of the board's IN tags; every other heading's phrase is Mia's green where it is about her, and the
+   Spex blue elsewhere. The words themselves are always there: only the stroke is drawn, once, after the opening. */
+.hero h1{font-weight:800; letter-spacing:-.034em}
+@media (min-width:960px) and (min-height:520px){.hero h1{letter-spacing:-.034em}}
+.hl{color:inherit; padding:0 .09em .02em; margin-left:-.09em; border-radius:.14em; background:linear-gradient(100deg,#6FF7B4,#3DEB9A) 0 88%/100% 66% no-repeat}
+@keyframes hl-draw{from{background-size:0 66%}}
+@media (prefers-reduced-motion:no-preference){html:not([data-no-opening]) .hl{animation:hl-draw .6s cubic-bezier(.6,.05,.25,1) .75s backwards}}
+.sub b, .say b{font-weight:700; color:var(--ink)}
+.k{font-style:normal; color:var(--kc)}
+.k-mia{--kc:#0B7F55} .k-office{--kc:#1F56DB} .k-spex{--kc:#1F56DB; white-space:nowrap} .k-report{--kc:#1F56DB} .k-dark{--kc:#5CF2AB}
+.nr-words h2,.tour h2,.calc h2,.wait h2,.tour-t h3{font-weight:800}
+.nr-words h2{font-size:33px; letter-spacing:-.026em}
+@media (min-width:960px){.nr-words h2{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px} .tour-t h3{font-size:38px}}
