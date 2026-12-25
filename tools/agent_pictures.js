@@ -7,7 +7,7 @@
 // Run it on a Mac: the report's lettering is the device's own, and a Mac has an iPhone's. (Chrome doesn't find the
 // headings' New York by its name, so the Mac's own file is lent to the page here; it never goes on the site.)
 // Then, for each picture:
-//   cwebp -q 86 open.png -o open.webp    and    convert open.png -quality 86 open.jpg
+//   convert open.png -strip -quality 86 open.webp    and    convert open.png -strip -quality 86 open.jpg
 // In these pictures the water heater's rust is the safety hazard and the subpanel is not, so that the first finding
 // in the list and the second in the repair request are the same one, with its photo.
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
