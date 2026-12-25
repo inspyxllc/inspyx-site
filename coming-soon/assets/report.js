@@ -266,17 +266,25 @@
   var open = [];
   var historyWorks = true;
   /* A step back closes a sheet; it must not also move the page (the page may be on its way to a section). */
+  /* Loaded again with a sheet open, the page starts with none: the step it stands on says so too, or the first Back
+     would find nothing to close. */
+  try { if (history.state && (history.state.overlays || history.state.repair)) history.replaceState(null, ''); } catch (err) { /* left as it is */ }
   try { history.scrollRestoration = 'manual'; } catch (err) { /* an old browser: it keeps its own way */ }
 
   function lockScroll() { doc.documentElement.classList.toggle('is-locked', open.length > 0); }
 
-  function openOverlay(dialog, onClose) {
-    var entry = { dialog: dialog, onClose: onClose, opener: openerNow() };
+  function openOverlay(dialog, onClose, onLeaving) {
+    var entry = { dialog: dialog, onClose: onClose, onLeaving: onLeaving, opener: openerNow() };
     open.push(entry);
     if (historyWorks) {
       try { history.pushState({ overlays: open.length }, ''); } catch (err) { historyWorks = false; }
     }
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    // Safari finds nothing to focus in a sheet that was out of sight a moment ago.
+    if (!dialog.contains(doc.activeElement) || doc.activeElement === dialog) {
+      var first = dialog.querySelector('button:not([disabled])');
+      if (first) first.focus({ preventScroll: true });
+    }
     lockScroll();
   }
 
@@ -284,6 +292,8 @@
      button that is tapped or clicked (the section around it holds the focus instead), so the last thing
      pressed is kept, and taken when the focus is on it or around it. */
   var lastPressed = null;
+  doc.addEventListener('pointerdown', function () { doc.documentElement.classList.add('by-touch'); }, true);
+  doc.addEventListener('keydown', function () { doc.documentElement.classList.remove('by-touch'); }, true);
   doc.addEventListener('click', function (e) {
     lastPressed = e.target && e.target.closest ? e.target.closest('button, a[href], [tabindex]') : null;
   }, true);
@@ -298,6 +308,7 @@
   function closeTop() {
     var entry = open.pop();
     if (!entry) return;
+    if (entry.onLeaving) entry.onLeaving();
     if (entry.dialog.open) {
       if (typeof entry.dialog.close === 'function') entry.dialog.close(); else entry.dialog.removeAttribute('open');
     }
@@ -372,6 +383,9 @@
     return d;
   }
 
+  // A phone's Safari shows a button being pressed only on a page that listens for touches.
+  doc.addEventListener('touchstart', function () {}, { passive: true });
+
   function closeButton(label) {
     return h('button', { class: 'ibtn', type: 'button', 'aria-label': label || WORDS.close, on: { click: dismiss } }, icon('close'));
   }
@@ -411,6 +425,20 @@
     img.setAttribute('data-file', sha);
     img.setAttribute('data-size', size);
     return img;
+  }
+
+  /* A picture in the report fades in when it arrives; one that never does is not kept out of sight. */
+  function arrives(img) {
+    if (reduced) return img;
+    img.classList.add('is-coming');
+    ['load', 'error'].forEach(function (ev) { img.addEventListener(ev, function () { img.classList.remove('is-coming'); }); });
+    return img;
+  }
+
+  /* Plays a small movement of [el], where the browser can and the reader hasn't asked for less. */
+  function moves(el, from, ms) {
+    if (reduced || typeof el.animate !== 'function') return;
+    el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
 
   /* The addresses of the pictures and the PDF stop working two hours after the report was fetched. A page
@@ -491,6 +519,42 @@
       });
     })) e.preventDefault();
   }, true);
+
+  /* A photo travels between its place in the report and full screen: a copy of it, in the browser's top layer so no
+     sheet covers it, from one box to the other. [landed] gets the function that takes the copy away. Without the
+     top layer or animations (an old browser), or with less motion asked for, the photo simply opens. */
+  var CAN_FLY = !reduced && typeof doc.documentElement.animate === 'function' && typeof doc.documentElement.showPopover === 'function';
+
+  function fly(src, from, to, landed) {
+    var pic = h('img', { class: 'flying', alt: '', src: src, popover: 'manual', 'aria-hidden': 'true', decoding: 'sync' });
+    var done = false;
+    function away() { if (pic.parentNode) pic.parentNode.removeChild(pic); }
+    function land() { if (!done) { done = true; landed(away); } }
+    function box(b) { return { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: b.round + 'px' }; }
+    doc.body.appendChild(pic);
+    try {
+      pic.showPopover();
+      pic.animate([box(from), box(to)], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)', fill: 'both' }).onfinish = land;
+    } catch (err) { land(); away(); return; }
+    setTimeout(land, 700);   // the page was hidden meanwhile, or the browser never says it ended
+  }
+
+  /* The largest box of the shape w to h, no larger than that, in the middle of [b]. */
+  function within(b, w, hgt, round) {
+    var k = Math.min(b.width / w, b.height / hgt);
+    return { left: b.left + (b.width - w * k) / 2, top: b.top + (b.height - hgt * k) / 2, width: w * k, height: hgt * k, round: round };
+  }
+
+  /* Where a photo's button shows it now; nothing when its picture isn't there or it is off the screen. */
+  function placeOn(btn) {
+    var img = btn && doc.contains(btn) && btn.querySelector('img');
+    if (!img || !img.naturalWidth || btn.classList.contains('ph-missing')) return null;
+    var b = btn.getBoundingClientRect();
+    if (!b.width || b.bottom < 60 || b.top > window.innerHeight - 20) return null;
+    var style = getComputedStyle(img);
+    var round = parseFloat(getComputedStyle(btn).borderTopLeftRadius) || 0;
+    return style.objectFit === 'contain' ? within(b, img.naturalWidth, img.naturalHeight, round) : { left: b.left, top: b.top, width: b.width, height: b.height, round: round };
+  }
 
   var viewer = null;
 
@@ -593,8 +657,58 @@
       var to = at + by;
       if (to >= 0 && to < list.length) stopVideo();
       if (to < 0 || to >= list.length) return;
+      settle();
       at = to;
       draw();
+      moves(stage, { opacity: .3, transform: 'translateX(' + (by * 28) + 'px)' }, 220);
+    }
+
+    /* The photo's own buttons in the report, in the order of [list]: what it grows out of and goes back into. */
+    var spots = [];
+    var settle = function () {};
+
+    function rise() {
+      var spot = spots[at], from = CAN_FLY && !img.hidden ? placeOn(spot) : null;
+      if (!from) return;
+      var thumb = spot.querySelector('img');
+      var f = fileOf(list[at].file);
+      var here = stage.getBoundingClientRect();
+      var loaded = img.complete && img.naturalWidth > 0;
+      var w = loaded ? img.naturalWidth : f.w || thumb.naturalWidth, hgt = loaded ? img.naturalHeight : f.h || thumb.naturalHeight;
+      var to = within(here, w, hgt, 0);
+      // The stylesheet never shows a photo larger than it is.
+      if ((loaded || f.w) && to.width > w) to = { left: here.left + (here.width - w) / 2, top: here.top + (here.height - hgt) / 2, width: w, height: hgt, round: 0 };
+      img.classList.add('is-waiting');
+      spot.classList.add('is-away');
+      var takeAway = null, over = false;
+      settle = function () {
+        over = true;
+        settle = function () {};
+        img.classList.remove('is-waiting');
+        spot.classList.remove('is-away');
+        if (takeAway) takeAway();
+      };
+      var mine = settle;
+      fly(thumb.currentSrc || thumb.src, from, to, function (away) {
+        takeAway = away;
+        if (over) { away(); return; }
+        // The small copy stays in place until the full photo is there.
+        if (img.complete) { mine(); return; }
+        img.addEventListener('load', mine, { once: true });
+        img.addEventListener('error', mine, { once: true });
+      });
+    }
+
+    function sink() {
+      settle();
+      var spot = spots[at], to = CAN_FLY && !img.hidden && img.naturalWidth ? placeOn(spot) : null;
+      var b = to && img.getBoundingClientRect();
+      if (!to || !b.width) return;
+      spot.classList.add('is-away');
+      fly(img.currentSrc || img.src, { left: b.left, top: b.top, width: b.width, height: b.height, round: 0 }, to, function (away) {
+        spot.classList.remove('is-away');
+        away();
+      });
     }
 
     img.addEventListener('error', function () { img.hidden = true; missing.hidden = false; });
@@ -627,8 +741,12 @@
       show: function (photos, index) {
         list = photos;
         at = index;
+        var row = lastPressed && lastPressed.closest('.photos');
+        spots = row ? Array.prototype.slice.call(row.querySelectorAll('.ph')) : lastPressed ? [lastPressed] : [];
+        if (spots.length !== list.length) spots = [];
         draw();
-        openOverlay(d, function () { img.removeAttribute('src'); stopVideo(); });
+        openOverlay(d, function () { img.removeAttribute('src'); stopVideo(); }, sink);
+        rise();
       }
     };
   }
@@ -642,7 +760,7 @@
       var label = WORDS.openPhoto + ' ' + (i + 1) + ' ' + WORDS.of + ' ' + photos.length + (p.caption ? ': ' + p.caption : '');
       var btn = h('button', { class: 'ph', type: 'button', 'aria-label': label, on: { click: function () { showPhoto(photos, i); } } });
       if (f) {
-        var img = shows(h('img', { alt: '', loading: 'lazy', decoding: 'async', src: big ? f.full : f.small }), p.file, big ? 'full' : 'small');
+        var img = arrives(shows(h('img', { alt: '', loading: 'lazy', decoding: 'async', src: big ? f.full : f.small }), p.file, big ? 'full' : 'small'));
         if (f.w && f.h) {
           img.setAttribute('width', f.w);
           img.setAttribute('height', f.h);
@@ -824,7 +942,7 @@
     var sub = [c.locality, c.prepared_for ? PDF.preparedFor + ' ' + c.prepared_for : ''].filter(Boolean).join(' · ');
     var hero = null;
     if (photo) {
-      var img = shows(h('img', { class: 'hero-img', alt: 'The property', src: photo.full, decoding: 'async', fetchpriority: 'high' }), c.photo, 'full');
+      var img = arrives(shows(h('img', { class: 'hero-img', alt: 'The property', src: photo.full, decoding: 'async', fetchpriority: 'high' }), c.photo, 'full'));
       if (photo.w && photo.h) { img.setAttribute('width', photo.w); img.setAttribute('height', photo.h); }
       hero = h('button', { class: 'hero', type: 'button', 'aria-label': WORDS.openPhoto, on: { click: function () { showPhoto([{ file: c.photo, caption: [c.address, c.locality].filter(Boolean).join(', ') }], 0); } } }, img);
     }
@@ -1029,6 +1147,7 @@
         if (to < 0 || to >= order.length) return;
         at = to;
         draw();
+        moves(body, { opacity: .2, transform: 'translateX(' + (by * 28) + 'px)' }, 240);
       }
 
       prev.addEventListener('click', function () { step(-1); });
@@ -1078,7 +1197,7 @@
       options.forEach(function (o) {
         chips.appendChild(h('button', {
           class: 'chip' + (o[0] !== 'all' ? ' cat-' + o[0] : ''), type: 'button', 'aria-pressed': filter === o[0] ? 'true' : 'false',
-          'data-filter': o[0], on: { click: function () { filter = o[0]; drawGlance(); } }
+          'data-filter': o[0], on: { click: function () { filter = o[0]; drawGlance(); moves(glanceList, { opacity: .2, transform: 'translateY(8px)' }, 240); } }
         }, o[1]));
       });
       glanceList.textContent = '';
@@ -1088,7 +1207,7 @@
         g.rows.forEach(function (r) {
           var f = r.photo ? fileOf(r.photo) : null;
           var thumb = f
-            ? shows(h('img', { class: 'row-ph', alt: '', loading: 'lazy', decoding: 'async', src: f.small }), r.photo, 'small')
+            ? arrives(shows(h('img', { class: 'row-ph', alt: '', loading: 'lazy', decoding: 'async', src: f.small }), r.photo, 'small'))
             : h('span', { class: 'row-ph row-letter cat-' + g.code, 'aria-hidden': 'true' }, labelOf(g.code).charAt(0));
           rows.appendChild(h('li', null,
             h('button', { class: 'row', type: 'button', 'data-finding': r.id, on: { click: function () { openFinding(r.id, visibleOrder()); } } },

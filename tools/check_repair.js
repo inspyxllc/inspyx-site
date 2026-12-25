@@ -139,7 +139,7 @@ const shot = async (page, sel, name) => {
       await item.locator('[data-rr-ask="credit"]').click();
       await page.locator('[data-rr-amount="C1.1"]').fill('1,250');
       await page.locator('[data-rr-note="C1.1"]').fill('Per roofer’s quote');
-      ok(label + ': a credit\'s amount adds to the total at once', (await page.locator('[data-rr-total] strong').textContent()) === '$1,250.00');
+      ok(label + ': a credit\'s amount adds to the total at once', await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$1,250.00'));
       ok(label + ': the amount box says dollars: a "$" the person never types', (await page.locator('[data-rr-item="C1.1"] .rr-cur').textContent()) === '$' &&
         (await page.locator('[data-rr-amount="C1.1"]').inputValue()) === '1,250');
       ok(label + ': the sheet has its how-to, in three steps', await page.locator('.rr-how').isVisible() && (await page.locator('.rr-how-step').count()) === 3);
@@ -179,6 +179,13 @@ const shot = async (page, sel, name) => {
         await btn.click();
         ok(label + ': a finding opened over the report can be added there, and its card says so', (await btn.getAttribute('aria-pressed')) === 'true' &&
           (await o.page.locator('[data-finding-card="C1.1"] [data-rr-add]').getAttribute('aria-pressed')) === 'true');
+        const onTop = () => o.page.evaluate(() => { const b = document.querySelector('.rr-open'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; });
+        ok(label + ': the bar shows over the finding being read, not behind it', await until(onTop));
+        await o.page.locator('.rr-open').click();
+        await until(async () => await o.page.locator('.rr-sheet').isVisible());
+        await o.page.goBack();
+        ok(label + ': Back closes the repair request, and leaves the finding open on the report', await until(async () => !(await o.page.locator('.rr-sheet').isVisible())) &&
+          (await o.page.evaluate(() => document.querySelector('.sheet-finding').open)) && await until(onTop));
         await o.page.locator('.sheet-finding .sheet-nav .ibtn').last().click();
         ok(label + ': the next finding has its own button, not yet picked', (await o.page.locator('.sheet-finding .rr-add').count()) === 1 &&
           (await o.page.locator('.sheet-finding .rr-add').getAttribute('data-rr-add')) !== 'C1.1' && (await o.page.locator('.sheet-finding .rr-add').getAttribute('aria-pressed')) === 'false');
@@ -322,10 +329,10 @@ const shot = async (page, sel, name) => {
     await item.locator('[data-rr-ask="credit"]').click();
     await page.locator('[data-rr-amount="C1.1"]').fill('300');
     await page.locator('[data-rr-item="C1.1"] [data-rr-ask="repair"]').click();
-    ok('Repair: no credit counts', (await page.locator('[data-rr-total] strong').textContent()) === '$0.00');
+    ok('Repair: no credit counts', await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$0.00'));
     await page.locator('[data-rr-item="C1.1"] [data-rr-ask="credit"]').click();
     ok('back to Credit: the amount in the box counts again, and Share is open', (await page.locator('[data-rr-amount="C1.1"]').inputValue()) === '300' &&
-      (await page.locator('[data-rr-total] strong').textContent()) === '$300.00' && !(await page.locator('[data-rr-share]').isDisabled()));
+      await until(async () => (await page.locator('[data-rr-total] strong').textContent()) === '$300.00') && !(await page.locator('[data-rr-share]').isDisabled()));
     await until(async () => JSON.stringify((s.saves[s.saves.length - 1] || {}).items || []) === JSON.stringify([{ finding: 'C1.1', ask: 'credit', note: '', cents: 30000 }]), 3000);
     ok('back to Credit: what is saved is the sheet: one finding, a $300 credit', JSON.stringify((s.saves[s.saves.length - 1] || {}).items) === JSON.stringify([{ finding: 'C1.1', ask: 'credit', note: '', cents: 30000 }]), JSON.stringify((s.saves[s.saves.length - 1] || {}).items));
     await ctx.close();

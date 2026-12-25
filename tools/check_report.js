@@ -734,7 +734,9 @@ const numberOf = (id) => allFindings().find((f) => f.id === id).number;
     ok(`${w}×${h}: the contents are ${w >= 1000 ? 'a column beside the report' : 'behind the bar\'s button'}`, w >= 1000 ? (m.side === 'block' && m.toc === 'none') : (m.side === 'none' && m.toc !== 'none'));
     // with a finding open
     await page.click('#glance .row');
-    await page.waitForTimeout(200);
+    // it glides open: measured once it has arrived
+    await page.waitForTimeout(100);
+    await page.evaluate(() => Promise.all(document.querySelector('.sheet-finding').getAnimations().map((x) => x.finished.catch(() => {}))));
     const s = await page.evaluate(() => { const d = document.querySelector('.sheet-finding'); const r = d.getBoundingClientRect(); const inner = d.querySelector('.sheet-in'); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), vw: window.innerWidth, vh: window.innerHeight, sw: inner.scrollWidth, cw: inner.clientWidth }; });
     ok(`${w}×${h}: an open finding fits the screen`, s.l >= 0 && s.r <= s.vw && s.t >= 0 && s.b <= s.vh && s.sw <= s.cw, JSON.stringify(s));
     await ctx.close();

@@ -146,34 +146,77 @@
     // The sheet shows what will be shared: a finding taken off (or added) while it is open goes from it at once
     // (Codex on inspyx-site #91, r2).
     changed(!!(sheet && sheet.open));
+    // Its tick draws itself, once: only on the finding just picked.
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-rr-add]'), function (b) {
+      b.classList.toggle('is-new', b.getAttribute('data-rr-add') === id && picked(id));
+    });
   }
 
   /* ---- the bar and the sheet ---- */
   var bar = null, sheet = null;
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Writes the total in [node]; when it isn't what [at] (the bar, the sheet) showed before, it counts there. */
+  var shown = { bar: 0, sheet: 0 }, run = { bar: 0, sheet: 0 };
+  function countTo(node, at, words) {
+    var from = shown[at], to = localTotal(), mine = ++run[at], began = null;
+    shown[at] = to;
+    node.textContent = words + money(to);
+    if (from === to || calm || !window.requestAnimationFrame) return;
+    var tick = function (now) {
+      if (mine !== run[at]) return;
+      if (began === null) began = now;
+      var k = Math.min(1, (now - began) / 420);
+      node.textContent = words + money(k === 1 ? to : Math.round((from + (to - from) * (1 - Math.pow(1 - k, 3))) / 100) * 100);
+      if (k < 1) window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+  }
   function localTotal() {
     return state.order.reduce(function (n, id) { var i = state.items[id]; return n + (i.ask === 'credit' && i.cents !== null ? i.cents : 0); }, 0);
+  }
+  var counted = 0;
+  /* A finding open over the page covers everything outside it, the bar too: the bar stands in it meanwhile. */
+  function placeBar() {
+    var host = doc.querySelector('dialog.sheet-finding[open]') || doc.body;
+    if (bar.parentNode === host) return;
+    bar.classList.remove('is-new');
+    host.appendChild(bar);
   }
   function paintBar() {
     if (!bar) {
       bar = el('div', { class: 'rr-bar', 'data-rr-bar': true, role: 'region', 'aria-label': WORDS.bar });
-      doc.body.appendChild(bar);
+      bar.hidden = true;
+      doc.addEventListener('close', function (e) { if (e.target.classList.contains('sheet-finding')) placeBar(); }, true);
     }
-    var n = state.order.length;
+    placeBar();
+    var n = state.order.length, more = !bar.hidden && n > counted;
+    if (bar.hidden && n) bar.classList.add('is-new');   // it rises only when the first finding is picked
+    counted = n;
     bar.hidden = n === 0;
     bar.textContent = '';
     bar.appendChild(el('p', { class: 'rr-bar-t' }, [el('strong', { text: WORDS.bar }), ' · ' + WORDS.count(n)]));
-    bar.appendChild(el('p', { class: 'rr-bar-total', 'data-rr-bar-total': true, text: WORDS.total + ': ' + money(localTotal()) }));
+    var total = el('p', { class: 'rr-bar-total', 'data-rr-bar-total': true });
+    countTo(total, 'bar', WORDS.total + ': ');
+    bar.appendChild(total);
     bar.appendChild(el('button', { class: 'rr-open', type: 'button', 'data-rr-open': true, on: { click: openSheet } }, [WORDS.review]));
+    if (more && !calm && bar.animate) bar.animate([{ transform: 'none' }, { transform: 'scale(1.02)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
   }
 
   function openSheet() {
     if (!sheet) {
       sheet = el('dialog', { class: 'rr-sheet', 'data-rr-sheet': true, 'aria-label': WORDS.sheet });
       sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+      // It is a step in the browser's history, as report.js's own sheets are: a phone's Back closes it, not the report.
+      sheet.addEventListener('close', function () { if (history.state && history.state.repair) history.back(); });
+      window.addEventListener('popstate', function () { if (sheet.open && !(history.state && history.state.repair)) sheet.close(); });
       doc.body.appendChild(sheet);
     }
     paintSheet();
-    if (!sheet.open) { try { sheet.showModal(); } catch (e) { sheet.setAttribute('open', ''); } }
+    if (!sheet.open) {
+      try { history.pushState({ overlays: (history.state && history.state.overlays) || 0, repair: true }, ''); } catch (e) { /* its own button still closes it */ }
+      try { sheet.showModal(); } catch (e) { sheet.setAttribute('open', ''); }
+      if (!sheet.contains(doc.activeElement) || doc.activeElement === sheet) { var x = sheet.querySelector('.rr-x'); if (x) x.focus({ preventScroll: true }); }
+    }
   }
   function paintSheet(after) {
     if (!sheet) return;
@@ -224,7 +267,9 @@
     sheet.appendChild(state.order.length ? list : el('p', { class: 'rr-empty', text: WORDS.empty }));
     sheet.appendChild(el('label', { class: 'rr-whole' }, [el('span', { text: WORDS.note }),
       el('textarea', { rows: '2', maxlength: '1000', 'data-rr-whole': true, on: { input: function (e) { state.note = e.target.value; changed(false); } } }, [state.note])]));
-    sheet.appendChild(el('p', { class: 'rr-total', 'data-rr-total': true }, [el('span', { text: WORDS.total }), el('strong', { text: money(localTotal()) })]));
+    var total = el('strong');
+    countTo(total, 'sheet', '');
+    sheet.appendChild(el('p', { class: 'rr-total', 'data-rr-total': true }, [el('span', { text: WORDS.total }), total]));
     sheet.appendChild(el('p', { class: 'rr-disc', text: WORDS.disclaimer }));
     sheet.appendChild(el('p', { class: 'rr-status', role: 'status', 'data-rr-status': true, text: problem || (saving ? WORDS.saving : (dirty ? '' : (state.savedOnce ? WORDS.saved : ''))) }));
     if (problem === WORDS.changed) {
@@ -268,7 +313,7 @@
   }
   function refreshTotals() {
     if (!sheet) return;
-    var t = sheet.querySelector('[data-rr-total] strong'); if (t) t.textContent = money(localTotal());
+    var t = sheet.querySelector('[data-rr-total] strong'); if (t) countTo(t, 'sheet', '');
     var s = sheet.querySelector('[data-rr-share]'); if (s) s.disabled = state.order.length === 0 || anyBadAmount() || problem === WORDS.changed;
     var st = sheet.querySelector('[data-rr-status]'); if (st) st.textContent = problem || '';
     Array.prototype.forEach.call(sheet.querySelectorAll('[data-rr-amount]'), function (inp) {
@@ -349,7 +394,11 @@
 
   /* ---- start: what this link already holds ---- */
   var ready = false;   // the builder is on this page: its button goes on every finding opened from here on
-  doc.addEventListener('inspyx:finding-shown', function () { if (ready) decorateOpen(); });
+  doc.addEventListener('inspyx:finding-shown', function () {
+    if (!ready) return;
+    decorateOpen();
+    if (bar) setTimeout(placeBar, 0);   // report.js opens the sheet right after it says so
+  });
   doc.addEventListener('inspyx:report-open', function (ev) {
     var d = ev.detail || {};
     if (!d.key || typeof d.version !== 'number' || !d.report) return;
