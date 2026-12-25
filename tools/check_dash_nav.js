@@ -11,8 +11,8 @@ let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 const kept = JSON.stringify({ access: 'test-access-1', renew: 'test-renew-1', ends: Date.now() + 3600e3, id: '11111111-1111-4111-8111-111111111111', email: 'pat@example.com' });
 
-const ITEMS = ['/today', '/inspections', '/calendar', '/prices', '/booking', '/emails', '/payments', '/agreements', '/people', '/account'];
-const LABELS = 'What needs you | Inspections | Calendar | Prices | Booking | Emails | Payments | Agreements | People | Account';
+const ITEMS = ['/today', '/inspections', '/calendar', '/prices', '/desk', '/booking', '/emails', '/payments', '/agreements', '/people', '/account'];
+const LABELS = 'What needs you | Inspections | Calendar | Prices | Spex Office | Booking | Emails | Payments | Agreements | People | Account';
 const PAGES = { today: '/today', inspections: '/inspections', calendar: '/calendar', prices: '/prices', booking: '/booking', emails: '/emails',
   payments: '/payments', agreements: '/agreements', people: '/people', account: '/account', numbers: null, reports: null, templates: null, profile: null };
 
@@ -58,7 +58,7 @@ async function open(browser, path, w) {
       const label = name + ' at ' + w;
       ok(label + ': the navigation, every item in order', v.nav && JSON.stringify(v.hrefs) === JSON.stringify(ITEMS) && v.labels === LABELS, v.labels);
       ok(label + ': its own item marked (or none for a page off the list)', JSON.stringify(v.current) === JSON.stringify(here ? [here] : []), JSON.stringify(v.current));
-      if (w === 1280) ok(label + ': a sidebar down the left, all ten shown, no More', v.rect.left === 0 && v.rect.height >= 800 && v.visible.length === 10 && !v.more, JSON.stringify(v.rect));
+      if (w === 1280) ok(label + ': a sidebar down the left, all eleven shown, no More', v.rect.left === 0 && v.rect.height >= 800 && v.visible.length === 11 && !v.more, JSON.stringify(v.rect));
       else ok(label + ': a tab bar along the bottom: four, then More', Math.round(v.rect.bottom) === 860 && JSON.stringify(v.visible) === JSON.stringify(ITEMS.slice(0, 4)) && v.more, JSON.stringify(v.visible));
       ok(label + ': nothing runs off the side', !v.sideways);
       ok(label + ': his logo, the house with the S', v.logo);
@@ -79,13 +79,13 @@ async function open(browser, path, w) {
     ok('wide: the sidebar keeps "What needs you"', JSON.stringify(side) === '["What needs you"]', JSON.stringify(side));
     await wide.ctx.close();
   }
-  // On a phone, More holds the other six; on one of them, More is marked.
+  // On a phone, More holds the other seven; on one of them, More is marked.
   {
     const { ctx, page } = await open(browser, 'payments', 390);
     ok('phone: More is marked on a page it holds', await page.getAttribute('.dash-more summary', 'aria-current') === 'page');
     await page.click('.dash-more summary');
     const more = await page.evaluate(() => [...document.querySelectorAll('.dash-more ul a')].filter((a) => a.getClientRects().length).map((a) => a.getAttribute('href')));
-    ok('phone: More opens the other six', JSON.stringify(more) === JSON.stringify(ITEMS.slice(4)), JSON.stringify(more));
+    ok('phone: More opens the other seven', JSON.stringify(more) === JSON.stringify(ITEMS.slice(4)), JSON.stringify(more));
     // At an ordinary phone's width (390 px), not only the narrowest: a sheet floating above the bar (Codex on #85).
     const sheet = await page.evaluate(() => {
       const ul = document.querySelector('.dash-more ul'), bar = document.querySelector('.dash');
@@ -109,8 +109,8 @@ async function open(browser, path, w) {
     await page.setViewportSize({ width: 568, height: 320 });
     await page.click('.dash-more summary');
     const fit = await page.evaluate(() => { const ul = document.querySelector('.dash-more ul'); const r = ul.getBoundingClientRect(); return { top: r.top, scroll: ul.scrollHeight > ul.clientHeight }; });
-    await page.evaluate(() => document.querySelector('.dash-more ul a[href="/booking"]').scrollIntoView({ block: 'nearest' }));
-    const first = await page.evaluate(() => { const r = document.querySelector('.dash-more ul a[href="/booking"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+    await page.evaluate(() => document.querySelector('.dash-more ul a[href="/desk"]').scrollIntoView({ block: 'nearest' }));
+    const first = await page.evaluate(() => { const r = document.querySelector('.dash-more ul a[href="/desk"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
     ok('phone on its side: More fits the screen, scrolls, and its first page can be reached', fit.top >= 0 && first, JSON.stringify(fit));
     await ctx.close();
   }
