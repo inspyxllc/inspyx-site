@@ -49,6 +49,9 @@ a{color:var(--blue); text-underline-offset:2px}
 [hidden]{display:none !important}
 :focus-visible{outline:2px solid var(--blue); outline-offset:2px}
 [tabindex="-1"]:focus{outline:none}
+/* The ring is for someone using a keyboard: Safari also draws it after a tap, once the page moves the focus itself
+   (report.js marks which it was). */
+.by-touch button:focus-visible,.by-touch a:focus-visible{outline:none}
 
 .skip{position:absolute; left:-999px; top:0}
 .skip:focus{left:12px; top:12px; z-index:20; background:var(--bg); padding:10px 14px; border-radius:8px; box-shadow:0 2px 12px rgba(16,22,30,.2)}
@@ -265,7 +268,7 @@ dialog::backdrop{background:rgba(16,22,30,.55)}
 /* A photo opened grows out of its place in the report, and goes back into it when closed: a copy of it travels, over
    everything (report.js, fly), while the photo itself waits out of sight at both ends. */
 .flying{position:fixed; inset:auto; margin:0; padding:0; border:0; overflow:hidden; max-width:none; background:none; object-fit:cover; pointer-events:none}
-.viewer-img.is-waiting,.is-away img{opacity:0}
+.viewer-img.is-waiting,.is-away img{visibility:hidden}
 .viewer-bar{flex:none; display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 6px) max(6px, env(safe-area-inset-right, 0px)) 6px var(--gl)}
 .viewer-n{font-size:14.5px; color:#C9D1DA}
 /* Its one row and column are the stage's own size, so a tall photo is shown whole on a wide screen too. */
@@ -358,6 +361,9 @@ dialog::backdrop{background:rgba(16,22,30,.55)}
   dialog{z-index:30; transition:translate .32s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .22s ease-out, background-color .24s ease-out, overlay .32s allow-discrete, display .32s allow-discrete}
   dialog::backdrop{transition:background-color .28s ease-out, overlay .32s allow-discrete, display .32s allow-discrete}
   dialog:not([open]){pointer-events:none}
+  /* Safari takes a closed dialog off the page at once, whatever display is told to do; so a closed one stays, out of
+     sight, and only its visibility waits for the glide to end. */
+  .sheet:not([open]),.viewer:not([open]){display:flex; visibility:hidden; transition:translate .32s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .22s ease-out, background-color .24s ease-out, overlay .32s allow-discrete, visibility 0s .32s}
   dialog:not([open])::backdrop{background-color:transparent}
   .sheet:not([open]){translate:0 100%}
   .viewer:not([open]){background-color:transparent}

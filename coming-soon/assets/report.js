@@ -266,6 +266,9 @@
   var open = [];
   var historyWorks = true;
   /* A step back closes a sheet; it must not also move the page (the page may be on its way to a section). */
+  /* Loaded again with a sheet open, the page starts with none: the step it stands on says so too, or the first Back
+     would find nothing to close. */
+  try { if (history.state && (history.state.overlays || history.state.repair)) history.replaceState(null, ''); } catch (err) { /* left as it is */ }
   try { history.scrollRestoration = 'manual'; } catch (err) { /* an old browser: it keeps its own way */ }
 
   function lockScroll() { doc.documentElement.classList.toggle('is-locked', open.length > 0); }
@@ -277,6 +280,11 @@
       try { history.pushState({ overlays: open.length }, ''); } catch (err) { historyWorks = false; }
     }
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    // Safari finds nothing to focus in a sheet that was out of sight a moment ago.
+    if (!dialog.contains(doc.activeElement) || doc.activeElement === dialog) {
+      var first = dialog.querySelector('button:not([disabled])');
+      if (first) first.focus({ preventScroll: true });
+    }
     lockScroll();
   }
 
@@ -284,6 +292,8 @@
      button that is tapped or clicked (the section around it holds the focus instead), so the last thing
      pressed is kept, and taken when the focus is on it or around it. */
   var lastPressed = null;
+  doc.addEventListener('pointerdown', function () { doc.documentElement.classList.add('by-touch'); }, true);
+  doc.addEventListener('keydown', function () { doc.documentElement.classList.remove('by-touch'); }, true);
   doc.addEventListener('click', function (e) {
     lastPressed = e.target && e.target.closest ? e.target.closest('button, a[href], [tabindex]') : null;
   }, true);

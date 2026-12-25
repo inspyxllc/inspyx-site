@@ -21,11 +21,13 @@ html.has-rr body{padding-bottom:84px}
   max-width:760px; margin:0 auto; padding:10px 10px 10px 18px; border-radius:18px; background:#0F2238; color:#FFFFFF;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(15,34,56,.18), 0 18px 40px -8px rgba(15,34,56,.45); font:15px var(--rr-font)}
 .rr-bar[hidden]{display:none}
+/* While a finding is open over the page the bar stands in it (repair.js, placeBar): the finding's end clears it. */
+.sheet-finding:has(> .rr-bar:not([hidden])) .sheet-in{padding-bottom:132px}
 .rr-bar p{margin:0}
 .rr-bar-total{flex:1 1 auto; font-weight:600}
 .rr-open{min-height:42px; padding:0 18px; border:0; border-radius:999px; background:#FFFFFF; color:#0F2238; font:700 15px var(--rr-font); cursor:pointer}
 /* margin:auto keeps it in the middle: report.css takes every dialog's own margin away. */
-.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); margin:auto; padding:0; border:0; border-radius:20px;
+.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:0; border-radius:20px;
   color:var(--rr-ink); font:15px/1.45 var(--rr-font); box-shadow:0 24px 60px rgba(15,34,56,.35); overflow:auto}
 .rr-sheet::backdrop{background:rgba(15,34,56,.45)}
 .rr-sheet > *{margin-left:20px; margin-right:20px}
@@ -76,10 +78,11 @@ html.has-rr body{padding-bottom:84px}
   .rr-bar{transition:translate .36s cubic-bezier(.2,.85,.25,1)}
   .rr-sheet{z-index:50; transition:translate .3s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .2s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
   .rr-sheet::backdrop{transition:background-color .26s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
-  .rr-sheet:not([open]){translate:0 28px; scale:.98; opacity:0; pointer-events:none}
+  /* Closed, it stays out of sight until the glide ends, as report.css says of its own sheets. */
+  .rr-sheet:not([open]){position:fixed; inset:0; display:block; visibility:hidden; translate:0 28px; scale:.98; opacity:0; pointer-events:none; transition:translate .3s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .2s ease-out, overlay .3s allow-discrete, visibility 0s .3s}
   .rr-sheet:not([open])::backdrop{background-color:transparent}
   @starting-style{
-    .rr-bar{translate:0 calc(100% + 40px)}
+    .rr-bar.is-new{translate:0 calc(100% + 40px)}
     .rr-sheet[open]{translate:0 28px; scale:.98; opacity:0}
     .rr-sheet[open]::backdrop{background-color:transparent}
   }

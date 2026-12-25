@@ -175,12 +175,22 @@
     return state.order.reduce(function (n, id) { var i = state.items[id]; return n + (i.ask === 'credit' && i.cents !== null ? i.cents : 0); }, 0);
   }
   var counted = 0;
+  /* A finding open over the page covers everything outside it, the bar too: the bar stands in it meanwhile. */
+  function placeBar() {
+    var host = doc.querySelector('dialog.sheet-finding[open]') || doc.body;
+    if (bar.parentNode === host) return;
+    bar.classList.remove('is-new');
+    host.appendChild(bar);
+  }
   function paintBar() {
     if (!bar) {
       bar = el('div', { class: 'rr-bar', 'data-rr-bar': true, role: 'region', 'aria-label': WORDS.bar });
-      doc.body.appendChild(bar);
+      bar.hidden = true;
+      doc.addEventListener('close', function (e) { if (e.target.classList.contains('sheet-finding')) placeBar(); }, true);
     }
+    placeBar();
     var n = state.order.length, more = !bar.hidden && n > counted;
+    if (bar.hidden && n) bar.classList.add('is-new');   // it rises only when the first finding is picked
     counted = n;
     bar.hidden = n === 0;
     bar.textContent = '';
@@ -196,10 +206,17 @@
     if (!sheet) {
       sheet = el('dialog', { class: 'rr-sheet', 'data-rr-sheet': true, 'aria-label': WORDS.sheet });
       sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+      // It is a step in the browser's history, as report.js's own sheets are: a phone's Back closes it, not the report.
+      sheet.addEventListener('close', function () { if (history.state && history.state.repair) history.back(); });
+      window.addEventListener('popstate', function () { if (sheet.open && !(history.state && history.state.repair)) sheet.close(); });
       doc.body.appendChild(sheet);
     }
     paintSheet();
-    if (!sheet.open) { try { sheet.showModal(); } catch (e) { sheet.setAttribute('open', ''); } }
+    if (!sheet.open) {
+      try { history.pushState({ overlays: (history.state && history.state.overlays) || 0, repair: true }, ''); } catch (e) { /* its own button still closes it */ }
+      try { sheet.showModal(); } catch (e) { sheet.setAttribute('open', ''); }
+      if (!sheet.contains(doc.activeElement) || doc.activeElement === sheet) { var x = sheet.querySelector('.rr-x'); if (x) x.focus({ preventScroll: true }); }
+    }
   }
   function paintSheet(after) {
     if (!sheet) return;
@@ -377,7 +394,11 @@
 
   /* ---- start: what this link already holds ---- */
   var ready = false;   // the builder is on this page: its button goes on every finding opened from here on
-  doc.addEventListener('inspyx:finding-shown', function () { if (ready) decorateOpen(); });
+  doc.addEventListener('inspyx:finding-shown', function () {
+    if (!ready) return;
+    decorateOpen();
+    if (bar) setTimeout(placeBar, 0);   // report.js opens the sheet right after it says so
+  });
   doc.addEventListener('inspyx:report-open', function (ev) {
     var d = ev.detail || {};
     if (!d.key || typeof d.version !== 'number' || !d.report) return;

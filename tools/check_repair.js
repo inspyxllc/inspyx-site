@@ -179,6 +179,13 @@ const shot = async (page, sel, name) => {
         await btn.click();
         ok(label + ': a finding opened over the report can be added there, and its card says so', (await btn.getAttribute('aria-pressed')) === 'true' &&
           (await o.page.locator('[data-finding-card="C1.1"] [data-rr-add]').getAttribute('aria-pressed')) === 'true');
+        const onTop = () => o.page.evaluate(() => { const b = document.querySelector('.rr-open'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; });
+        ok(label + ': the bar shows over the finding being read, not behind it', await until(onTop));
+        await o.page.locator('.rr-open').click();
+        await until(async () => await o.page.locator('.rr-sheet').isVisible());
+        await o.page.goBack();
+        ok(label + ': Back closes the repair request, and leaves the finding open on the report', await until(async () => !(await o.page.locator('.rr-sheet').isVisible())) &&
+          (await o.page.evaluate(() => document.querySelector('.sheet-finding').open)) && await until(onTop));
         await o.page.locator('.sheet-finding .sheet-nav .ibtn').last().click();
         ok(label + ': the next finding has its own button, not yet picked', (await o.page.locator('.sheet-finding .rr-add').count()) === 1 &&
           (await o.page.locator('.sheet-finding .rr-add').getAttribute('data-rr-add')) !== 'C1.1' && (await o.page.locator('.sheet-finding .rr-add').getAttribute('aria-pressed')) === 'false');
