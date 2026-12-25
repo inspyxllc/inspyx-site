@@ -134,6 +134,7 @@ async function open(browser, opts) {
     for (const [w, h] of [[320, 568], [344, 700], [346, 700], [360, 780], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932], [393, 659], [375, 553], [820, 1180], [1440, 900]]) {
       const desktop = w >= 960;
       const { ctx, page, errs } = await open(browser, { w, h, desktop });
+      await page.waitForTimeout(800); // the opening has set the buttons down
       const r = await page.evaluate(async () => {
         const cta = document.querySelector('.cta'), m = cta.querySelector(':scope > [data-try-mia]'), row = cta.getBoundingClientRect();
         const kids = [...cta.children], bs = kids.map((e) => e.getBoundingClientRect());
