@@ -731,7 +731,10 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 /* each badge's card is its button; the pictures take no pointer */
 .bd-card{position:absolute;left:calc(var(--u) * 1);top:calc(var(--u) * 7);width:calc(var(--u) * 10);height:calc(var(--u) * 14.6);margin:0;padding:0;border:0;border-radius:calc(var(--u) * .7);background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .bd-card:focus-visible,.bd-me:focus-visible{outline:3px solid #0A66D8;outline-offset:3px}
-.bd-tip{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1.2 var(--font);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none}
+/* the label lies over the card's own foot, as wide as the card at most, so that it is whole wherever the card is
+   (beside the words, where there is room under the board, it hangs below the card: further down) */
+.bd-card{scroll-margin:90px 0 8px}
+.bd-tip{position:absolute;left:3px;right:3px;bottom:3px;padding:6px 4px;border-radius:10px;background:var(--ink);color:#fff;font:600 12px/1.25 var(--font);text-align:center;opacity:0;visibility:hidden;pointer-events:none}
 .bd-card:focus-visible .bd-tip{opacity:1;visibility:visible}
 @media (hover:hover){.bd-card:hover .bd-tip{opacity:1;visibility:visible}}
 /* (your plate, at least 44 px tall to press) */
@@ -756,6 +759,10 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 @media (min-width:960px) and (min-height:520px) and (orientation:landscape){
   .bd-wrap{position:absolute;top:0;bottom:0;left:calc(-1 * var(--m));right:calc(-1 * var(--m));width:auto;margin:0;padding:0}
   .bd{--row:432px;--head:calc(9.6 * clamp(34px, min(3.6vw, 6.4vh), 76px));--words:max(var(--head), var(--row));--u:min((100vw - 2 * var(--m) - var(--words) - 46px) / 43.7, (100vh - 110px) / 26.6, 960px / 43.7, 1.5 * var(--head) / 43.7);position:absolute;right:max(var(--m), calc(100% - var(--m) - var(--words) - 160px - var(--u) * 43.7));top:max(84px, calc(50% + 14px - var(--u) * 12.9));margin:0}
+}
+@media (min-width:960px) and (min-height:520px) and (orientation:landscape){
+  .bd-card{scroll-margin-bottom:48px}
+  .bd-tip{left:50%;right:auto;bottom:auto;top:calc(100% + 10px);transform:translateX(-50%);padding:7px 12px;border-radius:999px;font-size:13px;line-height:1.2;white-space:nowrap}
 }
 @media (min-width:1590px) and (min-height:520px) and (orientation:landscape){
   .bd{--row:672px}

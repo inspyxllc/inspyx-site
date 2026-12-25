@@ -114,6 +114,54 @@ module.exports = async function (browser, url, ok) {
     await ctx.close();
   }
 
+  /* "reduce motion" switched on during the visit: everything at once where it belongs, and nothing moves it again */
+  {
+    const { ctx, page } = await open(1440, 900);
+    await sleep(900);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await sleep(150);
+    const at = await shows(page);
+    ok('board: "reduce motion" switched on during the opening ends it at once', final(at), JSON.stringify(at));
+    await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+    await sleep(400);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await sleep(400);
+    const c = await page.locator('.bd-card').nth(1).boundingBox(), y = c.y + c.height / 2;
+    await page.mouse.move(c.x - 20, y);
+    for (let i = 0; i <= 8; i++) { await page.mouse.move(c.x + c.width * i / 8, y); await sleep(16); }
+    const mouse = await shows(page);
+    await page.evaluate(() => document.querySelector('.bd-card').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })));
+    await sleep(100);
+    const touch = await shows(page);
+    await page.evaluate(() => document.querySelector('.bd-me').click());
+    await sleep(400);
+    const me = await shows(page);
+    ok('board: after that neither a mouse, nor a finger, nor pressing You moves anything', final(mouse) && final(touch) && final(me), JSON.stringify([mouse, touch, me]));
+    await ctx.close();
+  }
+
+  /* each badge reached with the keyboard: it and its label are whole, inside the window and under the header */
+  for (const [w, h] of [[1440, 900], [960, 961], [768, 1024], [844, 390], [700, 320], [390, 844], [375, 667], [320, 568]]) {
+    const { ctx, page } = await open(w, h, { mouse: true });
+    await sleep(900);
+    await page.locator('.try-btn-mia').focus();
+    const bad = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press(browser.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+      await sleep(700);
+      const r = await page.evaluate(() => {
+        const e = document.activeElement, tip = e.querySelector('.bd-tip');
+        if (!tip) return { name: e.className };
+        const q = tip.getBoundingClientRect(), c = e.getBoundingClientRect();
+        return { name: e.getAttribute('aria-label'), seen: getComputedStyle(tip).visibility === 'visible', whole: q.left >= 0 && q.right <= document.documentElement.clientWidth && q.bottom <= innerHeight && q.top >= document.querySelector('.bar').getBoundingClientRect().bottom && c.bottom <= innerHeight + 1,
+          tip: [q.left, q.top, q.right, q.bottom].map(Math.round), inner: tip.scrollWidth <= tip.clientWidth };
+      });
+      if (!r.seen || !r.whole || !r.inner) bad.push(r);
+    }
+    ok('board ' + w + 'x' + h + ': a badge reached with the keyboard shows its whole label inside the window', bad.length === 0, JSON.stringify(bad));
+    await ctx.close();
+  }
+
   for (const [w, h, kind] of SIZES) {
     const { ctx, page, errs } = await open(w, h);
     await sleep(3800);

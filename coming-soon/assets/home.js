@@ -129,7 +129,6 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   if (!board) return;
   var root = document.documentElement;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var still = reduce.matches;
   /* what each badge does */
   function go(id) {
     var h = document.getElementById(id);
@@ -145,7 +144,16 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
       else go(who === 'booker' ? 'office-h' : 'report-h');
     });
   });
-  if (still || !window.IntersectionObserver || !window.requestAnimationFrame) { root.classList.remove('board-wait'); return; }
+  /* a badge reached with the keyboard is brought on screen, its label with it */
+  Array.prototype.forEach.call(board.querySelectorAll('.bd-card'), function (b) {
+    b.addEventListener('focus', function () {
+      if (!b.matches(':focus-visible')) return;
+      var r = b.getBoundingClientRect(), tip = b.querySelector('.bd-tip').getBoundingClientRect(), bar = document.querySelector('.bar');
+      if (r.top < (bar ? bar.getBoundingClientRect().bottom : 0) || Math.max(r.bottom, tip.bottom) > window.innerHeight) b.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  });
+  /* "reduce motion" is read each time, so that switching it on during the visit holds */
+  if (reduce.matches || !window.IntersectionObserver || !window.requestAnimationFrame) { root.classList.remove('board-wait'); return; }
 
   var MAX = 9, PUSH = 69;   /* degrees; and the speed (degrees a second) that swings that far */
   function clamp(x, m) { return x > m ? m : x < -m ? -m : x; }
@@ -209,7 +217,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     if (!raf) board.removeAttribute('data-moving');
   }
   function wake() {
-    if (raf || !seen || document.hidden) return;
+    if (raf || !seen || document.hidden || reduce.matches) return;
     last = 0; board.setAttribute('data-moving', '');
     raf = window.requestAnimationFrame(frame);
   }
@@ -221,6 +229,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     if (opened) tags.forEach(function (g) { g.at = g.home; g.sliding = false; place(g); });
   }
   function push(b, va, vt) {
+    if (reduce.matches) return;
     if (Math.abs(va) > Math.abs(b.va)) b.va = clamp(va, PUSH);
     if (Math.abs(vt) > Math.abs(b.vt)) b.vt = clamp(vt, PUSH);
     badges.forEach(function (o) { if (o !== b) o.el.removeAttribute('data-top'); });
@@ -244,7 +253,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   var me = board.querySelector('.bd-me');
   me.hidden = false;
   me.addEventListener('click', function () {
-    if (!opened || events.length) return;
+    if (reduce.matches || !opened || events.length) return;
     slide(you, 1);
     later(0.9, function () { slide(you, 0); });
   });
@@ -256,7 +265,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     root.classList.remove('board-wait');
   } else opened = true;
   function open() {
-    if (opened || !enough || document.hidden) return;
+    if (opened || !enough || document.hidden || reduce.matches) return;
     opened = true;
     [0.5, 0.8, 1.1].forEach(function (s, i) {
       later(s, function () { slide(tags[i], 1); });
@@ -273,7 +282,11 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     if (enough) { open(); if (opened) started = true; }
   }, { threshold: [0, 0.4] }).observe(board);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (opened) rest(); } else open(); });
-  reduce.addEventListener && reduce.addEventListener('change', function () { if (reduce.matches) { opened = true; rest(); me.hidden = true; seen = false; } });
+  function motion() {
+    if (reduce.matches) { opened = true; rest(); }
+    me.hidden = reduce.matches;
+  }
+  if (reduce.addEventListener) reduce.addEventListener('change', motion); else if (reduce.addListener) reduce.addListener(motion);
 })();
 
 /* ------------------------------------------------------------------
