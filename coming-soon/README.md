@@ -26,8 +26,14 @@ GitHub changed nothing live.
 
 A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; its history is in git).
 
-- **First screen:** the words stand over a picture of the house (`assets/home/street-{wide|phone}.<hash>.webp`;
-  wide is from 960 x 520 px up).
+- **First screen:** the words on a plain wall (CSS) and the office In/Out board: at their right from 960 x 520 px up
+  (landscape) and on a phone held sideways where it fits, under them otherwise. The staff's badges swing and the tags
+  slide (`assets/home.js`; the page's own markup is the final state).
+- **The board's pieces** (`assets/home/<piece>.<first 8 of its SHA-256>.webp`, `-s` = smaller files) are see-through
+  pictures rendered in Blender from `~/inspyx-lanes/site-film/badges/` (`sprites.py`; `proto.html` assembles them).
+  The board is measured in centimetres of the real thing times one CSS length, `--u`, from the first peg; the pegs are
+  10.7 cm apart, and a badge turns about its peg. Two boards: wide (four in a row, 43.7 cm) and tall (You on top,
+  33 cm) for upright phones and phones held sideways.
 - **Four rows** of words and video (Mia, Spex Office, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
   `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
@@ -54,7 +60,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 
 ```
 node tools/serve.js &              # the site at http://localhost:4173/, with clean URLs like Vercel's
-node tools/check_home.js           # promise and terms, calculator, Stripe messages, keyboard, tap targets, report shot
+node tools/check_home.js           # the In/Out board (check_board.js), calculator, Stripe messages, keyboard, tap targets, report shot
 node tools/check_home-rows.js      # the four videos; BROWSER=webkit for Safari's engine
 node tools/check_home-more.js      # the header's button, the app banner, the tour
 node tools/make-images.js          # redraws the tab icons and the link-preview picture (save share.png as share.jpg, quality 88)

@@ -127,8 +127,9 @@ async function size(browser, wh) {
   const { ctx, page, errs, asked } = await open(browser, wh);
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   say('no video file is asked for on load', asked.length === 0, asked.join(' '));
-  const hero = await page.evaluate(() => { const i = document.querySelector('.story-n .hero-bg img'); return { done: i.complete && i.naturalWidth > 0, lazy: i.loading === 'lazy', first: i.getAttribute('fetchpriority'), src: i.currentSrc }; });
-  say('the first picture is in the page itself, asked for first and there once it has loaded', hero.done && !hero.lazy && hero.first === 'high' && hero.src.includes(wh[0] >= 960 && wh[1] >= 520 ? 'street-wide.' : 'street-phone.'), JSON.stringify(hero));
+  const hero = await page.evaluate(() => [...document.querySelectorAll('.bd-rail, .bd-badge:first-of-type img, img[fetchpriority]')].map((i) => ({ done: i.complete && i.naturalWidth > 0, lazy: i.loading === 'lazy', first: i.getAttribute('fetchpriority'), src: i.currentSrc })));
+  const tallBoard = wh[0] <= 640 || (wh[0] > wh[1] && wh[1] < 520);
+  say('the board\'s rail and first badge are in the page itself, asked for first and there once it has loaded', hero.length >= 2 && hero.every((i) => i.done && !i.lazy && i.first === 'high') && hero.some((i) => i.src.includes(tallBoard ? 'rail-tall-s.' : 'rail-wide.')), JSON.stringify(hero));
   const w = await words(page);
   say('the four rows say exactly the live page\'s words', JSON.stringify(w) === JSON.stringify(WORDS), JSON.stringify(w) === JSON.stringify(WORDS) ? '' : JSON.stringify(w).slice(0, 300));
   const l = await layout(page);
@@ -239,13 +240,13 @@ async function turned(browser) {
   await ctx.close();
 }
 
-// the page's ground: the sky on the first screen, white over the rows and sections, black from the closing section on
+// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the closing section on
 async function grounds(browser, wh) {
   const { ctx, page } = await open(browser, wh);
   const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };
   const got = [await at(0), await at('mid'), await at('end'), await at(0)];
   const two = (c) => 'rgb(' + c + ')/rgb(' + c + ')';
-  ok(wh.join('x') + ': the ground is the sky at the top, white in the middle, black at the footer, and the sky again', got.join(' ') === [two('148, 178, 203'), two('255, 255, 255'), two('0, 0, 0'), two('148, 178, 203')].join(' '), got.join(' '));
+  ok(wh.join('x') + ': the ground is the wall\'s colour at the top, white in the middle, black at the footer, and the wall\'s again', got.join(' ') === [two('247, 248, 248'), two('255, 255, 255'), two('0, 0, 0'), two('247, 248, 248')].join(' '), got.join(' '));
   await ctx.close();
 }
 
