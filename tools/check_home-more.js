@@ -38,7 +38,7 @@ async function open(browser, w, h, more) {
     ok(at + 'the tour has "Download on the App Store"', store.startsWith('Download on the App Store > ' + STORE + ' ') && parseFloat(store.split(' ').pop()) >= 44, store);
 
     const tour = await page.evaluate(() => ({ h3: [...document.querySelectorAll('.tour h3')].map((e) => e.textContent), rows: document.querySelectorAll('.tour [data-row-video] video').length, note: document.querySelector('.tour-note').textContent }));
-    ok(at + 'the tour is two recordings of the app (check_home-rows.js plays them)', tour.rows === 2 && JSON.stringify(tour.h3) === JSON.stringify(['Say it once. Spex does the rest.', 'One tap. The house facts fill in.']) && tour.note === 'Recorded in the Gablewalk app.', JSON.stringify(tour));
+    ok(at + 'the tour is three recordings (check_home-rows.js plays them)', tour.rows === 3 && JSON.stringify(tour.h3) === JSON.stringify(['Say it once. Spex does the rest.', 'One tap. The house facts fill in.', "Drop in the day's photos. Spex sorts them."]) && tour.note === 'Recorded in Gablewalk. Waiting time cut.', JSON.stringify(tour));
 
     const plan = await page.$eval('.plans li .plan-s', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     ok(at + 'the founding row states its condition, with its spots pill', plan.startsWith('30 days free. For inspectors who share their first-month app numbers.') && await page.$('.plans li [data-places="founder"]') !== null, plan);

@@ -1,4 +1,4 @@
-// Self-checks for the home page's six videos (2026-12-24; the two app recordings under "Inside the app" 2026-12-25): their words, when their files are asked for, playing and
+// Self-checks for the home page's seven videos (2026-12-24; the app recordings under "Inside the app" 2026-12-25): their words, when their files are asked for, playing and
 // pausing, the sound, the buttons, refused autoplay, "reduce motion", a file that fails, and no script at all.
 // usage: node tools/serve.js &   then   node tools/check_home-rows.js
 //        (the page served somewhere else: URL=http://localhost:4174/ node tools/check_home-rows.js)
@@ -10,7 +10,7 @@ let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 
 // the words of the rows: the first four as inspyx.com had them beside the film ("In the film" now reads "In the video"),
-// then the two app recordings
+// then the recordings under "Inside the app"
 const WORDS = [
  [
   "Available now",
@@ -66,16 +66,25 @@ const WORDS = [
   "In the video, you tell Spex there is a smoke detector with no batteries in it.",
   "Spex files it in Bedroom 2 as a missing smoke alarm battery, asks how serious it is and marks it as maintenance.",
   "The camera zooms to 10x with the light and flash on, and takes the photo.",
-  "An arrow and the words Missing Battery appear on the photo, then turn yellow, and the finished finding shows the marked photo."
+  "An arrow and the words Missing Battery appear on the photo, then turn yellow, and the finished finding shows the marked photo.",
+  "You tap the photo, then Show original: the marks come off and the untouched photo is there. Show marked puts them back."
  ],
  [
   "One tap. The house facts fill in.",
   "Year built, size, beds, baths, even the roof, from the public record and aerial data.",
   "In the video, one tap on Get house facts fills in a condo built in 2004: 1,519 square feet, 3 bedrooms and 3 bathrooms.",
   "The facts are added to the inspection details, and the screen scrolls through the roof and solar numbers from Google."
+ ],
+ [
+  "Drop in the day's photos. Spex sorts them.",
+  "On your computer, Spex Office sorts the photos and notes by property and drafts the findings. Only what you approve goes in the report.",
+  "In the video, you type on your computer: sort these photos from today's inspection and write up what's wrong, and press Get started.",
+  "The work list goes to 11 files placed, 10 photos for 1234 Main St, and 9 findings drafted.",
+  "Spex asks which item your note about the stairs means, because it is not sure.",
+  "You read the finding Range has no anti-tip bracket, rated a safety hazard from your note, press Approve, and it shows as approved."
  ]
 ];
-const NAMES = ['mia', 'business', 'attic', 'report', 'alarm', 'facts'];
+const NAMES = ['mia', 'business', 'attic', 'report', 'alarm', 'facts', 'desk'];
 // an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
 const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
@@ -159,7 +168,7 @@ async function size(browser, wh) {
   await goto(page, 3, 0.6);
   say('it is asked for before it comes on screen', await until(() => asked.includes('report-' + kind), 4000) && (await state(page))[3].paused, asked.join(' '));
 
-  // the two app recordings are shorter and close together: on a tall narrow window both can be in view, and both run
+  // the app recordings are shorter and close together: on a tall narrow window both can be in view, and both run
   for (let i = 0; i < NAMES.length; i++) {
     await goto(page, i);
     const went = await moves(page, i);

@@ -380,7 +380,7 @@ a.logo{min-height:44px}
   .foot, .guides-home{max-width:var(--col); margin:0 auto}
 }
 
-/* Inside the app: two recordings of the app, each in one of the self-playing video rows (see .nr). */
+/* Inside the app: three recordings, each in one of the self-playing video rows (see .nr). */
 .tour{margin-top:56px}
 .tour-k{text-align:center; margin:0; font-size:15px; font-weight:600; color:var(--ink-soft)}
 .tour h2{margin:6px 0 0; text-align:center; font-size:30px; line-height:1.12; letter-spacing:-.02em; font-weight:700; text-wrap:balance}
@@ -777,7 +777,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .nr-words h2,.tour h2,.calc h2,.wait h2,.nr-words h3{font-weight:800; overflow-wrap:break-word}
 .nr-words h2,.nr-words h3{font-size:33px; letter-spacing:-.026em}
 @media (min-width:960px){.nr-words h2,.nr-words h3{font-size:clamp(34px,3.45vw,48px); line-height:1.06; letter-spacing:-.03em} .nr-words .say{font-size:19px} .tour h2{font-size:52px}}
-/* the two "Inside the app" rows: their recordings are 16:10, and 4:5 on an upright phone */
+/* the "Inside the app" rows: their recordings are 16:10, and 4:5 on an upright phone */
 @media (max-width:719px) and (orientation:portrait){.nr-clip .nr-media video{aspect-ratio:4/5}}
 @media (min-width:720px){.nr-clip .nr-media{aspect-ratio:16/10}}
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-clip .nr-media{aspect-ratio:16/10;max-width:calc(80vh * 16 / 10);max-width:calc(80svh * 16 / 10)}}
