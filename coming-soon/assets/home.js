@@ -247,18 +247,18 @@ var render = function () {
     if (savNumEl) savNumEl.classList.add('is-save');
   } else {
     put('savNum', '+' + fmtMoney(Math.abs(diff)) + '/mo');
-    put('savYr', mia ? '(adds Spex voice + Mia 24/7 receptionist)' : '(adds Spex voice + Spex Business)');
+    put('savYr', mia ? '(adds Spex voice + Mia 24/7 receptionist)' : '(adds Spex voice + Spex Office)');
     if (savNumEl) savNumEl.classList.remove('is-save');
   }
 
   if (mia) {
     put('tag0', 'Mia 24/7 receptionist');
     put('tag1', 'Spex voice reports');
-    put('tag2', 'Spex Business');
+    put('tag2', 'Spex Office');
     put('tag3', 'Free office staff');
   } else {
     put('tag0', 'Spex voice reports');
-    put('tag1', 'Spex Business');
+    put('tag1', 'Spex Office');
     put('tag2', 'Online booking & payments');
     put('tag3', 'Free office staff');
   }
