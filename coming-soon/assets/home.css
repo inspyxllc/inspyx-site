@@ -554,6 +554,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 @media (max-width:959px), (max-height:519px){
   .ag-tiles{grid-auto-flow:column; grid-auto-columns:min(80%, 320px); gap:12px; margin-left:-20px; margin-right:-20px; padding:0 20px 4px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-left:20px; scrollbar-width:none}
   .ag-tiles::-webkit-scrollbar{display:none}
+  .ag-tiles:focus-visible{outline-offset:-3px} /* the row reaches the screen's edges: the ring stays inside */
   .ag-tile{scroll-snap-align:start; padding:24px 22px 0}
   .ag-in{aspect-ratio:780/1040}
   .who-list{padding:4px 20px; border-radius:22px; background:var(--alt)}
