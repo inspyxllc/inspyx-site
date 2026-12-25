@@ -782,7 +782,3 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 @media (min-width:720px){.nr-clip .nr-media{aspect-ratio:16/10}}
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-clip .nr-media{aspect-ratio:16/10;max-width:calc(80vh * 16 / 10);max-width:calc(80svh * 16 / 10)}}
 @media (min-width:960px){.tour-clips{margin-left:calc(50% - min(590px, 50vw - 32px));margin-right:calc(50% - min(590px, 50vw - 32px))} .nr-clip .nr-words{flex:4 1 0} .nr-clip .nr-media{flex:8 1 0}}
-/* the Report Writer's row: a wide 16:9 recording, given more of the row; the upright one is the size of its neighbours' */
-@media (min-width:720px){.nr-sort .nr-media{aspect-ratio:16/9}}
-@media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-sort .nr-media{aspect-ratio:16/9;max-width:calc(80vh * 16 / 9);max-width:calc(80svh * 16 / 9)}}
-@media (min-width:960px){.nr-sort .nr-words{flex:5 1 0} .nr-sort .nr-media{flex:8 1 0}}
