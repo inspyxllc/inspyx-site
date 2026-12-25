@@ -35,7 +35,7 @@
       "text": "Got it. A leak at the dishwasher door."
      }
     ],
-    "shows": "The Dishwasher page with a Spex button; a \"You say\" bubble says Hey Spex, the Spex bar opens and listens, the spoken sentence appears, Spex answers, and a touch dot taps the X to stop it."
+    "shows": "The Dishwasher page with a Spex button; a \"You say\" bubble says Hey Spex, the Spex bar opens and listens, the spoken sentence appears, Spex answers, a hand taps the X to turn it off, and the leak is written down on the dishwasher."
    },
    {
     "key": "spex-photo",
@@ -47,10 +47,10 @@
      },
      {
       "label": "Spex says",
-      "text": "The upper socket is scorched: a sign of overheating at a loose connection. I would call it a safety hazard and have an electrician replace the outlet and check its wiring."
+      "text": "The burner and the tray under it are covered in rust, so water has been reaching them. I would recommend having a plumber check the heater and find where the water comes from."
      }
     ],
-    "shows": "The Spex chat; a touch dot taps the paperclip and Photos, a question is typed and sent, and the answer appears."
+    "shows": "The Spex chat; a hand taps the paperclip and Photos, a photo of a rusty water heater is added, a question is typed and sent, and the answer appears beside the photo."
    }
   ],
   "try": "spex"
@@ -71,12 +71,12 @@
       "text": "The electrical outlet by the kitchen sink does not have ground fault circuit interrupter (GFCI) protection."
      }
     ],
-    "shows": "The Outlets page; a touch dot opens the finding, picks Edit with AI and Make it clearer, Spex's version shows beside the original, and Keep is tapped."
+    "shows": "The Outlets page; a hand opens the finding, picks Edit with AI and Make it clearer, Spex's version shows beside the original, Keep is tapped, and the two are shown one above the other."
    },
    {
     "key": "report-send",
     "title": "Sending the report",
-    "shows": "The inspection front page; a touch dot taps Send report, adds a recipient, taps Open in Mail, sends from a mail screen drawn by the example, and the page shows who it went to."
+    "shows": "The inspection front page; a hand taps Send report, picks who gets it, taps Open in Mail, sends from a mail screen drawn by the example, and the report opens on the client's phone."
    }
   ],
   "try": "spex"
@@ -87,7 +87,7 @@
    {
     "key": "photo-mark",
     "title": "Marking a photo",
-    "shows": "The photo marking screen with a drawn picture of a scorched outlet; the arrow tool is picked, an arrow is dragged, a color is picked, Keep is tapped, and the marked photo shows on the Outlets page."
+    "shows": "The photo marking screen with a photo of a rusty water heater; the arrow tool is picked, an arrow is dragged to the rust, a color is picked, Keep is tapped, and the marked photo shows in the client's report."
    },
    {
     "key": "spex-go",
@@ -102,7 +102,7 @@
       "text": "Opening Utility room › Water heater."
      }
     ],
-    "shows": "The Sink page with Spex listening; a \"You say\" bubble asks for the water heater, Spex says it is opening it, and the Water heater page appears."
+    "shows": "The Sink page with Spex listening; a \"You say\" bubble asks for the water heater, Spex asks which of two, the answer is Utility room, and the Water heater page opens."
    }
   ],
   "try": "spex"
@@ -119,7 +119,7 @@
       "text": "This looks like an inspection template: 3 sections and 6 items, starting with Roof. I can convert it into a Gablewalk template for you to check."
      }
     ],
-    "shows": "The Spex chat; a touch dot taps the paperclip and Files, the file is sent, and Spex answers with a button to convert it."
+    "shows": "The Spex chat; a hand taps the paperclip and Files, a template's file is sent, Spex answers with a button to convert it, and the same sections and items appear in Gablewalk."
    }
   ]
  },
@@ -129,7 +129,7 @@
    {
     "key": "booking-hours",
     "title": "Setting your booking hours",
-    "shows": "The booking hours screen; a page address is typed, Monday's end time changes to noon, afternoon hours are added, the daily limit is raised, Save is tapped, and the client page shows open times."
+    "shows": "The booking hours screen; a page address is typed, Monday's end time changes to noon, afternoon hours are added, the daily limit is raised, Save is tapped, and a client's phone shows the open times."
    }
   ],
   "try": "mia"
@@ -140,12 +140,12 @@
    {
     "key": "service-price",
     "title": "Adding a service and its price",
-    "shows": "The prices screen; a touch dot taps Add a service, the name, fee and time are typed, Save is tapped, and the service shows on the price list."
+    "shows": "The prices screen; a hand taps Add a service, the name, fee and time are typed, Save is tapped, and the service shows with its price on a client's phone."
    },
    {
     "key": "agreement-sign",
     "title": "Signing the agreement",
-    "shows": "The inspection front page; a touch dot taps Sign now, a signature is drawn on the agreement, Sign is tapped, and the page shows it as signed."
+    "shows": "The inspection front page; a hand taps Sign now, the phone is handed over, a signature is drawn on the agreement, Sign is tapped, and the signed agreement is kept with the inspection."
    }
   ]
  }
