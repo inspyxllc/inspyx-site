@@ -1,4 +1,4 @@
-// Self-checks for the home page's six videos (2026-12-24; the two app recordings under "Inside the app" 2026-12-25): their words, when their files are asked for, playing and
+// Self-checks for the home page's seven videos (2026-12-24; the two app recordings under "Inside the app" 2026-12-25): their words, when their files are asked for, playing and
 // pausing, the sound, the buttons, refused autoplay, "reduce motion", a file that fails, and no script at all.
 // usage: node tools/serve.js &   then   node tools/check_home-rows.js
 //        (the page served somewhere else: URL=http://localhost:4174/ node tools/check_home-rows.js)
@@ -9,8 +9,8 @@ const url = process.env.URL || 'http://localhost:4173/';
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 
-// the words of the rows: the first four as inspyx.com had them beside the film ("In the film" now reads "In the video"),
-// then the two app recordings
+// the words of the rows: Mia, the Booker, Spex and the report as inspyx.com had them beside the film ("In the film" now reads "In the video"),
+// the Report Writer (2026-12-25) after the Booker, and the two app recordings last
 const WORDS = [
  [
   "Available now",
@@ -37,6 +37,18 @@ const WORDS = [
   "The form on your website, filled out by Marcus: I need a pre-listing inspection early next week.",
   "The Booker replies: Monday at 10:00 AM is open. The inspection is $375.",
   "Booked on your calendar: Monday at 10:00 AM."
+ ],
+ [
+  "Available now",
+  "Spex Office, the Report Writer",
+  "Drop in your photos and walk away.",
+  "Back at your computer, hand over the whole day at once. The Report Writer sorts it by house and by room and drafts the findings. Nothing goes in a report until you approve it.",
+  "In the video, 36 photos and a page of notes from two inspections go in as one pile.",
+  "You type: I did two inspections today. Sort everything by house and draft both reports.",
+  "Spex sorts the photos by house, 26 and 10, and then by room.",
+  "It asks about a date it can't read for sure: Is the handwritten date on the UV lamp label on the air handler 9/22/17?",
+  "The problems are written up, and you approve them one by one.",
+  "A real run on two sample houses. It took 3 minutes and 20 seconds, and the video is sped up."
  ],
  [
   "Working today",
@@ -75,7 +87,7 @@ const WORDS = [
   "The facts are added to the inspection details, and the screen scrolls through the roof and solar numbers from Google."
  ]
 ];
-const NAMES = ['mia', 'business', 'attic', 'report', 'alarm', 'facts'];
+const NAMES = ['mia', 'business', 'sort', 'attic', 'report', 'alarm', 'facts'];
 // an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
 const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
@@ -156,15 +168,15 @@ async function size(browser, wh) {
   await page.evaluate(() => scrollTo({ top: 2, behavior: 'instant' }));
   await sleep(500);
   say('a row far down has not been asked for', !asked.includes('report-' + kind), asked.join(' '));
-  await goto(page, 3, 0.6);
-  say('it is asked for before it comes on screen', await until(() => asked.includes('report-' + kind), 4000) && (await state(page))[3].paused, asked.join(' '));
+  await goto(page, 4, 0.6);
+  say('it is asked for before it comes on screen', await until(() => asked.includes('report-' + kind), 4000) && (await state(page))[4].paused, asked.join(' '));
 
   // the two app recordings are shorter and close together: on a tall narrow window both can be in view, and both run
   for (let i = 0; i < NAMES.length; i++) {
     await goto(page, i);
     const went = await moves(page, i);
     const s = await state(page);
-    say(NAMES[i] + ' plays by itself in view, silent, and it alone', went && s[i].muted && s.every((v, k) => k === i || v.paused || (i >= 4 && k >= 4)), JSON.stringify(s.map((v) => [v.paused, v.muted, +v.t.toFixed(1)])));
+    say(NAMES[i] + ' plays by itself in view, silent, and it alone', went && s[i].muted && s.every((v, k) => k === i || v.paused || (i >= 5 && k >= 5)), JSON.stringify(s.map((v) => [v.paused, v.muted, +v.t.toFixed(1)])));
     say(NAMES[i] + ' uses the ' + kind + ' file', s[i].src.includes('/' + NAMES[i] + '-' + kind + '.mp4?v=') && !asked.some((a) => !a.endsWith(kind)), s[i].src);
     say(NAMES[i] + ' shows its video once it runs', await page.evaluate((i) => { const b = document.querySelectorAll('[data-row-video] .nr-media')[i]; return b.classList.contains('started') && getComputedStyle(b.querySelector('video')).opacity === '1'; }, i));
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -173,7 +185,7 @@ async function size(browser, wh) {
 
   const hear = (i) => page.locator('[data-row-video]').nth(i).locator('.nv-hear');
   const label = async (i) => [await hear(i).getAttribute('aria-pressed'), (await hear(i).textContent()).trim()].join(' ');
-  for (const [i, name] of [[0, 'Hear Mia'], [2, 'Hear Spex']]) {
+  for (const [i, name] of [[0, 'Hear Mia'], [3, 'Hear Spex']]) {
     await goto(page, i);
     await until(async () => (await state(page))[i].t > 1.6, 6000);
     await hear(i).click();
@@ -187,7 +199,7 @@ async function size(browser, wh) {
   }
   // the second sound turns the first one off while both rows are about
   await goto(page, 0); await sleep(300); await hear(0).click(); await sleep(200);
-  await hear(2).evaluate((b) => b.click()); await sleep(200);
+  await hear(3).evaluate((b) => b.click()); await sleep(200);
   const two = await state(page);
   say('starting one sound stops the other', two[0].muted && await label(0) === 'false Hear Mia', JSON.stringify(two.map((v) => v.muted)));
 
@@ -229,7 +241,7 @@ async function sideways(browser, wh) {
   for (let i = 0; i < NAMES.length; i++) {
     await goto(page, i);
     const went = await moves(page, i), f = await fit(page, i), s = (await state(page))[i];
-    ok(at + ': ' + NAMES[i] + ' fits the window, centred, with the wide file, and plays', went && f.h <= f.ih * 0.8 + 1 && Math.abs(f.w / f.h - (i < 4 ? 4 / 3 : 16 / 10)) < 0.02 && Math.abs(f.mid) <= 1 && f.still && f.video && f.sw <= 0 && s.src.includes(NAMES[i] + '-wide.mp4'), JSON.stringify(f) + ' ' + s.src);
+    ok(at + ': ' + NAMES[i] + ' fits the window, centred, with the wide file, and plays', went && f.h <= f.ih * 0.8 + 1 && Math.abs(f.w / f.h - (NAMES[i] === 'sort' ? 16 / 9 : i < 5 ? 4 / 3 : 16 / 10)) < 0.02 && Math.abs(f.mid) <= 1 && f.still && f.video && f.sw <= 0 && s.src.includes(NAMES[i] + '-wide.mp4'), JSON.stringify(f) + ' ' + s.src);
     ok(at + ': ' + NAMES[i] + ' still shows its wide picture', await page.evaluate((i) => document.querySelectorAll('.nv-still img')[i].currentSrc.includes('-wide.jpg'), i));
   }
   ok(at + ': no upright file asked for, no errors', asked.every((a) => a.endsWith('wide')) && errs.length === 0, asked.join(' ') + ' ' + errs.join(' | '));
