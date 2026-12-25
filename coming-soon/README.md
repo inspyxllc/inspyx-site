@@ -34,10 +34,10 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   The board is measured in centimetres of the real thing times one CSS length, `--u`, from the first peg; the pegs are
   10.7 cm apart, and a badge turns about its peg. Two boards: wide (four in a row, 43.7 cm) and tall (You on top,
   33 cm) for upright phones and phones held sideways.
-- **Five rows** of words and video (Mia, the Booker, the Report Writer sorting two inspections, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
+- **Four rows** of words and video (Mia, Spex Office, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
   `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
-  never while the page loads; it plays at half in view. "Hear Mia" / "Hear Spex" start it over with sound. Where
+  never while the page loads; it plays at half in view. Three more, 16:10 and 4:5, stand under "Inside the app" (`.nr-clip`): the smoke alarm, the house facts and the Report Writer sorting two inspections. "Hear Mia" / "Hear Spex" start it over with sound. Where
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
