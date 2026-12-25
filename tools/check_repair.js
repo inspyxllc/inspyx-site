@@ -163,6 +163,26 @@ const shot = async (page, sel, name) => {
       ok(label + ': nothing runs off the side', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await ctx.close();
 
+      // The finding opened from "At a glance" has the button too, and it is the same pick as the card's.
+      {
+        const o = await open(browser, { server: server(), w });
+        await until(async () => (await o.page.locator('[data-rr-add]').count()) === FINDINGS.size);
+        await o.page.locator('.glance-list [data-finding="C1.1"]').click();
+        const btn = o.page.locator('.sheet-finding [data-rr-add="C1.1"]');
+        await btn.click();
+        ok(label + ': a finding opened over the report can be added there, and its card says so', (await btn.getAttribute('aria-pressed')) === 'true' &&
+          (await o.page.locator('[data-finding-card="C1.1"] [data-rr-add]').getAttribute('aria-pressed')) === 'true');
+        await o.page.locator('.sheet-finding .sheet-nav .ibtn').last().click();
+        ok(label + ': the next finding has its own button, not yet picked', (await o.page.locator('.sheet-finding .rr-add').count()) === 1 &&
+          (await o.page.locator('.sheet-finding .rr-add').getAttribute('data-rr-add')) !== 'C1.1' && (await o.page.locator('.sheet-finding .rr-add').getAttribute('aria-pressed')) === 'false');
+        await o.page.keyboard.press('Escape');
+        await until(async () => !(await o.page.locator('.sheet-finding').isVisible()));
+        await o.page.locator('[data-rr-open]').click();
+        const box = await o.page.locator('[data-rr-sheet]').boundingBox();
+        ok(label + ': the request opens in the middle of the window', Math.abs(box.x + box.width / 2 - w / 2) <= 10, JSON.stringify(box));
+        await o.ctx.close();
+      }
+
       // The document, as the agent would open it.
       const d = await open(browser, { server: s, w, at: 'repair#' + link.split('#')[1] });
       ok(label + ': the document shows the house, who made it, each finding\'s ask and the total',

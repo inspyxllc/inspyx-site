@@ -1010,7 +1010,7 @@
         next.disabled = at === order.length - 1;
         body.textContent = '';
         add(body, [
-          h('div', { class: 'fhead cat-' + f.category },
+          h('div', { class: 'fhead cat-' + f.category, 'data-finding-open': f.id },
             pill(report, f.category),
             h('h2', { class: 'fhead-t' }, h('span', { class: 'fid' }, f.number), ' ', f.title),
             placeOf[f.id] ? h('p', { class: 'crumb' }, placeOf[f.id]) : null
@@ -1020,6 +1020,8 @@
             h('button', { class: 'link', type: 'button', on: { click: function () { closeAll(function () { goTo('f-' + f.id); flash('f-' + f.id); }); } } }, WORDS.inSection))
         ]);
         body.scrollTop = 0;
+        // The repair request builder (repair.js) puts its button on the finding being read, too.
+        try { doc.dispatchEvent(new CustomEvent('inspyx:finding-shown')); } catch (err) { /* an old browser: the button is on the card */ }
       }
 
       function step(by) {
