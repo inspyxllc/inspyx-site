@@ -245,7 +245,7 @@ async function grounds(browser, wh) {
   const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };
   const got = [await at(0), await at('mid'), await at('end'), await at(0)];
   const two = (c) => 'rgb(' + c + ')/rgb(' + c + ')';
-  ok(wh.join('x') + ': the ground is the sky at the top, white in the middle, black at the footer, and the sky again', got.join(' ') === [two('148, 178, 203'), two('255, 255, 255'), two('0, 0, 0'), two('148, 178, 203')].join(' '), got.join(' '));
+  ok(wh.join('x') + ': the ground is the sky at the top, white in the middle, black at the footer, and the sky again', got.join(' ') === [two('150, 199, 230'), two('255, 255, 255'), two('0, 0, 0'), two('150, 199, 230')].join(' '), got.join(' '));
   await ctx.close();
 }
 

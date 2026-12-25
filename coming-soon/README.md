@@ -28,6 +28,9 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 
 - **First screen:** the words stand over a picture of the house (`assets/home/street-{wide|phone}.<hash>.webp`;
   wide is from 960 x 520 px up).
+  The photo: "Suburban street with houses and palms" by FilterGrade on Unsplash,
+  https://unsplash.com/photos/suburban-street-with-houses-and-palms-4T4AcGJvARQ, Unsplash License (free for
+  commercial use, no credit needed). House numbers are painted out, and the sky is lightened on the phone version.
 - **Four rows** of words and video (Mia, Spex Business, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
   `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,

@@ -7,7 +7,7 @@
    assets/home.js runs the videos and the calculator; index.html holds every word. */
 :root{
   --ink:#1D1D1F; --ink-soft:#424245; --ink-faint:#6E6E73;
-  --bg:#FFFFFF; --alt:#F5F5F7; --night:#0B0B0C; --sky:#94B2CB;
+  --bg:#FFFFFF; --alt:#F5F5F7; --night:#0B0B0C; --sky:#96C7E6;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mark:"Noto Sans","Helvetica Neue",Arial,sans-serif;
   --col:520px;
@@ -647,7 +647,7 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .story-n .hero{position:relative;isolation:isolate}
 .hero-bg{position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;overflow:hidden;background:var(--sky)}
 .hero-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
-@media (min-width:960px) and (min-height:520px){.hero-bg img{object-position:50% 60%}}
+@media (min-width:960px) and (min-height:520px){.hero-bg img{object-position:60% 60%}}
 .sheet{border-radius:0;box-shadow:none}
 .nrows{position:relative;z-index:3;left:calc(50% - 50vw);width:100vw;background:var(--bg);padding:96px 16px 112px}
 .nr{display:flex;flex-direction:column;gap:22px;max-width:640px;margin:0 auto}
@@ -682,15 +682,21 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 /* a phone held sideways, or any window as low or as narrow: the wide picture, whole, inside the window's height */
 @media (orientation:landscape) and (max-width:719px), (orientation:landscape) and (max-height:520px){.nr-media{aspect-ratio:4/3;width:100%;max-width:calc(80vh * 4 / 3);max-width:calc(80svh * 4 / 3);margin-left:auto;margin-right:auto}.nr-media video{min-height:0}}
 /* there the first screen takes the wide picture, under a veil of light so that the words read over the street */
-@media (orientation:landscape) and (max-height:520px){.hero-bg img{object-position:50% 45%}.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(236,240,244,.82),rgba(236,240,244,.7) 70%,rgba(236,240,244,.35))}}
+@media (orientation:landscape) and (max-height:520px), (orientation:landscape) and (max-width:959px){.hero-bg img{object-position:50% 45%}.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(236,240,244,.82),rgba(236,240,244,.7) 70%,rgba(236,240,244,.35))}}
 /* a phone's top bar takes the named blue: the picture's top runs out of it, so no line shows between them */
-@media (max-width:520px){.hero-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(148,178,203,0))}}
+@media (max-width:520px){.hero-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(150,199,230,0))}}
+/* The photo's roofs and palms rise behind the words where the screen is short for its width (a phone under its
+   browser's bars) and on a tablet: a soft haze there, so that the words keep their contrast. */
+@media (max-width:520px) and (min-aspect-ratio:1/2){.hero-bg::after{height:auto;bottom:0;background:linear-gradient(var(--sky),var(--sky) 2px,rgba(150,199,230,0) 60px),linear-gradient(rgba(204,226,241,0) 120px,rgba(204,226,241,.8) 230px,rgba(204,226,241,.8) 335px,rgba(204,226,241,0) 450px)}}
+@media (max-width:520px) and (min-aspect-ratio:5/8){.hero-bg::after{background:linear-gradient(var(--sky),var(--sky) 2px,rgba(150,199,230,0) 60px),linear-gradient(rgba(204,226,241,0) 50px,rgba(204,226,241,.84) 120px,rgba(204,226,241,.84) 300px,rgba(204,226,241,0) 420px)}}
+@media (min-width:521px) and (max-width:959px) and (orientation:portrait){.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(204,226,241,0) 90px,rgba(204,226,241,.82) 240px,rgba(204,226,241,.82) 365px,rgba(204,226,241,0) 530px)}}
 @media (min-width:960px) and (min-height:520px){
   /* the words in from the edge, over a soft light on their side of the picture */
   .story-n{padding:0 var(--m)}
   .story-n .hero-in{max-width:var(--hw)}
   .hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(236,240,244,.9) 0%,rgba(236,240,244,.72) 26%,rgba(236,240,244,0) 48%)}
 }
+@media (min-width:960px) and (min-height:520px) and (orientation:portrait){.hero-bg::after{background:linear-gradient(90deg,rgba(236,240,244,.92) 0%,rgba(236,240,244,.84) 42%,rgba(236,240,244,0) 76%)}}
 @media (min-width:960px){
   .nrows{padding:120px 32px 140px}
   .nr{flex-direction:row;align-items:center;gap:56px;max-width:1180px}

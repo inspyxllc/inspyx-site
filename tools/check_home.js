@@ -170,7 +170,7 @@ async function open(browser, opts) {
 
   // ---- the colour a phone's browser gives its own top bar: the page's grounds and the theme-color tag name one blue
   {
-    const SKY = 'rgb(148, 178, 203)';
+    const SKY = 'rgb(150, 199, 230)';
     const { ctx, page } = await open(browser, {});
     const on = await page.evaluate(() => {
       const tag = document.querySelector('meta[name="theme-color"]');
@@ -189,11 +189,11 @@ async function open(browser, opts) {
         return [0.01, 0.5, 0.99].map((x) => Array.from(g.getImageData(Math.floor(i.width * x), 0, 1, 1).data).slice(0, 3));
       }, shot);
       await blank.close();
-      const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 148), Math.abs(p[1] - 178), Math.abs(p[2] - 203))));
+      const far = Math.max(...row.map((p) => Math.max(Math.abs(p[0] - 150), Math.abs(p[1] - 199), Math.abs(p[2] - 230))));
       ok(w + 'x' + h + ': the top row of the first screen is the named blue, so the bar and the sky meet without a line', far <= 6, row.map((p) => p.join(',')).join(' | ') + '; furthest channel ' + far);
       await t.ctx.close();
     }
-    ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag and both grounds', on.html === SKY && on.body === SKY && on.media && on.tint.toUpperCase() === '#94B2CB', JSON.stringify(on));
+    ok('on a phone the page names the sky\'s blue wherever a browser may read its top bar\'s colour: the theme-color tag and both grounds', on.html === SKY && on.body === SKY && on.media && on.tint.toUpperCase() === '#96C7E6', JSON.stringify(on));
     const wideCtx = await open(browser, { w: 1440, h: 900, desktop: true });
     const off = await wideCtx.page.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, media: window.matchMedia(document.querySelector('meta[name="theme-color"]').getAttribute('media')).matches }));
     await wideCtx.ctx.close();
@@ -201,7 +201,7 @@ async function open(browser, opts) {
     // the page as it is served, before any script has run
     const served = await (await browser.newContext()).request.get(url);
     const tag = ((await served.text()).match(/<meta name="theme-color"[^>]*>/) || [''])[0];
-    ok('the tag is in the page itself, before any script runs', /media="\(max-width: 520px\)"/.test(tag) && /content="#94B2CB"/.test(tag), tag);
+    ok('the tag is in the page itself, before any script runs', /media="\(max-width: 520px\)"/.test(tag) && /content="#96C7E6"/.test(tag), tag);
   }
 
   // ---- calculator (Concept A · Idea 2: Morning Sky + Sleek Bottom Switch Bar)
