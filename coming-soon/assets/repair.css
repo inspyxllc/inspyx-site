@@ -31,7 +31,7 @@ html.has-rr body{padding-bottom:84px}
   color:var(--rr-ink); font:15px/1.45 var(--rr-font); box-shadow:0 24px 60px rgba(15,34,56,.35); overflow:auto}
 .rr-sheet::backdrop{background:rgba(15,34,56,.45)}
 .rr-sheet > *{margin-left:20px; margin-right:20px}
-.rr-h{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:16px 20px 4px; position:sticky; top:0; background:#FFFFFF}
+.rr-h{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:16px 20px 4px; position:sticky; top:0; z-index:3; background:#FFFFFF}
 .rr-h h2{margin:0; font-size:20px}
 .rr-x{width:40px; height:40px; border:0; border-radius:50%; background:var(--rr-wash); font-size:22px; cursor:pointer}
 .rr-intro{color:var(--rr-muted); margin-top:4px}

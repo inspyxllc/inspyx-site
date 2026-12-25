@@ -93,7 +93,7 @@ const SUPA = 'https://btxlrfvqifnrnxffohsz.supabase.co';
 const RELAY = 'chat---spex-relay-yu5bdad2fa-uc.a.run.app';
 // Every address a public page may reach: Inspyx's server, and the home page's relay (both schemes).
 const OURS = [SUPA, 'https://' + RELAY, 'wss://' + RELAY];
-const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' " + SUPA + ' https://' + RELAY + ' wss://' + RELAY + "; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const HOME_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' " + SUPA + ' https://' + RELAY + ' wss://' + RELAY + "; worker-src 'self'; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // No inline script, no eval, no wildcard or bare scheme, and every https: or wss: address one of OURS.
 const onlyOurs = (c) => !/'unsafe-eval'|\*|'unsafe-hashes'|'strict-dynamic'|\bhttp:|\bws:|https:(\s|;|$)|wss:(\s|;|$)/.test(c) && !/script-src[^;]*'unsafe-inline'/.test(c) && (c.match(/(https|wss):\/\/[^\s;]+/g) || []).every((u) => OURS.includes(u));
 // Vercel's visit counter (Web Analytics, his yes 2026-12-11: "turn on visit counting") reports each view to this
@@ -130,8 +130,8 @@ ok('the public rules reach no file and no other address (/assets/home.js, /prici
 const EVERY = ['/', '/pricing', '/signin', '/r', '/r/' + key, '/a', '/no-such-page', '/assets/home.js', '/assets/page.css', '/.well-known/apple-app-site-association'];
 ok('every address, files and a wrong address too: nosniff and never in a frame', EVERY.every((p) => got(p)['X-Content-Type-Options'] === 'nosniff' && got(p)['X-Frame-Options'] === 'DENY'), EVERY.filter((p) => got(p)['X-Content-Type-Options'] !== 'nosniff' || got(p)['X-Frame-Options'] !== 'DENY').join(' '));
 // The rule for every address sends only those two, with the same values every other rule sends: so it doesn't
-// matter which of two rules Vercel lets win for the same header. One address alone may be framed: /email-frame, the
-// designed email /emails shows inside itself, by this site only (SAMEORIGIN, and its own frame-ancestors 'self',
+// matter which of two rules Vercel lets win for the same header. Two addresses may be framed, by this site only: /email-frame, the
+// designed email /emails shows inside itself, and /report-demo, the sample report in the home page's devices (SAMEORIGIN, and its own frame-ancestors 'self',
 // which browsers follow first).
 // A booking page may be shown on an inspector's own website (embed code, 2026-12-17): /book/<name> alone, by any https
 // site (frame-ancestors https:, and no X-Frame-Options at all: DENY would win over it in every browser, and ALLOW-FROM is
@@ -140,12 +140,12 @@ ok('every address, files and a wrong address too: nosniff and never in a frame',
 const BOOKED = '/book/(.*)';
 const CATCH = '/((?!book/).*)';
 const all = cfg.headers.filter((r) => r.source === CATCH);
-const FRAMED = '/email-frame';
-const same = cfg.headers.every((r) => r.headers.every((x) => !['X-Content-Type-Options', 'X-Frame-Options'].includes(x.key) || x.value === (x.key === 'X-Frame-Options' ? (r.source === FRAMED ? 'SAMEORIGIN' : 'DENY') : 'nosniff')));
+const FRAMED = ['/email-frame', '/report-demo'];
+const same = cfg.headers.every((r) => r.headers.every((x) => !['X-Content-Type-Options', 'X-Frame-Options'].includes(x.key) || x.value === (x.key === 'X-Frame-Options' ? (FRAMED.includes(r.source) ? 'SAMEORIGIN' : 'DENY') : 'nosniff')));
 ok('the rule for every address sends nosniff and DENY alone, and no rule sends them otherwise', all.length === 1 && all[0].headers.map((x) => x.key).join(',') === 'X-Content-Type-Options,X-Frame-Options' && same && !cfg.headers.some((r) => r.source === '/(.*)'));
 const framed = cfg.headers.filter((r) => r.headers.some((x) => x.key === 'X-Frame-Options' && x.value !== 'DENY'));
-const framedCsp = (framed[0] || { headers: [] }).headers.find((x) => x.key === 'Content-Security-Policy');
-ok('only ' + FRAMED + ' may be framed by headers of X-Frame-Options, by this site alone', framed.length === 1 && framed[0].source === FRAMED && !!framedCsp && /frame-ancestors 'self'(;|$)/.test(framedCsp.value) && got(FRAMED)['X-Frame-Options'] === 'SAMEORIGIN', framed.map((r) => r.source).join(' '));
+const framedOk = (r) => { const c = r.headers.find((x) => x.key === 'Content-Security-Policy'); return !!c && /frame-ancestors 'self'(;|$)/.test(c.value) && got(r.source)['X-Frame-Options'] === 'SAMEORIGIN'; };
+ok('only ' + FRAMED.join(' and ') + ' may be framed by headers of X-Frame-Options, by this site alone', framed.map((r) => r.source).sort().join(' ') === FRAMED.join(' ') && framed.every(framedOk), framed.map((r) => r.source).join(' '));
 // Both halves of the booking rule: a booking page may be framed by any https site, and nothing else changed.
 const csp = (p) => got(p)['Content-Security-Policy'] || '';
 const BOOKS = ['/book/morales', '/book/a-b-c', '/book/'];

@@ -432,16 +432,150 @@ place();
 if (wide.addEventListener) wide.addEventListener('change', place); else if (wide.addListener) wide.addListener(place);
 })();
 
-/* Below the wide layout the three report tiles are one row that scrolls sideways. Safari's keyboard does not reach a
-   scrolling list by itself, so the row is a Tab stop, with a name, only while it really scrolls. */
+/* ------------------------------------------------------------------
+   The report on a phone, a tablet and a laptop (agents section)
+   ------------------------------------------------------------------
+   Each device holds the real report page on the made-up sample (report-demo.html, one frame a device, loaded when the
+   section is near). The one in front plays its short run, then the next comes forward. Tapping a device behind, or its
+   point under the stage, brings it forward; "Try it yourself" hands the one in front to the visitor: in place on a wide
+   screen, at full size on a small one. */
 (function () {
-var row = doc.querySelector('.ag-tiles');
-if (!row) return;
-function stop() {
-if (row.scrollWidth > row.clientWidth) { row.setAttribute('tabindex', '0'); row.setAttribute('aria-label', 'What agents get in the report'); }
-else { row.removeAttribute('tabindex'); row.removeAttribute('aria-label'); }
-}
-stop();
-window.addEventListener('resize', stop);
+  var show = doc.querySelector('.ag-show');
+  if (!show || !window.IntersectionObserver || !window.Promise || !window.matchMedia) return;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wide = window.matchMedia(WIDE_Q);
+  var act = show.querySelector('.ag-act'), pp = show.querySelector('.ag-pp'), tryIt = show.querySelector('.ag-try');
+  var on = 0, seen = false, held = still, taken = false, full = null, turn = 0;
+  var devs = Array.prototype.map.call(show.querySelectorAll('.ag-dev'), function (el) {
+    var kind = el.getAttribute('data-dev'), cap = show.querySelector('[data-cap="' + kind + '"]');
+    return { el: el, kind: kind, cap: cap, view: el.querySelector('.ag-view'), pick: null, frame: null, up: null };
+  });
+
+  /* the frame's own page, once its report stands; asked for once, and again after each run */
+  function wake(d) {
+    if (d.up) return d.up;
+    var up = d.up = new Promise(function (done, no) {
+      var came = function () {
+        var demo = demoOf(d);
+        if (demo) demo.ready.then(function () { done(demo); }, no); else no(new Error('no page'));
+      };
+      if (d.frame) { d.frame.onload = came; d.frame.contentWindow.location.reload(); return; }
+      var f = d.frame = doc.createElement('iframe');
+      f.title = 'A sample report';
+      f.setAttribute('inert', ''); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+      f.onload = came;
+      f.src = '/report-demo?d=' + d.kind;
+      d.view.insertBefore(f, d.view.firstChild);
+    });
+    /* it couldn't be had: the still picture stands, and the next time it is wanted it is asked for again */
+    up.catch(function () {
+      if (d.up !== up) return;
+      d.up = null;
+      if (d.frame) { d.view.removeChild(d.frame); d.frame = null; }
+    });
+    return up;
+  }
+  function quiet() { /* wake() has seen to it */ }
+  function demoOf(d) {
+    try { return d.frame && d.frame.contentWindow && d.frame.contentWindow.REPORT_DEMO; } catch (e) { return null; /* the browser's own error page */ }
+  }
+  /* back to its picture, and a fresh page for the next time */
+  function rest(d) {
+    var demo = demoOf(d);
+    if (demo) demo.pause();
+    d.el.classList.remove('is-ready', 'is-mine');
+    if (d.frame) { d.frame.setAttribute('inert', ''); d.frame.setAttribute('tabindex', '-1'); d.frame.setAttribute('aria-hidden', 'true'); }
+    d.up = null;
+  }
+  function paint() {
+    var d = devs[on], going = seen && !held && !taken && !doc.hidden && !full;
+    show.setAttribute('data-on', d.kind);
+    show.classList.toggle('is-playing', !held && !taken);
+    if (!taken) show.classList.remove('is-taken');
+    pp.setAttribute('aria-label', !held && !taken ? 'Pause' : 'Play');
+    devs.forEach(function (x, i) {
+      x.cap.classList.toggle('is-on', i === on);
+      x.pick.setAttribute('aria-pressed', String(i === on));
+    });
+    if (!going) { var demo = demoOf(d); if (demo && !taken) demo.pause(); return; }
+    var mine = turn;
+    wake(d).then(function (demo) {
+      if (mine !== turn || taken) return;
+      d.el.classList.add('is-ready');
+      if (seen && !held && !doc.hidden && !full) demo.play(function () { if (mine === turn && !taken) front((on + 1) % devs.length); });
+      wake(devs[(on + 1) % devs.length]).catch(quiet);
+    }, quiet);
+  }
+  function front(i) {
+    rest(devs[on]);
+    turn++; taken = false; on = i;
+    paint();
+  }
+  function take() {
+    if (!wide.matches) { openFull(); return; }
+    if (taken) return;
+    var d = devs[on], mine = turn;
+    taken = true; paint();
+    wake(d).then(function (demo) {
+      if (mine !== turn || !taken) return;
+      demo.take();
+      d.el.classList.add('is-ready', 'is-mine'); show.classList.add('is-taken');
+      d.frame.removeAttribute('inert'); d.frame.removeAttribute('tabindex'); d.frame.removeAttribute('aria-hidden');
+      d.frame.focus({ preventScroll: true });
+    }, function () { if (mine === turn) location.assign('/sample'); });
+  }
+  function openFull() {
+    var box = doc.createElement('dialog');
+    if (!box.showModal) { location.assign('/sample'); return; }
+    box.className = 'ag-full';
+    box.setAttribute('aria-label', 'A sample report');
+    var bar = doc.createElement('div'), name = doc.createElement('span'), shut = doc.createElement('button'), f = doc.createElement('iframe');
+    bar.className = 'ag-bar'; name.textContent = 'Sample report'; name.tabIndex = -1; name.setAttribute('autofocus', ''); shut.type = 'button'; shut.textContent = 'Close';
+    f.title = 'A sample report'; f.src = '/report-demo?free&d=' + devs[on].kind;
+    bar.appendChild(name); bar.appendChild(shut); box.appendChild(bar); box.appendChild(f);
+    shut.addEventListener('click', function () { box.close(); });
+    box.addEventListener('close', function () { full = null; doc.documentElement.style.overflow = ''; box.parentNode.removeChild(box); tryIt.focus({ preventScroll: true }); paint(); });
+    doc.body.appendChild(box);
+    full = box; doc.documentElement.style.overflow = 'hidden';
+    box.showModal(); paint();
+  }
+
+  devs.forEach(function (d, i) {
+    d.el.addEventListener('click', function () {
+      if (i !== on) { held = still; front(i); }
+      else if (!taken) take();
+    });
+    /* its point is a button: the little picture on a phone, the whole point on a wide screen */
+    var at = d.cap.querySelector('.ag-ic'), b = d.pick = doc.createElement('button');
+    b.type = 'button'; b.className = 'ag-pick';
+    b.setAttribute('aria-label', d.cap.querySelector('h3').textContent);
+    b.appendChild(at.firstElementChild); at.appendChild(b); at.removeAttribute('aria-hidden');
+    b.addEventListener('click', function () { held = still; front(i); });
+  });
+  tryIt.addEventListener('click', take);
+  pp.addEventListener('click', function () {
+    if (taken) { held = false; still = false; front(on); return; }
+    held = !held; if (!held) still = false;
+    paint();
+  });
+  act.hidden = false;
+  show.classList.add('is-live');
+  doc.addEventListener('visibilitychange', paint);
+  /* as the videos above: nothing is asked for while the page is only loading */
+  var near = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (!e.isIntersecting || still) return;
+      /* already on its first screen when the visitor gets here */
+      var d = devs[on], mine = turn;
+      near.disconnect();
+      wake(d).then(function () { if (mine === turn) d.el.classList.add('is-ready'); }, quiet);
+    });
+  }, { rootMargin: '600px 0px' });
+  function arm() { window.removeEventListener('scroll', arm); near.observe(show); }
+  window.addEventListener('scroll', arm, { passive: true });
+  if (window.pageYOffset > 0) arm();
+  new IntersectionObserver(function (es) {
+    es.forEach(function (e) { seen = e.intersectionRatio >= .45; paint(); });
+  }, { threshold: [0, .45] }).observe(show.querySelector('.ag-stage'));
+  paint();
 })();
 })();
