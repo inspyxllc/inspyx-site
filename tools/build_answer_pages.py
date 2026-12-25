@@ -290,7 +290,7 @@ for P in PAGES:
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(P['title'])}">
 <meta property="og:description" content="{e(P['desc'])}">
-<meta property="og:image" content="https://gablewalk.com/assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A house in morning light with an inspector&#x27;s truck in the driveway, beside the words: Run a fully staffed inspection business without hiring anyone.">
+<meta property="og:image" content="https://gablewalk.com/assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A sunny street of Florida homes with tile roofs, beside the words: Run a fully staffed inspection business without hiring anyone.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(P['title'])}"><meta name="twitter:description" content="{e(P['desc'])}"><meta name="twitter:image" content="https://gablewalk.com/assets/share.jpg">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">

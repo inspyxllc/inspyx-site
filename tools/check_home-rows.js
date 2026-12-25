@@ -128,7 +128,7 @@ async function size(browser, wh) {
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   say('no video file is asked for on load', asked.length === 0, asked.join(' '));
   const hero = await page.evaluate(() => { const i = document.querySelector('.story-n .hero-bg img'); return { done: i.complete && i.naturalWidth > 0, lazy: i.loading === 'lazy', first: i.getAttribute('fetchpriority'), src: i.currentSrc }; });
-  say('the first picture is in the page itself, asked for first and there once it has loaded', hero.done && !hero.lazy && hero.first === 'high' && hero.src.includes(wh[0] >= 960 && wh[1] >= 520 ? 'street-wide.' : 'street-phone.'), JSON.stringify(hero));
+  say('the first picture is in the page itself, asked for first and there once it has loaded', hero.done && !hero.lazy && hero.first === 'high' && hero.src.includes(wh[0] > wh[1] ? 'street-wide.' : 'street-upright.'), JSON.stringify(hero));
   const w = await words(page);
   say('the four rows say exactly the live page\'s words', JSON.stringify(w) === JSON.stringify(WORDS), JSON.stringify(w) === JSON.stringify(WORDS) ? '' : JSON.stringify(w).slice(0, 300));
   const l = await layout(page);
