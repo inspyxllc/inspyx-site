@@ -1,5 +1,20 @@
 /* Runs in the home page's head, before anything is drawn (moved out of index.html on 2026-11-17 so the page's
    security rule can allow scripts from this site only: script-src 'self', no inline script). This file says no words. */
+// Reloaded (the refresh button, or Safari's "Reduce Protections"): start at the top, not at the old place (Moises,
+// 2026-12-25). A place in the address (/#waitlist) is dropped too, or the reload would jump to it. Only a reload: links
+// to a place still open there, and the Back button still returns a visitor to where they were, so the browser's own
+// way is given back once the page has loaded. First in this file: the parts below read the address.
+(function () {
+  try {
+    var nav = performance.getEntriesByType("navigation")[0];
+    if (!nav || nav.type !== "reload") return;
+    history.scrollRestoration = "manual";
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    window.addEventListener("load", function () {
+      setTimeout(function () { history.scrollRestoration = "auto"; }, 400);
+    });
+  } catch (err) { /* an old browser: it keeps its own way */ }
+})();
 // Stripe sends inspectors back here from Inspyx's plan pages (the billing
 // function's success_url, return_url and cancel_url): ?billing=done, back
 // or canceled. The page then shows that message instead of the home page.

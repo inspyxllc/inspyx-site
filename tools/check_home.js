@@ -353,6 +353,7 @@ async function open(browser, opts) {
 
   // ---- the office In/Out board
   await require('./check_board.js')(browser, url, ok);
+  await require('./check_reload.js')(browser, url, ok);
 
   // ---- the report section: the web report on a phone that stands at an angle, with three cards floating beside it
   {
