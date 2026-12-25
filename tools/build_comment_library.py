@@ -19,6 +19,18 @@ AFTER = '<h2>Use this library inside Gablewalk</h2>\n<p>Spex files findings like
 SYSTEMS = ['Exterior & Grounds', 'Roof & Gutters', 'Foundation & Structure', 'Heating System', 'Air Conditioning', 'Plumbing & Water Heater',
            'Electrical System', 'Fireplace & Chimney', 'Attic & Ventilation', 'Interior', 'Kitchen Appliances', 'Garage & Carport']
 RATINGS = {'safety': 'Safety Hazard', 'recommendation': 'Recommendation', 'maintenance': 'Maintenance', 'information': 'Information', 'limitation': 'Limitation'}
+# A picture over the comments an inspector needs most often (2026-12-25), so the fault is known by sight: how the comment
+# begins -> its file in coming-soon/assets/seen/ and what it shows, for a screen reader. Drawn for Gablewalk (no photographer to credit).
+SEEN = {
+    'The entry steps are not all the same height': ('steps-uneven', 'Entry steps seen from the side; the second one is much taller than the others.'),
+    'The shingles show heavy granule loss and curling': ('shingles-curling', 'A roof slope with curling shingles, dark bare patches, and loose granules in the gutter.'),
+    'A duct is disconnected or crushed': ('duct-off-boot', 'An attic: the round duct has come off its boot, and air blows out between them.'),
+    'The relief valve\'s discharge pipe ends where': ('relief-pipe-short', 'A water heater: the copper pipe from its relief valve stops well above the floor, and drops fall from it.'),
+    'The kitchen sink drains slowly': ('sink-slow', 'A kitchen sink still full of cloudy water.'),
+    'A GFCI device did not trip when tested': ('gfci-outlet', 'A GFCI outlet with its Test and Reset buttons on a tiled kitchen wall.'),
+    'A ceiling stain was damp at the inspection': ('ceiling-stain', 'A brown stain on a ceiling, with drops of water on it.'),
+    'The dishwasher leaked at the door or base': ('dishwasher-leak', 'A dishwasher with water under its door and a puddle on the floor.'),
+}
 def slug(s): return s.lower().replace(' & ', '-and-').replace(' ', '-')
 def grouped(data):   # [(system, [(item, [(rating label, comment)])])], items and comments in file order
     out = []
@@ -39,14 +51,21 @@ if __name__ == '__main__':
     url = 'https://gablewalk.com/' + SLUG
     G = grouped(data)
     jump = '\n'.join('<li><a href="#%s">%s</a></li>' % (slug(s), t(s)) for s, _ in G)
+    left = dict(SEEN)
+    def li(r, c):
+        k = next((k for k in left if c.startswith(k)), None)
+        pic = '<img class="seen" src="/assets/seen/%s.webp" width="720" height="480" alt="%s" loading="lazy">' % (left[k][0], e(left[k][1])) if k else ''
+        if k: del left[k]
+        return '<li>%s<span class="rate rate-%s">%s</span> %s</li>' % (pic, r.split()[0].lower(), r, t(c))
     secs = []
     for s, items in G:
         n = sum(len(c) for _, c in items)
         parts = ['<h2 id="%s">%s (%d)</h2>' % (slug(s), t(s), n)]
         for item, cs in items:
             parts.append('<h3>%s</h3>' % t(item))
-            parts.append('<ul>\n' + '\n'.join('<li><span class="rate rate-%s">%s</span> %s</li>' % (r.split()[0].lower(), r, t(c)) for r, c in cs) + '\n</ul>')
+            parts.append('<ul>\n' + '\n'.join(li(r, c) for r, c in cs) + '\n</ul>')
         secs.append('\n'.join(parts))
+    assert not left, 'no comment begins so: %s' % list(left)
     page = f'''<!DOCTYPE html>
 <html lang="en">
 <head>

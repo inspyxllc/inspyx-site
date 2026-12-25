@@ -6,16 +6,16 @@
   "view": "inspyx-report-view/1",
   "content": "inspyx-report-content/11",
   "report_id": "00000000-0000-4000-8000-000000000000",
-  "title": "Sample home inspection report",
+  "title": "Home inspection report",
   "pdf_name": "Sample inspection report.pdf",
   "cover": {
-   "address": "4821 Sample Oak Lane",
-   "locality": "Austin, TX 78704",
-   "prepared_for": "Sample client",
+   "address": "12 Palm Way",
+   "locality": "Cape Coral, FL 33904",
+   "prepared_for": "Maria Lopez",
    "inspected": "December 1, 2026, 9:00 AM",
    "inspected_day": "December 1, 2026",
    "updated": "",
-   "photo": "sample-exterior",
+   "photo": "sample-front",
    "logo": null,
    "inspector": {
     "name": "{{inspector}}",
@@ -28,9 +28,15 @@
     "photo": null
    },
    "clients": [
-    "Sample client"
+    "Maria Lopez"
    ],
-   "agents": [],
+   "agents": [
+    {
+     "name": "Daniel Kim",
+     "phone": "",
+     "email": ""
+    }
+   ],
    "sections": 6
   },
   "legend": {
@@ -69,16 +75,16 @@
    ]
   },
   "counts": {
-   "findings": 6,
-   "SH": 1,
-   "MD": 2,
+   "SH": 2,
+   "MD": 3,
    "MN": 2,
-   "NT": 1,
-   "photos": 5,
-   "not_inspected": 0
+   "NT": 0,
+   "findings": 7,
+   "photos": 9,
+   "not_inspected": 1
   },
   "glance": {
-   "lead": "Sample client · December 1, 2026, 9:00 AM · Inspector: {{inspector}} · 6 findings recorded.",
+   "lead": "Maria Lopez · December 1, 2026, 9:00 AM · Inspector: {{inspector}} · 7 findings recorded.",
    "groups": [
     {
      "code": "SH",
@@ -86,9 +92,15 @@
      "rows": [
       {
        "id": "C4.1",
-       "title": "Two wires under one breaker",
-       "crumb": "Electrical › Main panel",
-       "photo": "sample-electrical-panel"
+       "title": "Subpanel without its cover",
+       "crumb": "Electrical › Panels",
+       "photo": "sample-panel"
+      },
+      {
+       "id": "C6.2",
+       "title": "No shock protection by the sink",
+       "crumb": "Kitchen › Outlets",
+       "photo": null
       }
      ]
     },
@@ -97,16 +109,22 @@
      "heading": "Recommendations — plan the repair",
      "rows": [
       {
-       "id": "C2.1",
-       "title": "Worn and cracked roof tiles",
-       "crumb": "Roof › Coverings",
-       "photo": "sample-roof"
+       "id": "C3.1",
+       "title": "Roof leak at the vent pipe",
+       "crumb": "Attic › Structure and leaks",
+       "photo": "sample-vent"
       },
       {
-       "id": "C3.1",
-       "title": "Rust at the base of the water heater",
+       "id": "C5.1",
+       "title": "Rust at the water heater burner",
        "crumb": "Plumbing › Water heater",
-       "photo": "sample-water-heater-rust"
+       "photo": "sample-burner"
+      },
+      {
+       "id": "C6.1",
+       "title": "Dishwasher leaks at the door",
+       "crumb": "Kitchen › Appliances",
+       "photo": null
       }
      ]
     },
@@ -116,27 +134,15 @@
      "rows": [
       {
        "id": "C1.1",
-       "title": "Soil sloping toward the foundation",
+       "title": "Plants growing against the wall",
        "crumb": "Exterior › Walls and landscaping",
-       "photo": "sample-exterior"
+       "photo": "sample-plants"
       },
       {
-       "id": "C5.1",
-       "title": "Thin insulation over part of the attic",
+       "id": "C3.2",
+       "title": "Insulation pushed out of place",
        "crumb": "Attic › Insulation",
-       "photo": "sample-attic"
-      }
-     ]
-    },
-    {
-     "code": "NT",
-     "heading": "Information",
-     "rows": [
-      {
-       "id": "C6.1",
-       "title": "Appliances ran normally",
-       "crumb": "Kitchen › Sink and counters",
-       "photo": null
+       "photo": "sample-insulation"
       }
      ]
     }
@@ -145,8 +151,25 @@
    "not_inspected": []
   },
   "details": {
-   "rows": [],
-   "none": "None recorded.",
+   "rows": [
+    [
+     "Weather",
+     "73°F, mostly cloudy"
+    ],
+    [
+     "Year built",
+     "1998"
+    ],
+    [
+     "Size",
+     "2,140 square feet"
+    ],
+    [
+     "At the inspection",
+     "Maria Lopez and Daniel Kim"
+    ]
+   ],
+   "none": "",
    "property": null
   },
   "sections": [
@@ -168,8 +191,12 @@
      {
       "title": "Walls and landscaping",
       "heading": "Walls and landscaping",
-      "lines": [],
-      "lines2": [],
+      "lines": [
+       "Stucco walls, painted, no open cracks seen."
+      ],
+      "lines2": [
+       "Stucco walls, painted, no open cracks seen."
+      ],
       "photos": [],
       "findings": [
        {
@@ -177,16 +204,16 @@
         "number": "1.1",
         "place": "Walls and landscaping",
         "category": "MN",
-        "title": "Soil sloping toward the foundation",
+        "title": "Plants growing against the wall",
         "crumb": "Exterior › Walls and landscaping",
-        "observed": "Soil along the front wall slopes toward the house instead of away from it.",
-        "implication": "Rain can collect against the foundation and over time can lead to moisture and settling.",
-        "recommendation": "Regrade the soil so it slopes away from the walls, and keep it below the siding.",
+        "observed": "Shrubs and small palms touch the front wall and hide the bottom of it.",
+        "implication": "Leaves hold water against the stucco, and nobody can see insects or cracks behind them.",
+        "recommendation": "Trim the plants back so there is a clear foot of space along the wall.",
         "trade": "landscaper",
         "photos": [
          {
-          "file": "sample-exterior",
-          "caption": "Front of the house"
+          "file": "sample-plants",
+          "caption": "Plants touching the front wall"
          }
         ]
        }
@@ -211,7 +238,7 @@
     "description": "",
     "counts": {
      "SH": 0,
-     "MD": 1,
+     "MD": 0,
      "MN": 0,
      "NT": 0
     },
@@ -219,33 +246,30 @@
      {
       "title": "Coverings",
       "heading": "Coverings",
-      "lines": [],
-      "lines2": [],
-      "photos": [],
-      "findings": [
+      "lines": [
+       "Clay tile, looked at from a ladder at the eaves.",
+       "No broken or slipped tiles were seen."
+      ],
+      "lines2": [
+       "Clay tile, looked at from a ladder at the eaves.",
+       "No broken or slipped tiles were seen."
+      ],
+      "photos": [
        {
-        "id": "C2.1",
-        "number": "2.1",
-        "place": "Coverings",
-        "category": "MD",
-        "title": "Worn and cracked roof tiles",
-        "crumb": "Roof › Coverings",
-        "observed": "Several tiles near the ridge are cracked and the surface is worn through in places.",
-        "implication": "Water can get under cracked tiles and reach the roof structure.",
-        "recommendation": "Have a licensed roofer repair or replace the damaged tiles.",
-        "trade": "licensed roofer",
-        "photos": [
-         {
-          "file": "sample-roof",
-          "caption": "Cracked tiles near the ridge"
-         }
-        ]
+        "file": "sample-roof",
+        "caption": "Tiles over the living room"
        }
-      ]
+      ],
+      "findings": []
      }
     ],
     "status": {
-     "not_inspected": [],
+     "not_inspected": [
+      {
+       "item": "Chimney",
+       "reason": "Too high to reach safely from the ladder."
+      }
+     ],
      "partial": [],
      "clean": [],
      "not_present": []
@@ -255,7 +279,7 @@
    {
     "id": "C3",
     "number": "3",
-    "name": "Plumbing",
+    "name": "Attic",
     "standard": "",
     "scope": "",
     "not_inspected": "",
@@ -263,38 +287,67 @@
     "counts": {
      "SH": 0,
      "MD": 1,
-     "MN": 0,
+     "MN": 1,
      "NT": 0
     },
     "items": [
      {
-      "title": "Water heater",
-      "heading": "Water heater",
-      "lines": [
-       "Gas water heater, about 12 years old.",
-       "Temperature and pressure relief valve present."
-      ],
-      "lines2": [
-       "Gas water heater, about 12 years old.",
-       "Temperature and pressure relief valve present."
-      ],
+      "title": "Structure and leaks",
+      "heading": "Structure and leaks",
+      "lines": [],
+      "lines2": [],
       "photos": [],
       "findings": [
        {
         "id": "C3.1",
         "number": "3.1",
-        "place": "Water heater",
+        "place": "Structure and leaks",
         "category": "MD",
-        "title": "Rust at the base of the water heater",
-        "crumb": "Plumbing › Water heater",
-        "observed": "Rust and staining were seen at the base of the tank and around the fittings.",
-        "implication": "A leaking tank can flood the area and cannot be repaired.",
-        "recommendation": "Have a licensed plumber evaluate the tank and plan its replacement.",
-        "trade": "licensed plumber",
+        "title": "Roof leak at the vent pipe",
+        "crumb": "Attic › Structure and leaks",
+        "observed": "The wood around the plumbing vent is stained dark, and it was wet when touched.",
+        "implication": "Water is getting in where the pipe goes through the roof. Left alone, the wood will rot.",
+        "recommendation": "Have a licensed roofer replace the seal around the pipe and check the wood under it.",
+        "trade": "licensed roofer",
         "photos": [
          {
-          "file": "sample-water-heater-rust",
-          "caption": "Rust at the base of the tank"
+          "file": "sample-vent",
+          "caption": "Stain around the vent pipe"
+         },
+         {
+          "file": "sample-leak",
+          "caption": "Water dripping at the edge of the roof",
+          "motion": {
+           "kind": "clip",
+           "file": "sample-clip-leak"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "title": "Insulation",
+      "heading": "Insulation",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C3.2",
+        "number": "3.2",
+        "place": "Insulation",
+        "category": "MN",
+        "title": "Insulation pushed out of place",
+        "crumb": "Attic › Insulation",
+        "observed": "Several batts are folded or moved aside, which leaves thin spots over the hall.",
+        "implication": "Heating and cooling cost more than they need to.",
+        "recommendation": "Lay the batts flat again and fill the thin spots.",
+        "trade": "insulation contractor",
+        "photos": [
+         {
+          "file": "sample-insulation",
+          "caption": "A folded batt over the hall"
          }
         ]
        }
@@ -325,27 +378,31 @@
     },
     "items": [
      {
-      "title": "Main panel",
-      "heading": "Main panel",
-      "lines": [],
-      "lines2": [],
+      "title": "Panels",
+      "heading": "Panels",
+      "lines": [
+       "Main panel and one subpanel, side by side."
+      ],
+      "lines2": [
+       "Main panel and one subpanel, side by side."
+      ],
       "photos": [],
       "findings": [
        {
         "id": "C4.1",
         "number": "4.1",
-        "place": "Main panel",
+        "place": "Panels",
         "category": "SH",
-        "title": "Two wires under one breaker",
-        "crumb": "Electrical › Main panel",
-        "observed": "Two wires are fastened under a single breaker that is made for one.",
-        "implication": "A loose connection can overheat and start a fire.",
-        "recommendation": "Have a licensed electrician correct the connection and check the rest of the panel.",
+        "title": "Subpanel without its cover",
+        "crumb": "Electrical › Panels",
+        "observed": "The cover of the left panel is missing, so its wires and live parts are open to the room.",
+        "implication": "Anyone who touches the inside can be badly shocked.",
+        "recommendation": "Keep people away from it, and have a licensed electrician fit the right cover now.",
         "trade": "licensed electrician",
         "photos": [
          {
-          "file": "sample-electrical-panel",
-          "caption": "Main panel with the cover removed"
+          "file": "sample-panel",
+          "caption": "The panel on the left is open"
          }
         ]
        }
@@ -363,40 +420,51 @@
    {
     "id": "C5",
     "number": "5",
-    "name": "Attic",
+    "name": "Plumbing",
     "standard": "",
     "scope": "",
     "not_inspected": "",
     "description": "",
     "counts": {
      "SH": 0,
-     "MD": 0,
-     "MN": 1,
+     "MD": 1,
+     "MN": 0,
      "NT": 0
     },
     "items": [
      {
-      "title": "Insulation",
-      "heading": "Insulation",
-      "lines": [],
-      "lines2": [],
-      "photos": [],
+      "title": "Water heater",
+      "heading": "Water heater",
+      "lines": [
+       "Gas, 50 gallons, made in 2019.",
+       "Hot water reached 118°F at the kitchen sink."
+      ],
+      "lines2": [
+       "Gas, 50 gallons, made in 2019.",
+       "Hot water reached 118°F at the kitchen sink."
+      ],
+      "photos": [
+       {
+        "file": "sample-heater",
+        "caption": "Gas valve and temperature dial"
+       }
+      ],
       "findings": [
        {
         "id": "C5.1",
         "number": "5.1",
-        "place": "Insulation",
-        "category": "MN",
-        "title": "Thin insulation over part of the attic",
-        "crumb": "Attic › Insulation",
-        "observed": "Insulation is thin and uneven over the hall and the back bedroom.",
-        "implication": "Heating and cooling cost more than they need to.",
-        "recommendation": "Add insulation to bring it level and to the depth recommended for the area.",
-        "trade": "insulation contractor",
+        "place": "Water heater",
+        "category": "MD",
+        "title": "Rust at the water heater burner",
+        "crumb": "Plumbing › Water heater",
+        "observed": "The burner and the tray under it are covered in rust.",
+        "implication": "Water has been reaching the burner. It can stop it from burning cleanly, and can mean the tank leaks.",
+        "recommendation": "Have a licensed plumber check the heater and find where the water comes from.",
+        "trade": "licensed plumber",
         "photos": [
          {
-          "file": "sample-attic",
-          "caption": "Thin insulation over the hall"
+          "file": "sample-burner",
+          "caption": "Rust on the burner"
          }
         ]
        }
@@ -420,41 +488,61 @@
     "not_inspected": "",
     "description": "",
     "counts": {
-     "SH": 0,
-     "MD": 0,
+     "SH": 1,
+     "MD": 1,
      "MN": 0,
-     "NT": 1
+     "NT": 0
     },
     "items": [
      {
-      "title": "Sink and counters",
-      "heading": "Sink and counters",
+      "title": "Appliances",
+      "heading": "Appliances",
       "lines": [
-       "Sink drains freely.",
-       "Dishwasher ran through a full cycle."
+       "Refrigerator, oven, microwave and dishwasher were run."
       ],
       "lines2": [
-       "Sink drains freely.",
-       "Dishwasher ran through a full cycle."
+       "Refrigerator, oven, microwave and dishwasher were run."
       ],
       "photos": [
        {
         "file": "sample-kitchen",
-        "caption": ""
+        "caption": "Kitchen, seen from the dining room"
        }
       ],
       "findings": [
        {
         "id": "C6.1",
         "number": "6.1",
-        "place": "Sink and counters",
-        "category": "NT",
-        "title": "Appliances ran normally",
-        "crumb": "Kitchen › Sink and counters",
-        "observed": "The dishwasher and the sink were run and worked as expected.",
-        "implication": "",
-        "recommendation": "",
-        "trade": "",
+        "place": "Appliances",
+        "category": "MD",
+        "title": "Dishwasher leaks at the door",
+        "crumb": "Kitchen › Appliances",
+        "observed": "Water came out at the bottom of the door while the dishwasher ran.",
+        "implication": "It can swell the floor and the cabinets beside it.",
+        "recommendation": "Have an appliance technician replace the door gasket.",
+        "trade": "appliance technician",
+        "photos": []
+       }
+      ]
+     },
+     {
+      "title": "Outlets",
+      "heading": "Outlets",
+      "lines": [],
+      "lines2": [],
+      "photos": [],
+      "findings": [
+       {
+        "id": "C6.2",
+        "number": "6.2",
+        "place": "Outlets",
+        "category": "SH",
+        "title": "No shock protection by the sink",
+        "crumb": "Kitchen › Outlets",
+        "observed": "The outlet beside the sink does not have ground fault circuit interrupter (GFCI) protection.",
+        "implication": "Water and electricity are close together here, and a GFCI is what cuts the power in time.",
+        "recommendation": "Have a licensed electrician add GFCI protection.",
+        "trade": "licensed electrician",
         "photos": []
        }
       ]
@@ -463,7 +551,10 @@
     "status": {
      "not_inspected": [],
      "partial": [],
-     "clean": [],
+     "clean": [
+      "Sink and faucet",
+      "Cabinets and counters"
+     ],
      "not_present": []
     },
     "nothing_recorded": ""
@@ -473,38 +564,50 @@
    {
     "id": "C1.1",
     "category": "MN",
-    "text": "Regrade the soil so it slopes away from the walls, and keep it below the siding.",
+    "text": "Trim the plants back so there is a clear foot of space along the wall.",
     "trade": "landscaper"
-   },
-   {
-    "id": "C2.1",
-    "category": "MD",
-    "text": "Have a licensed roofer repair or replace the damaged tiles.",
-    "trade": "licensed roofer"
    },
    {
     "id": "C3.1",
     "category": "MD",
-    "text": "Have a licensed plumber evaluate the tank and plan its replacement.",
-    "trade": "licensed plumber"
+    "text": "Have a licensed roofer replace the seal around the pipe and check the wood under it.",
+    "trade": "licensed roofer"
+   },
+   {
+    "id": "C3.2",
+    "category": "MN",
+    "text": "Lay the batts flat again and fill the thin spots.",
+    "trade": "insulation contractor"
    },
    {
     "id": "C4.1",
     "category": "SH",
-    "text": "Have a licensed electrician correct the connection and check the rest of the panel.",
+    "text": "Keep people away from it, and have a licensed electrician fit the right cover now.",
     "trade": "licensed electrician"
    },
    {
     "id": "C5.1",
-    "category": "MN",
-    "text": "Add insulation to bring it level and to the depth recommended for the area.",
-    "trade": "insulation contractor"
+    "category": "MD",
+    "text": "Have a licensed plumber check the heater and find where the water comes from.",
+    "trade": "licensed plumber"
+   },
+   {
+    "id": "C6.1",
+    "category": "MD",
+    "text": "Have an appliance technician replace the door gasket.",
+    "trade": "appliance technician"
+   },
+   {
+    "id": "C6.2",
+    "category": "SH",
+    "text": "Have a licensed electrician add GFCI protection.",
+    "trade": "licensed electrician"
    }
   ],
   "standards": "This is a sample. The client, address and findings in it are made up to show how a report looks. A real report is a visual inspection of readily accessible areas and is not technically exhaustive.",
   "notices": [],
   "signature": {
-   "image": null,
+   "image": "sample-signature",
    "name": "{{inspector}}",
    "license": "",
    "date": "December 1, 2026"
@@ -543,37 +646,53 @@
    "groups": [
     {
      "code": "SH",
-     "head": "Safety hazards — correct promptly (1)",
+     "head": "Safety hazards — correct promptly (2)",
      "rows": [
       {
        "id": "C4.1",
        "number": "4.1",
-       "title": "Two wires under one breaker",
-       "place": "Electrical › Main panel",
+       "title": "Subpanel without its cover",
+       "place": "Electrical › Panels",
        "category": "SH",
-       "photo": "sample-electrical-panel"
+       "photo": "sample-panel"
+      },
+      {
+       "id": "C6.2",
+       "number": "6.2",
+       "title": "No shock protection by the sink",
+       "place": "Kitchen › Outlets",
+       "category": "SH",
+       "photo": null
       }
      ]
     },
     {
      "code": "MD",
-     "head": "Recommendations — plan the repair (2)",
+     "head": "Recommendations — plan the repair (3)",
      "rows": [
-      {
-       "id": "C2.1",
-       "number": "2.1",
-       "title": "Worn and cracked roof tiles",
-       "place": "Roof › Coverings",
-       "category": "MD",
-       "photo": "sample-roof"
-      },
       {
        "id": "C3.1",
        "number": "3.1",
-       "title": "Rust at the base of the water heater",
+       "title": "Roof leak at the vent pipe",
+       "place": "Attic › Structure and leaks",
+       "category": "MD",
+       "photo": "sample-vent"
+      },
+      {
+       "id": "C5.1",
+       "number": "5.1",
+       "title": "Rust at the water heater burner",
        "place": "Plumbing › Water heater",
        "category": "MD",
-       "photo": "sample-water-heater-rust"
+       "photo": "sample-burner"
+      },
+      {
+       "id": "C6.1",
+       "number": "6.1",
+       "title": "Dishwasher leaks at the door",
+       "place": "Kitchen › Appliances",
+       "category": "MD",
+       "photo": null
       }
      ]
     },
@@ -584,32 +703,18 @@
       {
        "id": "C1.1",
        "number": "1.1",
-       "title": "Soil sloping toward the foundation",
+       "title": "Plants growing against the wall",
        "place": "Exterior › Walls and landscaping",
        "category": "MN",
-       "photo": "sample-exterior"
+       "photo": "sample-plants"
       },
       {
-       "id": "C5.1",
-       "number": "5.1",
-       "title": "Thin insulation over part of the attic",
+       "id": "C3.2",
+       "number": "3.2",
+       "title": "Insulation pushed out of place",
        "place": "Attic › Insulation",
        "category": "MN",
-       "photo": "sample-attic"
-      }
-     ]
-    },
-    {
-     "code": "NT",
-     "head": "Information (1)",
-     "rows": [
-      {
-       "id": "C6.1",
-       "number": "6.1",
-       "title": "Appliances ran normally",
-       "place": "Kitchen › Sink and counters",
-       "category": "NT",
-       "photo": null
+       "photo": "sample-insulation"
       }
      ]
     }
@@ -630,7 +735,7 @@
    {
     "id": "C3",
     "number": "3",
-    "name": "Plumbing"
+    "name": "Attic"
    },
    {
     "id": "C4",
@@ -640,7 +745,7 @@
    {
     "id": "C5",
     "number": "5",
-    "name": "Attic"
+    "name": "Plumbing"
    },
    {
     "id": "C6",
@@ -675,12 +780,17 @@
   },
   "who_to_call2": [
    {
-    "head": "landscaper",
+    "head": "licensed electrician",
     "findings": [
      {
-      "id": "C1.1",
-      "number": "1.1",
-      "text": "1.1 Soil sloping toward the foundation · Exterior"
+      "id": "C4.1",
+      "number": "4.1",
+      "text": "4.1 Subpanel without its cover · Electrical"
+     },
+     {
+      "id": "C6.2",
+      "number": "6.2",
+      "text": "6.2 No shock protection by the sink · Kitchen"
      }
     ]
    },
@@ -688,9 +798,9 @@
     "head": "licensed roofer",
     "findings": [
      {
-      "id": "C2.1",
-      "number": "2.1",
-      "text": "2.1 Worn and cracked roof tiles · Roof"
+      "id": "C3.1",
+      "number": "3.1",
+      "text": "3.1 Roof leak at the vent pipe · Attic"
      }
     ]
    },
@@ -698,19 +808,29 @@
     "head": "licensed plumber",
     "findings": [
      {
-      "id": "C3.1",
-      "number": "3.1",
-      "text": "3.1 Rust at the base of the water heater · Plumbing"
+      "id": "C5.1",
+      "number": "5.1",
+      "text": "5.1 Rust at the water heater burner · Plumbing"
      }
     ]
    },
    {
-    "head": "licensed electrician",
+    "head": "appliance technician",
     "findings": [
      {
-      "id": "C4.1",
-      "number": "4.1",
-      "text": "4.1 Two wires under one breaker · Electrical"
+      "id": "C6.1",
+      "number": "6.1",
+      "text": "6.1 Dishwasher leaks at the door · Kitchen"
+     }
+    ]
+   },
+   {
+    "head": "landscaper",
+    "findings": [
+     {
+      "id": "C1.1",
+      "number": "1.1",
+      "text": "1.1 Plants growing against the wall · Exterior"
      }
     ]
    },
@@ -718,9 +838,9 @@
     "head": "insulation contractor",
     "findings": [
      {
-      "id": "C5.1",
-      "number": "5.1",
-      "text": "5.1 Thin insulation over part of the attic · Attic"
+      "id": "C3.2",
+      "number": "3.2",
+      "text": "3.2 Insulation pushed out of place · Attic"
      }
     ]
    }
@@ -728,48 +848,78 @@
   "report_number": "SAMPLE"
  },
  "files": {
-  "sample-exterior": {
-   "url": "/assets/try/photos/exterior.jpg",
-   "thumb": "/assets/try/photos/exterior.jpg",
-   "w": 1400,
-   "h": 1750
+  "sample-front": {
+   "url": "/sample-public/front.jpg",
+   "thumb": "/sample-public/front-small.jpg",
+   "w": 960,
+   "h": 1200
+  },
+  "sample-plants": {
+   "url": "/sample-public/plants.jpg",
+   "thumb": "/sample-public/plants-small.jpg",
+   "w": 924,
+   "h": 770
   },
   "sample-roof": {
-   "url": "/assets/try/photos/roof.jpg",
-   "thumb": "/assets/try/photos/roof.jpg",
-   "w": 1400,
-   "h": 2100
+   "url": "/sample-public/roof.jpg",
+   "thumb": "/sample-public/roof-small.jpg",
+   "w": 1200,
+   "h": 1152
   },
-  "sample-water-heater": {
-   "url": "/assets/try/photos/water-heater.jpg",
-   "thumb": "/assets/try/photos/water-heater.jpg",
-   "w": 1400,
-   "h": 1866
+  "sample-heater": {
+   "url": "/sample-public/heater.jpg",
+   "thumb": "/sample-public/heater-small.jpg",
+   "w": 900,
+   "h": 1200
   },
-  "sample-water-heater-rust": {
-   "url": "/assets/try/photos/water-heater-rust.jpg",
-   "thumb": "/assets/try/photos/water-heater-rust.jpg",
-   "w": 1400,
-   "h": 1866
+  "sample-burner": {
+   "url": "/sample-public/burner.jpg",
+   "thumb": "/sample-public/burner-small.jpg",
+   "w": 900,
+   "h": 1200
   },
-  "sample-electrical-panel": {
-   "url": "/assets/try/photos/electrical-panel.jpg",
-   "thumb": "/assets/try/photos/electrical-panel.jpg",
-   "w": 1400,
-   "h": 1866
+  "sample-panel": {
+   "url": "/sample-public/panel.jpg",
+   "thumb": "/sample-public/panel-small.jpg",
+   "w": 1191,
+   "h": 1200
   },
-  "sample-attic": {
-   "url": "/assets/try/photos/attic.jpg",
-   "thumb": "/assets/try/photos/attic.jpg",
-   "w": 1400,
-   "h": 1868
+  "sample-insulation": {
+   "url": "/sample-public/insulation.jpg",
+   "thumb": "/sample-public/insulation-small.jpg",
+   "w": 1200,
+   "h": 1121
+  },
+  "sample-vent": {
+   "url": "/sample-public/vent.jpg",
+   "thumb": "/sample-public/vent-small.jpg",
+   "w": 900,
+   "h": 1200
+  },
+  "sample-leak": {
+   "url": "/sample-public/leak.jpg",
+   "thumb": "/sample-public/leak-small.jpg",
+   "w": 960,
+   "h": 720
   },
   "sample-kitchen": {
-   "url": "/assets/try/photos/kitchen.jpg",
-   "thumb": "/assets/try/photos/kitchen.jpg",
-   "w": 1400,
-   "h": 914
+   "url": "/sample-public/kitchen.jpg",
+   "thumb": "/sample-public/kitchen-small.jpg",
+   "w": 1200,
+   "h": 783
+  },
+  "sample-signature": {
+   "url": "/sample-public/signature.png",
+   "thumb": "/sample-public/signature.png",
+   "w": 616,
+   "h": 142
   }
  },
- "media": {}
+ "media": {
+  "sample-clip-leak": {
+   "url": "/assets/scenes/report-leak.mp4",
+   "duration_ms": 12000,
+   "audio": false
+  }
+ }
 }

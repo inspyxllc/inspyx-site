@@ -141,7 +141,7 @@ async function walk(page) {
   // ---- the public sample report (/sample/<name>, 2026-12-19, Moises's yes, marketing item 4): its rule as a browser lives under it.
   // The page opens the report file from this site and asks the booking function for the name; nothing is refused, and it is noindex.
   {
-    const SAMPLE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+    const SAMPLE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     for (const w of [390, 1280]) {
       const { ctx, page, res, said } = await open(browser, 'sample/morales', { w });
       const h = res.headers();

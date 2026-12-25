@@ -74,6 +74,15 @@
 .ty-prompt-chip.ty-chip-done{background:rgba(21,115,71,.24); border-color:rgba(91,227,125,.42)}
 .ty-prompt-chip.ty-chip-done b{color:#86EFAC}
 .ty-chip-badge{flex:none; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.12); color:rgba(255,255,255,.85)}
+/* the phrase to say next: the one lit, with the rest quieter around it */
+.ty-prompt-chip:not(.ty-chip-next):not(.ty-chip-done):not(:hover):not(:focus-visible){background:transparent; border-color:rgba(255,255,255,.08)}
+.ty-prompt-chip:not(.ty-chip-next):not(.ty-chip-done):not(:hover):not(:focus-visible) b{color:rgba(255,255,255,.66)}
+.ty-prompt-chip.ty-chip-next{padding-block:13px; background:#1D62D8; border-color:#9CC2FF; box-shadow:0 0 0 4px rgba(91,140,255,.3); animation:ty-next .5s cubic-bezier(.2,.8,.2,1)}
+.ty-prompt-chip.ty-chip-next b{color:#fff; font-size:15px}
+.ty-prompt-chip.ty-chip-next .ty-chip-badge{background:rgba(255,255,255,.22); color:#fff}
+.ty-prompt-chip-mia.ty-chip-next{background:#0D7A56; border-color:#6EE7B7; box-shadow:0 0 0 4px rgba(16,185,129,.28)}
+@keyframes ty-next{from{box-shadow:0 0 0 12px rgba(91,140,255,0)}}
+@media (prefers-reduced-motion:reduce){ .ty-prompt-chip.ty-chip-next{animation:none} }
 .ty-chip-done .ty-chip-badge{background:rgba(91,227,125,.24); color:#86EFAC}
 
 /* Type-a-command input bar in side panel */

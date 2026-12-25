@@ -68,23 +68,25 @@ async function open(browser, w, h, more) {
     }
     ok(at + 'each of the four phone groups turns on a drag, within 18 and 8 degrees, and settles back', turned.length === 4 && turned.every((t) => t.ok), JSON.stringify(turned));
 
-    await page.$eval('.tour-2 .tour-bd', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await page.waitForTimeout(400);
-    const still = await page.evaluate(() => ({ video: !!document.querySelector('.tour video'), label: document.querySelector('.tm-play').getAttribute('aria-label'), text: document.querySelector('.tm-play').textContent.trim() }));
-    ok(at + 'before the press the recording is not asked for and the still shows', mp4.length === 0 && !still.video && still.label === 'Play the recording' && still.text === 'Watch the recording', JSON.stringify([still, mp4]));
-    await page.click('.tm-play');
-    await page.waitForFunction(() => { const v = document.querySelector('.tour video'); return v && v.currentTime > 0.3; }, null, { timeout: 8000 }).catch(() => {});
-    const playing = await page.evaluate(() => {
-      const v = document.querySelector('.tour video'), b = document.querySelector('.tour-2 .tour-bd').getBoundingClientRect(), r = v && v.getBoundingClientRect();
-      return v && { t: v.currentTime, muted: v.muted, inline: v.playsInline, src: v.getAttribute('src'), say: v.getAttribute('aria-label').length, label: document.querySelector('.tm-play').getAttribute('aria-label'), whole: r.top >= b.top - 1 && r.bottom <= b.bottom + 1 };
-    });
-    ok(at + 'a press plays the recording, muted and inline, its whole screen in view', !!playing && playing.t > 0 && playing.muted && playing.inline && playing.src === '/assets/show/spex-hey.mp4' && playing.say > 40 && playing.label === 'Pause the recording' && playing.whole && mp4.length > 0, JSON.stringify(playing));
-    await page.click('.tm-play');
-    const after = await page.evaluate(() => ({ video: !!document.querySelector('.tour video'), label: document.querySelector('.tm-play').getAttribute('aria-label') }));
-    ok(at + 'a second press brings the still back', !after.video && after.label === 'Play the recording', JSON.stringify(after));
-    await page.click('.tm-play');
-    await page.$eval('.tour video', (v) => v.dispatchEvent(new Event('ended')));
-    ok(at + 'when the recording ends the still returns', await page.evaluate(() => !document.querySelector('.tour video')));
+    for (const [n, file] of [['.tour-2', '/assets/show/voice-spex.mp4'], ['.tour-3', '/assets/show/mia-call.mp4']]) {
+      await page.$eval(n + ' .tour-bd', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(400);
+      const still = await page.evaluate((n) => ({ video: !!document.querySelector(n + ' video'), label: document.querySelector(n + ' .tm-play').getAttribute('aria-label'), text: document.querySelector(n + ' .tm-play').textContent.trim() }), n);
+      ok(at + n + ': before the press the recording is not asked for and the still shows', !mp4.some((u) => u.includes(file)) && !still.video && still.label === 'Play the recording' && still.text === 'Watch the recording', JSON.stringify([still, mp4]));
+      await page.click(n + ' .tm-play');
+      await page.waitForFunction((n) => { const v = document.querySelector(n + ' video'); return v && v.currentTime > 0.3; }, n, { timeout: 8000 }).catch(() => {});
+      const playing = await page.evaluate((n) => {
+        const v = document.querySelector(n + ' video'), b = document.querySelector(n + ' .tour-bd').getBoundingClientRect(), r = v && v.getBoundingClientRect();
+        return v && { t: v.currentTime, muted: v.muted, inline: v.playsInline, src: v.getAttribute('src'), say: v.getAttribute('aria-label').length, label: document.querySelector(n + ' .tm-play').getAttribute('aria-label'), whole: r.top >= b.top - 1 && r.bottom <= b.bottom + 1 };
+      }, n);
+      ok(at + n + ': a press plays the recording, muted and inline, its whole screen in view', !!playing && playing.t > 0 && playing.muted && playing.inline && playing.src === file && playing.say > 40 && playing.label === 'Pause the recording' && playing.whole && mp4.some((u) => u.includes(file)), JSON.stringify(playing));
+      await page.click(n + ' .tm-play');
+      const after = await page.evaluate((n) => ({ video: !!document.querySelector(n + ' video'), label: document.querySelector(n + ' .tm-play').getAttribute('aria-label') }), n);
+      ok(at + n + ': a second press brings the still back', !after.video && after.label === 'Play the recording', JSON.stringify(after));
+      await page.click(n + ' .tm-play');
+      await page.$eval(n + ' video', (v) => v.dispatchEvent(new Event('ended')));
+      ok(at + n + ': when the recording ends the still returns', await page.evaluate((n) => !document.querySelector(n + ' video'), n));
+    }
 
     const plan = await page.$eval('.plans li .plan-s', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     ok(at + 'the founding row states its condition, with its spots pill', plan.startsWith('30 days free. For inspectors who share their first-month app numbers.') && await page.$('.plans li [data-places="founder"]') !== null, plan);
