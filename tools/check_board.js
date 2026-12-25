@@ -162,18 +162,40 @@ module.exports = async function (browser, url, ok) {
     await ctx.close();
   }
 
+  /* the headings and their coloured phrases are never cut off, also with the headings' letters at twice their size */
+  for (const [w, times] of [[320, 1], [320, 2], [390, 1], [390, 2], [960, 1], [960, 2], [1000, 1], [1050, 1], [1280, 1], [1280, 2]]) {
+    const { ctx, page } = await open(w, 800);
+    const cut = await page.evaluate((times) => {
+      const all = [...new Set([...document.querySelectorAll('h2 .k, h3 .k')].map((e) => e.parentElement))];
+      if (times > 1) for (const e of all) { e.style.fontSize = times * parseFloat(getComputedStyle(e).fontSize) + 'px'; }
+      const room = document.documentElement.clientWidth;
+      return all.filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { t: e.textContent, by: Math.round(Math.max(...[...r.getClientRects()].map((q) => q.right)) - Math.min(room, e.getBoundingClientRect().right)) }; }).filter((q) => q.by > 1);
+    }, times);
+    ok('headings ' + w + ' px wide, letters x' + times + ': no heading is cut off', cut.length === 0, JSON.stringify(cut));
+    await ctx.close();
+  }
+
+  /* a high-contrast screen (Chromium can play one): the highlighted words are still told from the page behind them */
+  if (browser.browserType().name() === 'chromium') {
+    const { ctx, page } = await open(1280, 720);
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    const c = await page.evaluate(() => { const g = (q) => getComputedStyle(document.querySelector(q)); return { hl: g('.hl').color, h1: g('.hero h1').color, bg: g('.hl').backgroundImage }; });
+    ok('high contrast: the highlighted words have the colour of the rest of the headline', c.hl === c.h1 && c.bg === 'none', JSON.stringify(c));
+    await ctx.close();
+  }
+
   for (const [w, h, kind] of SIZES) {
     const { ctx, page, errs } = await open(w, h);
     await sleep(3800);
     const r = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
-      const words = [...document.querySelectorAll('.hero-in h1 > span, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
+      const words = [...document.querySelectorAll('.hero-in h1 span, .hero-in h1 .hl, .hero-in .sub > span, .hero-in .cta > *')].map(box).filter((q) => q.width);
       document.querySelectorAll('.hero-in .eyebrow, .hero-in .promise').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); words.push(...g.getClientRects()); });
       const bd = document.querySelector('.bd'), shown = getComputedStyle(bd.parentNode).display !== 'none';
       const parts = shown ? [...bd.querySelectorAll('.bd-rail, .bd-card')].map(box) : [];
       let gap = 1e9;
       parts.forEach((a) => words.forEach((q) => { gap = Math.min(gap, Math.max(q.left - a.right, a.left - q.right, q.top - a.bottom, a.top - q.bottom)); }));
-      const head = [...document.querySelectorAll('.hero h1 > span')].map(box);
+      const head = [...document.querySelectorAll('.hero h1 span')].map(box);
       const rail = parts[0], cards = parts.slice(1);
       return { shown, gap, sw: document.documentElement.scrollWidth, bar: box(document.querySelector('.bar')).bottom, barRight: box(document.querySelector('.bar')).right,
         head: Math.max(...head.map((q) => q.right)) - Math.min(...head.map((q) => q.left)), wordsRight: Math.max(...words.map((q) => q.right)), wordsBottom: Math.max(...words.map((q) => q.bottom)),
