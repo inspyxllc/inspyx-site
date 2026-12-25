@@ -107,7 +107,9 @@ function server(o) {
   s.answer = (body) => {
     if (s.fail && (!s.fail.action || s.fail.action === body.action)) return { status: s.fail.status, json: { error: s.fail.error } };
     const j = s.jobs[body.job];
-    if (body.action === 'open') return { status: 200, json: { meter: s.meter, inspections: [{ id: 'i-alder', title: '418 Alder Court', address: '418 Alder Court', date: '2026-12-24' }, { id: 'i-x', title: MARKUP, address: '', date: '2026-12-23' }], jobs: s.recent } };
+    if (body.action === 'open') return { status: 200, json: { meter: s.meter, inspections: [{ id: 'i-alder', title: '418 Alder Court', address: '418 Alder Court', date: '2026-12-24' }, { id: 'i-x', title: MARKUP, address: '', date: '2026-12-23' }], jobs: s.recent, allowed: 'openSays' in s ? s.openSays : s.allowed !== false } };
+    if (body.action === 'allow') { s.allowed = true; return { status: 200, json: { allowed: true } }; }
+    if (body.action === 'start' && s.allowed === false) return { status: 409, json: { error: 'permission' } };
     if (body.action === 'start') { s.jobs['job-1'] = make(body); return { status: 200, json: { job: 'job-1', uploads: s.jobs['job-1'].files.filter((f) => f.kind !== 'note').map((f) => ({ file: f.id, url: SERVER + '/storage/v1/object/upload/sign/desk/' + f.id + '?token=t' })) } }; }
     if (!j) return { status: 404, json: { error: 'not_found' } };
     const f = (j.findings || []).find((x) => x.id === body.finding);
@@ -273,6 +275,35 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(250)
     const { page, ctx } = await open(browser, { server: s, store: null });
     ok('signed out: sent to sign in, and nothing asked of the desk', await until(async () => new URL(page.url()).pathname === '/signin') && s.calls.length === 0, page.url());
     await ctx.close();
+  });
+
+  await group('the permission box', async () => {
+    for (const w of [WIDE, PHONE]) {
+      const s = server({ picture: plain });
+      s.allowed = false;
+      // The page was opened before the words changed: only the server's refusal tells it.
+      if (w === PHONE) s.openSays = true;
+      const { page, ctx, errs } = await open(browser, { server: s, w });
+      const box = page.locator('[data-permit]'), at = w === WIDE ? 'wide' : 'phone';
+      await page.locator('[data-ask]').fill('Sort these.');
+      await page.locator('[data-start]').click();
+      ok(at + ': the box shows before anything is started', await until(async () => box.isVisible()) && Object.keys(s.jobs).length === 0 && made(s, 'start').length === (w === PHONE ? 1 : 0));
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.querySelector('[data-permit]').getBoundingClientRect().right <= window.innerWidth);
+      ok(at + ': it fits the screen', wide);
+      const mid = await page.evaluate(() => { const r = document.querySelector('[data-permit]').getBoundingClientRect(); return [Math.abs(r.left + r.right - document.documentElement.clientWidth), Math.abs(r.top + r.bottom - window.innerHeight)]; });
+      ok(at + ': it sits in the middle of the screen', mid.every((d) => d <= 20), mid.join(' '));
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/permit-' + at + '.png' });
+      await box.locator('[data-permit-no]').click();
+      ok(at + ': Not now sends nothing and keeps the words', !(await box.isVisible()) && made(s, 'allow').length === 0 && (await page.locator('[data-ask]').inputValue()) === 'Sort these.' && await page.locator('[data-start]').isEnabled());
+      await page.locator('[data-start]').click();
+      s.fail = { action: 'allow', status: 503, error: 'server' };
+      await box.locator('[data-permit-yes]').click();
+      ok(at + ': an Allow that fails says so and starts nothing', await until(async () => box.locator('[data-permit-failed]').isVisible()) && Object.keys(s.jobs).length === 0);
+      s.fail = null;
+      await box.locator('[data-permit-yes]').click();
+      ok(at + ': Allow is kept with its version, then the job starts', await until(async () => !!s.jobs['job-1']) && made(s, 'allow').every((b) => b.words === 1) && !(await box.isVisible()) && errs.length === 0, errs.join(' '));
+      await ctx.close();
+    }
   });
 
   for (const [label, w] of [['wide', WIDE], ['phone', PHONE]]) {
