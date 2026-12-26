@@ -325,7 +325,7 @@ async function open(browser, opts) {
       loaded: [...document.querySelectorAll('.agents .ag-view img')].filter((i) => i.complete && i.naturalWidth > 0).length,
       to: (document.querySelector('.agents .ag-go a') || { getAttribute: () => null }).getAttribute('href'), sw: document.documentElement.scrollWidth }));
     ok(w + ' x ' + h + ': the agents and who-it-is-for sections are on the page, the three pictures load, the sample button goes to /sample, nothing scrolls sideways', r.sections === 2 && r.loaded === 3 && r.to === '/sample' && r.sw === w && errs.length === 0, JSON.stringify(r) + ' ' + errs.join(' | '));
-    ok(w + ' x ' + h + ': the agents section is its heading, the three devices and the sample button, with no other words (Ro, 2026-12-26)', await page.evaluate(() => [...document.querySelector('.agents').children].map((e) => e.className || e.tagName).join() === 'H2,ag-show,ag-go' && !document.querySelector('.agents p:not(.ag-go), .agents h3, .agents li')));
+    ok(w + ' x ' + h + ': the agents section is its heading, the three devices and the sample button, with no other words (Ro, 2026-12-26)', await page.evaluate(() => [...document.querySelector('.agents').children].map((e) => e.classList[0] || e.tagName).join() === 'H2,ag-show,ag-go' && !document.querySelector('.agents p:not(.ag-go), .agents h3, .agents li')));
     await ctx.close();
   }
 
