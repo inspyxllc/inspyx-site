@@ -211,7 +211,6 @@ a.logo{min-height:44px}
   /* (here the buttons are as wide as their words, their left edges on the headline's; the promise stands under them;
      the pair's two columns are as wide as the wider button) */
   .cta{width:max-content; margin-top:30px}
-  .cta > .btn{justify-self:start}
   .hero h1{margin-top:16px; font-size:clamp(34px, min(3.6vw, 6.4vh), 76px); line-height:1.05; letter-spacing:-.026em}
   .sub{margin-top:20px; font-size:22px}
   .hero .btn{height:60px; padding:0 34px; font-size:19px}
@@ -232,26 +231,47 @@ a.logo{min-height:44px}
   .bar,.bar .btn,.bar .logo,.bar .logo path{transition:none}
 }
 
-/* The first screen's buttons (2026-12-26): "Start your plan", the one black button, on a line of its own; "Try Spex now"
-   and "Try Mia now" under it, a quieter pair, the same size and style, only their icons coloured. Their look is here,
-   in the page, so the first screen is whole at its first paint; the overlays' own code loads only on a click. */
+/* Raised keys (2026-12-26, Ro: "start making these things like pop out more"): what a visitor can try or hear. A key has an
+   edge to press down, and it presses itself in short bursts (home.js, is-nudge), one key at a time. */
+.key{--face:#FF8A1F; --face2:#FFA63D; --edge:#C25700; --drop:7px; position:relative; display:block; padding:0 0 var(--drop); border:0; border-radius:34px; background:none; isolation:isolate; color:#1B0E00; font:700 20px/1 var(--font); letter-spacing:-.01em; cursor:pointer; box-shadow:0 18px 28px -10px rgba(8,30,60,.55),0 4px 8px rgba(8,30,60,.25)}
+/* The dark side starts where the face ends its travel, so a pressed key never shows it above the face. */
+.key::after{content:""; position:absolute; z-index:-1; inset:var(--drop) 0 0; border-radius:inherit; background:var(--edge)}
+.key-in{position:relative; display:flex; align-items:center; justify-content:center; gap:9px; border-radius:inherit; overflow:hidden; background:linear-gradient(180deg,var(--face2),var(--face) 62%); box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.08); font-weight:inherit; transition:transform .12s ease}
+.key svg{fill:currentColor}
+.key:hover .key-in,button:hover>.key .key-in{transform:translateY(2px)} .key:active .key-in,button:active>.key .key-in{transform:translateY(calc(var(--drop) - 1px))}
+.key::before{content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 0 var(--face); opacity:0; pointer-events:none}
+.key-in::after{content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:28%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent); transform:skewX(-18deg); opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .key.is-nudge{animation:key-hop 1.5s cubic-bezier(.3,.7,.3,1)}
+  .key.is-nudge .key-in{animation:key-press 1.5s ease}
+  .key.is-nudge::before{animation:key-ring 1.5s ease-out}
+  .key.is-nudge .key-in::after{animation:key-shine 1.5s ease}
+}
+@keyframes key-hop{0%,100%{transform:none} 18%{transform:translateY(-9px) scale(1.06)} 36%{transform:none} 50%{transform:translateY(-3px) scale(1.02)} 64%{transform:none}}
+@keyframes key-press{0%,30%,54%,100%{transform:none} 40%{transform:translateY(calc(var(--drop) - 1px))}}
+@keyframes key-ring{0%,38%{opacity:0; box-shadow:0 0 0 0 var(--face)} 40%{opacity:.75} 100%{opacity:0; box-shadow:0 0 0 26px var(--face)}}
+@keyframes key-shine{0%,48%{left:-40%; opacity:0} 52%{opacity:1} 88%{left:120%; opacity:1} 89%,100%{left:120%; opacity:0}}
+
+/* The first screen's buttons (2026-12-26): "Start your plan", the one black button, as wide as the pair under it; "Try
+   Spex now" and "Try Mia now", two raised keys of one size in the colours of their badges on the board. Their look is
+   here, in the page, so the first screen is whole at its first paint; the overlays' own code loads only on a click. */
 .cta{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px}
 .cta > .btn{grid-column:1 / -1}
-.try-btn{display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; min-height:52px; margin:0; padding:4px 18px 4px 14px; border:1px solid rgba(11,13,16,.14); border-radius:999px;
-  background:rgba(255,255,255,.72); color:var(--ink); font:600 16px/1.2 var(--font); white-space:nowrap; text-align:left; cursor:pointer; box-shadow:0 6px 16px -12px rgba(11,13,16,.35); transition:background-color .15s ease, transform .15s ease}
-.try-btn:hover{background:#fff}
-.try-btn:active{transform:scale(.98)}
-.try-btn i{flex:none; width:26px; height:26px; border-radius:50%; background:rgba(29,98,216,.12); display:grid; place-items:center}
-.try-btn i::before{content:""; width:7px; height:13px; border-radius:5px; background:#1D62D8}
-.try-btn small{display:block; font-weight:500; font-size:12px; color:var(--ink-soft)}
-.try-btn-mia i{background:rgba(13,122,86,.12)}
-.try-btn-mia i::before{width:12px; height:12px; border-radius:4px 4px 9px 9px; background:none; border:2.2px solid #0D7A56; border-top-width:0; transform:rotate(-35deg); margin-top:-2px}
+.try-btn{display:block; min-width:0; margin:0; padding:0; border:0; border-radius:34px; background:none; color:var(--ink); font:700 16px/1.2 var(--font); white-space:nowrap; text-align:left; cursor:pointer}
+.try-btn .key{--drop:5px; --face:#2563EB; --face2:#4B80F5; --edge:#163B96; color:#fff; font:inherit; letter-spacing:0; box-shadow:0 12px 18px -10px rgba(8,30,60,.45),0 2px 5px rgba(8,30,60,.18)}
+.try-btn .key-in{min-height:52px; padding:4px 18px 4px 12px; gap:10px}
+.try-btn i{flex:none; width:28px; height:28px; border-radius:50%; background:#fff; display:grid; place-items:center}
+.try-btn i svg{width:70%; height:70%; fill:#2563EB}
+.try-btn small{display:block; font-weight:500; font-size:12px}
+.try-btn-mia .key{--face:#0D7F58; --face2:#1A9A6E; --edge:#054A32}
+.try-btn-mia i svg{fill:#0D7F58}
 /* On a phone and in a narrow window Start fills the column and the pair are its two equal halves. The small lines are
    kept for screen readers only, so that the board stands as high as it can. */
 @media not all and (min-width:960px) and (min-height:520px){
   .cta{gap:8px; max-width:440px}
   .cta > .btn{height:clamp(44px, calc(4.145svh + 16.68px), 52px); padding:0 16px; font-size:16px}
-  .cta > .try-btn{height:44px; min-height:44px; gap:8px; padding:0 8px; font-size:clamp(13px, calc(5.05vw - 4.44px), 15px)}
+  .cta > .try-btn .key-in{min-height:43px; gap:7px; padding:0 8px}
+  .cta > .try-btn{font-size:clamp(13px, calc(5.05vw - 4.44px), 15px)}
   .cta > .try-btn i{width:22px; height:22px}
   .cta > .try-btn small{position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
 }
@@ -339,12 +359,17 @@ html[data-billing="canceled"] .rv-canceled{display:block}
 .nr-media.failed .nv-still{bottom:0}
 /* phones: the buttons stand on a strip of their own under the picture, so they never lie over the app's words */
 /* an upright phone takes the upright files (the same query as the stills\' <source> and assets/home.js) */
-@media (max-width:719px) and (orientation:portrait){.nr-media:not(.failed){padding-bottom:68px}.nr-media:not(.failed) .nv-still{bottom:68px}.nr-media video{aspect-ratio:780/1240;height:auto}.nr-media button{bottom:12px}.nr-media .nv-big{top:calc(50% - 34px);bottom:auto}}
-.nr-media button{position:absolute;z-index:2;border:0;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 8px 20px -8px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
+@media (max-width:719px) and (orientation:portrait){.nr-media:not(.failed){padding-bottom:84px}.nr-media:not(.failed) .nv-still{bottom:84px}.nr-media video{aspect-ratio:780/1240;height:auto}.nr-media .nv-hear{bottom:13px}.nr-media .nv-pp{bottom:20px}.nr-media .nv-big{top:calc(50% - 42px);bottom:auto}}
+.nr-media button{position:absolute;z-index:2}
+.nr-media button:not(.key){border:0;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 8px 20px -8px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
 .nr-media button svg{display:block;width:20px;height:20px;fill:currentColor}
 .nv-pp{right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
 .nv-pp .i-pause{display:none}.playing .nv-pp .i-pause{display:block}.playing .nv-pp .i-play{display:none}
-.nv-hear{left:14px;bottom:14px;height:44px;padding:0 18px 0 14px;border-radius:999px;display:flex;align-items:center;gap:8px;font:600 15px/1 var(--font)}
+.nr-media .nv-hear{left:14px;bottom:14px;--drop:6px;font-size:18px}
+.nv-hear .key-in{min-height:52px;padding:0 24px 0 18px}
+.nr-media .nv-hear svg{width:26px;height:26px}
+/* once its sound is on it is a quiet button that turns it off */
+.nv-hear[aria-pressed="true"]{--face:#E9EBEF;--face2:#fff;--edge:#9AA3B0;color:var(--ink)}
 .nv-hear .w{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .nv-big{left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:none!important;place-items:center;padding:0}
 .still .nv-big{display:grid!important}.nr-media .nv-big svg{width:38px;height:38px}
@@ -537,24 +562,9 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .ag-act{position:absolute; left:0; right:0; bottom:22px; z-index:5; display:flex; justify-content:center; pointer-events:none}
 .ag-act[hidden]{display:none}
 .ag-act button{pointer-events:auto}
-/* "Try it yourself" is a raised key on the foot of the device in front (2026-12-26, Ro: "start making these things like pop
-   out more"): it has an edge to press down, and it presses itself once each time a device comes forward (home.js). */
-.ag-try{--face:#FF8A1F; --face2:#FFA63D; --edge:#C25700; --ink:#1B0E00; position:relative; padding:0 0 7px; border:0; border-radius:34px; background:var(--edge); color:var(--ink); font:700 20px/1 var(--font); letter-spacing:-.01em; cursor:pointer; box-shadow:0 18px 28px -10px rgba(8,30,60,.55),0 4px 8px rgba(8,30,60,.25)}
-.ag-try-in{position:relative; display:flex; align-items:center; gap:9px; min-height:60px; padding:0 28px 0 22px; border-radius:34px; overflow:hidden; background:linear-gradient(180deg,var(--face2),var(--face) 62%); box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.08); transition:transform .12s ease}
-.ag-try svg{width:28px; height:28px; fill:currentColor}
-.ag-try:hover .ag-try-in{transform:translateY(2px)} .ag-try:active .ag-try-in{transform:translateY(6px)}
-.ag-try::before{content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 0 var(--face); opacity:0; pointer-events:none}
-.ag-try-in::after{content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:28%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent); transform:skewX(-18deg); opacity:0}
-@media (prefers-reduced-motion:no-preference){
-  .ag-try.is-nudge{animation:ag-hop 1.5s cubic-bezier(.3,.7,.3,1)}
-  .ag-try.is-nudge .ag-try-in{animation:ag-press 1.5s ease}
-  .ag-try.is-nudge::before{animation:ag-ring 1.5s ease-out}
-  .ag-try.is-nudge .ag-try-in::after{animation:ag-shine 1.5s ease}
-}
-@keyframes ag-hop{0%,100%{transform:none} 18%{transform:translateY(-9px) scale(1.06)} 36%{transform:none} 50%{transform:translateY(-3px) scale(1.02)} 64%{transform:none}}
-@keyframes ag-press{0%,30%,54%,100%{transform:none} 40%{transform:translateY(6px)}}
-@keyframes ag-ring{0%,38%{opacity:0; box-shadow:0 0 0 0 var(--face)} 40%{opacity:.75} 100%{opacity:0; box-shadow:0 0 0 26px var(--face)}}
-@keyframes ag-shine{0%,48%{left:-40%; opacity:0} 52%{opacity:1} 88%{left:120%; opacity:1} 89%,100%{left:120%; opacity:0}}
+/* "Try it yourself" stands on the foot of the device in front */
+.ag-try .key-in{min-height:60px; padding:0 28px 0 22px}
+.ag-try svg{width:28px; height:28px}
 .ag-pp{position:absolute; right:8px; bottom:0; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.86); color:#0B0D10; cursor:pointer; box-shadow:0 8px 20px -10px rgba(8,30,60,.5)}
 .ag-pp svg{width:22px; height:22px; fill:currentColor} .ag-pp .i-pause{display:none} .is-playing .ag-pp .i-pause{display:inline} .is-playing .ag-pp .i-play{display:none}
 .ag-try:focus-visible,.ag-pp:focus-visible,.ag-full button:focus-visible{outline:3px solid #0A66D8; outline-offset:3px}
@@ -567,7 +577,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
 .ag-full[open]{display:flex; flex-direction:column}
 .ag-full::backdrop{background:rgba(8,14,24,.6)}
 .ag-bar{display:flex; align-items:center; justify-content:space-between; flex:none; min-height:48px; padding:env(safe-area-inset-top, 0px) 8px 0 18px; background:#0B0D10; color:#fff; font-size:16px; font-weight:600}
-.ag-bar button{min-width:44px; min-height:44px; padding:0 10px; border:0; background:none; color:#fff; font:600 16px/1 inherit; font-family:inherit; cursor:pointer}
+.ag-bar button{min-width:44px; min-height:44px; padding:0 10px; border:0; background:none; color:#fff; font-family:inherit; font-weight:600; font-size:16px; line-height:1; cursor:pointer}
 .ag-full iframe{flex:1; width:100%; border:0; background:#fff}
 
 /* Who Gablewalk is for (2026-12-26): three tiles, a picture over words. Under 960 px (or a low window) they are one
@@ -589,7 +599,7 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
   .ag-show{margin-left:calc(50% - min(590px, 50vw - 32px)); margin-right:calc(50% - min(590px, 50vw - 32px))}
   .ag-show{margin-top:36px} .ag-stage{height:calc(538px*var(--k) + 66px); border-radius:36px}
   .ag-act{bottom:20px} .ag-pp{right:16px}
-  .ag-try{font-size:22px} .ag-try-in{min-height:66px; padding:0 34px 0 28px}
+  .ag-try{font-size:22px} .ag-try .key-in{min-height:66px; padding:0 34px 0 28px}
   .ag-show[data-on="phone"] .ag-phone{--s:.614} .ag-show[data-on="phone"] .ag-tablet{--x:-312; --y:-22; --s:.42} .ag-show[data-on="phone"] .ag-laptop{--x:308; --y:-22; --s:.4}
   .ag-show[data-on="tablet"] .ag-tablet{--s:.484} .ag-show[data-on="tablet"] .ag-phone{--x:-338; --y:-22; --s:.49} .ag-show[data-on="tablet"] .ag-laptop{--x:344; --y:-22; --s:.38}
   .ag-show[data-on="laptop"] .ag-laptop{--s:.625; --y:-2} .ag-show[data-on="laptop"] .ag-phone{--x:-470; --y:-34; --s:.48} .ag-show[data-on="laptop"] .ag-tablet{--x:440; --y:-34; --s:.385}
@@ -601,8 +611,8 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
   .who-more{margin-top:28px; font-size:18px}
 }
 /* the stage in the width there is */
-@container (max-width:319px){ .ag-stage{--k:.86} .ag-try{font-size:16px} .ag-try-in{gap:5px; min-height:54px; padding:0 16px 0 10px} .ag-try svg{width:24px; height:24px} .ag-pp{right:5px} }
-@container (min-width:320px) and (max-width:345px){ .ag-try{font-size:18px} .ag-try-in{gap:7px; padding:0 22px 0 17px} }
+@container (max-width:319px){ .ag-stage{--k:.86} .ag-try{font-size:16px} .ag-try .key-in{gap:5px; min-height:54px; padding:0 16px 0 10px} .ag-try svg{width:24px; height:24px} .ag-pp{right:5px} }
+@container (min-width:320px) and (max-width:345px){ .ag-try{font-size:18px} .ag-try .key-in{gap:7px; padding:0 22px 0 17px} }
 @container (min-width:380px) and (max-width:480px){ .ag-stage{--k:1.04} }
 @container (min-width:900px) and (max-width:1039px){ .ag-stage{--k:.8} }
 @container (min-width:1040px) and (max-width:1139px){ .ag-stage{--k:.9} }
