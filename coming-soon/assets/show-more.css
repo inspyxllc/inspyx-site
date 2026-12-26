@@ -171,3 +171,6 @@ main:not(.doc) > .sh-set{margin:8px 0 30px}
   .sh-recordings .sh-play .sh-say .sh-glass{animation-delay:0s}
   .sh-recordings .sh-play .sh-ask .sh-glass, .sh-recordings .sh-play .sh-report .sh-glass{animation-delay:.7s}
 }
+
+/* Report writing page: the photo-sorting video (Ro 2026-12-26). */
+.rw-sort{display:block;width:100%;height:auto;margin:12px 0 24px;border-radius:16px;background:#0F141D}

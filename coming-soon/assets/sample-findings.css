@@ -1,0 +1,18 @@
+/* The sample findings page (/sample-home-inspection-report, 2026-12-26): findings from the sample report, each with
+   its real photo. Plain and still: no motion. */
+.find{border:1px solid #e6e6e6;border-radius:18px;padding:22px 24px;margin:26px 0}
+.find h3{margin:0 0 4px}
+.find-where{font-size:15px;color:#555;margin:0 0 14px}
+.find-where strong{color:#000}
+.find figure{margin:0 0 16px}
+.find img{display:block;width:100%;height:auto;border-radius:12px;background:#f2f2f2}
+.find figcaption{font-size:14px;color:#666;margin-top:6px}
+.find p{font-size:17px;margin:0 0 10px}
+.find p:last-child{margin-bottom:0}
+.find-go{text-align:center;margin:34px 0}
+.find-go .btn{background:#000;color:#fff}
+.find-go .btn:hover{background:#333}
+@media(max-width:640px){
+ .find{padding:18px}
+ .find p{font-size:16px}
+}
