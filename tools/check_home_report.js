@@ -79,7 +79,8 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
       await p.touchscreen.tap(side[0], side[1]);
       ok('a tap on the laptop behind brings it forward', await until(p, isOn, 'laptop'), await on(p));
       const steps = await p.evaluate(() => history.length);
-      await p.tap('.ag-try');
+      const key = await p.locator('.ag-try').boundingBox();   // a finger's tap: the button may be moving, and the page must stay put
+      await p.touchscreen.tap(key.x + key.width / 2, key.y + key.height / 2);
       const full = p.frameLocator('.ag-full iframe');
       await full.locator('.rr-add').first().waitFor({ timeout: 8000 });
       const box = await p.locator('.ag-full iframe').boundingBox();
@@ -116,11 +117,11 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
         await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
         await p.evaluate(() => Promise.all([...document.querySelectorAll('.ag-dev')].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {}))));
         const r = await p.evaluate(() => {
-          const s = document.querySelector('.ag-stage').getBoundingClientRect(), t = document.querySelector('.ag-act').getBoundingClientRect();
+          const s = document.querySelector('.ag-stage').getBoundingClientRect(), t = document.querySelector('.ag-try').getBoundingClientRect(), q = document.querySelector('.ag-pp').getBoundingClientRect();
           const d = document.querySelector('.ag-' + document.querySelector('.ag-show').getAttribute('data-on') + ' .ag-lid').getBoundingClientRect();
-          return { sw: document.documentElement.scrollWidth, in: d.left >= s.left && d.right <= s.right && d.top >= s.top + 8 && d.bottom <= t.top + 1, s: Math.round(s.width) + 'x' + Math.round(s.height) };
+          return { sw: document.documentElement.scrollWidth, in: d.left >= s.left && d.right <= s.right && d.top >= s.top + 8 && t.bottom <= s.bottom && t.top >= d.bottom - 60 && t.right < q.left && t.left >= s.left && q.right <= s.right, s: Math.round(s.width) + 'x' + Math.round(s.height) };
         });
-        ok(w + ' x ' + h + ': the device in front is whole, clear of the buttons, and nothing scrolls sideways', r.sw === w && r.in, JSON.stringify(r));
+        ok(w + ' x ' + h + ': the device in front is whole, "Try it yourself" stands on its foot, clear of Pause, and nothing scrolls sideways', r.sw === w && r.in, JSON.stringify(r));
       }
     }
   ];

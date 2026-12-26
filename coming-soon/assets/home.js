@@ -500,12 +500,27 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
     if (d.frame) { d.frame.setAttribute('inert', ''); d.frame.setAttribute('tabindex', '-1'); d.frame.setAttribute('aria-hidden', 'true'); }
     d.up = null;
   }
+  /* the button presses itself: soon after a device comes forward, and now and then while it plays. A movement that starts
+     is what the eye catches; one that never stops is soon not seen, and Pause ends it with the rest. */
+  var tick = 0;
+  function nudge(wait) {
+    clearTimeout(tick);
+    if (!wait) { tryIt.classList.remove('is-nudge'); return; }
+    tick = setTimeout(function () { tryIt.classList.add('is-nudge'); }, wait);
+  }
+  tryIt.addEventListener('animationend', function (e) {
+    if (e.target !== tryIt || e.animationName !== 'ag-hop') return;
+    tryIt.classList.remove('is-nudge');
+    if (pressing) nudge(6000);
+  });
+  var pressing = false;
   function paint() {
     var d = devs[on], going = seen && !held && !taken && !doc.hidden && !full;
     show.setAttribute('data-on', d.kind);
     show.classList.toggle('is-playing', !held && !taken);
     if (!taken) show.classList.remove('is-taken');
     pp.setAttribute('aria-label', !held && !taken ? 'Pause' : 'Play');
+    if (going !== pressing) { pressing = going; nudge(going ? 1200 : 0); }
     if (!going) { var demo = demoOf(d); if (demo && !taken) demo.pause(); return; }
     var mine = turn;
     wake(d).then(function (demo) {
