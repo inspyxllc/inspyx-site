@@ -252,7 +252,9 @@ async function open(browser, opts) {
       const small = [];
       for (const e of document.querySelectorAll('.site a, .site button, .site input, .site select')) {
         if (e.closest('.hp') || e.classList.contains('skip')) continue;
-        const b = e.getBoundingClientRect();
+        // a tile's heading link is spread over its whole tile (its ::after), so the tile is what a finger presses
+        const spread = e.matches('.who-list h3 a') && getComputedStyle(e, '::after').position === 'absolute';
+        const b = (spread ? e.closest('li') : e).getBoundingClientRect();
         if (b.width === 0 && b.height === 0) continue;
         if (b.width < 43.5 || b.height < 43.5) small.push((e.textContent || e.name || '').trim().slice(0, 24) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
       }
@@ -273,13 +275,13 @@ async function open(browser, opts) {
     const tab = engine.name() === 'webkit' ? 'Alt+Tab' : 'Tab';
     for (let i = 0; i < 95; i++) {
       await page.keyboard.press(tab);
-      const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
+      const a = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e, e.matches('.who-list h3 a') ? '::after' : null); return { t: (e.getAttribute('aria-label') || e.textContent || e.name || e.id || '').trim().slice(0, 30), o: cs.outlineStyle + ' ' + cs.outlineWidth }; });
       if (!a) break;
       if (seen.length && a.t === seen[0]) break;
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'See the sample forms', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'Inspection teams', 'Large companies', 'See the sample forms', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
