@@ -54,7 +54,8 @@
 /* ---- One line for a page with no form to show, and "You're booked" ---- */
 .bk-status-shell { width: 100%; max-width: 620px; margin: 0 auto; padding: 88px 24px; text-align: center; }
 .bk-status-shell h1 { font-size: 34px; line-height: 1.15; margin: 0 0 12px; }
-.bk-state { font-size: 17px; margin: 0; }
+.bk-state { font-size: 17px; }
+p.bk-state { margin: 0; }
 .bk-state p { margin: 0 0 8px; }
 .bk-state .bk-book { max-width: 280px; margin: 20px auto 0; }
 .bk-tick { display: block; width: 64px; height: 64px; margin: 0 auto 20px; padding: 14px; border-radius: 50%; background: var(--lk-btn); fill: none; stroke: var(--lk-btn-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

@@ -154,6 +154,8 @@ async function settings(browser, answers, o = {}) {
     await page.waitForSelector('[data-state="booked"]:not([hidden])');
     const b = calls.filter((c) => c.action === 'book').pop();
     ok(w + ': it books for real: the time, the name as one, and each answer by its question', b.startsAt === T0 && b.details.client.name === 'Jordan Lee' && b.details.notes === 'Call first.' && JSON.stringify(b.answers) === '{"q7":"Vacant","q8":"#42","q9":"Buyer"}' && b.home.sqft === '2150', b);
+    const off = await page.$eval('[data-state="booked"]', (e) => { const r = e.getBoundingClientRect(); return Math.round((r.left + r.right) / 2 - document.documentElement.clientWidth / 2); });
+    ok(w + ': "You\'re booked" sits in the middle of the page', Math.abs(off) <= 1, off);
     ok(w + ': no errors', errs.length === 0, errs);
     await ctx.close();
   });
