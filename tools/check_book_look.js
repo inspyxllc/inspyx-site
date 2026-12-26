@@ -270,6 +270,15 @@ async function settings(browser, answers, o = {}) {
     await none.page.waitForSelector('[data-look]:not([hidden])');
     ok('no website known: it asks for the address', await none.page.isVisible('[data-look-state="none"]'));
     await none.ctx.close();
+    // A website that couldn't be read: the inspector is told which way it went wrong, in one plain line, never a bare card.
+    for (const why of ['refused', 'down', 'empty', 'address']) {
+      const miss = await settings(browser, { body: state({ form: null, look: null, logo: null, status: why, offer: null }) });
+      await miss.page.waitForSelector('[data-look]:not([hidden])');
+      const shown = await miss.page.$$eval('[data-look-state]:not([hidden])', (els) => els.map((e) => e.getAttribute('data-look-state')));
+      ok(why + ': one plain line says the website couldn\'t be read', shown.length === 1 && shown[0] === why && (await miss.page.textContent('[data-look-state="' + why + '"]')).trim().length > 40, shown);
+      if (why === 'refused' || why === 'empty') await shot(miss.page, 'settings-' + why);
+      await miss.ctx.close();
+    }
     for (const status of [403, 404]) {
       const off = await settings(browser, { status, body: { error: 'role' } });
       await off.page.waitForTimeout(300);
