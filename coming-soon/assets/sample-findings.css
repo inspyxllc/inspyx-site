@@ -16,3 +16,11 @@
  .find{padding:18px}
  .find p{font-size:16px}
 }
+/* Each label in its colour on its tint, as the real report shows it (assets/report.css .cat-SH, -MD, -MN, -NT,
+   the app's own values), 2026-12-26 (Ro: "All three"). In a finding the label sits on its own line above where. */
+.lab{display:inline-block;padding:2px 10px;border-radius:7px;font-weight:650;font-size:15px;line-height:1.5;white-space:nowrap}
+.lab-sh{color:#B3261E;background:#FDECEB}
+.lab-md{color:#A35407;background:#FDF1E3}
+.lab-mn{color:#33691E;background:#EEF6E6}
+.lab-nt{color:#455A64;background:#ECEFF1}
+.find-where .lab{display:table;margin:2px 0 6px}
