@@ -62,23 +62,12 @@
     };
   }
 
-  /* ---- the report: the public sample's, with the water heater's rust as the safety hazard and the subpanel as a
-     recommendation, so that the first finding in the list has a photo, and no "Sample report" tag (the page around
-     it says what it is) ---- */
+  /* ---- the report: the public sample's, without its PDF (nothing is downloaded in here) and without the "Sample
+     report" tag (the page around it says what it is) ---- */
   function adapt(answer) {
-    var a = JSON.parse(JSON.stringify(answer).split('{{company}}').join('Rivera Home Inspections').split('{{inspector}}').join('Alex Rivera'));
-    var r = a.report, swap = { '4.1': 'MD', '5.1': 'SH' };
-    delete a.sample;
-    r.sections.forEach(function (s) {
-      s.counts = { SH: 0, MD: 0, MN: 0, NT: 0 };
-      s.items.forEach(function (i) { i.findings.forEach(function (f) { if (swap[f.number]) f.category = swap[f.number]; s.counts[f.category]++; }); });
-    });
-    var rows = function (code) { return r.glance2.groups.filter(function (g) { return g.code === code; })[0].rows; };
-    var take = function (from, n) { return from.splice(from.map(function (x) { return x.number; }).indexOf(n), 1)[0]; };
-    var sh = rows('SH'), md = rows('MD'), panel = take(sh, '4.1'), rust = take(md, '5.1');
-    sh.unshift(rust); md.push(panel);
-    adapted = a;
-    return a;
+    adapted = JSON.parse(JSON.stringify(answer).split('{{company}}').join('Rivera Home Inspections').split('{{inspector}}').join('Alex Rivera'));
+    delete adapted.sample; delete adapted.pdf;
+    return adapted;
   }
   var adapted = null;
   window.INSPYX_REPORT = { sample: '/sample-public/', adapt: adapt };
@@ -167,7 +156,7 @@
       await wait(900);
       await tap(chip('SH'), 800);
       await wait(900);
-      await tap(row('5.1'), 700, .4);
+      await tap(row('1.1'), 700, .4);
       await wait(1700);
       await tap(q('.sheet-finding[open] .ph'), 700);
       await wait(1900);
@@ -184,8 +173,8 @@
       await wait(500);
       await tap(addOf('Roof leak'), 800);
       await wait(500);
-      await glide(addOf('Rust at').closest('[data-finding-card]'), 110, 1500);
-      await tap(addOf('Rust at'), 600);
+      await glide(addOf('Signs of rodents').closest('[data-finding-card]'), 110, 1500);
+      await tap(addOf('Signs of rodents'), 600);
       await wait(500);
       await tap(q('.rr-open'), 800);
       await wait(700);

@@ -2,8 +2,9 @@
    An inspector links it from their own website. It is the client's report page (report.js) on a made-up report kept
    in /sample-public/report.json, with the inspector's company and name put in. Those two are all it takes from the
    inspector: the booking page's own public answer (the same call book.js makes), nothing else. An unknown or missing
-   name, or an answer that fails, leaves the made-up inspector of the app's own examples, whose signature it then
-   shows (a real inspector's is never drawn for them): the sample always opens, never an error page. */
+   name, or an answer that fails, leaves the made-up inspector of the app's own examples, whose signature and PDF it
+   then shows (a real inspector's signature is never drawn for them, and the PDF carries the made-up name): the sample
+   always opens, never an error page. */
 (function () {
   'use strict';
   var ENDPOINT = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/booking';
@@ -41,8 +42,8 @@
           .split('{{company}}').join(JSON.stringify(w.company).slice(1, -1))
           .split('{{inspector}}').join(JSON.stringify(w.inspector).slice(1, -1));
         var out = JSON.parse(text), note = document.querySelector('.sample-note');
-        if (w.madeUp) { if (note) note.textContent = 'This is a sample report. The people, address and findings are made up.'; }
-        else out.report.signature.image = null;
+        if (w.madeUp) { if (note) note.textContent = 'This is a sample report, made in Gablewalk. The people and the address are made up, and some details were added.'; }
+        else { out.report.signature.image = null; delete out.pdf; }
         return out;
       });
     }

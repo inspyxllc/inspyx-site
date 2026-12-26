@@ -36,7 +36,7 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
       await p.evaluate(() => { document.querySelector('.ag-go a').focus({ preventScroll: true }); window.lost = 0; document.querySelector('.ag-go a').addEventListener('blur', () => { window.lost++; }); });
       ok('the phone comes first', await on(p) === 'phone');
       ok('then the tablet', await until(p, isOn, 'tablet', 25000));
-      ok('the tablet opens the first safety hazard', await (async () => { const f = frameOf(p, 'tablet'); try { await f.waitForSelector('.sheet-finding[open]', { timeout: 9000 }); return /5\.1/.test(await f.textContent('.sheet-finding[open]')); } catch (e) { return false; } })());
+      ok('the tablet opens the first safety hazard', await (async () => { const f = frameOf(p, 'tablet'); try { await f.waitForSelector('.sheet-finding[open]', { timeout: 9000 }); return /1\.1/.test(await f.textContent('.sheet-finding[open]')); } catch (e) { return false; } })());
       ok('then the laptop', await until(p, isOn, 'laptop', 25000));
       ok('the laptop ends on the repair request\'s link, with the 850 dollar credit', await (async () => { const f = frameOf(p, 'laptop'); try { await f.waitForSelector('.rr-done', { timeout: 25000 }); return /\$850\.00/.test(await f.textContent('[data-rr-total]')); } catch (e) { return false; } })());
       ok('then the phone again', await until(p, isOn, 'phone', 9000));
@@ -57,7 +57,7 @@ const WIDE = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { w
       await p.click('.ag-try');
       ok('"Try it yourself" hands it over', await until(p, () => !!document.querySelector('.ag-tablet.is-mine iframe:not([inert])')));
       const f = frameOf(p, 'tablet');
-      await f.click('.chip[data-filter="all"]'); await f.click('.row[data-finding="C3.1"]'); await p.waitForTimeout(600);
+      await f.click('.chip[data-filter="all"]'); await f.click('.row[data-finding="C9.1"]'); await p.waitForTimeout(600);
       ok('a finding opens under the visitor\'s own click', /Roof leak/.test(await f.textContent('.sheet-finding[open]')));
       await f.click('.sheet-finding[open] .ibtn[aria-label="Close"]'); await p.waitForTimeout(900);
       ok('and closes', !(await f.$('.sheet-finding[open]')));
