@@ -46,6 +46,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[t
 .btn[disabled]{opacity:.6; cursor:default; transform:none}
 button.btn{line-height:normal}
 .btn-sm{height:44px; padding:0 18px; font-size:15px; box-shadow:0 10px 22px -10px rgba(0,0,0,.5)}
+.btn-blue{height:60px; padding:0 36px; background:#1F56DB; font-size:19px; box-shadow:0 18px 32px -12px rgba(31,86,219,.6)}
 .btn-white{display:flex; width:100%; background:#fff; color:#000; box-shadow:none}
 .btn-white:hover{color:#000}
 

@@ -44,7 +44,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
 - **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
-  button to /sample. No other words: Ro had them taken off (2026-12-26).
+  blue button to /samples. No other words: Ro had them taken off (2026-12-26).
   The board's Report Writer badge
   goes to this section's heading.
 - **The first screen's buttons:** "Start your plan" alone on its line; "Try Spex now" and "Try Mia now" under it, a
