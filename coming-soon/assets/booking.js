@@ -230,6 +230,7 @@
     box.hidden = !ok;
     if (ok) { var url = bookUrl(s.slug); $('[data-link-a]', box).href = url; $('[data-link-a]', box).textContent = url.replace(/^https:\/\//, ''); }
     embedShown(s, ok);
+    samplesShown();
   }
   // The two codes for an inspector's own website. Every value that goes into the markup is escaped, so a company name
   // with a quote or a bracket cannot break out of its attribute. The button's look is one inline style string, used
@@ -239,14 +240,14 @@
   var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   // The one place a booking address is made: only a well-formed name, encoded, never the raw text of a field.
   function bookUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/book/' + encodeURIComponent(slug) : ''; }
-  // The sample report page for the same name (2026-12-19, Moises's yes, marketing item 4): its link and a small
+  // The page of sample reports for the same name (Ro, 2026-12-26; one report before then): its link and a small
   // "Made with Gablewalk" link back, which is what puts Gablewalk's address on the inspector's own website.
-  function sampleUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/sample/' + encodeURIComponent(slug) : ''; }
+  function samplesUrl(slug) { return SLUG.test(String(slug || '')) ? 'https://gablewalk.com/samples/' + encodeURIComponent(slug) : ''; }
   function embedCodes(slug, company) {
     var url = bookUrl(slug);
     var who = company ? ' with ' + esc(company) : '';
     return {
-      sample: '<a href="' + sampleUrl(slug) + '">See a sample inspection report</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>',
+      sample: '<a href="' + samplesUrl(slug) + '">See our sample reports</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>',
       button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
       frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
         '" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script>' +
@@ -263,8 +264,21 @@
     var a = $('[data-embed-button]', box);
     a.href = bookUrl(s.slug);
     a.style.cssText = BUTTON_STYLE;
-    $('[data-embed-sample]', box).href = sampleUrl(s.slug);
     $('[data-embed-off]', box).hidden = s.on === true;
+  }
+  // What the sample reports page still needs before it carries this company: the booking function answers with the
+  // company only for a page that is saved, on and sells a service (booking/index.ts, the "page" action).
+  function samplesShown() {
+    var box = $('[data-samples]', main), s = held(), ok = s !== null && SLUG.test(s.slug || '');
+    var need = !ok ? 'address' : s.on !== true ? 'on'
+      : !standing('price_services').some(function (x) { return x.parentId == null; }) ? 'service'
+      : String((standing('inspector_profile')[0] || {}).companyName || '').trim() === '' ? 'name' : '';
+    showOne(box, 'data-samples-need', need);
+    $('[data-samples-ready]', box).hidden = !ok;
+    if (!ok) return;
+    var a = $('[data-samples-a]', box);
+    a.href = samplesUrl(s.slug);
+    a.textContent = a.href.replace(/^https:\/\//, '');
   }
   function copyOut(text, note) {
     var done = function () { note.hidden = false; setTimeout(function () { note.hidden = true; }, 2500); };
@@ -334,6 +348,9 @@
       var which = btn.getAttribute('data-embed-copy');
       copyOut(embedCode[which], $('[data-embed-copied="' + which + '"]', main));
     });
+  });
+  $('[data-samples-copy]', main).addEventListener('click', function () {
+    copyOut($('[data-samples-a]', main).href, $('[data-samples-copied]', main));
   });
   $('[data-copy]', main).addEventListener('click', function () {
     var url = $('[data-link-a]', main).href, done = function () { var c = $('[data-copied]', main); c.hidden = false; setTimeout(function () { c.hidden = true; }, 2500); };
@@ -441,7 +458,10 @@
     var s = held();
     fill(s || { on: DEFAULTS.on, slug: suggestSlug(), timeZone: guessZone(), week: DEFAULTS.week, maxPerDay: DEFAULTS.maxPerDay,
       minNoticeHours: DEFAULTS.minNoticeHours, daysAhead: DEFAULTS.daysAhead, gapMinutes: DEFAULTS.gapMinutes });
+    // "Your sample reports" on Account and the dashboard lead to their card here, which only exists on screen now.
+    if (!landed) { landed = true; if (window.location.hash === '#samples') $('[data-samples]', main).scrollIntoView(); }
   }
+  var landed = false;
 
   var who = auth.who();
   if (!who) { window.location.replace('/signin'); return; }
