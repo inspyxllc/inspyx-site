@@ -185,13 +185,14 @@ async function settings(browser, answers, o = {}) {
       { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true, tiers: [], minutes: 30, timed: false, check: true },
       { key: 'sewer', name: 'Sewer scope', cents: 27500, sizes: 0, under: false, tiers: [], minutes: 90, timed: true, check: false }],
       discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week, closed: ['christmas', '2027-01-11/2027-01-13'],
-      extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }], prices: true, hours: true,
+      extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }, { what: 'A free thermal scan: $150', why: 'unclear' }], prices: true, hours: true,
       check: [{ what: 'Radon test: $165 or $185', at: 'prices' }, { what: 'Your hours', at: 'hours' }], untimed: 2, usual: { perDay: true, noticeHours: false, daysAhead: true } };
     const card = await settings(browser, { body: state({ offer }) }, { off: true });
     await card.page.waitForSelector('[data-offer]:not([hidden])');
     const said = await card.page.textContent('[data-offer-list]');
     ok('the settings say what else came over', ['THANKS25 ($25)', 'Christmas Day', 'January 11, 2027'].every((t) => said.includes(t)), said);
     ok('and what has no set price', (await card.page.textContent('[data-offer-left]')) === 'Pool inspection: starting at $95');
+    ok('and the amounts that didn\'t read as a price, apart', (await card.page.textContent('[data-offer-skipped]')) === 'A free thermal scan: $150' && (await card.page.isVisible('[data-offer-skipped-box]')));
     const rows = await card.page.$$eval('[data-offer-prices] tr', (l) => l.map((tr) => [tr.querySelector('[data-name]').textContent, [...tr.querySelectorAll('[data-price] span')].map((x) => x.textContent).join(' | '), tr.querySelector('[data-long]').textContent, !tr.querySelector('[data-flag]').hidden, !tr.querySelector('[data-addon]').hidden]));
     ok('every price is shown as it was read, by size, with how long it takes', JSON.stringify(rows) === JSON.stringify([
       ['Home inspection', 'Up to 1,500 sq ft: $395 | 1,501 – 2,500 sq ft: $445 | Over 2,500 sq ft: $525', '3 hr', false, false],

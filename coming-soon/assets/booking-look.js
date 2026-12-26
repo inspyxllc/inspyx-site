@@ -145,9 +145,13 @@
     $('[data-offer-rest]').hidden = lines.length === 0 || (priced.length === 0 && hours.length === 0);
     turn();
     put($('[data-offer-list]'), lines);
-    var left = o && !now.reading ? o.left.map(function (l) { return l.what; }) : [];
+    // What has no set price on their website, apart from amounts that read as something other than a price.
+    var all = o && !now.reading ? o.left : [], what = function (l) { return l.what; };
+    var left = all.filter(function (l) { return l.why !== 'unclear'; }).map(what), skipped = all.filter(function (l) { return l.why === 'unclear'; }).map(what);
     $('[data-offer-left-box]').hidden = left.length === 0;
     put($('[data-offer-left]'), left);
+    $('[data-offer-skipped-box]').hidden = skipped.length === 0;
+    put($('[data-offer-skipped]'), skipped);
   }
   /* "08:00" as "8 AM"; a week as lines, days that share their hours said together. */
   function clock(t) {
