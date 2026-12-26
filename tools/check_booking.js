@@ -291,15 +291,16 @@ async function open(browser, o) {
     await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
     const e2 = await o.page.evaluate(() => ({ shown: !document.querySelector('[data-embed]').hidden, off: !document.querySelector('[data-embed-off]').hidden }));
     ok('an off page still shows the codes, with the note that they work once the page is on', e2.shown && e2.off, JSON.stringify(e2));
-    ok('sample reports, page off: says to turn it on first', (await samples(o.page)).need === 'on');
+    const smOff = await samples(o.page);
+    ok('sample reports, page off: the link is there, with nothing left to do', smOff.need === '' && smOff.link !== null, JSON.stringify(smOff));
     await o.page.click('[data-embed-copy="frame"]');
     const q = await o.page.evaluate(() => navigator.clipboard.readText());
     ok('a company name with quotes, brackets and an ampersand cannot break out of the title attribute', q.includes('title="Book an inspection with Mo &quot;The &lt;Best&gt;&quot; &amp; Sons"') && (q.match(/<iframe/g) || []).length === 1 && (q.match(/<script/g) || []).length === 1, q);
     await o.ctx.close();
-    for (const [need, rows] of [['address', [profile, service]], ['service', [profile, saved]], ['name', [service, saved]]]) {
+    for (const [need, rows] of [['address', [profile]], ['', [profile, saved]], ['name', [saved]], ['name', []]]) {
       o = await open(browser, { rows });
       const got = await samples(o.page);
-      ok('sample reports: says what is missing (' + need + ')', got.need === need && (need === 'address') === (got.link === null), JSON.stringify(got));
+      ok('sample reports: says what is missing (' + (need || 'nothing, with no service') + ')', got.need === need && rows.includes(saved) === (got.link !== null), JSON.stringify(got));
       await o.ctx.close();
     }
 

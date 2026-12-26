@@ -1,5 +1,5 @@
 # The public sample report (gablewalk.com/sample, /sample/<booking name>): one full inspection of a real house, made by
-# the app itself. The app repo's test/src/shell/full_sample_report_test.dart writes the inspection, prints its PDF and
+# the app itself. The app repo's test/src/shell/make_full_sample_report.dart writes the inspection, prints its PDF and
 # publishes it to the report function on that machine; it leaves a folder with page.json (what a client's page is
 # given), files/ (its photos) and report.pdf. This turns that folder into the files the public page reads.
 # usage: python3 tools/build_sample_report.py <that folder>              writes coming-soon/sample-public/
