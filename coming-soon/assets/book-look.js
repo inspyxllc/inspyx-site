@@ -48,7 +48,9 @@
   /* A logo drawn for another bar than the one we read (white letters on white) gets the white or dark bar it shows on. */
   function fitBar(img, set, bg) {
     var backs = [bg, '#ffffff', '#16181d'], got = shows(img, backs);
-    if (got === null || got.solid > 0.97 || got.share[0] >= 0.45) return;
+    if (got === null || got.solid > 0.97) return;
+    // Letters and line drawings must show nearly whole; a filled emblem reads well with much of it in the bar's color.
+    if (got.share[0] >= (got.solid < 0.5 ? 0.85 : 0.2)) return;
     var best = got.share[1] >= got.share[2] ? 1 : 2;
     if (got.share[best] < got.share[0] + 0.2) return;
     set('top', backs[best]); set('top-ink', best === 1 ? '#16181d' : '#ffffff');
