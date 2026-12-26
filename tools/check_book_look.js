@@ -183,7 +183,7 @@ async function settings(browser, answers, o = {}) {
     const offer = { services: [
       { key: 'home', name: 'Home inspection', cents: 39500, sizes: 2, under: false, tiers: [{ from: null, to: 1500, cents: 39500 }, { from: 1501, to: 2500, cents: 44500 }, { from: 2501, to: null, cents: 52500 }], minutes: 180, timed: false, check: false, adds: ['Built 1949 or earlier: +$100', 'Travel past 40 miles: +$1.50 a mile'] },
       { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true, tiers: [], minutes: 30, timed: false, check: true },
-      { key: 'sewer', name: 'Sewer scope', cents: 27500, sizes: 0, under: false, tiers: [], minutes: 90, timed: true, check: false }],
+      { key: 'sewer', name: 'Sewer scope', cents: 27500, sizes: 0, under: false, tiers: [], minutes: 90, timed: true, check: false, said: ['Sewer scope $275 (worth $400)'] }],
       discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week, closed: ['christmas', '2027-01-11/2027-01-13'],
       extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }, { what: 'A free thermal scan: $150', why: 'unclear' }], prices: true, hours: true,
       check: [{ what: 'Radon test: $165 or $185', at: 'prices' }, { what: 'Your hours', at: 'hours' }], untimed: 2, usual: { perDay: true, noticeHours: false, daysAhead: true } };
@@ -196,7 +196,7 @@ async function settings(browser, answers, o = {}) {
     const rows = await card.page.$$eval('[data-offer-prices] tr', (l) => l.map((tr) => [tr.querySelector('[data-name]').textContent, [...tr.querySelectorAll('[data-price] span')].map((x) => x.textContent).join(' | '), tr.querySelector('[data-long]').textContent, !tr.querySelector('[data-flag]').hidden, !tr.querySelector('[data-addon]').hidden]));
     ok('every price is shown as it was read, by size, with how long it takes', JSON.stringify(rows) === JSON.stringify([
       ['Home inspection', 'Up to 1,500 sq ft: $395 | 1,501 – 2,500 sq ft: $445 | Over 2,500 sq ft: $525 | Built 1949 or earlier: +$100 | Travel past 40 miles: +$1.50 a mile', '3 hr', false, false],
-      ['Radon test', '$165', '30 min', true, true], ['Sewer scope', '$275', '1 hr 30 min', false, false]]), JSON.stringify(rows));
+      ['Radon test', '$165', '30 min', true, true], ['Sewer scope', '$275 | Your website: “Sewer scope $275 (worth $400)”', '1 hr 30 min', false, false]]), JSON.stringify(rows));
     const first = await card.page.$$eval('[data-offer-check] li', (l) => l.map((li) => [li.querySelector('[data-what]').textContent, [...li.querySelectorAll('a')].filter((a) => !a.hidden).map((a) => a.textContent + ' ' + a.getAttribute('href')).join()]));
     ok('what the two readings disagreed on is first, each with where to fix it', (await card.page.isVisible('[data-offer-check-box]')) && JSON.stringify(first) === JSON.stringify([['Radon test: $165 or $185', 'Fix it in Prices /prices'], ['Your hours', 'Fix it below #hours']]), JSON.stringify(first));
     const hours = await card.page.$$eval('[data-offer-hours] li', (l) => l.map((li) => li.textContent));

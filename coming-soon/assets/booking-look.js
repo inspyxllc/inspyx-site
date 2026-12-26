@@ -11,7 +11,7 @@
   var $ = function (sel, el) { return (el || card).querySelector(sel); };
   var all = function (sel, el) { return [].slice.call((el || card).querySelectorAll(sel)); };
   var tpl = function (name) { return document.querySelector('template[data-t="' + name + '"]').content; };
-  var word = function (key, q) { return $('[data-w="' + key + '"]', tpl('look-words')).textContent.replace('{q}', q); };
+  var word = function (key, q) { return $('[data-w="' + key + '"]', tpl('look-words')).textContent.replace('{q}', function () { return q; }); };
   var now = null, busy = false, waits = 0, readAt = null, reads = false;
 
   var site = $('[data-look-website]');
@@ -131,6 +131,8 @@
       (sizes.length ? sizes : [money(s.cents)]).forEach(function (t) { var line = document.createElement('span'); line.textContent = t; cell.appendChild(line); });
       // What changes the price (an older home, a crawlspace, travel): said under it, so nothing brought over is out of sight.
       (s.adds || []).forEach(function (t) { var line = document.createElement('span'); line.className = 'bkl-adds'; line.textContent = t; cell.appendChild(line); });
+      // The website's own words for the price, so a price under the wrong name or size shows at a glance.
+      (s.said || []).forEach(function (t) { var line = document.createElement('span'); line.className = 'bkl-said'; line.textContent = word('p-said', t); cell.appendChild(line); });
       $('[data-long]', tr).textContent = s.minutes % 60 === 0 ? word('m-h', s.minutes / 60) : s.minutes > 60 ? word('m-h', Math.floor(s.minutes / 60)) + ' ' + word('m-min', s.minutes % 60) : word('m-min', s.minutes);
       rows.appendChild(tr);
     });
