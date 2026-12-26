@@ -129,6 +129,8 @@
         return (t.to === null ? word('p-over', feet(t.from - 1)) : t.from === null ? word('p-upto', feet(t.to)) : word('p-span', feet(t.from) + ' – ' + feet(t.to))) + ': ' + money(t.cents);
       });
       (sizes.length ? sizes : [money(s.cents)]).forEach(function (t) { var line = document.createElement('span'); line.textContent = t; cell.appendChild(line); });
+      // What changes the price (an older home, a crawlspace, travel): said under it, so nothing brought over is out of sight.
+      (s.adds || []).forEach(function (t) { var line = document.createElement('span'); line.className = 'bkl-adds'; line.textContent = t; cell.appendChild(line); });
       $('[data-long]', tr).textContent = s.minutes % 60 === 0 ? word('m-h', s.minutes / 60) : s.minutes > 60 ? word('m-h', Math.floor(s.minutes / 60)) + ' ' + word('m-min', s.minutes % 60) : word('m-min', s.minutes);
       rows.appendChild(tr);
     });

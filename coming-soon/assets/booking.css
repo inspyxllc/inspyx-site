@@ -203,6 +203,7 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkl-prices td{color:var(--ink-soft); white-space:nowrap}
 .bkl-prices td[data-price]{white-space:normal}
 .bkl-prices td span{display:block}
+.bkl-prices td span.bkl-adds{color:var(--ink-faint); font-size:14px}
 .bkl-offer > .bkl-note, .bkl-offer div > .bkl-note{margin-top:8px}
 .bkl-flagged{margin-top:10px}
 .bkl-turn{display:grid; gap:10px; justify-items:start; margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}

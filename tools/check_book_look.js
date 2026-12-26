@@ -181,7 +181,7 @@ async function settings(browser, answers, o = {}) {
     await ctx.close();
     const week = [1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to: '17:00' })).concat([{ day: 6, from: '09:00', to: '13:30' }]);
     const offer = { services: [
-      { key: 'home', name: 'Home inspection', cents: 39500, sizes: 2, under: false, tiers: [{ from: null, to: 1500, cents: 39500 }, { from: 1501, to: 2500, cents: 44500 }, { from: 2501, to: null, cents: 52500 }], minutes: 180, timed: false, check: false },
+      { key: 'home', name: 'Home inspection', cents: 39500, sizes: 2, under: false, tiers: [{ from: null, to: 1500, cents: 39500 }, { from: 1501, to: 2500, cents: 44500 }, { from: 2501, to: null, cents: 52500 }], minutes: 180, timed: false, check: false, adds: ['Built 1949 or earlier: +$100', 'Travel past 40 miles: +$1.50 a mile'] },
       { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true, tiers: [], minutes: 30, timed: false, check: true },
       { key: 'sewer', name: 'Sewer scope', cents: 27500, sizes: 0, under: false, tiers: [], minutes: 90, timed: true, check: false }],
       discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week, closed: ['christmas', '2027-01-11/2027-01-13'],
@@ -195,7 +195,7 @@ async function settings(browser, answers, o = {}) {
     ok('and the amounts that didn\'t read as a price, apart', (await card.page.textContent('[data-offer-skipped]')) === 'A free thermal scan: $150' && (await card.page.isVisible('[data-offer-skipped-box]')));
     const rows = await card.page.$$eval('[data-offer-prices] tr', (l) => l.map((tr) => [tr.querySelector('[data-name]').textContent, [...tr.querySelectorAll('[data-price] span')].map((x) => x.textContent).join(' | '), tr.querySelector('[data-long]').textContent, !tr.querySelector('[data-flag]').hidden, !tr.querySelector('[data-addon]').hidden]));
     ok('every price is shown as it was read, by size, with how long it takes', JSON.stringify(rows) === JSON.stringify([
-      ['Home inspection', 'Up to 1,500 sq ft: $395 | 1,501 – 2,500 sq ft: $445 | Over 2,500 sq ft: $525', '3 hr', false, false],
+      ['Home inspection', 'Up to 1,500 sq ft: $395 | 1,501 – 2,500 sq ft: $445 | Over 2,500 sq ft: $525 | Built 1949 or earlier: +$100 | Travel past 40 miles: +$1.50 a mile', '3 hr', false, false],
       ['Radon test', '$165', '30 min', true, true], ['Sewer scope', '$275', '1 hr 30 min', false, false]]), JSON.stringify(rows));
     const first = await card.page.$$eval('[data-offer-check] li', (l) => l.map((li) => [li.querySelector('[data-what]').textContent, [...li.querySelectorAll('a')].filter((a) => !a.hidden).map((a) => a.textContent + ' ' + a.getAttribute('href')).join()]));
     ok('what the two readings disagreed on is first, each with where to fix it', (await card.page.isVisible('[data-offer-check-box]')) && JSON.stringify(first) === JSON.stringify([['Radon test: $165 or $185', 'Fix it in Prices /prices'], ['Your hours', 'Fix it below #hours']]), JSON.stringify(first));
