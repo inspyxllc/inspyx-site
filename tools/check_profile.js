@@ -204,6 +204,10 @@ const pushed = (calls) => calls.flatMap((c) => c.body.push || []);
     ok('an empty form that says what reports need', (await vis(page, '[data-need-line]')).join() === 'Your reports need your name and your license number.' && await val(page, 'inspectorName') === '');
     await page.fill(F + ' input[name="inspectorName"]', 'Pat');
     ok('as it is typed, the line follows', (await vis(page, '[data-need-line]')).join() === 'Your reports need your license number.');
+    const top = () => page.evaluate(() => document.querySelector('input[name="companyName"]').getBoundingClientRect().top + scrollY);
+    const before = await top();
+    await page.fill(F + ' input[name="licenseNumber"]', 'HI1');
+    ok('with both typed, the line is gone and no box has moved', (await page.evaluate(() => getComputedStyle(document.querySelector('[data-need-line]')).visibility)) === 'hidden' && (await top()) === before);
     await ctx.close();
   });
 

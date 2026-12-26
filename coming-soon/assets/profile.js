@@ -107,6 +107,7 @@
   var form = $('[data-form]', main);
   var shownAt = null;   // the change time of the row the form was filled from (null: none yet)
   var dirty = false, filled = false;
+  var needShown = false;   // what reports need was said since the form was filled
 
   function say(which) { showOne(main, 'data-say', which || ''); }
   function isOffice() {
@@ -134,15 +135,21 @@
     FIELDS.forEach(function (f) { form.elements[f].value = d[f] == null ? '' : String(d[f]); });
     shownAt = row ? row.updated_at : null;
     dirty = false;
-    filled = true;
+    filled = false;   // a fresh fill lays the form out anew
     need();
+    filled = true;
   }
 
   function need() {
     if (isOffice()) { $('[data-need-line]', form).hidden = true; return; }
     var name = dartTrim(form.elements.inspectorName.value) !== '', license = dartTrim(form.elements.licenseNumber.value) !== '';
-    $('[data-need-line]', form).hidden = name && license;
-    showOne(form, 'data-need', !name && !license ? 'both' : !name ? 'name' : !license ? 'license' : '');
+    // Once shown, the line keeps its place when nothing is needed any more: taking it away moved every box up under a
+    // click, and the company's name landed in the phone box (seen playing an inspector, 2026-12-26).
+    var line = $('[data-need-line]', form), done = name && license;
+    needShown = !done || (filled && needShown);
+    line.hidden = !needShown;
+    line.style.visibility = done ? 'hidden' : '';
+    if (!done) showOne(form, 'data-need', !name && !license ? 'both' : !name ? 'name' : 'license');
   }
 
   function render() {
