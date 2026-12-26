@@ -190,6 +190,22 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkl-list small[data-must]{display:inline; padding:0}
 .bkl-offer h3:first-child{margin-top:0}
 .bkl-changes{gap:6px; font-size:14.5px; color:var(--ink-soft)}
+.bkl-flagged{padding:12px 14px; border-radius:12px; background:#FFF6E0; color:#5C3A00}
+.bkl-flagged h3{margin-top:0}
+.bkl-flagged .bkl-note, .bkl-flagged .bkl-changes{color:#5C3A00}
+.bkl-flag{display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; background:#FFE3A3; color:#5C3A00; font-size:12.5px; font-weight:600; white-space:nowrap}
+.bkl-fix{margin-left:8px; font-size:14px; font-weight:400}
+.bkl-prices{width:100%; margin-top:6px; border-collapse:collapse; font-size:15px}
+.bkl-prices th, .bkl-prices td{padding:7px 8px 7px 0; border-top:1px solid var(--line); text-align:left; vertical-align:top; font-weight:400}
+.bkl-prices tr:first-child th, .bkl-prices tr:first-child td{border-top:0}
+.bkl-prices th{color:var(--ink); overflow-wrap:anywhere}
+.bkl-prices th small{color:var(--ink-faint); font-size:13px}
+.bkl-prices td{color:var(--ink-soft); white-space:nowrap}
+.bkl-prices td[data-price]{white-space:normal}
+.bkl-prices td span{display:block}
+.bkl-offer > .bkl-note, .bkl-offer div > .bkl-note{margin-top:8px}
+.bkl-flagged{margin-top:10px}
+.bkl-turn{display:grid; gap:10px; justify-items:start; margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
 .bkl-check{display:flex; gap:10px; align-items:center; min-height:32px; font-size:15.5px; color:var(--ink); cursor:pointer}
 .bkl-check input{flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy)}
 .bkl-add{display:grid; gap:12px; justify-items:start; margin-top:12px}

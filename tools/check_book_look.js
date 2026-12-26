@@ -79,7 +79,7 @@ async function settings(browser, answers, o = {}) {
   page.on('pageerror', (e) => errs.push(e.message));
   const reply = (route, body, status) => route.fulfill({ status: status || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   await page.route('**/functions/v1/**', (route) => reply(route, {}));
-  const rows = [{ kind: 'booking_settings', id: 'booking', updated_at: 1, deleted_at: null, data: { id: 'booking', ownerAccountId: ME, slug: 'rivera', on: true, timeZone: 'America/New_York', maxPerDay: 2, minNoticeHours: 24, daysAhead: 60, gapMinutes: 30, week: [], updatedAt: 1, deletedAt: null } }];
+  const rows = [{ kind: 'booking_settings', id: 'booking', updated_at: 1, deleted_at: null, data: { id: 'booking', ownerAccountId: ME, slug: 'rivera', on: !o.off, timeZone: 'America/New_York', maxPerDay: 2, minNoticeHours: 24, daysAhead: 60, gapMinutes: 30, week: [], updatedAt: 1, deletedAt: null } }];
   await page.route('**/functions/v1/sync', (route) => { pushes.push(...(JSON.parse(route.request().postData()).push || [])); return reply(route, { rows, next: null, more: false, skipped: [] }); });
   await page.route('**/functions/v1/booking-look', (route) => {
     const b = JSON.parse(route.request().postData()); if (!b.zone) asks.push('no time zone'); delete b.zone; asks.push(b);
@@ -179,14 +179,46 @@ async function settings(browser, answers, o = {}) {
     ok('and it can\'t be booked', !calls.some((c) => c.action === 'book'));
     ok('no errors but the refused price', errs.every((e) => /409/.test(e)), errs);
     await ctx.close();
-    const offer = { services: [{ key: 'home', name: 'Home inspection', cents: 39500, sizes: 6, under: false }, { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true }], discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week: [], closed: ['christmas', '2027-01-11/2027-01-13'],
-      extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }], prices: true, hours: true };
-    const card = await settings(browser, { body: state({ offer }) });
+    const week = [1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to: '17:00' })).concat([{ day: 6, from: '09:00', to: '13:30' }]);
+    const offer = { services: [
+      { key: 'home', name: 'Home inspection', cents: 39500, sizes: 2, under: false, tiers: [{ from: null, to: 1500, cents: 39500 }, { from: 1501, to: 2500, cents: 44500 }, { from: 2501, to: null, cents: 52500 }], minutes: 180, timed: false, check: false },
+      { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true, tiers: [], minutes: 30, timed: false, check: true },
+      { key: 'sewer', name: 'Sewer scope', cents: 27500, sizes: 0, under: false, tiers: [], minutes: 90, timed: true, check: false }],
+      discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week, closed: ['christmas', '2027-01-11/2027-01-13'],
+      extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }], prices: true, hours: true,
+      check: [{ what: 'Radon test: $165 or $185', at: 'prices' }, { what: 'Your hours', at: 'hours' }], untimed: 2, usual: { perDay: true, noticeHours: false, daysAhead: true } };
+    const card = await settings(browser, { body: state({ offer }) }, { off: true });
     await card.page.waitForSelector('[data-offer]:not([hidden])');
     const said = await card.page.textContent('[data-offer-list]');
-    ok('the settings say what came over', ['1 service and 1 add-on', 'THANKS25 ($25)', 'Christmas Day', 'January 11, 2027'].every((t) => said.includes(t)), said);
+    ok('the settings say what else came over', ['THANKS25 ($25)', 'Christmas Day', 'January 11, 2027'].every((t) => said.includes(t)), said);
     ok('and what has no set price', (await card.page.textContent('[data-offer-left]')) === 'Pool inspection: starting at $95');
+    const rows = await card.page.$$eval('[data-offer-prices] tr', (l) => l.map((tr) => [tr.querySelector('[data-name]').textContent, [...tr.querySelectorAll('[data-price] span')].map((x) => x.textContent).join(' | '), tr.querySelector('[data-long]').textContent, !tr.querySelector('[data-flag]').hidden, !tr.querySelector('[data-addon]').hidden]));
+    ok('every price is shown as it was read, by size, with how long it takes', JSON.stringify(rows) === JSON.stringify([
+      ['Home inspection', 'Up to 1,500 sq ft: $395 | 1,501 – 2,500 sq ft: $445 | Over 2,500 sq ft: $525', '3 hr', false, false],
+      ['Radon test', '$165', '30 min', true, true], ['Sewer scope', '$275', '1 hr 30 min', false, false]]), JSON.stringify(rows));
+    const first = await card.page.$$eval('[data-offer-check] li', (l) => l.map((li) => [li.querySelector('[data-what]').textContent, [...li.querySelectorAll('a')].filter((a) => !a.hidden).map((a) => a.textContent + ' ' + a.getAttribute('href')).join()]));
+    ok('what the two readings disagreed on is first, each with where to fix it', (await card.page.isVisible('[data-offer-check-box]')) && JSON.stringify(first) === JSON.stringify([['Radon test: $165 or $185', 'Fix it in Prices /prices'], ['Your hours', 'Fix it below #hours']]), JSON.stringify(first));
+    const hours = await card.page.$$eval('[data-offer-hours] li', (l) => l.map((li) => li.textContent));
+    ok('the hours are shown as a week', JSON.stringify(hours) === JSON.stringify(['Monday to Friday: 8 AM to 5 PM', 'Saturday: 9 AM to 1:30 PM', 'Sunday: Closed']), JSON.stringify(hours));
+    ok('what the website doesn\'t say is named, never passed off as theirs', (await card.page.isVisible('[data-offer-untimed]')) && (await card.page.textContent('[data-offer-usual]')) === 'Your website doesn\u2019t say how many inspections you take a day or how far ahead clients can book, so we set our usual. Change it under Limits below.', await card.page.textContent('[data-offer-usual]'));
+    ok('the page is off, and says so', (await card.page.isVisible('[data-offer-off]')) && !(await card.page.isChecked('[data-f="on"]')) && (await card.page.textContent('[data-offer-turn]')).includes('Only let clients book when I\u2019m free'));
+    ok('the hours link lands on the hours', (await card.page.$('#hours [data-days]')) !== null);
+    await card.page.click('[data-offer-on]');
+    await card.page.waitForFunction(() => document.querySelector('[data-offer-turn]').hidden);
+    const pushed = card.pushes.filter((r) => r.kind === 'booking_settings').pop();
+    ok('one tap turns it on and saves it', !!pushed && pushed.data.on === true && pushed.data.slug === 'rivera' && (await card.page.isChecked('[data-f="on"]')) && (await card.page.isHidden('[data-offer-off]')), JSON.stringify(pushed && pushed.data));
+    ok('no errors on the look screen', card.errs.length === 0, card.errs);
     await card.ctx.close();
+    // Not shown to be theirs: its colors, a plain word why, and nothing to turn on.
+    const stranger = await settings(browser, { body: state({ unproven: true, offer: null, form: null }) }, { off: true });
+    await stranger.page.waitForSelector('[data-look-unproven]:not([hidden])');
+    ok('a website not shown to be theirs gives colors and says how to show it is', (await stranger.page.textContent('[data-look-unproven]')).includes('we need to know the website is yours') && (await stranger.page.isHidden('[data-offer]')) && (await stranger.page.isHidden('[data-offer-turn]')));
+    await stranger.ctx.close();
+    // The website changed later: said, and nothing touched until they ask.
+    const later = await settings(browser, { body: state({ offer, changed: true }) });
+    await later.page.waitForSelector('[data-look-changed]:not([hidden])');
+    ok('a website that changed later is said, with Look again', (await later.page.textContent('[data-look-changed]')).includes('Nothing here was changed') && (await later.page.isHidden('[data-offer-turn]')), 'the page is on: no Turn on');
+    await later.ctx.close();
   });
 
   await group('the settings card', async () => {
