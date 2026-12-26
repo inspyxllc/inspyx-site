@@ -45,6 +45,8 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
 - **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
   blue button to /samples. No other words: Ro had them taken off (2026-12-26).
+  "Try it yourself" is a raised orange key on the foot of the device in front; it presses itself in short bursts while
+  the devices play (`nudge` in home.js), never with less motion asked for or after Pause.
   The board's Report Writer badge
   goes to this section's heading.
 - **The first screen's buttons:** "Start your plan" alone on its line; "Try Spex now" and "Try Mia now" under it, a
