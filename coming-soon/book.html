@@ -159,6 +159,8 @@
       <p class="bk-say" role="alert" data-book-say="moved" hidden>That time doesn’t fit the services you picked. Please pick another time above.</p>
       <p class="bk-say" role="alert" data-say="failed" hidden>That didn’t go through. Please try again.</p>
 
+      <!-- On a phone "Your booking" isn't shown, so the total stands by the button. -->
+      <p class="bk-book-total" data-book-total hidden><span>Total</span> <strong data-book-total-v></strong></p>
       <button type="button" class="bk-book" data-book>Book this inspection</button>
       <p class="bk-fine bk-saved-msg" data-saved hidden>We saved what you entered. <span data-v="company"></span> may follow up.</p>
     </div>
@@ -219,6 +221,7 @@
   <svg class="bk-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>
   <h1>You’re booked</h1>
   <p class="bk-done-when"><strong data-v="when"></strong></p>
+  <p class="bk-done-what" data-done-what hidden><span data-done-service></span><span data-done-total-box hidden> &middot; <strong data-done-total></strong></span></p>
   <p><span data-booked-email>A confirmation is on its way to <span data-v="email"></span>. </span><span data-booked-noemail hidden>A confirmation is on its way to your email. </span><span data-v="company"></span> will see your booking right away.</p>
 </section>
 

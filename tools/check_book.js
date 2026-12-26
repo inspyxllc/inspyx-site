@@ -126,9 +126,30 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     const b = lastBook(calls);
     ok('booked the picked time and services', b && b.startsAt === T0 && JSON.stringify(b.serviceIds) === '["home","radon"]');
     ok('no yes to texts: smsOk false, no consent version', b && b.details.client.smsOk === false && b.smsConsentVersion === undefined);
+    // The booked screen says again what was booked and what it costs (a phone run, 2026-12-26: it said only the time).
+    const what = (await page.textContent('[data-done-what]')).replace(/\s+/g, ' ').trim();
+    ok('"You\'re booked" repeats the services and the total', what === 'Full home inspection, Radon test · $600' && await page.isVisible('[data-done-what]'), what);
     ok('the done page says when', (await page.textContent('[data-v="when"]')).includes('Wednesday, December 2'));
     ok('no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
+  });
+
+  // A phone run (2026-12-26): the total sat far above the button, and "Your booking" isn't shown on a phone.
+  await group('on a phone, the total stands by the Book button', async () => {
+    const { ctx, page } = await open(browser, '/book/rivera', { w: 390 });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    ok('nothing by the button before an inspection is picked', !(await page.isVisible('[data-book-total]')));
+    await fill(page);
+    await page.waitForFunction(() => { const t = document.querySelector('[data-book-total-v]'); return t && t.textContent === '$600'; }, null, { timeout: 5000 }).catch(() => {});
+    const seen = await page.evaluate(() => { const t = document.querySelector('[data-book-total]').getBoundingClientRect(), k = document.querySelector('[data-book]').getBoundingClientRect(); return [Math.round(k.top - t.bottom), document.querySelector('[data-book-total-v]').textContent, getComputedStyle(document.querySelector('.bk-sum')).display]; });
+    ok('the total is right above the button, where "Your booking" is not shown', await page.isVisible('[data-book-total]') && seen[1] === '$600' && seen[0] >= 0 && seen[0] < 40 && seen[2] === 'none', seen.join(' | '));
+    await ctx.close();
+    const wide = await open(browser, '/book/rivera');
+    await wide.page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(wide.page);
+    await wide.page.waitForSelector('[data-quote]:not([hidden])');
+    ok('on a wide screen "Your booking" carries the total, so it is not said twice', !(await wide.page.isVisible('[data-book-total]')) && await wide.page.isVisible('.bk-sum'));
+    await wide.ctx.close();
   });
 
   await group('booking with texts', async () => {

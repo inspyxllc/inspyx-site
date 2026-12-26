@@ -151,7 +151,22 @@
     sumLine('when', pickedTime !== null ? dayLabel(pickedTime) + words('at') + timeLabel(pickedTime) : '');
     sumLine('service', picked ? [picked.name].concat(extras).join(', ') : '');
     sumLine('addr', street ? street + (city ? ', ' + city : '') : '');
-    sumLine('total', picked ? lastTotalText || money(picked.feeCents) : '');
+    var total = picked ? lastTotalText || money(picked.feeCents) : '';
+    sumLine('total', total);
+    // The same total by the Book button, for a phone, where "Your booking" isn't on the screen.
+    var by = $('[data-book-total]', main);
+    if (by) { $('[data-book-total-v]', by).textContent = total; by.hidden = !total; }
+    booked = { service: picked ? [picked.name].concat(extras).join(', ') : '', total: total };
+  }
+  // What was picked, said again on "You're booked".
+  var booked = { service: '', total: '' };
+  function drawBooked() {
+    var box = $('[data-done-what]', main);
+    if (!box) return;
+    $('[data-done-service]', box).textContent = booked.service;
+    $('[data-done-total]', box).textContent = booked.total;
+    $('[data-done-total-box]', box).hidden = !booked.total;
+    box.hidden = !booked.service;
   }
 
   function call(body) {
@@ -582,6 +597,7 @@
       if (r.status === 200 && r.body.state === 'booked') {
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
+        drawBooked();
         state('booked');
         toTop();
         return;

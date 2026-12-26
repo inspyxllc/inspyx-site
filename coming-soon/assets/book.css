@@ -60,6 +60,9 @@ p.bk-state { margin: 0; }
 .bk-state .bk-book { max-width: 280px; margin: 20px auto 0; }
 .bk-tick { display: block; width: 64px; height: 64px; margin: 0 auto 20px; padding: 14px; border-radius: 50%; background: var(--lk-btn); fill: none; stroke: var(--lk-btn-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .bk-done-when { font-size: 20px; }
+.bk-done-what { margin-top: -6px; color: var(--bk-soft); }
+.bk-done-what strong { color: var(--lk-page-ink); font-variant-numeric: tabular-nums; }
+.bk-book-total { display: none; }
 .bk-preview { max-width: var(--bk-wide); margin: 16px auto 0; padding: 10px 24px; font-size: 14px; }
 
 /* ---- The heading: on the color their own site's heading stands on, where it has one ---- */
@@ -250,6 +253,10 @@ p.bk-state { margin: 0; }
   .bk-cols { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .bk-side { position: static; }
   .bk-sum { display: none; }
+  .bk-book-total:not([hidden]) { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 0 10px; font-size: 16px; }
+  .bk-book-total strong { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* More days than fit: the row fades at its right edge, so a day cut off there reads as "more this way". */
+  .bk-day-tabs { padding-right: 36px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 }
 @media (max-width: 560px) {
   .bk-in { padding: 0 18px; }
@@ -264,6 +271,7 @@ p.bk-state { margin: 0; }
   .bk-cols { padding: 24px 18px 48px; }
   .bk-about { padding: 0 18px 48px; }
   .bk-foot .bk-foot-co { flex-basis: 100%; text-align: center; }
+  .bk-foot .bk-powered { flex-basis: 100%; text-align: center; }
   .bk-step { padding-bottom: 32px; margin-bottom: 32px; }
   .bk h2 { font-size: 23px; }
   .bk-times { grid-template-columns: repeat(3, minmax(0, 1fr)); }
