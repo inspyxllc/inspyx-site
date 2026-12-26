@@ -16,7 +16,7 @@
    "p: Gablewalk's first 10 founding inspectors get 30 days free, and the trial is the real product: Mia answering and booking, Spex Office handling requests, Spex drafting reports from your voice on real houses. After the free period, founding inspectors pay $54.95/mo; the next 100 inspectors pay $64.95/mo, and everyone after that pays $74.95/mo. Mia is $24.95/mo, always a separate add-on, and bills from day one even during the founding free period. Faster reports, or three months free — judge it on your next inspection, not a demo.",
    "li: 30 days free for the first 10 founding inspectors.",
    "li: Real houses, not demo data.",
-   "li: Phone, booking, and reports included.",
+   "li: Booking and reports included. Mia is billed from day one.",
    "li: Know the price before you start.",
    "h3: How long is the free trial?",
    "p: The first 10 founding inspectors pay $54.95/mo with 30 days free. It is a founding offer, not a standing trial for everyone — pricing for every tier is spelled out on this page.",
@@ -114,7 +114,7 @@
    "h3: Can I cancel, and what happens to my data?",
    "p: You can cancel any time at gablewalk.com/plan, and your plan stays on until the end of the period you paid for. Your inspections stay on your iPhone and on our servers while your account is open, and you can export them any time from More, Export.",
    "p: Write to support@gablewalk.com or call (888) 772-2919.",
-   "footer: Run your inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
+   "footer: Run a fully staffed inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
   ],
   "links": [
    "/signup?want=plan&tier=founder | Start Founding plan",
@@ -176,10 +176,11 @@
  "refunds": {
   "words": [
    "h1: Cancellation and refunds",
-   "p: Last updated: December 14, 2026",
+   "p: Last updated: December 26, 2026",
    "h2: Cancel anytime",
    "p: You can cancel your Gablewalk plan at any time:",
    "li: In the app: More → Settings → Your plan → Manage billing, then Cancel subscription.",
+   "li: On our website: gablewalk.com/plan, then Manage billing, then Cancel subscription.",
    "li: Or write to support@gablewalk.com, or call (888) 772-2919, and we'll cancel it for you.",
    "h2: What happens when you cancel",
    "li: In your free days: your plan ends when they do, and you're never charged.",
@@ -195,12 +196,13 @@
    "li: Where the law requires a refund.",
    "p: Refunds go back to the card that paid. Your bank usually shows them within 5 to 10 business days.",
    "h2: If a payment doesn't go through",
+   "li: Your account is paused right away: you, your team and your clients' links can't use Gablewalk until it's paid. Nothing is deleted, and everything comes back as soon as a payment goes through.",
    "li: You'll get an email, and your card is tried again several times over the next two weeks.",
    "li: You can update your card anytime: More → Settings → Your plan → Update card.",
    "li: If the payment still hasn't gone through after two weeks, your plan is canceled. You can start it again anytime.",
    "h2: Questions about a charge",
    "p: Please talk to us before disputing a charge with your bank. Write to support@gablewalk.com or call (888) 772-2919, and we'll make it right.",
-   "footer: Run your inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
+   "footer: Run a fully staffed inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
   ],
   "links": [
    "mailto:support@gablewalk.com | support@gablewalk.com",
@@ -327,7 +329,7 @@
    "li: Stopping. Reply STOP to any text to stop all texts from this number. You'll get one text confirming it, and no more after that. Reply HELP for help, or write to support@gablewalk.com.",
    "li: Your number. We use it only to text you about your inspection, and we never share it for anyone's marketing. See our Privacy Policy.",
    "li: Carriers aren't responsible for texts that are delayed or not delivered.",
-   "footer: Run your inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
+   "footer: Run a fully staffed inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
   ],
   "links": [
    "/privacy | Privacy Policy",
@@ -415,7 +417,7 @@
    "li: Your plan. Billing runs through Stripe. Stripe receives your email address and card; we never see or store card numbers. We keep your plan's status, dates and price.",
    "li: Your numbers. Gablewalk works out how long each inspection took (time on site, time to the report) on your iPhone. If you tick \"Be a founding inspector\" when you sign up, your app sends Gablewalk these numbers for each inspection you finish in your first month: the inspection's number in Gablewalk, when it started, when you were last on site, how many minutes you spent on the report after you left, when the report was made and shared, and how many findings (and how many Spex added), photos and items it has. Once, it also sends your answers about your last three inspections before Gablewalk (times only) and how many inspections you do in a typical week. Never a client's name, an address, or anything your report says. After your first month, nothing more is kept. If you don't tick the box, nothing leaves your phone unless you export it.",
    "li: Try Spex on our website. If you try Spex on gablewalk.com, what you say goes through our server to Google's Gemini service, so Spex can answer. We keep no recording and no words. To keep the demo fair, our server keeps a scrambled form of your internet address for that day only, made new each day so one day's can't be matched with another's, and deletes it within two days.",
-   "li: Our website and phone line. If you apply for the pilot by calling our phone line, Mia takes your name, company, email and phone, the software you use now, your state, how many inspections you do, and your answers, and we keep them in our records and in a Google form, so we can answer you. If you call us about anything else, we keep your name, contact details and what you tell us. If you join the waitlist on our website, we keep your email address, the two answers you tap, and which page and which ad or link brought you, so we can write to you when the pilot opens. Our phone line is answered by Mia, an AI receptionist, through a service called Retell, which records our calls and keeps the recordings and transcripts; Mia tells every caller the call may be recorded. Our website uses no cookies and no ad trackers. We count visits to our website with Vercel Web Analytics, which uses no cookies: to tell one visit from another it keeps a scrambled form of the visit's details and discards it within 24 hours, and we see only totals. If you sign in on the website, your browser keeps your sign-in in its own storage until you sign out.",
+   "li: Our website and phone line. If you apply for the pilot by calling our phone line, Mia takes your name, company, email and phone, the software you use now, your state, how many inspections you do, and your answers, and we keep them in our records and in a Google form, so we can answer you. If you call us about anything else, we keep your name, contact details and what you tell us. If you join the waitlist on our website, we keep your email address, the two answers you tap, and which page and which ad or link brought you, so we can write to you about Gablewalk and your plan. Our phone line is answered by Mia, an AI receptionist, through a service called Retell, which records our calls and keeps the recordings and transcripts; Mia tells every caller the call may be recorded. Our website uses no cookies and no ad trackers. We count visits to our website with Vercel Web Analytics, which uses no cookies: to tell one visit from another it keeps a scrambled form of the visit's details and discards it within 24 hours, and we see only totals. If you sign in on the website, your browser keeps your sign-in in its own storage until you sign out.",
    "h2: How we use it",
    "li: To run Gablewalk for you: your inspections, reports, bookings, agreements, payments, texts, emails, Mia and Spex.",
    "li: To help you when you ask us, and to keep accounts safe and stop abuse.",
@@ -467,7 +469,7 @@
    "p: Gablewalk is for professionals, and it isn't meant for children under 13. We don't knowingly collect their information.",
    "h2: Changes",
    "p: We'll post changes on this page, and tell you in the app when a change matters.",
-   "footer: Run your inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
+   "footer: Run a fully staffed inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
   ],
   "links": [
    "mailto:support@gablewalk.com | support@gablewalk.com",
@@ -599,10 +601,10 @@
    "h2: Your plan and billing",
    "li: See or change your plan in the app: More → Settings → Your plan.",
    "li: Update your card: More → Settings → Your plan → Update card.",
-   "li: Cancel: More → Settings → Your plan → Manage billing, then Cancel subscription. Or ask us, and we'll cancel it for you.",
+   "li: Cancel: on our website at gablewalk.com/plan, or in the app: More → Settings → Your plan → Manage billing, then Cancel subscription. Or ask us, and we'll cancel it for you.",
    "p: What happens when you cancel, and when we refund, is in our cancellation and refund policy. Prices are on the pricing page.",
    "h2: Your account",
-   "li: Forgot your password? Contact us and we will start a reset for you.",
+   "li: Forgot your password? Go to gablewalk.com/reset and we'll email you a link to set a new one.",
    "li: Delete your account: in the app, More → Account → Delete your account.",
    "li: Connect your own AI: step-by-step instructions for Claude, ChatGPT and Gemini are in the Connect your own AI guide.",
    "h2: Your data",
@@ -744,11 +746,11 @@
    "/refunds | Cancellation and refunds"
   ],
   "head": {
-   "title": "Writing a home inspection report by voice — Gablewalk",
+   "title": "Easier Inspections: Your Report Done by Voice, On Site | Gablewalk",
    "description": "Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.",
    "canonical": "https://gablewalk.com/voice-inspection-reports",
    "robots": null,
-   "ogTitle": "Writing a home inspection report by voice — Gablewalk",
+   "ogTitle": "Easier Inspections: Your Report Done by Voice, On Site | Gablewalk",
    "ogDescription": "Talk through the house and Spex, Gablewalk’s voice companion, takes the photo, files each finding in the right room and writes it into your report.",
    "ogUrl": "https://gablewalk.com/voice-inspection-reports",
    "ogImage": "https://gablewalk.com/assets/share.jpg",
@@ -870,7 +872,7 @@
    "p: Yes. The Your own AI plan is the Gablewalk app, reports, booking and web dashboard, without Spex. You connect your own AI app to your Gablewalk account, and it reads your inspections and helps you write findings, on the AI plan you already pay for. It is $19.99 a month, or $215 a year. Learn more about connecting your own AI.",
    "h2: AI in inspection software: three useful kinds, and the decoration",
    "p: AI in home inspection software comes in three useful flavors and a lot of decoration. Useful: answering and booking callers you would otherwise miss, turning requests into scheduled jobs, and drafting report language from your spoken findings. Decoration: chatbots that cannot book, photo labels you must redo, and summaries that invent confidence. Judge AI by whether it removes work without removing your judgment.",
-   "p: Gablewalk's AI is scoped to the office and the draft — that is how you run your home inspection office without hiring anyone. Mia answers, quotes, and books. Spex Office runs requests into jobs. Spex captures findings from your voice, asks severity, and reads drafted language back for your yes. Nothing sends, books, or publishes outside rules you set and approvals you give.",
+   "p: Gablewalk's AI is scoped to the office and the draft — that is how you run a fully staffed inspection business without hiring anyone. Mia answers, quotes, and books. Spex Office runs requests into jobs. Spex captures findings from your voice, asks severity, and reads drafted language back for your yes. Nothing sends, books, or publishes outside rules you set and approvals you give.",
    "li: AI that answers and books.",
    "li: AI that drafts, you approve.",
    "li: Severity asked, never guessed.",
@@ -962,8 +964,6 @@
    "li: Severity asked, never guessed.",
    "li: Language approved by you on site.",
    "li: Report substantially done at departure.",
-   "h3: Does Spex write the report for me?",
-   "p: Spex drafts from your voice and observations; you approve the wording. Your license and judgment stay in charge.",
    "h2: Where does report time actually go?",
    "li: Re-remembering. Hours after the inspection, you reconstruct what you saw room by room.",
    "li: Re-typing. Notes, photos, and findings get turned into report language by hand.",
@@ -1706,7 +1706,7 @@
    "h1: That page isn't here.",
    "p: The link may be old, or the address may have a typo.",
    "a: Go to the home page",
-   "footer: Run your inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
+   "footer: Run a fully staffed inspection business without hiring anyone.Start your planDownload on the App Store GABLEWALK InstagramYouTubeFacebookLinkedInXThreads ProductPricingSwitch to GablewalkInspect by voiceAI receptionistAI inspection softwareReport writing softwareComment library CompanyAboutSupportSign in Contactsupport@gablewalk.com(888) 772-2919INSPYX LLC · Miami Gardens, FL © Gablewalk (INSPYX LLC). All rights reserved.TermsPrivacyCancellation and refunds"
   ],
   "links": [
    "/ | Go to the home page",
