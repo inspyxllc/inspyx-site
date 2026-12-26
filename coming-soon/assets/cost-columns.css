@@ -43,3 +43,6 @@
 @media(max-width:640px){.cc{padding:24px 16px 6px;border-radius:24px}.cc-total{font-size:40px}.cc-stage{height:268px;margin-top:6px}.cc-world{--s:.9;bottom:56px}.cc-note{bottom:12px}}
 @media(max-width:380px){.cc-world{--s:.78}.cc-stage{height:248px}.cc-pick button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.cc *{transition:none!important}}
+/* the gap between the plan buttons and Mia's switch: ".cc button{margin:0}" outranks ".cc-mia{margin-top:10px}",
+   so the switch sat right against the buttons (2026-12-26, Ro: "All three") */
+.cc .cc-mia{margin-top:10px}
