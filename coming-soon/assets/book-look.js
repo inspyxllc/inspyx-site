@@ -67,6 +67,8 @@
     };
     pair('top', l.header); pair('foot', l.footer);
     if (pair('page', l.page) && HEX.test(obj(l.page).heading)) set('head-ink', l.page.heading);
+    // Empty ticks and circles drawn for a light page look already filled on a dark one.
+    if (HEX.test(obj(l.page).bg)) root.style.colorScheme = light(l.page.bg) < 0.18 ? 'dark' : 'light';
     root.classList.toggle('bk-banded', pair('band', l.band));
     if (pair('btn', l.button)) {
       set('btn-r', number(l.button.radius, 0, 30, 10) + 'px');

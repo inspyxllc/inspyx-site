@@ -149,6 +149,8 @@
     // On the page from the start: a box moved into it must still be found there.
     flow.insertBefore(grid, flow.firstChild);
     // On a panel the title stands inside it, as theirs does.
+    // Light words mean a dark panel: its empty ticks and circles are drawn for one.
+    if (panel) grid.style.colorScheme = parseInt(panel.ink.slice(3, 5), 16) > 127 ? 'dark' : 'light';
     if (panel) grid.appendChild(make('h2', 'cf-title', $('.bk-band h1', main).textContent));
     var asked = {}, name = names(main);
     form.items.forEach(function (i) { if (i.t === 'ask' && i.to) asked[i.to] = true; });
