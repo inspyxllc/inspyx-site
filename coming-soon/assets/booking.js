@@ -322,7 +322,7 @@
     e.preventDefault();
     if (readOnly()) return;
     var s = read(), p = problem(s), box = $('[data-problems]', main);
-    if (p) { box.textContent = words(p); box.hidden = false; return; }
+    if (p) { box.textContent = words(p); box.hidden = false; box.scrollIntoView({ block: 'center' }); return; }
     var before = held() || {};
     var at = Date.now(); if (before.updatedAt >= at) at = before.updatedAt + 1;
     var data = { id: ID, ownerAccountId: me, on: s.on, slug: s.slug, timeZone: s.timeZone, week: s.week,

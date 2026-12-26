@@ -8,6 +8,7 @@
 .bkg-state p{font-size:18px; line-height:1.45; color:var(--ink-soft)}
 .bkg-warn{margin:10px 0; padding:12px 14px; border-radius:14px; background:#FFF6E5; color:#7A4B00; font-size:15.5px}
 .bkg-warn a{color:inherit; font-weight:600}
+html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the Save bar */
 .bkg-form{display:grid; gap:16px; margin-top:12px}
 .bkg-form[hidden]{display:none}
 .bkg-card{display:grid; gap:14px; padding:20px; border-radius:20px; background:var(--card); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08), 0 6px 20px rgba(16,24,40,.04)}
@@ -32,6 +33,8 @@
 .bkg-embed-off{color:#8C1D18}
 .bkg-embed-off[hidden]{display:none}
 .bkg-embed-preview{margin:0; padding:16px; border-radius:14px; background:#EEF4FF}
+.bkg-samples{display:grid; gap:14px}
+.bkg-samples[hidden]{display:none}
 .bkg-embed-row{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center}
 .bkg .btn.small{min-height:40px; padding:0 16px; border:0; font:600 14.5px var(--font); cursor:pointer}
 
@@ -64,6 +67,10 @@
 .bkg-problems[hidden]{display:none}
 .bkg-actions{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center}
 .bkg-actions .btn{min-height:48px; padding:0 28px; border:0; font:600 16px var(--font); cursor:pointer}
+/* The page's own Save stays in sight: it sat two screens below the switch it saves (seen playing an inspector, 2026-12-26). */
+[data-form] .bkg-actions{position:sticky; z-index:5; bottom:12px; padding:10px 14px; border-radius:18px; background:rgba(255,255,255,.94); box-shadow:0 6px 24px rgba(16,24,40,.16)}
+[data-form] .bkg-actions:has([data-save][hidden]){display:none}
+@media (max-width:999.98px){[data-form] .bkg-actions{bottom:calc(var(--dash-bar, 64px) + env(safe-area-inset-bottom, 0px) + 10px)}}
 .bkg-actions .btn:disabled{opacity:.5; cursor:default}
 .bkg-actions .say p{margin:0; font-size:15px}
 .bkg-actions .say [data-say="saved"]{color:#17924F}

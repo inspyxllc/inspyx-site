@@ -94,7 +94,7 @@ const SITE_CSS = `*{box-sizing:border-box;margin:0}body{font:17px/1.5 Georgia,se
 .site-hero img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
 .site-btn{display:inline-block;padding:15px 28px;border-radius:6px;background:#0E6E83;color:#fff;font:600 17px Arial,sans-serif;text-decoration:none}
 .site-gap{display:inline-block;padding:14px 22px;border:2px dashed #A9BDCB;border-radius:6px;color:#5F7789;font:15px Arial,sans-serif}
-@media(max-width:700px){.site-hero{grid-template-columns:1fr}.site-top nav{display:none}}`;
+@media(max-width:900px){.site-hero{grid-template-columns:1fr}.site-top nav{display:none}}`;
 const EDIT_CSS = `.ed{display:grid;grid-template-columns:330px 1fr;min-height:100vh;background:#ECEFF3}
 .ed-side{padding:26px 24px;background:#fff;border-right:1px solid #D9DEE5;font:16px/1.45 Arial,sans-serif;color:#1D1D1F}
 .ed-side h2{font-size:22px;margin-bottom:6px}.ed-side p{color:#5A616B;font-size:15px;margin-bottom:22px}
