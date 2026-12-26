@@ -450,8 +450,8 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
    The report on a phone, a tablet and a laptop (agents section)
    ------------------------------------------------------------------
    Each device holds the real report page on the made-up sample (report-demo.html, one frame a device, loaded when the
-   section is near). The one in front plays its short run, then the next comes forward. Tapping a device behind, or its
-   point under the stage, brings it forward; "Try it yourself" hands the one in front to the visitor: in place on a wide
+   section is near). The one in front plays its short run, then the next comes forward. Tapping a device behind brings
+   it forward; "Try it yourself" hands the one in front to the visitor: in place on a wide
    screen, at full size on a small one. */
 (function () {
   var show = doc.querySelector('.ag-show');
@@ -461,8 +461,7 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
   var act = show.querySelector('.ag-act'), pp = show.querySelector('.ag-pp'), tryIt = show.querySelector('.ag-try');
   var on = 0, seen = false, held = still, taken = false, full = null, turn = 0;
   var devs = Array.prototype.map.call(show.querySelectorAll('.ag-dev'), function (el) {
-    var kind = el.getAttribute('data-dev'), cap = show.querySelector('[data-cap="' + kind + '"]');
-    return { el: el, kind: kind, cap: cap, view: el.querySelector('.ag-view'), pick: null, frame: null, up: null };
+    return { el: el, kind: el.getAttribute('data-dev'), view: el.querySelector('.ag-view'), frame: null, up: null };
   });
 
   /* the frame's own page, once its report stands; asked for once, and again after each run */
@@ -507,10 +506,6 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
     show.classList.toggle('is-playing', !held && !taken);
     if (!taken) show.classList.remove('is-taken');
     pp.setAttribute('aria-label', !held && !taken ? 'Pause' : 'Play');
-    devs.forEach(function (x, i) {
-      x.cap.classList.toggle('is-on', i === on);
-      x.pick.setAttribute('aria-pressed', String(i === on));
-    });
     if (!going) { var demo = demoOf(d); if (demo && !taken) demo.pause(); return; }
     var mine = turn;
     wake(d).then(function (demo) {
@@ -559,12 +554,6 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
       if (i !== on) { held = still; front(i); }
       else if (!taken) take();
     });
-    /* its point is a button: the little picture on a phone, the whole point on a wide screen */
-    var at = d.cap.querySelector('.ag-ic'), b = d.pick = doc.createElement('button');
-    b.type = 'button'; b.className = 'ag-pick';
-    b.setAttribute('aria-label', d.cap.querySelector('h3').textContent);
-    b.appendChild(at.firstElementChild); at.appendChild(b); at.removeAttribute('aria-hidden');
-    b.addEventListener('click', function () { held = still; front(i); });
   });
   tryIt.addEventListener('click', take);
   pp.addEventListener('click', function () {
