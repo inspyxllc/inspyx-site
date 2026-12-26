@@ -645,3 +645,12 @@ html.board-wait .bd-you{transform:translateX(calc(var(--u) * 1.4))}
   .ag-view img{transition:opacity .35s ease, visibility 0s}
   .ag-dev.is-ready img{transition:opacity .45s ease, visibility 0s .45s}
 }
+/* the teams and large companies tiles open /home-inspection-software-for-teams (2026-12-26, Ro: "Do both"): the
+   heading's link covers the whole tile, and an arrow after it says the tile opens */
+.who-list li{position:relative}
+.who-list h3 a{color:inherit; text-decoration:none}
+.who-list h3 a::after{content:""; position:absolute; inset:0; border-radius:22px}
+.who-list h3 a::before{content:"\2192"; float:right; margin-left:8px; font-weight:600; color:var(--ink-soft)}
+.who-list h3 a:focus-visible{outline:none}
+.who-list h3 a:focus-visible::after{outline:3px solid #1F5FB8; outline-offset:-3px}
+@media (hover:hover){ .who-list li:has(h3 a):hover h3 a{text-decoration:underline; text-underline-offset:4px} }

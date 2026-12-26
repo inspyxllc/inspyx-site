@@ -15,6 +15,7 @@ Run a fully staffed inspection business without hiring anyone. Mia answers your 
 - [AI inspection software](https://gablewalk.com/ai-home-inspection-software): Home inspection software with voice-to-report drafting (Spex), office request handling (Spex Office), and an AI phone receptionist (Mia).
 - [Report writing software](https://gablewalk.com/home-inspection-report-writing-software): Write the report as you walk the house so findings and photos are filed before you leave the driveway.
 - [Repair requests](https://gablewalk.com/home-inspection-repair-requests): The client or their agent picks findings in the report, asks for a repair, a replacement or a credit, and shares the request with a link.
+- [Inspection teams](https://gablewalk.com/home-inspection-software-for-teams): For companies with more than one inspector. Hand out the jobs, see every inspection on one calendar and approve each report before the client sees it. Office staff are free; each extra inspector pays the company's rate.
 - [Sample report](https://gablewalk.com/sample-home-inspection-report): Six findings from the sample home inspection report, with their photos, labels and next steps.
 - [Comment library](https://gablewalk.com/home-inspection-comment-library): 446 free home inspection report comments, grouped by house system and rated from safety hazards to limitations.
 - [About](https://gablewalk.com/about): Gablewalk (formerly Inspyx) is made by INSPYX LLC, founded in 2026 by Moises Avila, a licensed Florida home inspector (HI18352).
