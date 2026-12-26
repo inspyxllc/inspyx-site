@@ -89,6 +89,7 @@
           <p class="bk-code-say bk-code-on" role="status" data-code-say="on" hidden>Code <strong data-v="code"></strong> applied.</p>
           <p class="bk-code-say" role="status" data-code-say="off" hidden>Code <strong data-v="code"></strong> doesn’t take anything off what you picked. Check it, or ask your inspector.</p>
         </div>
+        <p class="bk-say" role="alert" data-size hidden>For a home over <span data-v="most"></span> square feet, please contact <span data-v="company"></span> for a price.</p>
         <div class="bk-quote" data-quote hidden>
           <ul data-lines></ul>
           <p class="bk-total"><span>Total</span> <strong data-v="total"></strong></p>
@@ -190,6 +191,15 @@
     </aside>
 
   </div>
+
+  <!-- What the inspector's own website tells beside its prices, in its own words (booking-look's offer). -->
+  <div class="bk-about" data-about hidden>
+    <section data-about-part="fees" hidden><h2>Good to know</h2><ul class="bk-about-fees"></ul></section>
+    <section data-about-part="areas" hidden><h2>Where we inspect</h2><ul class="bk-about-areas"></ul></section>
+    <section data-about-part="faq" hidden><h2>Questions and answers</h2><div class="bk-about-faq"></div></section>
+    <section data-about-part="reviews" hidden><h2>What clients say</h2><div class="bk-about-reviews"></div></section>
+    <section data-about-part="about" hidden><h2>About <span data-v="company"></span></h2><p></p></section>
+  </div>
 </div>
 
 <div class="bk-status-shell" data-state="paying" hidden>
@@ -210,7 +220,7 @@
 
 <footer class="bk-foot" data-foot hidden>
   <div class="bk-in">
-    <p class="bk-foot-co"><span data-v="company"></span></p>
+    <p class="bk-foot-co"><span data-v="company"></span><span class="bk-foot-more" data-foot-more hidden></span></p>
     <p class="bk-powered"><a href="https://gablewalk.com/" target="_blank" rel="noopener">Powered by Gablewalk</a></p>
   </div>
 </footer>
@@ -228,6 +238,8 @@
 <span data-w="no">No</span>
 <span data-w="addons">Add to it:</span>
 <span data-w="at"> at </span>
+<span data-w="ask">Ask for a price</span>
+<span data-w="license">License {n}</span>
 </template>
 </body>
 </html>

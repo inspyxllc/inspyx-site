@@ -260,7 +260,9 @@
         b.textContent = timeLabel(t); b.setAttribute('aria-pressed', String(t === pickedTime));
         b.setAttribute('data-time', String(t));
         b.addEventListener('click', function () {
-          pickedTime = t; activeDayDate = d.date; say(null); drawDays(); drawSummary(); saveSoon();
+          pickedTime = t; activeDayDate = d.date; say(null); drawDays(); drawSummary();
+          // A weekend day may add its fee: the price is asked again for the time picked.
+          if (page.dayFees && mainId) changed(); else saveSoon();
         });
         list.appendChild(b);
       });
@@ -376,7 +378,17 @@
   // total at once, and Book waits until a price for the current choices has come back.
   // pending: the price being asked for pendingKey's choices; it settles true when that price came back.
   var asked = 0, quotedFor = null, pending = null, pendingKey = null;
-  function choicesKey() { return JSON.stringify([pickedIds(), facts(), code]); }
+  function choicesKey() { return JSON.stringify([pickedIds(), facts(), code, page && page.dayFees ? pickedTime : null]); }
+  // The choices whose home is larger than any the inspector has a price for: said, and never booked at a guess.
+  var tooLargeFor = null;
+  function drawSize(most) {
+    $('[data-size]', main).hidden = most === null;
+    if (most === null) return;
+    setAll('most', most.toLocaleString('en-US'));
+    lastTotalText = words('ask');
+    $('[data-quote]', main).hidden = true;
+    drawSummary();
+  }
   // The code's line under the price: on (it took money off), off (it took nothing off these choices), or none.
   var codeSay = function (which) { all('[data-code-say]', main).forEach(function (el) { el.hidden = el.getAttribute('data-code-say') !== which; }); };
   function changed() {
@@ -398,15 +410,18 @@
     // on the next try (Codex on site PR 64).
     var q = { action: 'quote', slug: slug, serviceIds: ids, facts: f };
     if (code) q.discountCode = code;
+    if (page.dayFees && pickedTime !== null) q.startsAt = pickedTime;
     codeSay(null);
     var thisOne = call(q).then(function (r) {
       var priced = mine === asked && r.status === 200 && !!r.body.quote;
       if (priced) {
+        tooLargeFor = null; drawSize(null);
         drawQuote(r.body.quote); quotedFor = key;
         drawPay(r.body.pay || null);
         setAll('code', code || '');
         codeSay(!code ? null : r.body.quote.discount === true ? 'on' : 'off');
       }
+      if (mine === asked && r.status === 409 && r.body.error === 'size') { tooLargeFor = key; drawSize(r.body.most); }
       if (pending === thisOne) { pending = null; pendingKey = null; }
       return priced;
     });
@@ -417,7 +432,8 @@
       if (mine !== asked || r.status !== 200 || !r.body.days) return;
       fitting = r.body.days;
       var still = pickedTime !== null && fitting.some(function (d) { return (d.times || []).indexOf(pickedTime) >= 0; });
-      if (pickedTime !== null && !still) { pickedTime = null; say('moved'); }
+      var lost = pickedTime !== null && !still;
+      if (lost) { pickedTime = null; if (page.dayFees) changed(); say('moved'); }
       drawDays();
     });
     saveSoon();
@@ -521,7 +537,11 @@
     if (mayPay && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
     if (mayPay) openPayTab(); else closePayTab();
     ready.then(function (priced) {
-      if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
+      if (!priced || quotedFor !== choicesKey()) {
+        closePayTab(); lockBooking(btn, false); say(tooLargeFor === choicesKey() ? null : 'price');
+        if (tooLargeFor === choicesKey()) $('[data-size]', main).scrollIntoView({ block: 'center' });
+        return;
+      }
       // The form may have changed while the price was on its way (the text box unticked, a new phone): send what it
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
@@ -654,6 +674,31 @@
   }
 
   // ---- the page -------------------------------------------------------------------------------------------------------
+  /* What their own website tells beside its prices, in its own words: fees and rules, where they work, answers, what
+     clients said, and about them. On their own site (a frame) it is all around the page already. */
+  function drawAbout(a) {
+    var box = $('[data-about]', main), any = false;
+    var el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
+    var part = function (name, list, into, make) {
+      var sec = $('[data-about-part="' + name + '"]', box), on = !framed && !!list && list.length > 0;
+      sec.hidden = !on;
+      if (!on) return;
+      any = true;
+      var to = $(into, sec); to.textContent = '';
+      list.forEach(function (x) { to.appendChild(make(x)); });
+    };
+    a = a || {};
+    part('fees', a.fees, 'ul', function (x) { return el('li', x); });
+    part('areas', a.areas, 'ul', function (x) { return el('li', x); });
+    part('faq', a.faq, 'div', function (x) { var d = document.createElement('details'); d.appendChild(el('summary', x.q)); d.appendChild(el('p', x.a)); return d; });
+    part('reviews', a.reviews, 'div', function (x) { var q = document.createElement('blockquote'); q.appendChild(el('p', x.text)); q.appendChild(el('cite', x.by)); return q; });
+    var about = $('[data-about-part="about"]', box); about.hidden = framed || !a.about;
+    if (!about.hidden) { any = true; $('p', about).textContent = a.about; }
+    box.hidden = !any;
+    var more = $('[data-foot-more]', main), said = [a.address, a.phone, a.email, a.license ? words('license').split('{n}').join(a.license) : null].concat(a.associations || []).filter(Boolean);
+    more.hidden = said.length === 0; more.textContent = said.join(' · ');
+  }
+
   var askStarted = false;
   function show(p) {
     page = p;
@@ -663,6 +708,7 @@
     if (window.BookLook) window.BookLook.wear(main, p.look, p.inspector);
     if (window.BookForm) window.BookForm.wear(main, p.form || null, p.extra || null);
     document.title = $('h1', main.querySelector('[data-state="open"]')).textContent;
+    drawAbout(p.about);
     drawDays(); drawServices();
     // Their own form asks for a code only where theirs does.
     $('[data-code]', main).hidden = !(p.services && p.services.length) || (!!p.form && !$('.cf [data-code]', main));

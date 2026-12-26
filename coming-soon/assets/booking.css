@@ -188,6 +188,7 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkl-list li{padding:6px 0; overflow-wrap:anywhere}
 .bkl-list small{display:block; padding-left:30px; font-size:13.5px; color:var(--ink-faint)}
 .bkl-list small[data-must]{display:inline; padding:0}
+.bkl-offer h3:first-child{margin-top:0}
 .bkl-changes{gap:6px; font-size:14.5px; color:var(--ink-soft)}
 .bkl-check{display:flex; gap:10px; align-items:center; min-height:32px; font-size:15.5px; color:var(--ink); cursor:pointer}
 .bkl-check input{flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy)}

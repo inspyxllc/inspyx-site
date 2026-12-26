@@ -189,6 +189,26 @@ p.bk-state { margin: 0; }
 }
 .cf-panel .bk-band { display: none; }
 .cf-panel .bk-cols { padding-top: 48px; }
+/* What their own website tells beside its prices (Ro, 2026-12-26). */
+.bk-about { display: grid; gap: 44px; max-width: calc(var(--bk-wide) + 48px); margin: 0 auto; padding: 8px 24px 72px; }
+.bk-about section { min-width: 0; }
+.bk-about h2 { margin: 0 0 14px; }
+.bk-about p, .bk-about ul { margin: 0; }
+.bk-about-fees { display: grid; gap: 8px; padding-left: 20px; max-width: 68ch; }
+.bk-about-areas { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.bk-about-areas li { padding: 6px 14px; border: 1px solid var(--bk-line); border-radius: 999px; background: var(--bk-tint); font-size: 15px; }
+.bk-about-faq { max-width: 76ch; border-top: 1px solid var(--bk-line); }
+.bk-about-faq details { border-bottom: 1px solid var(--bk-line); }
+.bk-about-faq summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
+.bk-about-faq details p { padding: 0 0 16px; }
+.bk-about-reviews { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.bk-about-reviews blockquote { margin: 0; padding: 20px; border: 1px solid var(--bk-line); border-radius: var(--bk-box-r); background: var(--bk-tint); }
+.bk-about-reviews cite { display: block; margin-top: 10px; font-style: normal; font-size: 14.5px; color: var(--bk-soft); }
+.bk-about [data-about-part="about"] p { max-width: 68ch; }
+.bk-foot-co { flex: 1 1 420px; text-align: left; }
+.bk-foot-more { display: block; margin-top: 4px; font-size: 13.5px; }
+.bk-foot-more[hidden], .bk-about[hidden], .bk-about [hidden] { display: none; }
+
 @media (max-width: 560px) {
   .cf > .cf-w3, .cf > .cf-w4, .cf > .cf-w6, .cf > .cf-w8, .cf > .cf-w9 { grid-column: 1 / -1; }
   .cf-panel .bk-flow { padding: 26px 18px; }
@@ -240,6 +260,8 @@ p.bk-state { margin: 0; }
   .bk-banded .bk-band { padding-bottom: 30px; }
   .bk-lede { font-size: 16.5px; }
   .bk-cols { padding: 24px 18px 48px; }
+  .bk-about { padding: 0 18px 48px; }
+  .bk-foot .bk-foot-co { flex-basis: 100%; text-align: center; }
   .bk-step { padding-bottom: 32px; margin-bottom: 32px; }
   .bk h2 { font-size: 23px; }
   .bk-times { grid-template-columns: repeat(3, minmax(0, 1fr)); }

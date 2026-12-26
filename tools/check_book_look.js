@@ -52,7 +52,8 @@ async function book(browser, answer, o = {}) {
     calls.push(b);
     const reply = (body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     if (b.action === 'page') return reply(Object.assign({}, PAGE, answer));
-    if (b.action === 'times') return reply({ state: 'open', length: 180, days: PAGE.days });
+    if (b.action === 'times') return reply({ state: 'open', length: 180, days: answer.days || PAGE.days });
+    if (b.action === 'quote' && o.quote) { const q = o.quote(b); if (q) return route.fulfill({ status: q.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(q.body) }); }
     if (b.action === 'quote') return reply({ state: 'open', quote: { lines: [{ kind: 'service', id: 'home', name: 'Full home inspection', cents: 45000 }], totalCents: 45000, minutes: 180, discount: false }, pay: null });
     if (b.action === 'save') return reply({ state: 'saved', draftKey: 'a'.repeat(32) });
     return reply({ state: 'booked', startsAt: b.startsAt, endsAt: b.startsAt + 1, totalCents: 45000 });
@@ -81,7 +82,7 @@ async function settings(browser, answers, o = {}) {
   const rows = [{ kind: 'booking_settings', id: 'booking', updated_at: 1, deleted_at: null, data: { id: 'booking', ownerAccountId: ME, slug: 'rivera', on: true, timeZone: 'America/New_York', maxPerDay: 2, minNoticeHours: 24, daysAhead: 60, gapMinutes: 30, week: [], updatedAt: 1, deletedAt: null } }];
   await page.route('**/functions/v1/sync', (route) => { pushes.push(...(JSON.parse(route.request().postData()).push || [])); return reply(route, { rows, next: null, more: false, skipped: [] }); });
   await page.route('**/functions/v1/booking-look', (route) => {
-    const b = JSON.parse(route.request().postData()); asks.push(b);
+    const b = JSON.parse(route.request().postData()); if (!b.zone) asks.push('no time zone'); delete b.zone; asks.push(b);
     const a = typeof answers === 'function' ? answers(b, asks.length) : answers;
     return reply(route, a.body, a.status);
   });
@@ -158,6 +159,34 @@ async function settings(browser, answers, o = {}) {
     ok(w + ': "You\'re booked" sits in the middle of the page', Math.abs(off) <= 1, off);
     ok(w + ': no errors', errs.length === 0, errs);
     await ctx.close();
+  });
+
+  await group('what came over from their website', async () => {
+    const sat = T0 + 3 * 86400000, home = Object.assign({}, PAGE.services[0], { asks: ['squareFeet'] });
+    const about = { about: 'Marco has looked at homes since 2011.', areas: ['Austin', 'Round Rock'], faq: [{ q: 'Should I be there?', a: 'Come for the last half hour.' }], reviews: [{ text: 'Found a leak nobody saw.', by: 'Dana W.' }], fees: ['Saturday appointments add $50.'], address: '1 Main St, Austin, TX 78704', email: null, phone: null, license: '1234', associations: [] };
+    const { ctx, page, calls, errs } = await book(browser, { services: [home], dayFees: true, about, days: [{ date: '2026-12-02', times: [T0] }, { date: '2026-12-05', times: [sat] }] }, {
+      quote: (b) => b.facts.squareFeet > 4000 ? { status: 409, body: { error: 'size', most: 4000 } } : b.startsAt === sat ? { status: 200, body: { state: 'open', quote: { lines: [{ kind: 'service', id: 'home', name: 'Full home inspection', cents: 45000 }, { kind: 'add_on', id: 'day:6', name: 'Saturday appointment', cents: 5000 }], totalCents: 50000, minutes: 180 }, pay: null } } : null });
+    ok('their fees, area, answers, reviews and about, in their words', await page.$eval('[data-about]', (e) => ['add $50.', 'Round Rock', 'Should I be there?', 'last half hour', 'Found a leak nobody saw.', 'Dana W.', 'since 2011'].every((t) => e.textContent.includes(t))));
+    ok('their address and license at the foot', (await page.textContent('[data-foot-more]')) === '1 Main St, Austin, TX 78704 · License 1234');
+    await page.check('input[name="bk-main"][value="home"]'); await page.click('.bk-day-tab >> nth=1'); await page.click('.bk-day-active .bk-time');
+    await page.waitForFunction(() => document.querySelector('[data-v="total"]').textContent === '$500');
+    ok('a Saturday adds its fee once that time is picked', (await page.textContent('[data-lines]')).includes('Saturday appointment'));
+    await page.fill('#bk-sqft', '5200'); await page.locator('#bk-sqft').blur();
+    await page.waitForSelector('[data-size]:not([hidden])');
+    ok('a home larger than any price is asked about, with no total', (await page.textContent('[data-size]')).includes('4,000 square feet') && (await page.isHidden('[data-quote]')));
+    await page.fill('#bk-name', 'Jordan Lee'); await page.fill('#bk-email', 'jordan@example.com'); await page.fill('#bk-street', '1842 Willow Creek Dr'); await page.fill('#bk-city', 'Austin'); await page.fill('#bk-state', 'TX'); await page.fill('#bk-zip', '78704');
+    await page.click('[data-book]'); await page.waitForTimeout(400);
+    ok('and it can\'t be booked', !calls.some((c) => c.action === 'book'));
+    ok('no errors but the refused price', errs.every((e) => /409/.test(e)), errs);
+    await ctx.close();
+    const offer = { services: [{ key: 'home', name: 'Home inspection', cents: 39500, sizes: 6, under: false }, { key: 'radon>home', name: 'Radon test', cents: 16500, sizes: 0, under: true }], discounts: [{ code: 'THANKS25', kind: 'amount', value: 2500 }], week: [], closed: ['christmas', '2027-01-11/2027-01-13'],
+      extras: [], areas: 2, faq: 0, reviews: 0, about: false, contact: 2, fees: [], left: [{ what: 'Pool inspection: starting at $95', why: 'from' }], prices: true, hours: true };
+    const card = await settings(browser, { body: state({ offer }) });
+    await card.page.waitForSelector('[data-offer]:not([hidden])');
+    const said = await card.page.textContent('[data-offer-list]');
+    ok('the settings say what came over', ['1 service and 1 add-on', 'THANKS25 ($25)', 'Christmas Day', 'January 11, 2027'].every((t) => said.includes(t)), said);
+    ok('and what has no set price', (await card.page.textContent('[data-offer-left]')) === 'Pool inspection: starting at $95');
+    await card.ctx.close();
   });
 
   await group('the settings card', async () => {

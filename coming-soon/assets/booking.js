@@ -473,6 +473,8 @@
   });
   pull();
   if (!readOnly() && canSeeMoney()) payReady();
+  // The website was read (booking-look.js): the hours, prices and profile it filled are pulled at once.
+  document.addEventListener('gablewalk:website-read', function () { (pulling || Promise.resolve()).then(pull); });
   setInterval(function () { if (document.visibilityState === 'visible') pull(); }, POLL);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pull(); });
 })();
