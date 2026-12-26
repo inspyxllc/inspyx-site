@@ -17,6 +17,7 @@
 <script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/booking.js" defer></script>
+<script src="/assets/booking-look.js" defer></script>
 <script src="/assets/spex-biz.js" defer></script>
 <script src="/assets/spex-sent.js" defer></script>
 </head>
@@ -87,6 +88,7 @@
 <button class="btn small" type="button" data-copy>Copy link</button>
 <span class="bkg-copied" data-copied hidden role="status">Copied.</span>
 </div>
+<p class="bkg-embed-say" data-look-only hidden>It can look like your own website: <a href="#look">choose how it looks</a>.</p>
 </section>
 
 <section class="bkg-card bkg-embed" data-embed hidden>
@@ -171,6 +173,73 @@
 </div>
 </div>
 </form>
+
+<!-- Ro, 2026-12-26: the booking page takes on the look of the inspector's own website, or copies the booking form that
+     website already has (assets/booking-look.js; inspyx-mobile backend/supabase/functions/booking-look). Each choice is
+     kept as it is made. -->
+<section class="bkg-card bkl" id="look" data-look hidden>
+<h2>How your page looks</h2>
+<p class="bkg-embed-say">Your booking page can look like your own website, so clients feel they never left it.</p>
+
+<div class="bkl-site">
+<div class="bkl-found" data-look-found hidden>
+<span class="bkl-colors" aria-hidden="true"><i data-look-c="top"></i><i data-look-c="btn"></i><i data-look-c="page"></i></span>
+<p>Matched to <strong data-look-address></strong><span data-look-logo="no" hidden>. We couldn&rsquo;t find your logo there, so your page shows the one in your company profile.</span></p>
+</div>
+<p class="bkl-note" data-look-state="reading" role="status" hidden>Looking at your website. This takes up to half a minute.</p>
+<p class="bkl-note" data-look-state="none" role="status" hidden>We don&rsquo;t know your website yet. Type its address and your page will match it.</p>
+<p class="bkl-note" data-look-state="refused" role="status" hidden>Your website didn&rsquo;t let us in to look, so we couldn&rsquo;t read it. Your page shows your logo and color.</p>
+<p class="bkl-note" data-look-state="down" role="status" hidden>We couldn&rsquo;t read your website just now. We&rsquo;ll try again tomorrow, or you can press Look again.</p>
+<p class="bkl-note" data-look-state="address" role="status" hidden>We couldn&rsquo;t find a website at that address. Check it and try again.</p>
+<div class="bkl-address">
+<label class="bkg-field">Your website&rsquo;s address
+<input type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" data-look-website placeholder="yourcompany.com"></label>
+<button class="btn small" type="button" data-look-again>Look again</button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="website" role="alert" hidden>That doesn&rsquo;t look like a website address. It should be like yourcompany.com.</p>
+<p class="bkl-note bkl-bad" data-look-say="slow" role="alert" hidden>We just looked. Give it half a minute, then try again.</p>
+<p class="bkl-note bkl-bad" data-look-say="failed" role="alert" hidden>That couldn&rsquo;t be saved. Check your connection and try again.</p>
+</div>
+
+<fieldset class="bkl-ways"><legend>Your page shows</legend>
+<label><input type="radio" name="look" value="site" data-look-mode><span><b>My website&rsquo;s look</b><small>Our booking form in your website&rsquo;s colors, logo and lettering.</small></span></label>
+<label><input type="radio" name="look" value="copy" data-look-mode><span><b>My website&rsquo;s own booking form</b><small>The same questions, in the same order and the same boxes. Clients notice nothing new, and it books straight into your calendar.</small>
+<small class="bkl-why" data-look-why="none" hidden>We didn&rsquo;t find a booking form on your website. If it has one, type the address of the page it&rsquo;s on above.</small>
+<small class="bkl-why" data-look-why="other" hidden>Your website books through <span data-look-other></span>. That form is theirs, so we can&rsquo;t copy it. Your website&rsquo;s look works, and you can add your own questions below.</small></span></label>
+<label><input type="radio" name="look" value="plain" data-look-mode><span><b>Plain</b><small>A clean white page with your logo and color.</small></span></label>
+</fieldset>
+<p class="bkl-row"><a class="btn small" data-look-see href="#" target="_blank" rel="noopener" hidden>See your page</a> <span class="bkg-copied" data-look-say="saved" role="status" hidden>Saved.</span></p>
+
+<details class="bkl-more" data-look-questions hidden>
+<summary>The questions we copied</summary>
+<p class="bkg-embed-say">Turn off any you don&rsquo;t need.</p>
+<ul class="bkl-list" data-look-list></ul>
+<div data-look-dropped hidden>
+<h3>What we changed</h3>
+<ul class="bkl-changes" data-look-changes></ul>
+</div>
+</details>
+
+<details class="bkl-more" data-look-own>
+<summary>Your own questions</summary>
+<p class="bkg-embed-say">Ask clients anything else you need to know. Their answers come with the booking.</p>
+<ul class="bkl-list" data-look-own-list></ul>
+<div class="bkl-add">
+<label class="bkg-field">Question<input type="text" maxlength="160" data-own="label" placeholder="Is there a gate code?"></label>
+<label class="bkg-field">They answer with<select data-own="kind">
+<option value="text">A short answer</option>
+<option value="long">A longer answer</option>
+<option value="pick">One pick from a list</option>
+<option value="ticks">Any picks from a list</option>
+<option value="tick">A box to tick</option>
+</select></label>
+<label class="bkg-field" data-own-options hidden>The list, one per line<textarea rows="4" maxlength="2000" data-own="options"></textarea></label>
+<label class="bkl-check"><input type="checkbox" data-own="required"> They must answer it</label>
+<button class="btn small" type="button" data-own-add>Add question</button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="own" role="alert" hidden>Type the question, and the list to pick from if it has one.</p>
+</details>
+</section>
 
 <form class="bkg-form" data-pay-form hidden novalidate>
 <section class="bkg-card">
@@ -259,6 +328,22 @@
 <p class="bkg-day-closed" data-closed>Closed</p>
 <button class="link" type="button" data-add-span>Add hours</button>
 </li>
+</template>
+<template data-t="look-question">
+<li><label class="bkl-check"><input type="checkbox" data-on> <span data-label></span></label>
+<small data-why="needed" hidden>Every booking needs this one.</small>
+<small data-why="sometimes" hidden>Your form asks this only after another answer. Turn it on to ask everyone.</small></li>
+</template>
+<template data-t="look-own">
+<li><span data-label></span> <small data-must hidden>Must answer</small> <button class="link" type="button" data-remove>Remove</button></li>
+</template>
+<template data-t="look-words">
+<div>
+<span data-w="calendar">{q}: your clients pick from your real open times instead.</span>
+<span data-w="service">{q}: your clients pick from your own services and prices instead.</span>
+<span data-w="file">{q}: files can&rsquo;t be sent with a booking, so this one is left out.</span>
+<span data-w="texts">Your words about texting: our own are shown, because the texts come from us.</span>
+</div>
 </template>
 <template data-t="span">
 <div class="bkg-span">
