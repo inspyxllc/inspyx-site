@@ -43,9 +43,9 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   commit b71b396 (`tools/scenes/`); its sound is the earlier file's, copied unchanged.
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
-- **For agents and their clients** (`.agents`): three screens of the sample report with a point each, then a dark block
-  (`.ag-dark`): two short points and a button to /sample.
-  Below 960 px wide (or under 520 px tall) the three screens are one row to swipe. The board's Report Writer badge
+- **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
+  button to /sample. No other words: Ro had them taken off (2026-12-26).
+  The board's Report Writer badge
   goes to this section's heading.
 - **The first screen's buttons:** "Start your plan" alone on its line; "Try Spex now" and "Try Mia now" under it, a
   quieter matching pair. On an upright phone too short for the words and the whole board, the board is drawn smaller.
