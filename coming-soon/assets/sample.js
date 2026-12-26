@@ -1,7 +1,7 @@
 /* The public sample report (gablewalk.com/sample/<booking name>; Moises's yes 2026-12-19, marketing item 4).
    An inspector links it from their own website. It is the client's report page (report.js) on a made-up report kept
    in /sample-public/report.json, with the inspector's company and name put in. Those two are all it takes from the
-   inspector: the booking page's own public answer (the same call book.js makes), nothing else. An unknown or missing
+   inspector: whose address this is, asked of the booking function (online booking may be off), nothing else. An unknown or missing
    name, or an answer that fails, leaves the made-up inspector of the app's own examples, whose signature and PDF it
    then shows (a real inspector's signature is never drawn for them, and the PDF carries the made-up name): the sample
    always opens, never an error page.
@@ -24,7 +24,7 @@
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
     return fetch(ENDPOINT, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'page', slug: slug }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'samples', slug: slug }),
       signal: ctl ? ctl.signal : undefined, credentials: 'omit', referrerPolicy: 'no-referrer'
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (b) {

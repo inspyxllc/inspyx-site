@@ -8,7 +8,8 @@
 //        /practice/reset     starts over
 //
 // What stands in: signing in, the company's rows (sync, newest wins), the booking address and its public answer (open
-// only when the page is on and a service is sold, as booking/index.ts does), and empty answers for the rest. It doesn't
+// only when the page is on and a service is sold, and whose sample reports they are from the address alone, as
+// booking/index.ts does), and empty answers for the rest. It doesn't
 // hold the server's own rules for each row; the check_*.js files do that.
 const http = require('http');
 const fs = require('fs');
@@ -45,8 +46,11 @@ function sync(body) {
 function booking(body) {
   if (body.action === 'slug') return [200, {}];
   const b = standing('booking_settings')[0], sold = standing('price_services').filter((s) => s.parentId == null);
-  if (!b || !b.on || b.slug !== body.slug || !sold.length) return [404, { state: 'gone' }];
   const p = standing('inspector_profile')[0] || {};
+  if (body.action === 'samples') {
+    return b && b.slug === body.slug && p.companyName ? [200, { state: 'open', inspector: { name: p.inspectorName || null, company: p.companyName } }] : [404, { state: 'gone' }];
+  }
+  if (!b || !b.on || b.slug !== body.slug || !sold.length) return [404, { state: 'gone' }];
   return [200, { state: 'open', inspector: { name: p.inspectorName || null, company: p.companyName || null }, timeZone: b.timeZone,
     services: sold.map((s) => ({ id: s.id, name: s.name, description: s.description || null, feeCents: s.feeCents, minutes: s.minutes, parentId: null, asks: [] })),
     questions: [], length: 180, days: [] }];

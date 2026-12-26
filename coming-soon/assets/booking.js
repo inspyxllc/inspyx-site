@@ -266,13 +266,11 @@
     a.style.cssText = BUTTON_STYLE;
     $('[data-embed-off]', box).hidden = s.on === true;
   }
-  // What the sample reports page still needs before it carries this company: the booking function answers with the
-  // company only for a page that is saved, on and sells a service (booking/index.ts, the "page" action).
+  // What the sample reports page still needs before it carries this company: its name, and a saved address. Online
+  // booking may be off, with nothing sold (booking/index.ts, the "samples" action).
   function samplesShown() {
     var box = $('[data-samples]', main), s = held(), ok = s !== null && SLUG.test(s.slug || '');
-    var need = !ok ? 'address' : s.on !== true ? 'on'
-      : !standing('price_services').some(function (x) { return x.parentId == null; }) ? 'service'
-      : String((standing('inspector_profile')[0] || {}).companyName || '').trim() === '' ? 'name' : '';
+    var need = String((standing('inspector_profile')[0] || {}).companyName || '').trim() === '' ? 'name' : !ok ? 'address' : '';
     showOne(box, 'data-samples-need', need);
     $('[data-samples-ready]', box).hidden = !ok;
     if (!ok) return;
