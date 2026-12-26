@@ -11,6 +11,29 @@ var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
 /* After Stripe's checkout the page shows one message and nothing else runs. */
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
+/* A raised key that presses itself: soon after it is wanted, then every few seconds until it is not. A movement that
+   starts is what the eye catches; one that never stops is soon not seen. (Less motion asked for: the page's style.) */
+function nudger(key) {
+  var tick = 0, on = false;
+  function soon(ms) { tick = setTimeout(function () { key.classList.add('is-nudge'); }, ms); }
+  key.addEventListener('animationend', function (e) {
+    if (e.target !== key || e.animationName !== 'key-hop') return;
+    key.classList.remove('is-nudge');
+    if (on) soon(6000);
+  });
+  return function (want) {
+    if (want === on) return;
+    on = want; clearTimeout(tick);
+    if (on) soon(1200); else key.classList.remove('is-nudge');
+  };
+}
+/* The first screen's pair: each presses itself once, one after the other, when the opening is over; no more than that,
+   so that "Start your plan" stays the first thing seen. */
+Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i) {
+  setTimeout(function () { if (!doc.hidden && window.pageYOffset < 200) key.classList.add('is-nudge'); }, 2600 + i * 1700);
+  key.addEventListener('animationend', function (e) { if (e.target === key && e.animationName === 'key-hop') key.classList.remove('is-nudge'); });
+});
+
 /* ------------------------------------------------------------------
    The videos
    ------------------------------------------------------------------ */
@@ -22,6 +45,7 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     var v = box.querySelector('video');
     var it = { box: box, v: v, pp: box.querySelector('.nv-pp'), big: box.querySelector('.nv-big'), hear: box.querySelector('.nv-hear'), seen: false, held: false, asked: still };
     v.muted = true;
+    if (it.hear) it.nudge = nudger(it.hear);
     return it;
   });
   if (!items.length) return;
@@ -49,6 +73,8 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
     it.pp.setAttribute('aria-label', on ? 'Pause the video' : 'Play the video');
     if (it.hear) {
       var loud = on && !it.v.muted;
+      if (loud) it.heard = true;   /* once it has been pressed, it has been found */
+      it.nudge(on && it.seen && !it.heard);
       it.hear.setAttribute('aria-pressed', String(loud));
       it.hear.querySelector('span').textContent = loud ? 'Sound off' : it.hear.getAttribute('data-hear');
     }
@@ -500,27 +526,14 @@ if (wide.addEventListener) wide.addEventListener('change', place); else if (wide
     if (d.frame) { d.frame.setAttribute('inert', ''); d.frame.setAttribute('tabindex', '-1'); d.frame.setAttribute('aria-hidden', 'true'); }
     d.up = null;
   }
-  /* the button presses itself: soon after a device comes forward, and now and then while it plays. A movement that starts
-     is what the eye catches; one that never stops is soon not seen, and Pause ends it with the rest. */
-  var tick = 0;
-  function nudge(wait) {
-    clearTimeout(tick);
-    if (!wait) { tryIt.classList.remove('is-nudge'); return; }
-    tick = setTimeout(function () { tryIt.classList.add('is-nudge'); }, wait);
-  }
-  tryIt.addEventListener('animationend', function (e) {
-    if (e.target !== tryIt || e.animationName !== 'ag-hop') return;
-    tryIt.classList.remove('is-nudge');
-    if (pressing) nudge(6000);
-  });
-  var pressing = false;
+  var nudge = nudger(tryIt);
   function paint() {
     var d = devs[on], going = seen && !held && !taken && !doc.hidden && !full;
     show.setAttribute('data-on', d.kind);
     show.classList.toggle('is-playing', !held && !taken);
     if (!taken) show.classList.remove('is-taken');
     pp.setAttribute('aria-label', !held && !taken ? 'Pause' : 'Play');
-    if (going !== pressing) { pressing = going; nudge(going ? 1200 : 0); }
+    nudge(going);
     if (!going) { var demo = demoOf(d); if (demo && !taken) demo.pause(); return; }
     var mine = turn;
     wake(d).then(function (demo) {
