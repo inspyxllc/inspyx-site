@@ -19,7 +19,7 @@
   --bk-wide: 1080px;
 }
 
-.bk-body { margin: 0; background: var(--lk-page); color: var(--lk-page-ink); font-family: var(--lk-font); font-size: 16px; line-height: 1.55; }
+.bk-body { min-height: 100vh; margin: 0; background: var(--lk-page); color: var(--lk-page-ink); font-family: var(--lk-font); font-size: 16px; line-height: 1.55; }
 .bk { display: flex; flex-direction: column; gap: 0; max-width: none; min-height: 100vh; margin: 0; padding: 0; }
 .bk, .bk * { box-sizing: border-box; }
 .bk [hidden] { display: none !important; }
@@ -253,7 +253,7 @@
    only the form is shown. No height tied to the frame's own, which would stop the page ever shrinking back after it was
    measured. ---- */
 .bk-framed .bk-top, .bk-framed .bk-foot-co { display: none; }
-.bk-framed .bk { min-height: 0; }
+.bk-framed .bk, .bk-framed .bk-body { min-height: 0; }
 .bk-framed .bk-band { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .bk-framed .bk-cols { max-width: none; padding: 8px 4px 16px; }
 .bk-framed .bk-side { position: static; }

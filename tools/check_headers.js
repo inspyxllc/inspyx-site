@@ -127,7 +127,8 @@ async function walk(page) {
   // The page's own rule is checked here as a browser lives under it; who may frame it, and who still may not, is in
   // tools/check_embed.js (which frames it from an https site) and tools/check_rules.js (the rules as Vercel reads them).
   {
-    const BOOK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:";
+    // Its own lettering, and the inspector's logo (kept with the page, or the company's own on our server): 2026-12-26.
+    const BOOK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: " + SUPA + "/storage/v1/object/public/email-brand/; connect-src " + SUPA + "; base-uri 'none'; form-action 'none'; frame-ancestors https:";
     const { ctx, res } = await open(browser, 'book/morales');
     const h = res.headers();
     ok('/book/<name>: may be framed by any https site, and has no X-Frame-Options', h['content-security-policy'] === BOOK_CSP && !h['x-frame-options'], JSON.stringify([h['x-frame-options'] || null, h['content-security-policy']]));

@@ -1,0 +1,221 @@
+// Self-checks for how a booking page looks (Ro, 2026-12-26): /book/<name> wearing an inspector's own website, or a copy
+// of the booking form that website has; and the card on /booking where the inspector picks. The booking, booking-look and
+// sync functions are stood in for here: nothing is asked of a server or booked. Every company and site is made up.
+// usage: node tools/serve.js &   then   node tools/check_book_look.js      (SHOTS=<folder> keeps pictures)
+const fs = require('fs'), path = require('path');
+const playwright = require('playwright');
+const HOME = (process.env.URL || 'http://localhost:4173/').replace(/\/+$/, '');
+const FN = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/';
+const ME = '11111111-1111-4111-8111-111111111111';
+const SITE = path.join(__dirname, '..', 'coming-soon');
+let failed = 0;
+const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (cond || extra === undefined ? '' : '  [' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) + ']')); };
+const group = async (label, fn) => { try { await fn(); } catch (e) { ok(label + ': these checks could not run', false, String((e && e.message) || e).split('\n')[0]); } };
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, name + '.png'), fullPage: true }); };
+
+const LOGO = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60"><rect x="4" y="10" width="40" height="40" rx="8" fill="#e8772e"/><rect x="56" y="22" width="136" height="16" fill="#ffffff"/></svg>').toString('base64');
+const LOOK = {
+  v: 1, site: 'https://riverahomeinspections.com', logo: { src: LOGO, width: 200, height: 60 },
+  header: { bg: '#0f3d5c', ink: '#ffffff' }, footer: { bg: '#0a2a40', ink: '#dfe7ee' }, page: { bg: '#ffffff', ink: '#333333', heading: '#0f3d5c' }, band: null,
+  button: { bg: '#e8772e', ink: '#ffffff', radius: 6, caps: true }, heading: { font: 'montserrat', kind: 'sans', weight: 700, caps: false }, body: { font: 'open-sans', kind: 'sans' },
+};
+const ask = (id, label, kind, more) => Object.assign({ t: 'ask', id, label, kind, required: false, wide: 12 }, more);
+const FORM = {
+  v: 1, title: 'Schedule your inspection', button: 'Request inspection',
+  style: { labels: 'above', box: { bg: '#fafafa', ink: '#222222', line: '#c9ced6', edge: 1, radius: 4, under: false }, panel: null, button: { bg: '#e8772e', ink: '#ffffff', radius: 6, caps: true } },
+  items: [
+    ask('q1', 'First Name', 'text', { required: true, wide: 6, to: 'client.first' }), ask('q2', 'Last Name', 'text', { required: true, wide: 6, to: 'client.last' }),
+    ask('q3', 'Email', 'email', { required: true, wide: 6, to: 'client.email' }), ask('q4', 'Phone', 'phone', { wide: 6, to: 'client.phone' }),
+    ask('q5', 'Property Address', 'text', { required: true, to: 'street' }), ask('q6', 'Square Footage', 'text', { to: 'sqft' }),
+    ask('q7', 'Is the home vacant or occupied?', 'choice', { required: true, options: ['Vacant', 'Occupied'], example: 'Please choose' }),
+    { t: 'head', text: 'Getting in' }, ask('q8', 'Gate or lockbox code', 'text'), ask('q9', 'Who will be there?', 'ticks', { options: ['Buyer', 'Agent'] }),
+    ask('q10', 'Preferred Date', 'date', { to: 'when' }), ask('q11', 'Comments', 'long', { to: 'notes' })],
+};
+const T0 = Date.UTC(2026, 11, 2, 14);
+const PAGE = {
+  state: 'open', timeZone: 'America/New_York', inspector: { name: 'Marco Rivera', company: 'Rivera Home Inspections', phone: '(512) 555-0100' },
+  services: [{ id: 'home', name: 'Full home inspection', description: '', feeCents: 45000, minutes: 180, parentId: null, asks: [] }, { id: 'radon', name: 'Radon test', description: '', feeCents: 15000, minutes: 30, parentId: 'home', asks: [] }],
+  questions: [], length: 180, days: [{ date: '2026-12-02', times: [T0, T0 + 3 * 3600000] }], look: LOOK, form: null, extra: null,
+};
+
+async function book(browser, answer, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: 900 }, timezoneId: 'America/New_York' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errs = [], away = [], calls = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.route((u) => !u.href.startsWith(HOME) && !u.href.startsWith('data:'), async (route) => {
+    const u = route.request().url();
+    if (u !== FN + 'booking') { away.push(u); return route.abort(); }
+    const b = JSON.parse(route.request().postData() || '{}');
+    calls.push(b);
+    const reply = (body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (b.action === 'page') return reply(Object.assign({}, PAGE, answer));
+    if (b.action === 'times') return reply({ state: 'open', length: 180, days: PAGE.days });
+    if (b.action === 'quote') return reply({ state: 'open', quote: { lines: [{ kind: 'service', id: 'home', name: 'Full home inspection', cents: 45000 }], totalCents: 45000, minutes: 180, discount: false }, pay: null });
+    if (b.action === 'save') return reply({ state: 'saved', draftKey: 'a'.repeat(32) });
+    return reply({ state: 'booked', startsAt: b.startsAt, endsAt: b.startsAt + 1, totalCents: 45000 });
+  });
+  await page.goto(HOME + (o.path || '/book/rivera'));
+  await page.waitForSelector('[data-state="open"]:not([hidden])');
+  return { ctx, page, errs, away, calls };
+}
+const css = (page, sel, prop) => page.$eval(sel, (e, p) => getComputedStyle(e)[p], prop);
+
+const state = (more) => Object.assign({
+  mode: 'site', website: null, address: 'https://riverahomeinspections.com', status: 'ok', readAt: 1, reading: false, look: LOOK, logo: LOOK.logo, other: null, own: [],
+  form: { url: 'https://riverahomeinspections.com/book', title: FORM.title, dropped: [{ label: 'Upload your contract', why: 'file' }], questions: [
+    { id: 'q3', label: 'Email', required: true, on: true, needed: true, ours: true, sometimes: false }, { id: 'q8', label: 'Gate or lockbox code', required: false, on: true, needed: false, ours: false, sometimes: false },
+    { id: 'q9', label: 'Agent\'s name', required: false, on: false, needed: false, ours: false, sometimes: true }, { id: 'q10', label: 'Preferred Date', required: false, on: true, needed: true, ours: true, sometimes: false, swap: 'calendar' }] },
+}, more);
+async function settings(browser, answers, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: o.w || 1100, height: 900 } });
+  await ctx.addInitScript((s) => localStorage.setItem('inspyx.signin', JSON.stringify(s)), { access: 'test-access', renew: 'test-renew', ends: Date.now() + 3600e3, id: ME, email: 'dave@example.com' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errs = [], asks = [], pushes = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  const reply = (route, body, status) => route.fulfill({ status: status || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  await page.route('**/functions/v1/**', (route) => reply(route, {}));
+  const rows = [{ kind: 'booking_settings', id: 'booking', updated_at: 1, deleted_at: null, data: { id: 'booking', ownerAccountId: ME, slug: 'rivera', on: true, timeZone: 'America/New_York', maxPerDay: 2, minNoticeHours: 24, daysAhead: 60, gapMinutes: 30, week: [], updatedAt: 1, deletedAt: null } }];
+  await page.route('**/functions/v1/sync', (route) => { pushes.push(...(JSON.parse(route.request().postData()).push || [])); return reply(route, { rows, next: null, more: false, skipped: [] }); });
+  await page.route('**/functions/v1/booking-look', (route) => {
+    const b = JSON.parse(route.request().postData()); asks.push(b);
+    const a = typeof answers === 'function' ? answers(b, asks.length) : answers;
+    return reply(route, a.body, a.status);
+  });
+  await page.goto(HOME + '/booking');
+  await page.waitForSelector('[data-form]:not([hidden])');
+  return { ctx, page, errs, asks, pushes };
+}
+
+(async () => {
+  const browser = await playwright.chromium.launch();
+
+  await group('the lettering', async () => {
+    const sheet = fs.readFileSync(path.join(SITE, 'assets/book-fonts.css'), 'utf8');
+    const { ctx, page } = await book(browser, {});
+    const names = await page.evaluate(() => window.BookLook.fonts);
+    const files = [...sheet.matchAll(/url\(["']?\/assets\/fonts\/look\/([^)"']+)/g)].map((m) => m[1]);
+    ok('every lettering a look can name is served, and every file it needs is here', names.length > 40 && names.every((n) => sheet.includes('"look-' + n + '"') || sheet.includes("'look-" + n + "'")) && files.length > 0 && files.every((f) => fs.existsSync(path.join(SITE, 'assets/fonts/look', f))), names.filter((n) => !sheet.includes('look-' + n)));
+    await ctx.close();
+  });
+
+  await group('their website\'s look', async () => {
+    const { ctx, page, errs, away } = await book(browser, {});
+    await page.waitForSelector('[data-logo]:not([hidden])');
+    ok('the top bar, the button and the headings are theirs', (await css(page, '.bk-top', 'backgroundColor')) === 'rgb(15, 61, 92)' && (await css(page, '[data-book]', 'backgroundColor')) === 'rgb(232, 119, 46)' && (await css(page, '[data-book]', 'textTransform')) === 'uppercase' &&
+      (await css(page, '[data-state="open"] h1', 'fontFamily')).includes('look-montserrat') && (await css(page, 'body', 'fontFamily')).includes('look-open-sans'));
+    ok('their logo leads to their website, their phone is a tap away', (await page.getAttribute('[data-home]', 'href')) === 'https://riverahomeinspections.com' && (await page.getAttribute('[data-call]', 'href')) === 'tel:5125550100');
+    ok('the page still asks our own steps', (await page.locator('.cf').count()) === 0 && (await page.locator('.bk-step:visible').count()) >= 3);
+    ok('nothing else is asked for, and nothing goes wrong', errs.length === 0 && away.length === 0, errs.concat(away));
+    await shot(page, 'look'); await ctx.close();
+  });
+
+  await group('no website, and a wrong answer', async () => {
+    const plain = await book(browser, { look: { v: 1, header: { bg: '#ffffff', ink: '#111318' }, button: { bg: '#0f766e', ink: '#ffffff', radius: 10, caps: false }, logo: null } });
+    ok('plain: the company\'s name stands where the logo would, the button in its own color', (await plain.page.isVisible('[data-name]')) && (await css(plain.page, '[data-book]', 'backgroundColor')) === 'rgb(15, 118, 110)');
+    await shot(plain.page, 'plain'); await plain.ctx.close();
+    const bad = await book(browser, { look: { header: { bg: 'red;} body{display:none', ink: 5 }, button: 'x', site: 'javascript:alert(1)', heading: { font: '"},*{color:red', weight: 9e9 }, logo: { src: 'https://elsewhere.example/a.png' }, page: null } });
+    ok('a wrong or hostile look leaves a plain page that works', (await bad.page.isVisible('[data-book]')) && !String(await bad.page.getAttribute('[data-home]', 'href')).startsWith('javascript') && bad.away.length === 0 && bad.errs.length === 0, bad.errs.concat(bad.away));
+    await bad.ctx.close();
+    const extra = await book(browser, { extra: [ask('x1', 'Is there a gate code?', 'text', { required: true })] });
+    ok('a question the inspector added is on our own form too', await extra.page.isVisible('text=Is there a gate code?'));
+    await extra.ctx.close();
+    const as = await book(browser, {}, { path: '/book/rivera?as=copy' });
+    ok('a preview asks for that way by name, and nothing else in the address is passed on', as.calls[0].as === 'copy');
+    await as.ctx.close();
+    const no = await book(browser, {}, { path: '/book/rivera?as=wild' });
+    ok('an unknown way is not passed on', no.calls[0].as === undefined);
+    await no.ctx.close();
+  });
+
+  for (const w of [1280, 390]) await group('their own form, ' + w + ' wide', async () => {
+    const { ctx, page, errs, calls } = await book(browser, { form: FORM }, { w });
+    const labels = await page.$$eval('.cf .cf-label', (l) => l.map((e) => e.textContent.replace(' *', '')));
+    ok(w + ': their questions in their order and words, with only what a booking lacks added', JSON.stringify(labels.filter((l) => FORM.items.some((i) => i.label === l))) === JSON.stringify(FORM.items.filter((i) => i.t === 'ask').map((i) => i.label)) && labels.length === 15, labels);
+    ok(w + ': their title and their button', (await page.textContent('.bk-band h1')) === FORM.title && (await page.textContent('[data-book]')) === FORM.button);
+    ok(w + ': nothing wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (w > 1000) {
+      const [a, b] = await page.$$eval('.cf input[autocomplete="given-name"], .cf input[autocomplete="family-name"]', (l) => l.map((e) => e.getBoundingClientRect().top));
+      ok('first and last name side by side, as theirs are', a === b, [a, b]);
+    }
+    await shot(page, 'copy-' + w);
+    const box = (label) => page.getByLabel(label, { exact: false }).first();
+    await box('First Name').fill('Jordan'); await box('Last Name').fill('Lee'); await box('Email').fill('jordan@example.com'); await box('Property Address').fill('1842 Willow Creek Dr');
+    await page.fill('#bk-city', 'Austin'); await page.fill('#bk-state', 'TX'); await page.fill('#bk-zip', '78704');
+    await box('Square Footage').fill('2150');
+    await page.check('input[name="bk-main"][value="home"]'); await page.click('.bk-time >> nth=0');
+    await page.click('[data-book]');
+    ok(w + ': a question of theirs that must be answered holds the booking', (await page.isVisible('[data-say="asked"]')) && !calls.some((c) => c.action === 'book'));
+    await box('Is the home vacant').selectOption('Vacant'); await box('Gate or lockbox').fill('#42'); await page.check('.cf input[value="Buyer"]'); await box('Comments').fill('Call first.');
+    await page.click('[data-book]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])');
+    const b = calls.filter((c) => c.action === 'book').pop();
+    ok(w + ': it books for real: the time, the name as one, and each answer by its question', b.startsAt === T0 && b.details.client.name === 'Jordan Lee' && b.details.notes === 'Call first.' && JSON.stringify(b.answers) === '{"q7":"Vacant","q8":"#42","q9":"Buyer"}' && b.home.sqft === '2150', b);
+    ok(w + ': no errors', errs.length === 0, errs);
+    await ctx.close();
+  });
+
+  await group('the settings card', async () => {
+    let now = state(), fails = false;
+    const { ctx, page, errs, asks, pushes } = await settings(browser, (b) => {
+      if (fails) return { status: 503, body: { error: 'database' } };
+      if (b.action === 'set') { if (b.website === 'nope') return { status: 400, body: { error: 'website' } }; now = Object.assign({}, now, b.mode ? { mode: b.mode } : {}, b.own ? { own: b.own.map((q, i) => Object.assign({ id: 'x' + (i + 1) }, q)) } : {}); }
+      return { body: now };
+    });
+    await page.waitForSelector('[data-look]:not([hidden])');
+    ok('it says which website it matched, and "site" is picked with nothing to set up', (await page.textContent('[data-look-address]')) === 'riverahomeinspections.com' && (await page.isChecked('[data-look-mode][value="site"]')) && (await page.isHidden('[data-look-questions]')));
+    ok('"See your page" opens the page as this choice shows it', (await page.getAttribute('[data-look-see]', 'href')) === '/book/rivera?as=site');
+    await page.check('[data-look-mode][value="copy"]');
+    await page.waitForSelector('[data-look-questions]:not([hidden])');
+    ok('a choice is kept as it is made, apart from the page\'s own Save', JSON.stringify(asks[1]) === '{"action":"set","mode":"copy"}' && pushes.length === 0 && (await page.getAttribute('[data-look-see]', 'href')) === '/book/rivera?as=copy');
+    await page.click('[data-look-questions] summary');
+    ok('each copied question can be turned off, but one a booking needs', JSON.stringify(await page.$$eval('[data-look-list] [data-on]', (l) => l.map((c) => [c.checked, c.disabled]))) === '[[true,true],[true,false],[false,false]]');
+    ok('what was changed or left out is said', (await page.textContent('[data-look-changes]')).includes('Preferred Date: your clients pick from your real open times') && (await page.textContent('[data-look-changes]')).includes('Upload your contract: files'));
+    await page.click('[data-look-list] li:nth-child(2) input');
+    await page.waitForFunction(() => !document.querySelector('[data-look-list] li:nth-child(2) input').disabled);
+    ok('turning one off sends every switch, so none is lost', JSON.stringify(asks[2]) === '{"action":"set","switched":{"q8":false,"q9":false}}', asks[2]);
+    await page.click('[data-look-own] summary');
+    await page.click('[data-own-add]');
+    ok('an empty question is not sent', (await page.isVisible('[data-look-say="own"]')) && asks.length === 3);
+    await page.fill('[data-own="label"]', 'Who pays?'); await page.selectOption('[data-own="kind"]', 'pick'); await page.fill('[data-own="options"]', 'Buyer\n\n Seller '); await page.check('[data-own="required"]');
+    await page.click('[data-own-add]');
+    await page.waitForSelector('[data-look-own-list] li');
+    ok('a question of their own, with its list', JSON.stringify(asks[3]) === '{"action":"set","own":[{"label":"Who pays?","kind":"pick","required":true,"options":["Buyer","Seller"]}]}' && (await page.inputValue('[data-own="label"]')) === '', asks[3]);
+    fails = true;
+    await page.click('[data-look-mode][value="plain"]');
+    await page.waitForSelector('[data-look-say="failed"]:not([hidden])');
+    ok('a choice that couldn\'t be kept is taken back, and it says so', await page.isChecked('[data-look-mode][value="copy"]'));
+    fails = false; asks.pop();
+    await page.fill('[data-look-website]', 'nope'); await page.click('[data-look-again]');
+    await page.waitForSelector('[data-look-say="website"]:not([hidden])');
+    ok('a wrong address is said so, and stays to be put right', (await page.inputValue('[data-look-website]')) === 'nope' && JSON.stringify(asks[4]) === '{"action":"set","website":"nope"}');
+    ok('no errors', errs.length === 0, errs);
+    await shot(page, 'settings'); await ctx.close();
+  });
+
+  await group('the settings card, other ways it can go', async () => {
+    const other = await settings(browser, { body: state({ form: null, other: 'Spectora' }) }, { w: 390 });
+    await other.page.waitForSelector('[data-look]:not([hidden])');
+    ok('another company\'s form can\'t be picked, and it says why', (await other.page.isDisabled('[data-look-mode][value="copy"]')) && (await other.page.textContent('[data-look-why="other"]')).includes('books through Spectora') && (await other.page.isVisible('[data-look-why="other"]')) && (await other.page.isHidden('[data-look-why="none"]')));
+    ok('nothing wider than a phone', await other.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await shot(other.page, 'settings-phone'); await other.ctx.close();
+    const none = await settings(browser, { body: state({ form: null, look: null, logo: null, address: null, status: null }) });
+    await none.page.waitForSelector('[data-look]:not([hidden])');
+    ok('no website known: it asks for the address', await none.page.isVisible('[data-look-state="none"]'));
+    await none.ctx.close();
+    for (const status of [403, 404]) {
+      const off = await settings(browser, { status, body: { error: 'role' } });
+      await off.page.waitForTimeout(300);
+      ok(status + ': the card isn\'t shown', (await off.page.isHidden('[data-look]')) && (await off.page.isHidden('[data-look-only]')));
+      await off.ctx.close();
+    }
+  });
+
+  await browser.close();
+  console.log('');
+  console.log(failed ? failed + ' CHECK(S) FAILED' : 'every check passed');
+  process.exit(failed ? 1 : 0);
+})();

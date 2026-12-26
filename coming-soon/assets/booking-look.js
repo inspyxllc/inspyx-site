@@ -14,6 +14,8 @@
   var word = function (key, q) { return $('[data-w="' + key + '"]', tpl('look-words')).textContent.replace('{q}', q); };
   var now = null, busy = false, waits = 0;
 
+  var site = $('[data-look-website]');
+  var shortOf = function (url) { return String(url || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); };
   function say(which) { all('[data-look-say]').forEach(function (el) { el.hidden = el.getAttribute('data-look-say') !== which; }); }
 
   function draw() {
@@ -27,8 +29,6 @@
     }
     var state = now.reading ? 'reading' : now.status && now.status !== 'ok' ? now.status : !now.look ? 'none' : '';
     all('[data-look-state]').forEach(function (el) { el.hidden = el.getAttribute('data-look-state') !== state; });
-    var box = $('[data-look-website]');
-    if (document.activeElement !== box) box.value = String(now.website || now.address || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
     all('[data-look-mode]').forEach(function (r) {
       r.checked = r.value === now.mode;
       r.disabled = busy || (r.value === 'copy' && !now.form);
@@ -51,7 +51,7 @@
       c.addEventListener('change', function () {
         var switched = {};
         now.form.questions.forEach(function (x) { if (!x.needed) switched[x.id] = x.id === q.id ? c.checked : x.on; });
-        send({ action: 'set', switched: switched });
+        send({ action: 'set', switched: switched }, function (n) { n.form.questions.forEach(function (x) { if (x.id === q.id) x.on = c.checked; }); });
       });
       list.appendChild(li);
     });
@@ -84,8 +84,11 @@
     if (on) a.href = at.href.replace('https://gablewalk.com', '') + '?as=' + now.mode;
   }
 
-  function send(body) {
+  /* [guess]: the choice shown at once, while it is being kept; taken back if it can't be. */
+  function send(body, guess) {
     if (busy) return Promise.resolve();
+    var before = now;
+    if (guess) { now = JSON.parse(JSON.stringify(now)); guess(now); }
     busy = true; say('');
     if (now) draw();
     return auth.ask('booking-look', body, DEADLINE).then(function (r) {
@@ -93,23 +96,24 @@
       if (r.status === 200 && r.json && typeof r.json.mode === 'string') {
         now = r.json;
         card.hidden = false;
+        // Only what was kept is put in the box: a mistyped address stays there to be put right.
+        if (body.action !== 'get' || document.activeElement !== site) site.value = shortOf(now.website || now.address);
         all('[data-look-only]', document).forEach(function (el) { el.hidden = false; });
         if (body.action === 'set') { say('saved'); setTimeout(function () { $('[data-look-say="saved"]').hidden = true; }, 2500); }
         if (now.reading) later(); else waits = 0;
         return true;
       }
       if (body.action !== 'get') say(r.status === 429 ? 'slow' : r.status === 400 && r.json && (r.json.error === 'website' || r.json.error === 'own') ? r.json.error : 'failed');
-    }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (now) draw(); return done; });
+    }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (!done) now = before; if (now) draw(); return done; });
   }
   /* A website being read: asked again until it has been, for a minute at most. */
   function later() { if (waits++ < 12) setTimeout(function () { send({ action: 'get' }); }, 5000); }
 
-  all('[data-look-mode]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) send({ action: 'set', mode: r.value }); }); });
+  all('[data-look-mode]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) send({ action: 'set', mode: r.value }, function (n) { n.mode = r.value; }); }); });
   function again() {
-    var typed = $('[data-look-website]').value.trim(), held = String(now.website || now.address || '');
-    var same = typed.replace(/^https?:\/\//, '').replace(/\/$/, '') === held.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    if (!same) send({ action: 'set', website: typed });
-    else if (typed) { now.reading = true; send({ action: 'read' }).then(function (done) { if (!done) { now.reading = false; draw(); } }); }
+    var typed = site.value.trim();
+    if (shortOf(typed) !== shortOf(now.website || now.address)) send({ action: 'set', website: typed });
+    else if (typed) send({ action: 'read' }, function (n) { n.reading = true; });
   }
   $('[data-look-again]').addEventListener('click', again);
   $('[data-look-website]').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); again(); } });
