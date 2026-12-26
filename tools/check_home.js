@@ -125,10 +125,9 @@ async function open(browser, opts) {
     const phone = await shown({}), wide = await shown({ w: 1280, h: 800, desktop: true });
     ok('the header: the logo, Sign in and Start your plan on a phone; Pricing too on a wide screen', JSON.stringify(phone) === JSON.stringify(['Gablewalk, home > /', 'Sign in > /signin', 'Start your plan > /pricing']) && JSON.stringify(wide) === JSON.stringify(['Gablewalk, home > /', 'Pricing > /pricing', 'Sign in > /signin', 'Start your plan > /pricing']), JSON.stringify([phone, wide]));
   }
-  // ---- the first screen's three buttons: "Start your plan", "Try Spex now" and "Try Mia now", at every size. In the
-  //      narrow layout the three share one row, inside it, each label on one line in letters of 13 px or
-  //      more, the buttons at least 40 px tall and apart from each other. Under 346 px wide three labels of 13 px do not
-  //      fit one row: there "Try Mia now" stands under it. On every phone width from 320 to 430 px, and at a short phone's height.
+  // ---- the first screen's three buttons, at every size (2026-12-26): "Start your plan" on a line of its own, and under it
+  //      "Try Spex now" and "Try Mia now" side by side, the same width and height, inside the block, each label on one
+  //      line in letters of 13 px or more, each at least 44 px tall. In the narrow layout Start fills the block.
   {
     const got = [];
     for (const [w, h] of [[320, 568], [344, 700], [346, 700], [360, 780], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932], [393, 659], [375, 553], [820, 1180], [1440, 900]]) {
@@ -142,14 +141,14 @@ async function open(browser, opts) {
         const lines = kids.map((e) => { const t = e.querySelector('span') ? e.querySelector('span').firstChild : e.firstChild, rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()].filter((q) => q.width > 0).length; });
         return { mia: !!m && m.getClientRects().length > 0, label: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', order: kids.map((e) => e.getAttribute('href') || (e.matches('[data-try]') ? 'spex' : e.matches('[data-try-mia]') ? 'mia' : '?')).join(' '),
           rows: [...new Set(bs.map((b) => Math.round(b.top)))].length, lines, inside: bs.every((b) => b.left >= row.left - 1 && b.right <= row.right + 1),
-          apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), miaUnder: bs[2].top >= bs[1].bottom, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
+          apart: bs.every((b, k) => k === 0 || Math.round(b.top) !== Math.round(bs[k - 1].top) || b.left >= bs[k - 1].right + 2), pair: bs[1].top >= bs[0].bottom && Math.abs(bs[1].top - bs[2].top) < 1 && Math.abs(bs[1].width - bs[2].width) < 1 && Math.abs(bs[1].height - bs[2].height) < 1, full: Math.abs(bs[0].width - bs[1].width - bs[2].width - (bs[2].left - bs[1].right)) < 2, px: Math.min(...kids.map((e) => parseFloat(getComputedStyle(e).fontSize))),
           tall: Math.min(...bs.map((b) => b.height)), wide: Math.min(...bs.map((b) => b.width)) };
       });
       got.push(Object.assign({ at: w + 'x' + h, w, desktop, errs: errs.length }, r));
       await ctx.close();
     }
-    ok('the first screen carries "Start your plan", "Try Spex now" and "Try Mia now" (Call our AI receptionist) at every size; in the narrow layout the three share one row (under 346 px wide "Try Mia now" goes under it), inside it and apart, each label on one line in letters of 13 px or more, each button at least 40 px tall and 44 px wide',
-      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 40 && r.wide >= 44 && (r.desktop || (r.rows === (r.w < 346 ? 2 : 1) && r.miaUnder === (r.w < 346) && r.lines.every((n) => n === 1) && r.inside && r.apart && r.px >= 13))), JSON.stringify(got));
+    ok('the first screen carries "Start your plan" on its own line and under it "Try Spex now" and "Try Mia now" (Call our AI receptionist), a matching pair, at every size; in the narrow layout Start fills the block; each label on one line in letters of 13 px or more, each button at least 44 px tall and wide',
+      got.every((r) => r.mia && r.label === 'Try Mia now Call our AI receptionist' && r.order === '/pricing spex mia' && r.errs === 0 && r.tall >= 44 && r.wide >= 44 && r.rows === 2 && r.pair && r.inside && r.apart && r.lines.every((n) => n === 1) && r.px >= 13 && (r.desktop || r.full)), JSON.stringify(got));
   }
   // ---- the header on a phone, from the smallest (320 px) up: the logo, Sign in and the button side by side, each
   //      whole on one line, inside the bar, at least 44 px, and none over another. The logo's name shows from 390 px
@@ -280,7 +279,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'See the sample forms', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -346,39 +345,35 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // The guides list draws its own white ground, on a phone, the tablet's column and a wide
-  // screen, wherever the page is (2026-12-21: left clear, it showed the body's ground, which turned black for
-  // the waitlist and the dark footer, and its words stood dark on black).
-  // Its words keep room to read in every layout: the tablet's column and a short wide window cap it to the column, where
-  // side padding of a percentage would be of the whole window (Codex on #300: at 1440 x 500 it left no room at all).
+  // The guides are a quiet row on the footer's black, under the closing section and above the footer (2026-12-26): the
+  // row draws its own ground (left clear, the body's shows through), and every link and the heading can be seen.
   for (const [w, h, desktop] of [[390, 844, false], [768, 1024, false], [900, 1100, false], [1440, 500, true], [1440, 900, true]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop });
-    const room = await page.evaluate(() => { const g = document.querySelector('.guides-home'), cs = getComputedStyle(g); return Math.round(g.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
-    const seen = [];
-    // 2026-12-23: `head` brings the heading to mid-screen, so "on top" is checked at every size
-    for (const stop of ['guides', 'head', 'end']) {
-      seen.push(await page.evaluate(async (stop) => {
-        const g = document.querySelector('.guides-home');
-        const y = stop === 'end' ? document.documentElement.scrollHeight : stop === 'head' ? (() => { const r = g.querySelector('h2').getBoundingClientRect(); return r.top + r.height / 2 + window.pageYOffset - window.innerHeight / 2; })() : g.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight;
-        window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 200));
-        // 2026-12-23: the heading counts as in view only when the point sampled (its vertical middle) is on screen
-        const b = g.querySelector('h2').getBoundingClientRect(), top = document.elementFromPoint(b.left + 4, b.top + b.height / 2);
-        return stop + ':' + getComputedStyle(g).backgroundColor + (b.top + b.height / 2 > 0 && b.top + b.height / 2 < window.innerHeight ? (g.contains(top) ? ' on top' : ' under ' + (top ? top.tagName + '.' + top.className : 'nothing')) : '');
-      }, stop));
-    }
-    ok(w + ' x ' + h + ': the guides list has its own white ground at its place and at the end of the page, and its words have room', seen.every((s) => /^\w+:rgb\(255, 255, 255\)( on top)?$/.test(s)) && /^head:rgb\(255, 255, 255\) on top$/.test(seen[1]) && room >= Math.min(472, w - 48) && errs.length === 0, seen.join(' | ') + ' | words ' + room + ' px wide');
+    const r = await page.evaluate(async () => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      const g = document.querySelector('.guides-home'), links = [...g.querySelectorAll('a')], seen = [];
+      for (const e of [g.querySelector('h2'), ...links]) {
+        e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 30));
+        const b = e.getClientRects()[0]; seen.push(g.contains(document.elementFromPoint(b.left + 4, b.top + b.height / 2)));
+      }
+      const tops = [...new Set(links.map((a) => Math.round(a.getBoundingClientRect().top)))];
+      return { ground: getComputedStyle(g).backgroundColor, n: links.length, seen: seen.every(Boolean), pitch: Math.min(99, ...tops.slice(1).map((t, i) => t - tops[i])),
+        after: document.querySelector('.wait').getBoundingClientRect().bottom <= g.getBoundingClientRect().top + 1 && g.getBoundingClientRect().bottom <= document.querySelector('footer.sf').getBoundingClientRect().top + 1, sw: document.documentElement.scrollWidth };
+    });
+    ok(w + ' x ' + h + ': the guides row stands on its own black ground between the closing section and the footer, its eleven links seen, rows 24 px or more apart', r.ground === 'rgb(0, 0, 0)' && r.n === 11 && r.seen && r.after && r.pitch >= 24 && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
-  // ---- between the two: a tablet held upright, or a narrow window (up to 959 px wide: the wide layout starts at 960)
+  // ---- between the two: a tablet held upright, or a narrow window (up to 959 px wide: the wide layout starts at 960):
+  //      every section's ground runs the window's width, its words in a centred column (no dark bars, 2026-12-26)
   for (const [w, h] of [[768, 1024], [900, 700], [959, 700]]) {
     const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const edge = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return Math.round(b.left) + '-' + Math.round(b.right); };
-      return { rows: edge('.nrows'), sheet: edge('.sheet'), wait: edge('.wait'), foot: edge('.foot'), sw: document.documentElement.scrollWidth };
+      return { bands: ['.nrows', '.sheet', '.who', '.wait', '.guides-home', '.foot'].map(edge), cols: ['.sheet-in', '.wait-side'].map(edge), sw: document.documentElement.scrollWidth };
     });
-    const col = Math.round((w - 520) / 2) + '-' + Math.round((w + 520) / 2);
-    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': the videos\' band runs edge to edge; the report sheet, the waitlist and the footer share one centred column', r.rows === '0-' + w && r.sheet === col && r.wait === col && r.foot === col && r.sw === w && errs.length === 0, JSON.stringify(r));
+    const col = (n) => Math.round((w - n) / 2) + '-' + Math.round((w + n) / 2);
+    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': every band runs edge to edge; the report sheet and the closing buttons keep a centred column', r.bands.every((b) => b === '0-' + w) && r.cols[0] === col(680) && r.cols[1] === col(400) && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 

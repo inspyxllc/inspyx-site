@@ -296,15 +296,13 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   'use strict';
   var rows = document.querySelector('.nrows'), wait = document.querySelector('.wait');
   if (!rows || !wait) return;
-  var wide = window.matchMedia(WIDE_Q), now = '';
+  var now = '';
   /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the closing
-     section on. Phones (up to 520 px) and wide screens; between them the stylesheet's dark ground stays. */
+     section on (the footer's black), at every width */
   function ground() {
     var h = window.innerHeight, c = '';
-    if (wide.matches || window.innerWidth <= 520) {
-      if (wait.getBoundingClientRect().top < h) c = '#000';
-      else if (rows.getBoundingClientRect().top < h / 2) c = '#fff';
-    }
+    if (wait.getBoundingClientRect().top < h) c = '#000';
+    else if (rows.getBoundingClientRect().top < h / 2) c = '#fff';
     if (c === now) return;
     now = c;
     document.documentElement.style.backgroundColor = c;
@@ -314,6 +312,22 @@ if (doc.documentElement.hasAttribute('data-billing')) return;
   window.addEventListener('resize', ground);
   window.addEventListener('load', ground);
   ground();
+})();
+
+/* ------------------------------------------------------------------
+   Who Gablewalk is for: its row takes the keyboard's focus only where it is wider than the window
+   ------------------------------------------------------------------ */
+(function () {
+  'use strict';
+  var row = document.querySelector('.who-row');
+  if (!row) return;
+  function reach() {
+    if (row.scrollWidth > row.clientWidth + 1) row.setAttribute('tabindex', '0');
+    else row.removeAttribute('tabindex');
+  }
+  window.addEventListener('resize', reach);
+  window.addEventListener('load', reach);
+  reach();
 })();
 
 /* ------------------------------------------------------------------
