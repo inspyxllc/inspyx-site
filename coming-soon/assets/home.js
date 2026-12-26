@@ -1,4 +1,4 @@
-/* The Gablewalk home page: the four videos, the waitlist form and the promise's place under the first
+/* The Gablewalk home page: its videos (the four rows and the leak), the waitlist form and the promise's place under the first
    screen's buttons. Plain JavaScript, no libraries. The words all live in index.html.
    The page loads the minified copy of this file, home.min.<hash>.js (the first 8 of its SHA-256): after a change here,
    make it again with esbuild --minify and name it in index.html and vercel.json. */
@@ -12,13 +12,13 @@ var WIDE_Q = '(min-width: 960px) and (min-height: 520px)';
 if (doc.documentElement.hasAttribute('data-billing')) return;
 
 /* ------------------------------------------------------------------
-   The four videos
+   The videos
    ------------------------------------------------------------------ */
 (function () {
   'use strict';
   var small = window.matchMedia('(max-width: 719px) and (orientation: portrait)');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var items = Array.prototype.map.call(document.querySelectorAll('[data-row-video] .nr-media'), function (box) {
+  var items = Array.prototype.map.call(document.querySelectorAll('[data-row-video] .nr-media, .leak-media'), function (box) {
     var v = box.querySelector('video');
     var it = { box: box, v: v, pp: box.querySelector('.nv-pp'), big: box.querySelector('.nv-big'), hear: box.querySelector('.nv-hear'), seen: false, held: false, asked: still };
     v.muted = true;
