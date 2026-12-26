@@ -256,12 +256,13 @@ async function others(browser, wh) {
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   const stills = (page) => page.evaluate(() => [...document.querySelectorAll('.nv-still img')].every((i) => i.complete && i.naturalWidth > 0));
   const bigs = (page) => page.evaluate(() => [...document.querySelectorAll('.nv-big')].filter((b) => getComputedStyle(b).display !== 'none').length);
-  const through = async (page) => { for (let i = 0; i < NAMES.length; i++) { await goto(page, i); await sleep(350); } };
+  const through = async (page) => { for (let i = 0; i < NAMES.length; i++) { await goto(page, i); await sleep(350); } await page.evaluate(() => document.querySelector('.leak-media').scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(350); };
+  const ALL = NAMES.length + 1;   // the rows, and the leak in the agents section, which plays by the same script
   const tap = async (page) => { await goto(page, 0); await sleep(200); await page.locator('.nv-big').first().click(); return moves(page, 0); };
   {
     const { ctx, page, errs, asked } = await open(browser, wh, { still: true });
     await through(page);
-    say('reduce motion: nothing is asked for, a still picture and a large play button in every row', asked.length === 0 && await until(() => stills(page)) && await bigs(page) === NAMES.length, asked.join(' ') + ' ' + await bigs(page));
+    say('reduce motion: nothing is asked for, a still picture and a large play button in every row and on the leak', asked.length === 0 && await until(() => stills(page)) && await bigs(page) === ALL, asked.join(' ') + ' ' + await bigs(page));
     say('reduce motion: one tap plays', await tap(page));
     await goto(page, 1); await sleep(300);
     const big = page.locator('.nv-big').nth(1);
@@ -278,7 +279,7 @@ async function others(browser, wh) {
       HTMLMediaElement.prototype.play = function () { return touched ? real.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
     } });
     await through(page);
-    say('refused autoplay: a still picture and a large play button', await until(async () => await bigs(page) === NAMES.length) && await stills(page), String(await bigs(page)));
+    say('refused autoplay: a still picture and a large play button', await until(async () => await bigs(page) === ALL) && await stills(page), String(await bigs(page)));
     say('refused autoplay: one tap plays', await tap(page));
     await ctx.close();
   }
