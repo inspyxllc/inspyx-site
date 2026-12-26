@@ -36,6 +36,7 @@
     });
     if (shown && typeof shown.scrollIntoView === 'function') {
       try { shown.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { shown.scrollIntoView(); }
+      showInHost(shown);
     }
   };
 
@@ -44,6 +45,15 @@
   // A try: reading window.top is allowed cross-origin, but a sandboxed frame may refuse anything else.
   var framed = false;
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  // This page can't scroll the site it is shown in, so the host's embed.js is asked to: to [el], or to the top. A spot is
+  // no secret, and the host may be any site.
+  function showInHost(el) {
+    if (!framed) return;
+    var top = el ? Math.max(0, Math.round(el.getBoundingClientRect().top + window.pageYOffset)) : 0;
+    try { window.parent.postMessage({ type: 'gablewalk-show', top: top }, '*'); } catch (e) { /* no parent to tell */ }
+  }
+  // The answer to Book takes the form's place, at the top of the page.
+  function toTop() { window.scrollTo(0, 0); showInHost(null); }
   // Stripe refuses frames, and a page inside another site's frame may not read or steer the window above it. So in a
   // frame the payment goes to a tab opened by the click itself (only a click's own moment may open one: after the
   // booking call the browser would block it), then to the top window (written, never read), then to a link the client taps.
@@ -632,7 +642,7 @@
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
         state('booked');
-        window.scrollTo(0, 0);
+        toTop();
         return;
       }
       if (r.status === 409 && r.body.error === 'taken') {
@@ -646,8 +656,8 @@
         }
         drawDays(); say('taken'); return;
       }
-      if (r.status === 404) { state('gone'); return; }
-      if (r.status === 429) { state('slow'); return; }
+      if (r.status === 404) { state('gone'); toTop(); return; }
+      if (r.status === 429) { state('slow'); toTop(); return; }
       if (r.status === 400 && r.body.error === 'details') { say((r.body.missing || []).indexOf('client.phone') >= 0 ? 'phone' : 'missing'); return; }
       say('failed');
     });

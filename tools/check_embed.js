@@ -37,6 +37,10 @@ const HOST_PAGE = '<!DOCTYPE html><html><body><h1>Rivera Home Inspections</h1>' 
 // its height (the message that would then be lost).
 const LATE_PAGE = '<!DOCTYPE html><html><body><iframe id="a" data-gablewalk src="' + SITE + '/book/morales" style="width:100%;min-height:900px;border:0" title="Book"></iframe>' +
   '<script>setTimeout(function () { var s = document.createElement("script"); s.src = "' + SITE + '/assets/embed.js"; document.body.appendChild(s); }, 2500);</script></body></html>';
+// A long website around the form, on a phone: many services make the form one tall column.
+const LONG_PAGE = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><div style="height:700px">Menu</div>' +
+  '<iframe id="a" data-gablewalk src="' + SITE + '/book/morales" style="width:100%;min-height:900px;border:0" title="Book"></iframe><script src="' + SITE + '/assets/embed.js" async></script>' +
+  '<div style="height:900px">Footer</div></body></html>';
 const FULL = { kind: 'full', nowCents: 60000, laterCents: 0, holdMinutes: 30, refundHoursBefore: null, consentVersion: null, consentWords: null };
 
 async function newContext(browser, opts) {
@@ -60,12 +64,18 @@ async function newContext(browser, opts) {
       if (body.action === 'book') {
         // Slow, as the real one is: by the time it answers, the click's own moment to open a tab is long gone.
         await new Promise((r) => setTimeout(r, 800));
+        if (o.booked) return reply({ state: 'booked', startsAt: T0, endsAt: T0 + 180 * 60000, totalCents: 45000 });
         return reply({ state: 'pay', url: 'https://checkout.stripe.com/c/pay/cs_test_1', payUntil: Date.now() + 1860000 });
+      }
+      if (o.many) {
+        const more = Array.from({ length: 12 }, (_, i) => ({ id: 's' + i, name: 'Service number ' + (i + 1), description: 'What this one covers, in a line or two for the client to read.', feeCents: 10000, minutes: 60, parentId: null, asks: [] }));
+        return reply(Object.assign({}, PAGE, { services: PAGE.services.concat(more) }));
       }
       return reply(PAGE);
     }
     if (u.origin === 'https://checkout.stripe.com') return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe stand-in</title>' });
     if (u.origin === HOST && u.pathname === '/late') return route.fulfill({ status: 200, contentType: 'text/html', body: LATE_PAGE });
+    if (u.origin === HOST && u.pathname === '/long') return route.fulfill({ status: 200, contentType: 'text/html', body: LONG_PAGE });
     if (u.origin === HOST) return route.fulfill({ status: 200, contentType: 'text/html', body: HOST_PAGE });
     if (u.origin === SITE) {
       const r = await fetch(LOCAL + u.pathname + u.search);
@@ -85,7 +95,7 @@ async function newContext(browser, opts) {
   // ---- embed.js: the guard, read as written, so a loosened guard fails even where no browser could forge the case
   const src = fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'assets', 'embed.js'), 'utf8');
   ok('embed.js believes only gablewalk.com, and only the frame the message came from', /event\.origin !== ORIGIN\) return/.test(src) && /ORIGIN = 'https:\/\/gablewalk\.com'/.test(src) && /contentWindow === event\.source/.test(src) && /iframe\[data-gablewalk\]/.test(src));
-  ok('embed.js clamps the height to 400 to 4000, has no dependencies and writes no markup', /MIN = 400, MAX = 4000/.test(src) && !/require|import |innerHTML|eval\(|document\.write/.test(src));
+  ok('embed.js clamps the height to 400 to 12000, has no dependencies and writes no markup', /MIN = 400, MAX = 12000/.test(src) && !/require|import |innerHTML|eval\(|document\.write/.test(src));
   const bookJs = fs.readFileSync(path.join(__dirname, '..', 'coming-soon', 'assets', 'book.js'), 'utf8');
   ok('book.js sends Stripe through leave() (the top window, never the frame), and nowhere else assigns the address', /leave\(r\.body\.url\)/.test(bookJs) && !/top\.location\.assign|top\.location\)/.test(bookJs));
 
@@ -105,13 +115,13 @@ async function newContext(browser, opts) {
     await page.waitForTimeout(600);
     const h = await fa.evaluate(() => Math.ceil(document.querySelector('[data-bk]').getBoundingClientRect().height));
     const ha = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10));
-    ok('the frame is set to the page\'s own height (within 400 to 4000)', ha === Math.min(4000, Math.max(400, h)) && h > 0, JSON.stringify({ h, ha }));
+    ok('the frame is set to the page\'s own height (within 400 to 12000)', ha === Math.min(12000, Math.max(400, h)) && h > 0, JSON.stringify({ h, ha }));
     // The page changes size: the frame follows.
     const before = ha;
     await fa.evaluate(() => { const d = document.createElement('div'); d.style.height = '1500px'; document.querySelector('[data-bk]').appendChild(d); });
     await page.waitForTimeout(500);
     const grown = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10));
-    ok('when the page grows, the frame grows with it', grown >= before + 1400 && grown <= 4000, JSON.stringify({ before, grown }));
+    ok('when the page grows, the frame grows with it', grown >= before + 1400 && grown <= 12000, JSON.stringify({ before, grown }));
     ok('a link that leaves the page (Terms, Privacy) opens in a new tab, not inside the frame', await fa.evaluate(() => [].slice.call(document.querySelectorAll('[data-bk] a[href]')).filter((a) => a.getAttribute('href').charAt(0) !== '#').every((a) => a.target === '_blank' && /noopener/.test(a.rel))));
 
     // The guards: wrong origin, wrong frame, size limits.
@@ -136,7 +146,7 @@ async function newContext(browser, opts) {
     await fb.evaluate(() => parent.postMessage({ type: 'gablewalk-height', height: 'tall' }, '*'));
     await fb.evaluate(() => parent.postMessage('gablewalk-height', '*'));
     await page.waitForTimeout(150);
-    ok('the height is held between 400 and 4000, and other messages are ignored', big === 4000 && small === 400 && (await sizeOf('b')) === 400, JSON.stringify([big, small, await sizeOf('b')]));
+    ok('the height is held between 400 and 12000, and other messages are ignored', big === 12000 && small === 400 && (await sizeOf('b')) === 400, JSON.stringify([big, small, await sizeOf('b')]));
 
     // Only a booking page may be framed.
     const fc = page.frames().find((f) => f.parentFrame() && f.url().includes('pricing'));
@@ -159,6 +169,51 @@ async function newContext(browser, opts) {
     await page.waitForFunction(() => parseInt(document.getElementById('a').style.height, 10) >= 400, null, { timeout: 8000 }).catch(() => {});
     const late = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10) || 0);
     ok('a frame that spoke before the embed script started is still sized (the script asks, the page answers)', early === '' && late >= 400, JSON.stringify({ early, late }));
+    await ctx.close();
+  }
+
+  // ---- booking from inside another site's page (2026-12-26, found on a real test website): the frame shrinks when the
+  // form gives way to "You're booked", and the client, down at the Book button, was left looking at an empty space.
+  for (const size of [{ width: 1000, height: 760 }, { width: 390, height: 700 }]) {
+    const { ctx, stray } = await newContext(browser, { booked: true, many: size.width < 500 });
+    const page = await ctx.newPage();
+    await page.setViewportSize(size);
+    await page.goto(HOST + '/long');
+    const f = page.frames().find((x) => x.parentFrame() && x.url().includes('/book/morales'));
+    await f.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
+    await page.waitForTimeout(400);
+    const at = size.width + ' wide';
+    // Where a part of the framed page is on the client's own screen.
+    const onScreen = async (sel) => {
+      const b = await f.evaluate((q) => { const r = [].slice.call(document.querySelectorAll(q)).filter((e) => e.offsetParent !== null)[0]; if (!r) return null; const c = r.getBoundingClientRect(); return { top: c.top, bottom: c.bottom }; }, sel);
+      const top = await page.evaluate(() => document.getElementById('a').getBoundingClientRect().top);
+      return b && { top: Math.round(top + b.top), bottom: Math.round(top + b.bottom) };
+    };
+    const inView = (b) => !!b && b.top >= 0 && b.bottom <= size.height;
+    if (size.width < 500) {
+      // A browser holds back a frame that is off the screen; it says its height as the client reaches it.
+      await page.evaluate(() => document.getElementById('a').scrollIntoView());
+      await page.waitForTimeout(500);
+      const s = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10));
+      const need = await f.evaluate(() => Math.ceil(document.querySelector('[data-bk]').getBoundingClientRect().height));
+      ok('on a phone a long list of services still fits the frame whole, past 4000 (' + at + ')', need > 4000 && s === need, JSON.stringify({ need, s }));
+    }
+    await f.click('[data-book]');
+    await page.waitForTimeout(700);
+    const missing = await onScreen('[data-say]:not([hidden])');
+    ok('Book with nothing filled in: what is missing is said on the client\'s screen (' + at + ')', inView(missing), JSON.stringify(missing));
+    await f.click('.bk-time >> nth=0');
+    await f.check('input[name="bk-main"][value="home"]');
+    for (const [id, v] of [['name', 'Jordan Lee'], ['email', 'jordan@example.com'], ['phone', '(512) 555-0142'], ['street', '1842 Willow Creek Dr'], ['city', 'Austin'], ['state', 'TX'], ['zip', '78704']]) await f.fill('#bk-' + id, v);
+    await page.waitForTimeout(400);
+    await f.click('[data-book]');
+    await f.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 });
+    await page.waitForTimeout(500);
+    const done = await onScreen('[data-state="booked"] h1');
+    const frameH = await page.evaluate(() => Math.round(document.getElementById('a').getBoundingClientRect().height));
+    ok('after booking, "You\'re booked" is on the client\'s screen (' + at + ')', inView(done), JSON.stringify(done));
+    ok('...and the frame shrinks to it, with no empty space the size of the form (' + at + ')', frameH <= 600, String(frameH));
+    ok('...and nothing else left (' + at + ')', stray.length === 0, stray.join(' '));
     await ctx.close();
   }
 
