@@ -279,7 +279,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'Play the video', 'See a sample report', 'See the sample forms', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'Opens with one tap.', 'Most urgent first.', 'Repair requests, built in.', 'See a sample report', 'See the sample forms', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -323,14 +323,7 @@ async function open(browser, opts) {
       loaded: [...document.querySelectorAll('.agents .ag-view img')].filter((i) => i.complete && i.naturalWidth > 0).length,
       to: (document.querySelector('.agents .ag-go a') || { getAttribute: () => null }).getAttribute('href'), sw: document.documentElement.scrollWidth }));
     ok(w + ' x ' + h + ': the agents and who-it-is-for sections are on the page, the three pictures load, the sample button goes to /sample, nothing scrolls sideways', r.sections === 2 && r.loaded === 3 && r.to === '/sample' && r.sw === w && errs.length === 0, JSON.stringify(r) + ' ' + errs.join(' | '));
-    // its dark block (2026-12-26, Ro's pick): the leak's video asks for its file only as it nears, plays muted once seen, and pauses by its button
-    const leak = () => page.evaluate(() => { const m = document.querySelector('.leak-media'), v = m.querySelector('video'), b = m.querySelector('.nv-pp').getBoundingClientRect(); return { src: v.getAttribute('src'), on: !v.paused, muted: v.muted, shown: m.classList.contains('started'), t: v.currentTime, w: b.width, h: b.height }; });
-    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.leak-media').scrollIntoView({ block: 'center' }); });
-    let l = await leak();
-    for (let k = 0; k < 50 && !(l.shown && l.on && l.t > 0.2); k++) { await page.waitForTimeout(100); l = await leak(); }
-    ok(w + ' x ' + h + ': the leak plays by itself, muted, with a button of 44 px', l.on && l.muted && l.shown && l.t > 0.2 && l.w >= 44 && l.h >= 44, JSON.stringify(l));
-    await page.locator('.leak-media .nv-pp').click();
-    ok(w + ' x ' + h + ': its button pauses it', await page.evaluate(() => document.querySelector('.leak-media video').paused));
+    ok(w + ' x ' + h + ': its dark block holds no video and no picture', await page.evaluate(() => { const b = document.querySelector('.ag-dark'); return !!b && !b.querySelector('video, img, figure'); }));
     await ctx.close();
   }
 
