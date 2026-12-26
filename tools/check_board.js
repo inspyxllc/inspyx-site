@@ -210,7 +210,10 @@ module.exports = async function (browser, url, ok) {
       if (kind === 'side') good = good && r.gap >= 28 && r.w <= 961 && r.w <= 1.5 * r.head && r.r - 0.1 * r.w / 43.7 <= r.barRight + 1 && r.l > r.wordsRight && r.b <= h;
       if (kind === 'held') good = good && r.l > r.wordsRight && r.r - r.l >= 230 && r.b <= h;
       if (kind === 'under') good = good && r.t > r.wordsBottom && r.w <= 761 && r.b <= h;
-      if (kind === 'tall') good = good && r.t > r.wordsBottom && Math.abs(r.l - 12) <= 2 && Math.abs(w - r.r - 12) <= 2 && r.hero - r.bd >= 31;
+      /* (the tall board is the window's width less 12 px each side; on a phone too short for the words with their two rows of
+         buttons it is drawn smaller, centred, no less than 80% of that, and on phones 620 px high or more it is whole on
+         the first screen, 2026-12-26) */
+      if (kind === 'tall') good = good && r.t > r.wordsBottom && r.l >= 10 && Math.abs(r.l - (w - r.r)) <= 2 && r.r - r.l >= 0.8 * (w - 24) && (h < 620 || r.b <= h) && r.hero - r.bd >= 31;
     }
     ok('board ' + w + 'x' + h + ' (' + kind + '): in its place, clear of the words, nothing scrolls sideways', good, JSON.stringify(r) + ' ' + errs.join(' | '));
     await ctx.close();

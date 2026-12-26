@@ -39,18 +39,26 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
   never while the page loads; it plays at half in view. The Report Writer's (sorting two inspections) is 16:10, and 4:5 on an upright phone (`.nr-clip`). "Hear Mia" / "Hear Spex" start it over with sound. Where
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.
+  The Spex video (`attic-*`) was drawn again on 2026-12-26, brighter and with a larger phone, from the attic scene in
+  commit b71b396 (`tools/scenes/`); its sound is the earlier file's, copied unchanged.
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
 - **For agents and their clients** (`.agents`): three screens of the sample report, three points and a button to /sample.
   Below 960 px wide (or under 520 px tall) the three screens are one row to swipe. The board's Report Writer badge
   goes to this section's heading.
-- **Who Gablewalk is for** (`.who`): six kinds of inspectors, above the guide links; one lined card on phones and tablets.
+- **The first screen's buttons:** "Start your plan" alone on its line; "Try Spex now" and "Try Mia now" under it, a
+  quieter matching pair. On an upright phone too short for the words and the whole board, the board is drawn smaller.
+- **Who Gablewalk is for** (`.who`): three tiles (solo, teams, large companies), a picture over words, and one line
+  under them; a sideways swipe row under 960 px. Pictures: `assets/home/who-*.webp` (a photo; the real `/calendar` day
+  and `/today` review list captured with stand-in server answers and made-up data, framed as a window).
+- **Between phone and computer** (521-959 px, or a low wide window): every section's ground runs the window's width;
+  the first screen keeps the phone's column and the sections under it a 680 px one.
 - **The report on three devices** (`.ag-show`, 2026-12-25): a phone, a tablet and a laptop, each holding `/report-demo`, the
   real report page and repair request on the made-up sample (`report-demo.html`, `assets/report-demo.js`). The one in front
   plays itself and the next follows; "Try it yourself" hands it over, at full size on a phone. Nothing is sent, and no
   step goes into the Back button. The still pictures: `tools/agent_pictures.js`. Checks: `tools/check_home_report.js`.
-- **After the rows:** the agents section, who Gablewalk is for, the guide links, then the plan buttons in one centred column and the
-  footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
+- **After the rows:** the agents section, who Gablewalk is for, the plan buttons in one centred column, the guide links
+  (a small row on the footer's black, `nav.guides-home`) and the footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
   `tools/report_pictures.js` made the pictures of the product shot that stood here until 2026-12-25.
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own
   database (Supabase), with the project's publishable key. See `../backend/waitlist/schema.sql`.
