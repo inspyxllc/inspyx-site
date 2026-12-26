@@ -399,7 +399,7 @@
     box.classList.add('bk-pending'); box.setAttribute('aria-busy', 'true');
     var ids = pickedIds();
     if (!ids.length || preview) {
-      if (preview) { drawQuote(sampleQuote()); quotedFor = choicesKey(); }
+      if (preview) { drawQuote(sampleQuote()); drawTravel(null); quotedFor = choicesKey(); }
       pending = null; pendingKey = null;
       return Promise.resolve(quotedFor !== null);
     }
@@ -417,6 +417,7 @@
       if (priced) {
         tooLargeFor = null; drawSize(null);
         drawQuote(r.body.quote); quotedFor = key;
+        drawTravel(r.body.travel || null, f.zip);
         drawPay(r.body.pay || null);
         setAll('code', code || '');
         codeSay(!code ? null : r.body.quote.discount === true ? 'on' : 'off');
@@ -438,6 +439,13 @@
     });
     saveSoon();
     return pending;
+  }
+  /* A fee by the mile (the server works out the miles, in a straight line, and what they add): said under the total,
+     or said to be left out when the home's ZIP code isn't known yet or couldn't be placed. */
+  function drawTravel(t, zip) {
+    var which = !t ? '' : typeof t.miles === 'number' ? (t.cents > 0 ? 'fee' : 'free') : zip ? 'unknown' : 'zip';
+    [].forEach.call(main.querySelectorAll('[data-travel]'), function (p) { p.hidden = p.getAttribute('data-travel') !== which; });
+    if (which === 'fee' || which === 'free') { setAll('miles', String(t.miles)); setAll('travel', money(t.cents || 0)); }
   }
   function drawQuote(q) {
     var box = $('[data-quote]', main), list = $('[data-lines]', box);
