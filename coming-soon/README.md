@@ -242,8 +242,7 @@ entry brings its section up and marks it).
 **Changing a word on these pages.** Only with Moises's approval. Change the page, then run
 `node tools/check_pages.js --keep` to write the new `tools/page_words.json`, and name his approval and its
 date in the commit. A changed word without that fails the checks, which is the point.
-One check on the home page (`check_home.js`) looks for the promise's lines in `pricing.html` as they are
-written, tags included: `<h2>Faster reports, or three months free</h2>` must stay bare, with no class or id.
+The "three months free" promise came off every page on Moises's word (2026-12-26); `check_home.js` checks it stays off.
 
 ## Signing in on the website (/signin and /account)
 
