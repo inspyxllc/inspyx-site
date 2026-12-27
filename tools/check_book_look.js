@@ -132,6 +132,19 @@ async function settings(browser, answers, o = {}) {
     await no.ctx.close();
   });
 
+  await group('their own form, and a home larger than any price', async () => {
+    const services = [Object.assign({}, PAGE.services[0], { asks: ['squareFeet'] })];
+    const { ctx, page, calls } = await book(browser, { form: FORM, services }, { quote: (b) => ((b.facts || {}).squareFeet > 3000 ? { status: 409, body: { error: 'size', most: 3000 } } : null) });
+    await page.fill('#bk-sqft', '4100'); await page.check('input[name="bk-main"][value="home"]'); await page.click('.bk-time >> nth=0');
+    await page.waitForSelector('[data-size]', { state: 'visible' });
+    ok('it says who to ask, where it can be read', (await page.textContent('[data-size]')).includes('3,000 square feet') && (await page.isHidden('[data-quote]')) && !calls.some((c) => c.action === 'book'));
+    ok('the size is asked once', (await page.locator('#bk-sqft:visible').count()) === 1 && (await page.isHidden('[data-ask="squareFeet"]')));
+    await page.fill('#bk-sqft', '2100'); await page.locator('#bk-sqft').blur();
+    await page.waitForSelector('[data-quote]', { state: 'visible' });
+    ok('a home that has a price gets it, and the line goes', await page.isHidden('[data-size]'));
+    await ctx.close();
+  });
+
   for (const w of [1280, 390]) await group('their own form, ' + w + ' wide', async () => {
     const { ctx, page, errs, calls } = await book(browser, { form: FORM }, { w });
     const labels = await page.$$eval('.cf .cf-label', (l) => l.map((e) => e.textContent.replace(' *', '')));
@@ -143,6 +156,9 @@ async function settings(browser, answers, o = {}) {
       ok('first and last name side by side, as theirs are', a === b, [a, b]);
     }
     await shot(page, 'copy-' + w);
+    await page.click('[data-qform] summary');
+    ok(w + ': a question can still be asked, under their form', (await page.isVisible('#ask-message')) && await page.evaluate(() => document.querySelector('[data-qform]').getBoundingClientRect().top > document.querySelector('[data-book]').getBoundingClientRect().bottom));
+    await page.click('[data-qform] summary');
     const box = (label) => page.getByLabel(label, { exact: false }).first();
     await box('First Name').fill('Jordan'); await box('Last Name').fill('Lee'); await box('Email').fill('jordan@example.com'); await box('Property Address').fill('1842 Willow Creek Dr');
     await page.fill('#bk-city', 'Austin'); await page.fill('#bk-state', 'TX'); await page.fill('#bk-zip', '78704');

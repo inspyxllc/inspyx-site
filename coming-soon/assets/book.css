@@ -241,6 +241,7 @@ p.bk-state { margin: 0; }
 
 /* ---- "Ask a question" ---- */
 .bk-ask { border: 1px solid var(--bk-line); border-radius: var(--bk-box-r); padding: 0 22px; }
+.bk-flow > .bk-ask { margin-top: 28px; }
 .bk-ask summary { display: flex; align-items: center; min-height: 54px; font-weight: 600; cursor: pointer; }
 .bk-ask form, .bk-ask [data-qform-fields] { display: grid; gap: 14px; }
 .bk-ask form { padding: 4px 0 20px; }

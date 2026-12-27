@@ -215,9 +215,11 @@
     if (!hasNotes) lacking();
     if (split) rest();
 
-    // The texting yes and the price stand just above the button.
-    [$('.bk-consent', main), $('[data-quote]', main)].forEach(function (e) { grid.parentNode.insertBefore(e, $('[data-pay]', main)); });
+    // The texting yes and the price stand just above the button, and so does what is said when a home has no price.
+    [$('.bk-consent', main), $('[data-size]', main), $('[data-quote]', main)].forEach(function (e) { grid.parentNode.insertBefore(e, $('[data-pay]', main)); });
     [].forEach.call(flow.querySelectorAll('.bk-step'), function (s) { s.hidden = true; });
+    // Beside it only our summary goes: "Ask a question" stays, under the form.
+    flow.appendChild($('[data-qform]', main));
     $('.bk-side', main).hidden = true;
   }
 
