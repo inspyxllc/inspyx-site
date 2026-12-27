@@ -270,6 +270,22 @@ async function open(browser, o) {
     await typed('Dave, one'); await o.page.click('[data-sign-save]'); await o.page.waitForTimeout(150); await typed('Dave, two');
     await o.page.waitForTimeout(1000);
     ok('a signature typed on while it saves stays', (await sig.textContent()) === 'Dave, two' && o.asked.filter((a) => a.action === 'look').pop().look.sign[0] === 'Dave, one' && o.errs.length === 0, JSON.stringify([await sig.textContent(), o.errs]));
+    // The signature saved and the look taken off at once: one after the other, and what came last holds.
+    await o.page.evaluate(() => { document.querySelector('[data-sign-save]').click(); document.querySelector('[data-look-off]').click(); });
+    await o.page.waitForTimeout(1800);
+    ok('one change of the look at a time', o.asked.filter((a) => a.action === 'look').pop().look.sign[0] === 'Dave, two' && await o.page.isEnabled('[data-look-off]'));
+    await o.page.click('[data-look-off]'); await o.page.waitForTimeout(1000);
+    ok('…and taken off after it, it is off and can be put back', o.asked.filter((a) => a.action === 'look').pop().look === null && await o.page.isVisible('[data-look-back]'));
+    await o.ctx.close();
+    // Only the signature changed, then another use picked: it stays, and so does the choice about the look.
+    o = await open(browser, {});
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-sign] .emb-box').evaluate((b) => { b.innerHTML = '<div>Dave, mine</div>'; b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    ok('a signature changed in the review stays when another use is picked', (await o.page.textContent('[data-step="review"] [data-sign] .emb-box')) === 'Dave, mine' && /^Hey/.test(await o.page.textContent('[data-step="review"] [data-words] .emb-box')));
     await o.ctx.close();
     o = await open(browser, { failAs: true });
     await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });

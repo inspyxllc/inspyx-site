@@ -217,9 +217,12 @@
     return auth.ask('email-bring', body, DEADLINE).then(function (r) { if (r === null) { window.location.replace('/signin'); throw new Error('out'); } return r; });
   }
   function state() {
+    var at = changes;
     return ask({ action: 'get' }).then(function (r) {
       if (r.status !== 200 || !r.json) return;
-      look = r.json.look || null; standard = r.json.standard || standard;
+      // Asked before a change of the look was: what it says of the look is old.
+      if (at === changes && waiting === 0) look = r.json.look || null;
+      standard = r.json.standard || standard;
       $('[data-forward]', root).hidden = !r.json.address;
       $('[data-address]', root).textContent = r.json.address || '';
       inbox(r.json.inbox || []);
@@ -247,7 +250,16 @@
     $('[data-look-edit]', box).hidden = !look;
     if (look && !lookSign.touched) lookSign.set(look.sign.join('\n'));
   }
+  /* One change of the look at a time, in the order they were asked for; the buttons that change it wait. */
+  var looks = Promise.resolve(), changes = 0, waiting = 0;
+  function lookBusy(n) { waiting += n; all('[data-sign-save], [data-look-off], [data-look-back]').forEach(function (b) { b.disabled = waiting > 0; }); }
   function setLook(l) {
+    changes++; lookBusy(1);
+    var done = looks.then(function () { return keepLook(l); });
+    looks = done.then(function () { lookBusy(-1); });
+    return done;
+  }
+  function keepLook(l) {
     return ask({ action: 'look', look: l }).then(function (r) {
       if (r.status !== 200) return false;
       if (l === null) put = look; else put = null;
@@ -266,7 +278,7 @@
   $('[data-look-back]').addEventListener('click', function () { if (put) setLook(put); });
 
   // ---- one old email ----------------------------------------------------------------------------------------------
-  var source = null, got = null, subjectBox, bodyBox, signBox, timer = 0, round = 0;
+  var source = null, got = null, subjectBox, bodyBox, signBox, timer = 0, round = 0, chose = false;   // [chose]: the inspector said whether to use its look
   function step(name) { showOne(root, 'data-step', name); }
   function bad(which) { showOne(root, 'data-bring-bad', which || ''); }
   /* Nothing on the review can be pressed or typed while an answer that changes it is on its way. */
@@ -284,7 +296,7 @@
         var mended = !!as && !!got && bodyBox && (subjectBox.touched || bodyBox.touched), asks = got && got.asks;
         got = r.json.email;
         if (mended) got.asks = asks;
-        review(mended); return;
+        review(mended, !!as); return;
       }
       if (as) { stay(); return; }
       step('start');
@@ -332,8 +344,10 @@
   });
 
   var isMessage = function () { return E.ids.indexOf(got.kind) >= 0; };
-  function review(mended) {
+  /* [mended]: the words in the boxes stay; [again]: it is the same email, for another use. */
+  function review(mended, again) {
     step('review');
+    if (!again) chose = false;
     var kind = $('[data-kind]', root); kind.value = got.kind;
     showOne(root, 'data-kind-say', got.kind === 'report' ? 'report' : got.kind === 'other' ? 'other' : got.sure ? '' : 'unsure');
     var words = isMessage();
@@ -348,7 +362,7 @@
       subjectBox.set(got.subject || (standard[got.kind] && standard[got.kind].subject) || '');
       bodyBox.set(got.body, got.asks);
     }
-    if (!mended || !signBox.touched) signBox.set(got.look.sign.join('\n'));
+    if (!again || !signBox.touched) signBox.set(got.look.sign.join('\n'));
     questions(words);
     var watch = $('[data-watch]', root), list = $('[data-watch-list]', root);
     watch.hidden = got.watch.length === 0; list.textContent = '';
@@ -362,7 +376,7 @@
     $('[data-review-row]', root).hidden = !offer; $('[data-review-link]', root).textContent = offer ? url : '';
     // The first look brought in stays, unless this one has their logo or their colors and that one had none.
     var drawn = function (l) { return (l.logo ? 2 : 0) + (l.top || l.foot || l.page !== l.card ? 1 : 0); };
-    $('[data-use-look]', root).checked = !look || !words || drawn(got.look) > drawn(look);
+    if (!again || !words || !chose) $('[data-use-look]', root).checked = !look || !words || drawn(got.look) > drawn(look);
     signs();
     $('[data-no-logo]', root).hidden = !got.logoMissing;
     $('[data-use-bad]', root).hidden = true; showOne(root, 'data-words-bad', '');
@@ -393,7 +407,7 @@
   }
   $('[data-kind]', root).addEventListener('change', function (e) { read(source, e.target.value); });
   function signs() { $('[data-sign-row]', root).hidden = !$('[data-use-look]', root).checked; }
-  $('[data-use-look]', root).addEventListener('change', function () { signs(); later(); });
+  $('[data-use-look]', root).addEventListener('change', function () { chose = true; signs(); later(); });
   /* [l] with the signature as it stands in [box]. */
   function signed(l, box) { var x = JSON.parse(JSON.stringify(l)); x.sign = box.get().split('\n').filter(Boolean); return x; }
   function later() { clearTimeout(timer); timer = setTimeout(preview, 450); }
