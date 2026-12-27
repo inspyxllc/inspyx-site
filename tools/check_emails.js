@@ -228,6 +228,25 @@ async function open(browser, o) {
     ok('…and put back', o.asked.filter((a) => a.action === 'look').pop().look.font === 'georgia');
     ok('their own emails: no errors in the console', o.errs.length === 0, o.errs.join(' | '));
     await o.ctx.close();
+    // The words of a message, emptied and typed in again: one line stays one line, whatever is bold or blank in it (Codex on #388).
+    o = await open(browser, { slow: 700 });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    const card = o.page.locator('[data-msg="booking_confirmed"]');
+    await card.locator('[data-edit] summary').click();
+    const setBody = (html) => card.locator('[data-words] .emb-box').evaluate((b, h) => { b.innerHTML = h; b.dispatchEvent(new Event('input', { bubbles: true })); }, html);
+    await setBody('Hello <b>client</b>, see <span data-blank="address">Address</span> soon.<br>Second line<br><br>After a gap<div>In its own line</div><div><br></div><div>Last</div>');
+    await card.locator('[data-words-save]').click();
+    await o.page.waitForTimeout(150);
+    // …and typing on while the save is on its way: the newer words stay, and the next save takes them.
+    await setBody('Typed while it saved');
+    await o.page.waitForTimeout(1200);
+    const sent = o.pushes.map((p) => p.data.messages.booking_confirmed.body);
+    ok('words lying loose in the box are one line, broken only where the inspector broke it', sent[0] === 'Hello **client**, see {{address}} soon.\nSecond line\n\nAfter a gap\nIn its own line\n\nLast', JSON.stringify(sent));
+    ok('words typed while a save is on its way are still there after it', (await card.locator('[data-words] .emb-box').textContent()) === 'Typed while it saved' && sent.length === 1, JSON.stringify(sent));
+    await card.locator('[data-words-save]').click();
+    await o.page.waitForTimeout(1200);
+    ok('…and the next save takes them', o.pushes[o.pushes.length - 1].data.messages.booking_confirmed.body === 'Typed while it saved' && o.pushes.length === 2 && o.errs.length === 0, JSON.stringify([o.pushes.length, o.errs]));
+    await o.ctx.close();
     // Nothing to read: said, and the page is where it was.
     o = await open(browser, { unread: 'empty' });
     await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });

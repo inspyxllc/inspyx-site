@@ -61,14 +61,14 @@
     s.classList.toggle('emb-gone', t === '');
     if (t !== '') inline(t, s, s.dataset.bold === '1', null, false);
   }
-  /* The words as the inspector left them, marked again. */
+  /* The words as the inspector left them, marked again: runs of text, false at a line break, null at a block's edge. */
   function escaped(t) { return t.replace(/[\\*[\]]/g, '\\$&'); }
   function runsOf(node, bold, href, out) {
     [].forEach.call(node.childNodes, function (n) {
       if (n.nodeType === 3) { var t = n.nodeValue.replace(/[\u200b\ue000-\uf8ff]/g, '').replace(/[\u00a0\r\n\t]/g, ' '); if (t !== '') out.push({ t: escaped(t), b: bold, href: href }); return; }
       if (n.nodeType !== 1) return;
       if (n.dataset.blank) { out.push({ t: '{{' + n.dataset.blank + '}}', b: bold, href: href }); return; }
-      if (n.tagName === 'BR') { if (n.nextSibling) out.push(null); return; }
+      if (n.tagName === 'BR') { if (n.nextSibling) out.push(false); return; }
       if (LINES.test(n.tagName)) { out.push(null); runsOf(n, bold, href, out); out.push(null); return; }
       runsOf(n, bold || /^(?:B|STRONG)$/.test(n.tagName), n.dataset.href || href, out);
     });
@@ -161,14 +161,19 @@
       },
       get: function () {
         if (o.subject) return runsOf(box, false, '', []).filter(Boolean).map(function (r) { return r.t.replace(/\\([\\*[\]])/g, '$1'); }).join('').replace(/\s+/g, ' ').trim();
-        var lines = [], taken = takenOut();
+        // Words, bold and blanks lying loose in the box (it was emptied and typed in again) are one line, up to a break.
+        var lines = [], taken = takenOut(), rows = [], loose = null;
         [].forEach.call(box.childNodes, function (n) {
-          var el = n.nodeType === 1 && LINES.test(n.tagName) ? n : null, holder = el;
+          if (n.nodeType === 1 && LINES.test(n.tagName)) { loose = null; rows.push([n, n]); return; }
+          if (!loose) { loose = make('div'); rows.push([null, loose]); }
+          loose.appendChild(n.cloneNode(true));
+        });
+        rows.forEach(function (row) {
+          var el = row[0], holder = row[1];
           if (el && taken.indexOf(el) >= 0) return;
-          if (!el) { holder = make('div'); holder.appendChild(n.cloneNode(true)); }
           var kind = el && el.dataset.kind || (el && el.tagName === 'LI' ? 'li' : 'p'), run = [], got = 0;
           var end = function (force) { if (run.length || force) { var t = markedLine(run, kind); if (t !== null) lines.push(t); got++; run = []; } };
-          runsOf(holder, false, '', []).forEach(function (r) { if (r === null) end(false); else run.push(r); });
+          runsOf(holder, false, '', []).forEach(function (r) { if (r) run.push(r); else end(r === false); });
           end(got === 0);
         });
         return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -406,6 +411,9 @@
     if (words && wordsProblem(s, b)) return;
     var useLook = $('[data-use-look]', root).checked, link = !$('[data-review-row]', root).hidden && $('[data-use-review]', root).checked ? got.reviewUrl : null;
     if (!words && !useLook) { start(); return; }
+    // Nothing can be typed that this save would miss.
+    var held = $('[data-step="review"]', root);
+    held.inert = true;
     button.disabled = true; $('[data-use-bad]', root).hidden = true;
     var from = source && source.id;
     (useLook ? setLook(signed(got.look, signBox)) : Promise.resolve(true)).then(function (kept) {
@@ -416,7 +424,7 @@
         if (link) d.googleReviewUrl = link;
       });
     }).then(function (kept) {
-      button.disabled = false;
+      held.inert = false; button.disabled = false;
       if (!kept) { $('[data-use-bad]', root).hidden = false; return; }
       if (from) ask({ action: 'drop', id: from }).then(state, state);
       E.again();
@@ -440,13 +448,18 @@
       var s = w.subject.get(), b = w.body.get(), problem = wordsProblem(s, b);
       showOne(box, 'data-words-bad', problem || '');
       if (problem) return;
-      E.save(function (d) { d.messages[id].subject = s; d.messages[id].body = b; }).then(function (kept) { if (kept) { w.subject.touched = w.body.touched = false; drawWords(); E.again(); } });
+      E.save(function (d) { d.messages[id].subject = s; d.messages[id].body = b; }).then(function (kept) { if (kept) { settled(w, s, b); drawWords(); E.again(); } });
     });
     $('[data-words-std]', box).addEventListener('click', function () {
+      var s = w.subject.get(), b = w.body.get();
       showOne(box, 'data-words-bad', '');
-      E.save(function (d) { delete d.messages[id].subject; delete d.messages[id].body; }).then(function (kept) { if (kept) { w.subject.touched = w.body.touched = false; w.has = undefined; drawWords(); E.again(); } });
+      E.save(function (d) { delete d.messages[id].subject; delete d.messages[id].body; }).then(function (kept) { if (kept) { settled(w, s, b); w.has = undefined; drawWords(); E.again(); } });
     });
   });
+  /* What was in the boxes when the save was asked for is done with; anything typed since is still theirs to save. */
+  function settled(w, s, b) {
+    if (w.subject.get() === s && w.body.get() === b) w.subject.touched = w.body.touched = false;
+  }
   function drawWords() {
     if (!E.loaded()) return;
     E.ids.forEach(function (id) {
