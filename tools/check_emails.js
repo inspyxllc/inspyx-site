@@ -20,6 +20,13 @@ function rowProblem(d) {
   }
   return null;
 }
+// An old email as the server reads it: its words with our blanks, one thing to decide, and its look.
+const LOOK = { v: 1, page: '#ffffff', card: '#ffffff', text: '#222222', heading: '#222222', link: '#7a3b12', font: 'georgia', size: 15, width: 600, radius: 0, top: null, logo: null,
+  button: { bg: '#7a3b12', ink: '#ffffff', radius: 4, align: 'left', full: false }, sign: ['**Dave Rivera**', 'Rivera Inspections'], foot: null };
+const ASK = '\ue020', A0 = '\ue100';
+const OLD = { kind: 'booking_confirmed', sure: true, subject: 'All set for {{date}}', body: 'Hey {{client_first_name}},\n\n**You are on** for {{date}} at {{time}}, {{address}}.\n\n' + ASK + A0 + '\n\n- Leave the gate unlocked\n- Bring [our list](https://rivera.example/list)\n\n[Sign here]({{link}})\n\nCheers,',
+  watch: [], asks: [{ id: 0, say: 'code', hit: '4471', text: 'Lockbox code: 4471.', pick: 'drop', keep: 'Lockbox code: 4471.', blank: '' }], swaps: [{ from: 'Dana', to: '{{client_first_name}}' }], left: [{ what: 'Kristen Vollmer', why: 'agent' }],
+  look: LOOK, reviewUrl: '', template: false, logoMissing: false };
 async function open(browser, o) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const signIn = o.member
@@ -33,13 +40,26 @@ async function open(browser, o) {
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await page.route('**/functions/v1/sync', async (r) => { const b = JSON.parse(r.request().postData() || '{}'); (b.push || []).forEach((x) => pushes.push(x)); if (o.slow && (b.push || []).length) await new Promise((d) => setTimeout(d, o.slow)); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ rows: o.rows || [], next: null, more: false }) }); });
   await page.route('**/functions/v1/automation-preview', (r) => { previews.push(JSON.parse(r.request().postData() || '{}')); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ subject: 'Subject <b>x</b>', html: o.html === undefined ? '<p>x</p>' : o.html, text: 'Line one\n\nLine two' }) }); });
+  // The inspector's own emails: what is kept (its look), and the reading of one.
+  const asked = [];
+  let look = o.look || null, inbox = o.inbox || [];
+  await page.route('**/functions/v1/email-bring', async (r) => {
+    const b = JSON.parse(r.request().postData() || '{}'); asked.push(b);
+    if (o.slowBring && b.action !== 'get') await new Promise((d) => setTimeout(d, o.slowBring));
+    if (o.failAs && b.as) return r.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    const send = (status, body) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (b.action === 'read') { if (o.unread) return send(400, { error: o.unread }); return send(200, { email: Object.assign({}, OLD, o.email || {}, b.as ? { kind: b.as, sure: true } : {}) }); }
+    if (b.action === 'look') { look = b.look; return send(200, { look }); }
+    if (b.action === 'drop') { inbox = inbox.filter((m) => m.id !== b.id); return send(200, { result: 'dropped' }); }
+    send(200, { look, address: 'rivera+emails@book.gablewalk.com', inbox, standard: { booking_confirmed: { subject: 'You\'re booked: {{date}} at {{time}}', body: 'Hi {{client_first_name}},\n\nStandard words for {{address}}.' } } });
+  });
   // Inspyx's stored logo (the only pictures the frame may show), and any other address, counted.
   const away = [];
   await page.route('https://btxlrfvqifnrnxffohsz.supabase.co/storage/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
   await page.route('https://evil.example/**', (r) => { away.push(r.request().url()); r.abort(); });
   await page.goto(base + '/emails');
   await page.waitForSelector('[data-list]:not([hidden])', { timeout: 8000 });
-  return { ctx, page, errs, pushes, previews, away };
+  return { ctx, page, errs, pushes, previews, away, asked };
 }
 (async () => {
   const browser = await playwright.chromium.launch();
@@ -179,6 +199,126 @@ async function open(browser, o) {
     ok('owner positive control: no read-only notice, fields editable, change pushes automation_settings',
       !(await o.page.isVisible('[data-role-ro]')) && o.pushes.some((p) => p.kind === 'automation_settings' && p.data.messages.day_before.on === false) && o.errs.length === 0,
       JSON.stringify([o.pushes.length, o.errs]));
+    await o.ctx.close();
+
+    // ---- their own emails (2026-12-27) ----
+    const paste = (p, html, text) => p.evaluate(([h, t]) => { const d = new DataTransfer(); d.setData('text/html', h); d.setData('text/plain', t); document.querySelector('[data-paste]').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, [html, text]);
+    o = await open(browser, { rows: [{ kind: 'automation_settings', id: 'automation', updated_at: 5, deleted_at: null, data: { id: 'automation', ownerAccountId: ME, design: 'bold_1', brandColor: null, googleReviewUrl: null, messages: { booking_confirmed: { on: true, when: 'now', to: ['client'], subject: null, body: null } }, updatedAt: 5, deletedAt: null } }] });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    ok('their own emails: the address to forward to is theirs', (await o.page.textContent('[data-address]')) === 'rivera+emails@book.gablewalk.com');
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    const read = o.asked.find((a) => a.action === 'read');
+    ok('a pasted email is sent to be read as it was copied', !!read && /Hey Dana/.test(read.html || ''), JSON.stringify(read));
+    await o.page.waitForTimeout(600);
+    const pre = o.previews.filter((p) => p.look).pop();
+    ok('it is previewed in its own words and look, before anything is saved', !!pre && pre.look.font === 'georgia' && o.pushes.length === 0 && !o.asked.some((a) => a.action === 'look'), JSON.stringify(pre || null));
+    ok('one thing to decide is asked, once', (await o.page.locator('[data-asks-list] > li').count()) === 1);
+    if (process.env.SHOTS) await o.page.locator('[data-bring]').screenshot({ path: process.env.SHOTS + '/emails-bring.png' });
+    await o.page.click('[data-use]');
+    await o.page.waitForSelector('[data-step="done"]:not([hidden])', { timeout: 5000 });
+    const mine = o.pushes[o.pushes.length - 1].data.messages.booking_confirmed, want = 'Hey {{client_first_name}},\n\n**You are on** for {{date}} at {{time}}, {{address}}.\n\n- Leave the gate unlocked\n- Bring [our list](https://rivera.example/list)\n\n[Sign here]({{link}})\n\nCheers,';
+    ok('used: the words are saved with every mark and blank as they were, the lockbox line gone', mine.body === want && mine.subject === 'All set for {{date}}' && mine.to.join() === 'client' && mine.on === true, JSON.stringify(mine));
+    ok('…and so is the look, its signature with it', o.asked.some((a) => a.action === 'look' && a.look && a.look.sign[0] === '**Dave Rivera**'));
+    ok('nothing of the page\'s own marks is in what was saved', !/[\ue000-\uf8ff]/.test(JSON.stringify(o.pushes)));
+    await o.page.waitForSelector('[data-look]:not([hidden])', { timeout: 5000 });
+    await o.page.click('[data-look-off]');
+    await o.page.waitForTimeout(400);
+    ok('the look can be taken off', o.asked[o.asked.length - 1].action === 'look' && o.asked[o.asked.length - 1].look === null && await o.page.isVisible('[data-look-back]'), JSON.stringify(o.asked[o.asked.length - 1]));
+    await o.page.click('[data-look-back]');
+    await o.page.waitForTimeout(400);
+    ok('…and put back', o.asked.filter((a) => a.action === 'look').pop().look.font === 'georgia');
+    ok('their own emails: no errors in the console', o.errs.length === 0, o.errs.join(' | '));
+    await o.ctx.close();
+    // The words of a message, emptied and typed in again: one line stays one line, whatever is bold or blank in it (Codex on #388).
+    o = await open(browser, { slow: 700 });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    const card = o.page.locator('[data-msg="booking_confirmed"]');
+    await card.locator('[data-edit] summary').click();
+    const setBody = (html) => card.locator('[data-words] .emb-box').evaluate((b, h) => { b.innerHTML = h; b.dispatchEvent(new Event('input', { bubbles: true })); }, html);
+    await setBody('Hello <b>client</b>, see <span data-blank="address">Address</span> soon.<br>Second line<br><br>After a gap<div>In its own line</div><div><br></div><div>Last</div>');
+    await card.locator('[data-words-save]').click();
+    await o.page.waitForTimeout(150);
+    // …and typing on while the save is on its way: the newer words stay, and the next save takes them.
+    await setBody('Typed while it saved');
+    await o.page.waitForTimeout(1200);
+    const sent = o.pushes.map((p) => p.data.messages.booking_confirmed.body);
+    ok('words lying loose in the box are one line, broken only where the inspector broke it', sent[0] === 'Hello **client**, see {{address}} soon.\nSecond line\n\nAfter a gap\nIn its own line\n\nLast', JSON.stringify(sent));
+    ok('words typed while a save is on its way are still there after it', (await card.locator('[data-words] .emb-box').textContent()) === 'Typed while it saved' && sent.length === 1, JSON.stringify(sent));
+    await card.locator('[data-words-save]').click();
+    await o.page.waitForTimeout(1200);
+    ok('…and the next save takes them', o.pushes[o.pushes.length - 1].data.messages.booking_confirmed.body === 'Typed while it saved' && o.pushes.length === 2 && o.errs.length === 0, JSON.stringify([o.pushes.length, o.errs]));
+    await o.ctx.close();
+    // Another use picked on a slow connection: nothing can be saved under the old one meanwhile, and words already changed stay.
+    o = await open(browser, { slowBring: 700 });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-words] .emb-box').evaluate((b) => { b.firstElementChild.textContent = 'My own first line'; b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.click('[data-use]', { timeout: 300 }).catch(() => null);
+    const during = o.pushes.length;
+    await o.page.waitForTimeout(900);
+    await o.page.click('[data-use]');
+    await o.page.waitForSelector('[data-step="done"]:not([hidden])', { timeout: 5000 });
+    const picked = o.pushes[o.pushes.length - 1].data.messages;
+    ok('another use picked: nothing is saved under the old one while it is asked', during === 0 && o.pushes.length === 1 && picked.booking_confirmed.body === null, JSON.stringify([during, o.pushes.length, picked.booking_confirmed]));
+    ok('…and the words already changed go to the new one', /^My own first line/.test(picked.day_before.body || ''), JSON.stringify(picked.day_before));
+    // The signature, typed on while it saves.
+    const sig = o.page.locator('[data-look] [data-sign] .emb-box'), typed = (t) => sig.evaluate((b, w) => { b.innerHTML = '<div>' + w + '</div>'; b.dispatchEvent(new Event('input', { bubbles: true })); }, t);
+    await o.page.locator('[data-look-edit] summary').click();
+    await typed('Dave, one'); await o.page.click('[data-sign-save]'); await o.page.waitForTimeout(150); await typed('Dave, two');
+    await o.page.waitForTimeout(1000);
+    ok('a signature typed on while it saves stays', (await sig.textContent()) === 'Dave, two' && o.asked.filter((a) => a.action === 'look').pop().look.sign[0] === 'Dave, one' && o.errs.length === 0, JSON.stringify([await sig.textContent(), o.errs]));
+    // The signature saved and the look taken off at once: one after the other, and what came last holds.
+    await o.page.evaluate(() => { document.querySelector('[data-sign-save]').click(); document.querySelector('[data-look-off]').click(); });
+    await o.page.waitForTimeout(1800);
+    ok('one change of the look at a time', o.asked.filter((a) => a.action === 'look').pop().look.sign[0] === 'Dave, two' && await o.page.isEnabled('[data-look-off]'));
+    await o.page.click('[data-look-off]'); await o.page.waitForTimeout(1000);
+    ok('…and taken off after it, it is off and can be put back', o.asked.filter((a) => a.action === 'look').pop().look === null && await o.page.isVisible('[data-look-back]'));
+    await o.ctx.close();
+    // Only the signature changed, then another use picked: it stays, and so does the choice about the look.
+    o = await open(browser, {});
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-sign] .emb-box').evaluate((b) => { b.innerHTML = '<div>Dave, mine</div>'; b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    ok('a signature changed in the review stays when another use is picked', (await o.page.textContent('[data-step="review"] [data-sign] .emb-box')) === 'Dave, mine' && /^Hey/.test(await o.page.textContent('[data-step="review"] [data-words] .emb-box')));
+    await o.ctx.close();
+    // Read as "sign and pay" with a pay link of its own, changed, then picked for an email that has one link only.
+    o = await open(browser, { email: { kind: 'sign_and_pay', body: 'Please [sign]({{link}}).\n\nYou can [pay online]({{pay_link}}) too.', asks: [] } });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-words] .emb-box').evaluate((b) => { b.insertAdjacentHTML('beforeend', '<div>See you soon</div>'); b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    await o.page.click('[data-use]');
+    await o.page.waitForSelector('[data-step="done"]:not([hidden])', { timeout: 5000 });
+    const onelink = o.pushes[o.pushes.length - 1].data.messages.day_before.body || '';
+    ok('a pay link of its own becomes the one link of an email that has no other', /\[pay online\]\(\{\{link\}\}\)/.test(onelink) && /See you soon/.test(onelink) && !/pay_link/.test(onelink), onelink);
+    await o.ctx.close();
+    o = await open(browser, { failAs: true });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    ok('another use that could not be asked: said, and the email is still there under the first', await o.page.isVisible('[data-step="review"]') && await o.page.isVisible('[data-use-bad]') && (await o.page.inputValue('[data-step="review"] [data-kind]')) === 'booking_confirmed');
+    await o.ctx.close();
+    // Nothing to read: said, and the page is where it was.
+    o = await open(browser, { unread: 'empty' });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<img src="x">', ' ');
+    await o.page.waitForSelector('[data-bring-bad="empty"]:not([hidden])', { timeout: 5000 }).catch(() => null);
+    ok('an email of no words: said, and nothing saved', await o.page.isVisible('[data-bring-bad="empty"]') && await o.page.isVisible('[data-step="start"]') && o.pushes.length === 0);
+    await o.ctx.close();
+    // Only the owner or the office brings emails in.
+    o = await open(browser, { member: { role: 'inspector', money: true, members: 2, at: Date.now() }, look: LOOK });
+    await o.page.waitForTimeout(500);
+    ok('inspector: nothing to bring in or change', !(await o.page.isVisible('[data-bring]')) && !(await o.page.isVisible('[data-look-off]')) && !(await o.page.isVisible('[data-edit]')), JSON.stringify([await o.page.isVisible('[data-bring]'), await o.page.isVisible('[data-look-off]')]));
     await o.ctx.close();
   } finally { await browser.close(); }
   console.log(failed === 0 ? 'all checks passed' : failed + ' CHECK(S) FAILED');
