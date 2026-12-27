@@ -19,4 +19,4 @@
   .bd{--head:calc(7 * clamp(44px, min(4.8vw, 8.6vh), 96px))}
 }
 /* A long last word breaks when someone has made the letters much larger, and is never cut off. */
-.wait h2{overflow-wrap:anywhere}
+.wait h2{overflow-wrap:anywhere;text-wrap:balance}
