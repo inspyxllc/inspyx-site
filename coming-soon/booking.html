@@ -17,6 +17,7 @@
 <script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/booking.js" defer></script>
+<script src="/assets/booking-look.js" defer></script>
 <script src="/assets/spex-biz.js" defer></script>
 <script src="/assets/spex-sent.js" defer></script>
 </head>
@@ -65,6 +66,111 @@
 </div>
 <p class="bkg-warn" data-warn="no-services" hidden>Your page shows once you sell something: <a href="/prices">add a service on Prices</a>.</p>
 
+<section class="bkg-card bkl" id="look" data-look hidden>
+<h2>Your website</h2>
+<p class="bkg-embed-say">Type its address and that&rsquo;s all: your booking page takes its look, and your services, prices, hours and the rest come over by themselves.</p>
+
+<div class="bkl-site">
+<div class="bkl-found" data-look-found hidden>
+<span class="bkl-colors" aria-hidden="true"><i data-look-c="top"></i><i data-look-c="btn"></i><i data-look-c="page"></i></span>
+<p>Matched to <strong data-look-address></strong><span data-look-logo="no" hidden>. We couldn&rsquo;t find your logo there, so your page shows the one in your company profile.</span></p>
+</div>
+<p class="bkl-note" data-look-state="reading" role="status" hidden>Looking at your website. This can take a minute or two.</p>
+<p class="bkl-note" data-look-state="none" role="status" hidden>We don&rsquo;t know your website yet.</p>
+<p class="bkl-note" data-look-state="refused" role="status" hidden>Your website didn&rsquo;t let us in to look, so we couldn&rsquo;t read it. Your page shows your logo and color.</p>
+<p class="bkl-note" data-look-state="down" role="status" hidden>We couldn&rsquo;t read your website just now. We&rsquo;ll try again tomorrow, or you can press Look again.</p>
+<p class="bkl-note" data-look-state="empty" role="status" hidden>We opened your website, but found almost no words on it to read. Some websites only show their words once a browser has drawn them, and we can&rsquo;t read those yet. Nothing was brought over.</p>
+<p class="bkl-note" data-look-state="address" role="status" hidden>We couldn&rsquo;t find a website at that address. Check it and try again.</p>
+<div class="bkl-address">
+<label class="bkg-field">Your website&rsquo;s address
+<input type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" data-look-website placeholder="yourcompany.com"></label>
+<button class="btn small" type="button" data-look-again><span data-look-go="first">Bring it over</span><span data-look-go="again" hidden>Look again</span></button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="website" role="alert" hidden>That doesn&rsquo;t look like a website address. It should be like yourcompany.com.</p>
+<p class="bkl-note bkl-bad" data-look-say="slow" role="alert" hidden>We just looked. Give it half a minute, then try again.</p>
+<p class="bkl-note bkl-bad" data-look-say="failed" role="alert" hidden>That couldn&rsquo;t be saved. Check your connection and try again.</p>
+</div>
+
+<p class="bkl-note bkl-flagged" data-look-unproven role="status" hidden>We took your website&rsquo;s colors and lettering, and nothing else yet. To bring over its prices, hours and the rest, we need to know the website is yours: sign in to Gablewalk with an email address that is shown on the website, or one at its own address, like you@yourcompany.com.</p>
+<p class="bkl-note bkl-flagged" data-look-changed role="status" hidden>Your website says something different now than when we brought it over. Nothing here was changed. Press Look again to bring the new prices and hours over.</p>
+
+<div class="bkl-offer" data-offer hidden>
+<h3>Brought over from your website</h3>
+<p class="bkl-note" data-offer-off hidden>Your booking page is filled in and still off. Look over what we read, fix anything that&rsquo;s off, then turn it on.</p>
+<div class="bkl-flagged" data-offer-check-box hidden>
+<h3>Look at these first</h3>
+<p class="bkl-note">We read your website more than once, in different ways. These didn&rsquo;t come out the same each time, so we may have them wrong.</p>
+<ul class="bkl-changes" data-offer-check></ul>
+</div>
+<div data-offer-prices-box hidden>
+<h3>Your prices <a class="bkl-fix" href="/prices">Change a price</a></h3>
+<table class="bkl-prices"><tbody data-offer-prices></tbody></table>
+<p class="bkl-note" data-offer-untimed hidden>Your website doesn&rsquo;t say how long these take, so each has our usual length. Change it in <a href="/prices">Prices</a>.</p>
+</div>
+<div data-offer-hours-box hidden>
+<h3>Your inspection hours <a class="bkl-fix" href="#hours">Change your hours</a></h3>
+<ul class="bkl-changes" data-offer-hours></ul>
+</div>
+<p class="bkl-note" data-offer-nohours hidden>We didn&rsquo;t find hours for inspections on your website, so your page uses <a href="#hours">the hours set below</a>.</p>
+<p class="bkl-note" data-offer-usual hidden></p>
+<h3 data-offer-rest hidden>Also brought over</h3>
+<ul class="bkl-changes" data-offer-list></ul>
+<div class="bkl-turn" data-offer-turn hidden>
+<button class="btn" type="button" data-offer-on>Turn on my booking page</button>
+<p class="bkl-note">Already have appointments somewhere else? In the Gablewalk app on your phone, open your calendar and switch on &ldquo;Only let clients book when I&rsquo;m free&rdquo;. Until you do, your page only knows the appointments booked through Gablewalk, so a client could pick a time when you&rsquo;re busy.</p>
+</div>
+<div data-offer-left-box hidden>
+<h3>Not brought over</h3>
+<p class="bkg-embed-say">Your website gives no set price for these, so clients can&rsquo;t book them yet. Add a price in <a href="/prices">Prices</a> if you want them on your page.</p>
+<ul class="bkl-changes" data-offer-left></ul>
+</div>
+<div data-offer-skipped-box hidden>
+<h3>Amounts we left out</h3>
+<p class="bkg-embed-say">Your website shows these amounts, but they didn&rsquo;t read as the price of something a client books, so we left them out. If one is a real price, add it in <a href="/prices">Prices</a>.</p>
+<ul class="bkl-changes" data-offer-skipped></ul>
+</div>
+</div>
+
+<fieldset class="bkl-ways"><legend>Your page shows</legend>
+<label><input type="radio" name="look" value="site" data-look-mode><span><b>My website&rsquo;s look</b><small>Our booking form in your website&rsquo;s colors, logo and lettering.</small></span></label>
+<label><input type="radio" name="look" value="copy" data-look-mode><span><b>My website&rsquo;s own booking form</b><small>The same questions in the same order, with your real open times and prices. It books straight into your calendar.</small>
+<small class="bkl-why" data-look-why="none" hidden>We didn&rsquo;t find a booking form on your website. If it has one, type the address of the page it&rsquo;s on above.</small>
+<small class="bkl-why" data-look-why="other" hidden>Your website books through <span data-look-other></span>. That form is theirs, so we can&rsquo;t copy it. Your website&rsquo;s look works, and you can add your own questions below.</small></span></label>
+<label><input type="radio" name="look" value="plain" data-look-mode><span><b>Plain</b><small>A clean white page with your logo and color.</small></span></label>
+</fieldset>
+<p class="bkl-row"><a class="btn small" data-look-see href="#" target="_blank" rel="noopener" hidden>See your page</a> <span class="bkg-copied" data-look-say="saved" role="status" hidden>Saved.</span></p>
+
+<details class="bkl-more" data-look-questions hidden>
+<summary>The questions we copied</summary>
+<p class="bkg-embed-say">Turn off any you don&rsquo;t need.</p>
+<ul class="bkl-list" data-look-list></ul>
+<div data-look-dropped hidden>
+<h3>What we changed</h3>
+<ul class="bkl-changes" data-look-changes></ul>
+</div>
+</details>
+
+<details class="bkl-more" data-look-own>
+<summary>Your own questions</summary>
+<p class="bkg-embed-say">Ask clients anything else you need to know. Their answers come with the booking.</p>
+<ul class="bkl-list" data-look-own-list></ul>
+<div class="bkl-add">
+<label class="bkg-field">Question<input type="text" maxlength="160" data-own="label" placeholder="Is there a gate code?"></label>
+<label class="bkg-field">They answer with<select data-own="kind">
+<option value="text">A short answer</option>
+<option value="long">A longer answer</option>
+<option value="pick">One pick from a list</option>
+<option value="ticks">Any picks from a list</option>
+<option value="tick">A box to tick</option>
+</select></label>
+<label class="bkg-field" data-own-options hidden>The list, one per line<textarea rows="4" maxlength="2000" data-own="options"></textarea></label>
+<label class="bkl-check"><input type="checkbox" data-own="required"> They must answer it</label>
+<button class="btn small" type="button" data-own-add>Add question</button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="own" role="alert" hidden>Type the question, and the list to pick from if it has one.</p>
+</details>
+</section>
+
 <form class="bkg-form" data-form hidden novalidate>
 <section class="bkg-card">
 <div class="bkg-row">
@@ -87,6 +193,7 @@
 <button class="btn small" type="button" data-copy>Copy link</button>
 <span class="bkg-copied" data-copied hidden role="status">Copied.</span>
 </div>
+<p class="bkg-embed-say" data-look-only hidden><a href="#look">Choose how it looks</a>.</p>
 </section>
 
 <section class="bkg-card bkg-embed" data-embed hidden>
@@ -129,7 +236,7 @@
 </div>
 </section>
 
-<section class="bkg-card">
+<section class="bkg-card" id="hours">
 <h2>Hours you can be booked</h2>
 <label class="bkg-field bkg-tz">Time zone
 <select data-f="timeZone">
@@ -150,7 +257,7 @@
 <ol class="bkg-days" data-days></ol>
 </section>
 
-<section class="bkg-card">
+<section class="bkg-card" id="limits">
 <h2>Limits</h2>
 <div class="bkg-limits">
 <label class="bkg-field">Inspections a day, at most<input type="number" data-f="maxPerDay" min="1" max="20" step="1"></label>
@@ -171,6 +278,10 @@
 </div>
 </div>
 </form>
+
+<!-- Ro, 2026-12-26: the booking page takes on the look of the inspector's own website, or copies the booking form that
+     website already has (assets/booking-look.js; inspyx-mobile backend/supabase/functions/booking-look). Each choice is
+     kept as it is made. -->
 
 <form class="bkg-form" data-pay-form hidden novalidate>
 <section class="bkg-card">
@@ -259,6 +370,44 @@
 <p class="bkg-day-closed" data-closed>Closed</p>
 <button class="link" type="button" data-add-span>Add hours</button>
 </li>
+</template>
+<template data-t="look-question">
+<li><label class="bkl-check"><input type="checkbox" data-on> <span data-label></span></label>
+<small data-why="needed" hidden>Every booking needs this one.</small>
+<small data-why="sometimes" hidden>Your form asks this only after another answer. Turn it on to ask everyone.</small></li>
+</template>
+<template data-t="look-own">
+<li><span data-label></span> <small data-must hidden>Must answer</small> <button class="link" type="button" data-remove>Remove</button></li>
+</template>
+<template data-t="look-price">
+<tr><th scope="row"><span data-name></span> <small data-addon hidden>Add-on</small> <span class="bkl-flag" data-flag hidden>Check this</span></th><td data-price></td><td data-long></td></tr>
+</template>
+<template data-t="look-check">
+<li><span data-what></span> <a data-at="prices" href="/prices" hidden>Fix it in Prices</a><a data-at="hours" href="#hours" hidden>Fix it below</a></li>
+</template>
+<template data-t="look-words">
+<div>
+<span data-w="p-said">Your website: “{q}”</span><span data-w="p-upto">Up to {q} sq ft</span><span data-w="p-over">Over {q} sq ft</span><span data-w="p-span">{q} sq ft</span>
+<span data-w="m-min">{q} min</span><span data-w="m-h">{q} hr</span>
+<span data-w="h-to"> to </span><span data-w="h-closed">Closed</span>
+<span data-w="u-lead">Your website doesn&rsquo;t say {q}, so we set our usual. Change it under Limits below.</span>
+<span data-w="u-perDay">how many inspections you take a day</span><span data-w="u-noticeHours">how much notice you need</span><span data-w="u-daysAhead">how far ahead clients can book</span>
+<span data-w="u-and"> or </span>
+<span data-w="calendar">{q}: your clients pick from your real open times instead.</span>
+<span data-w="service">{q}: your clients pick from your own services and prices instead.</span>
+<span data-w="file">{q}: files can&rsquo;t be sent with a booking, so this one is left out.</span>
+<span data-w="texts">Your words about texting: our own are shown, because the texts come from us.</span>
+<span data-w="o-own-prices">You already have your own price list here, so we left it as it is.</span>
+<span data-w="o-codes">Discount code {q}</span>
+<span data-w="o-own-hours">You already set your own hours here, so we left them as they are.</span>
+<span data-w="o-closed">Your days off: {q}</span>
+<span data-w="o-extra">{q}</span>
+<span data-w="o-fees">Your other fees and rules, in your own words, at the bottom of your page</span>
+<span data-w="o-told">Also on your page: {q}</span>
+<span data-w="o-contact">Your contact details</span>
+<span data-w="t-areas">where you inspect ({q} places)</span><span data-w="t-faq">{q} questions with your answers</span><span data-w="t-reviews">{q} reviews</span><span data-w="t-about">about you</span>
+<span data-w="d-new_years">New Year&rsquo;s Day</span><span data-w="d-new_years_eve">New Year&rsquo;s Eve</span><span data-w="d-mlk">Martin Luther King Day</span><span data-w="d-presidents">Presidents&rsquo; Day</span><span data-w="d-easter">Easter</span><span data-w="d-memorial">Memorial Day</span><span data-w="d-juneteenth">Juneteenth</span><span data-w="d-july4">Independence Day</span><span data-w="d-labor">Labor Day</span><span data-w="d-columbus">Columbus Day</span><span data-w="d-veterans">Veterans Day</span><span data-w="d-thanksgiving">Thanksgiving</span><span data-w="d-after_thanksgiving">the day after Thanksgiving</span><span data-w="d-christmas_eve">Christmas Eve</span><span data-w="d-christmas">Christmas Day</span>
+</div>
 </template>
 <template data-t="span">
 <div class="bkg-span">

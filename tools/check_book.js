@@ -60,7 +60,7 @@ async function open(browser, path, o = {}) {
       // The inspector's one code (as quote.ts: the case and outer spaces aside): $25 off.
       const taken = typeof body.discountCode === 'string' && body.discountCode.trim().toUpperCase() === 'SPRING25';
       if (taken) lines.push({ kind: 'discount', id: 'd1', name: 'SPRING25', cents: -2500 });
-      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, pay: (typeof o.pay === 'function' ? o.pay(body) : o.pay) || null });
+      return reply(200, { state: 'open', quote: { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), minutes: 210, discount: taken }, ...(o.travel ? { travel: o.travel(body) } : {}), pay: (typeof o.pay === 'function' ? o.pay(body) : o.pay) || null });
     }
     if (body.action === 'save') return reply(200, { state: 'saved', draftKey: 'a'.repeat(32) });
     if (body.action === 'paid' && o.paidDown === 'abort') return route.abort('failed');
@@ -126,9 +126,30 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     const b = lastBook(calls);
     ok('booked the picked time and services', b && b.startsAt === T0 && JSON.stringify(b.serviceIds) === '["home","radon"]');
     ok('no yes to texts: smsOk false, no consent version', b && b.details.client.smsOk === false && b.smsConsentVersion === undefined);
+    // The booked screen says again what was booked and what it costs (a phone run, 2026-12-26: it said only the time).
+    const what = (await page.textContent('[data-done-what]')).replace(/\s+/g, ' ').trim();
+    ok('"You\'re booked" repeats the services and the total', what === 'Full home inspection, Radon test · $600' && await page.isVisible('[data-done-what]'), what);
     ok('the done page says when', (await page.textContent('[data-v="when"]')).includes('Wednesday, December 2'));
     ok('no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
+  });
+
+  // A phone run (2026-12-26): the total sat far above the button, and "Your booking" isn't shown on a phone.
+  await group('on a phone, the total stands by the Book button', async () => {
+    const { ctx, page } = await open(browser, '/book/rivera', { w: 390 });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    ok('nothing by the button before an inspection is picked', !(await page.isVisible('[data-book-total]')));
+    await fill(page);
+    await page.waitForFunction(() => { const t = document.querySelector('[data-book-total-v]'); return t && t.textContent === '$600'; }, null, { timeout: 5000 }).catch(() => {});
+    const seen = await page.evaluate(() => { const t = document.querySelector('[data-book-total]').getBoundingClientRect(), k = document.querySelector('[data-book]').getBoundingClientRect(); return [Math.round(k.top - t.bottom), document.querySelector('[data-book-total-v]').textContent, getComputedStyle(document.querySelector('.bk-sum')).display]; });
+    ok('the total is right above the button, where "Your booking" is not shown', await page.isVisible('[data-book-total]') && seen[1] === '$600' && seen[0] >= 0 && seen[0] < 40 && seen[2] === 'none', seen.join(' | '));
+    await ctx.close();
+    const wide = await open(browser, '/book/rivera');
+    await wide.page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(wide.page);
+    await wide.page.waitForSelector('[data-quote]:not([hidden])');
+    ok('on a wide screen "Your booking" carries the total, so it is not said twice', !(await wide.page.isVisible('[data-book-total]')) && await wide.page.isVisible('.bk-sum'));
+    await wide.ctx.close();
   });
 
   await group('booking with texts', async () => {
@@ -162,6 +183,29 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     await page.waitForSelector('[data-say="taken"]:not([hidden])');
     ok('says so, and no time stays picked', (await page.locator('.bk-time[aria-pressed="true"]').count()) === 0);
     await ctx.close();
+  });
+
+  await group('a travel fee by the mile', async () => {
+    const miles = { 78704: { miles: 12, cents: 0 }, 32801: { miles: 78, cents: 5700 } };
+    const { ctx, page, errs } = await open(browser, '/book/rivera', { travel: (b) => miles[b.facts && b.facts.zip] || { miles: null, cents: null } });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    const said = async () => (await page.$$eval('[data-travel]', (l) => l.filter((p) => !p.hidden).map((p) => p.getAttribute('data-travel') + ': ' + p.textContent.replace(/\s+/g, ' ').trim()))).join(' / ');
+    const zip = async (z) => { await page.fill('#bk-zip', z); await page.dispatchEvent('#bk-zip', 'change'); await page.waitForTimeout(500); };
+    await page.click('.bk-time >> nth=0'); await page.check('input[name="bk-main"][value="home"]'); await page.waitForSelector('[data-quote]:not([hidden])'); await page.waitForTimeout(300);
+    ok('before the ZIP code is known, it says a travel fee may apply and asks for it', (await said()).startsWith('zip: A travel fee may apply'), await said());
+    await zip('32801');
+    ok('far away: the miles, what they add, and that it is in the total', (await said()) === 'fee: Travel: about 78 miles from Rivera Home Inspections in a straight line. That adds $57, already in the total.' || /^fee: Travel: about 78 miles from .+ in a straight line\. That adds \$57(\.00)?, already in the total\.$/.test(await said()), await said());
+    await zip('78704');
+    ok('close by: the miles, and no travel fee', /^free: Travel: about 12 miles from .+ in a straight line\. No travel fee\.$/.test(await said()), await said());
+    await zip('00000');
+    ok('a ZIP code that can\'t be placed: left out, and the inspector confirms it', /^unknown: We couldn.t work out how far that ZIP code is, so a travel fee isn.t in this total\. .+ will confirm it with you\.$/.test(await said()), await said());
+    ok('no errors', errs.length === 0, errs);
+    await ctx.close();
+    const plain = await open(browser, '/book/rivera');
+    await plain.page.waitForSelector('[data-state="open"]:not([hidden])');
+    await plain.page.click('.bk-time >> nth=0'); await plain.page.check('input[name="bk-main"][value="home"]'); await plain.page.waitForSelector('[data-quote]:not([hidden])');
+    ok('an inspector with no fee by the mile: nothing about travel', (await plain.page.$$eval('[data-travel]', (l) => l.filter((p) => !p.hidden).length)) === 0);
+    await plain.ctx.close();
   });
 
   await group('an add-on\'s own price questions (Codex on site PR 64)', async () => {

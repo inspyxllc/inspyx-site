@@ -155,3 +155,60 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .sb-row-say{white-space:pre-wrap}
 .sb-row-why{color:#7A4B00}
 .sb [hidden]{display:none !important}
+/* How your page looks (2026-12-26): the website it is matched to, the three ways, and the questions. */
+.bkl{margin-top:16px}
+.bkl[hidden], .bkl [hidden]{display:none}
+.bkl h3{margin:14px 0 4px; font-size:16px}
+.bkl-site{display:grid; gap:12px; padding:14px; border-radius:14px; background:#EEF4FF}
+.bkl-found{display:flex; gap:12px; align-items:center}
+.bkl-found p{margin:0; font-size:15.5px; overflow-wrap:anywhere}
+.bkl-colors{display:inline-flex; flex:none}
+.bkl-colors i{width:28px; height:28px; margin-left:-8px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.14)}
+.bkl-colors i:first-child{margin-left:0}
+.bkl-note{margin:0; font-size:15px; line-height:1.45; color:var(--ink-soft)}
+.bkl-bad{color:#8C1D18}
+.bkl-address{display:flex; flex-wrap:wrap; gap:10px 12px; align-items:end}
+.bkl-address .bkg-field{flex:1 1 240px}
+.bkl input[type="text"], .bkl textarea, .bkl select{min-height:44px; padding:8px 12px; border:1px solid #C9C9D0; border-radius:12px; background:#FFFFFF; color:var(--ink); font:16px var(--font)}
+.bkl-ways{display:grid; gap:4px; margin:0; padding:0; border:0; min-width:0}
+.bkl-ways legend{margin-bottom:4px; padding:0; font-size:13.5px; font-weight:600; color:var(--ink-soft)}
+.bkl-ways label{display:flex; gap:12px; align-items:flex-start; padding:12px 0; cursor:pointer; border-top:1px solid var(--line)}
+.bkl-ways label:first-of-type{border-top:0}
+.bkl-ways input{flex:none; width:20px; height:20px; margin:2px 0 0; accent-color:var(--navy)}
+.bkl-ways b{display:block; font-size:16px; color:var(--ink)}
+.bkl-ways small{display:block; margin-top:2px; font-size:14.5px; line-height:1.4; color:var(--ink-soft)}
+.bkl-ways .bkl-why{color:#7A4B00}
+.bkl-ways label:has(input:disabled){cursor:default}
+.bkl-ways label:has(input:disabled) b{color:var(--ink-faint)}
+.bkl-row{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin:0}
+.bkl-row .btn{display:inline-flex; align-items:center}
+.bkl-more{padding-top:12px; border-top:1px solid var(--line)}
+.bkl-more summary{min-height:32px; font-size:16px; font-weight:600; color:var(--navy); cursor:pointer}
+.bkl-list, .bkl-changes{list-style:none; margin:8px 0 0; padding:0; display:grid; gap:2px; font-size:15.5px}
+.bkl-list li{padding:6px 0; overflow-wrap:anywhere}
+.bkl-list small{display:block; padding-left:30px; font-size:13.5px; color:var(--ink-faint)}
+.bkl-list small[data-must]{display:inline; padding:0}
+.bkl-offer h3:first-child{margin-top:0}
+.bkl-changes{gap:6px; font-size:14.5px; color:var(--ink-soft)}
+.bkl-flagged{padding:12px 14px; border-radius:12px; background:#FFF6E0; color:#5C3A00}
+.bkl-flagged h3{margin-top:0}
+.bkl-flagged .bkl-note, .bkl-flagged .bkl-changes{color:#5C3A00}
+.bkl-flag{display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; background:#FFE3A3; color:#5C3A00; font-size:12.5px; font-weight:600; white-space:nowrap}
+.bkl-fix{margin-left:8px; font-size:14px; font-weight:400}
+.bkl-prices{width:100%; margin-top:6px; border-collapse:collapse; font-size:15px}
+.bkl-prices th, .bkl-prices td{padding:7px 8px 7px 0; border-top:1px solid var(--line); text-align:left; vertical-align:top; font-weight:400}
+.bkl-prices tr:first-child th, .bkl-prices tr:first-child td{border-top:0}
+.bkl-prices th{color:var(--ink); overflow-wrap:anywhere}
+.bkl-prices th small{color:var(--ink-faint); font-size:13px}
+.bkl-prices td{color:var(--ink-soft); white-space:nowrap}
+.bkl-prices td[data-price]{white-space:normal}
+.bkl-prices td span{display:block}
+.bkl-prices td span.bkl-adds{color:var(--ink-faint); font-size:14px}
+.bkl-prices td span.bkl-said{color:var(--ink-faint); font-size:13.5px; font-style:italic; overflow-wrap:anywhere}
+.bkl-offer > .bkl-note, .bkl-offer div > .bkl-note{margin-top:8px}
+.bkl-flagged{margin-top:10px}
+.bkl-turn{display:grid; gap:10px; justify-items:start; margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
+.bkl-check{display:flex; gap:10px; align-items:center; min-height:32px; font-size:15.5px; color:var(--ink); cursor:pointer}
+.bkl-check input{flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy)}
+.bkl-add{display:grid; gap:12px; justify-items:start; margin-top:12px}
+.bkl-add .bkg-field{width:100%; max-width:480px}
