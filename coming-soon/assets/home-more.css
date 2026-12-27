@@ -10,6 +10,11 @@
 @media (min-width:390px) and (max-width:409px){
   .bar{padding-left:8px}
 }
+/* "Sign in" gives up a little too, so the button keeps the same margin inside the bar at its end as above and below it
+   (2026-12-27: it stood 1 to 4 px from the end at 390 to 412 px wide, less in Android's font than in Apple's). */
+@media (min-width:390px) and (max-width:429px){
+  .bar .bar-in{padding:0 5px}
+}
 
 /* "Stop writing reports at night." (2026-12-27) is about three quarters as wide as the headline before it, so on a wide
    screen its letters are a third larger: the words keep their width beside the In/Out board. --head is the headline's
