@@ -53,7 +53,7 @@ const WORDS = [
   "Filed under Attic. Photo taken at 4×."
  ],
  [
-  "The Report Writer",
+  "The Report Writer, part of Spex Office",
   "Drop in your photos and walk away.",
   "Back at your computer, hand over the whole day at once. The Report Writer sorts it by house and by room and drafts the findings. Nothing goes in a report until you approve it.",
   "In the video, 36 photos and a page of notes from two inspections go in as one pile, and Spex sorts the photos by house, 26 and 10, and then by room.",
