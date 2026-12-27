@@ -48,7 +48,7 @@ async function open(browser, o) {
     if (o.slowBring && b.action !== 'get') await new Promise((d) => setTimeout(d, o.slowBring));
     if (o.failAs && b.as) return r.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     const send = (status, body) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
-    if (b.action === 'read') { if (o.unread) return send(400, { error: o.unread }); return send(200, { email: Object.assign({}, OLD, b.as ? { kind: b.as, sure: true } : {}) }); }
+    if (b.action === 'read') { if (o.unread) return send(400, { error: o.unread }); return send(200, { email: Object.assign({}, OLD, o.email || {}, b.as ? { kind: b.as, sure: true } : {}) }); }
     if (b.action === 'look') { look = b.look; return send(200, { look }); }
     if (b.action === 'drop') { inbox = inbox.filter((m) => m.id !== b.id); return send(200, { result: 'dropped' }); }
     send(200, { look, address: 'rivera+emails@book.gablewalk.com', inbox, standard: { booking_confirmed: { subject: 'You\'re booked: {{date}} at {{time}}', body: 'Hi {{client_first_name}},\n\nStandard words for {{address}}.' } } });
@@ -286,6 +286,19 @@ async function open(browser, o) {
     await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
     await o.page.waitForTimeout(400);
     ok('a signature changed in the review stays when another use is picked', (await o.page.textContent('[data-step="review"] [data-sign] .emb-box')) === 'Dave, mine' && /^Hey/.test(await o.page.textContent('[data-step="review"] [data-words] .emb-box')));
+    await o.ctx.close();
+    // Read as "sign and pay" with a pay link of its own, changed, then picked for an email that has one link only.
+    o = await open(browser, { email: { kind: 'sign_and_pay', body: 'Please [sign]({{link}}).\n\nYou can [pay online]({{pay_link}}) too.', asks: [] } });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-words] .emb-box').evaluate((b) => { b.insertAdjacentHTML('beforeend', '<div>See you soon</div>'); b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    await o.page.click('[data-use]');
+    await o.page.waitForSelector('[data-step="done"]:not([hidden])', { timeout: 5000 });
+    const onelink = o.pushes[o.pushes.length - 1].data.messages.day_before.body || '';
+    ok('a pay link of its own becomes the one link of an email that has no other', /\[pay online\]\(\{\{link\}\}\)/.test(onelink) && /See you soon/.test(onelink) && !/pay_link/.test(onelink), onelink);
     await o.ctx.close();
     o = await open(browser, { failAs: true });
     await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });

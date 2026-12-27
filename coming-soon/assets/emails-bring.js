@@ -344,6 +344,9 @@
   });
 
   var isMessage = function () { return E.ids.indexOf(got.kind) >= 0; };
+  /* The words as they stand. Only the sign-and-pay email has a pay link apart from its link (Codex on #1225): words
+     read as that one and then picked for another use have the one link every email has. */
+  var bodyWords = function () { var b = bodyBox.get(); return got.kind === 'sign_and_pay' ? b : b.replace(/\{\{pay_link\}\}/g, '{{link}}'); };
   /* [mended]: the words in the boxes stay; [again]: it is the same email, for another use. */
   function review(mended, again) {
     step('review');
@@ -416,7 +419,7 @@
     clearTimeout(timer);
     var mine = ++asked, words = isMessage(), body = { messageId: words ? got.kind : 'booking_confirmed', role: 'client' };
     if (words) {
-      var s = subjectBox.get(), b = bodyBox.get(), problem = wordsProblem(s, b);
+      var s = subjectBox.get(), b = bodyWords(), problem = wordsProblem(s, b);
       showOne(root, 'data-words-bad', problem || '');
       if (problem) return;
       body.subject = s; body.body = b;
@@ -436,7 +439,7 @@
   $('[data-cancel]', root).addEventListener('click', start);
   $('[data-again]', root).addEventListener('click', function () { start(); paste.focus(); });
   $('[data-use]', root).addEventListener('click', function (e) {
-    var words = isMessage(), id = got.kind, s = words ? subjectBox.get() : '', b = words ? bodyBox.get() : '', button = e.currentTarget;
+    var words = isMessage(), id = got.kind, s = words ? subjectBox.get() : '', b = words ? bodyWords() : '', button = e.currentTarget;
     if (words && wordsProblem(s, b)) return;
     var useLook = $('[data-use-look]', root).checked, link = !$('[data-review-row]', root).hidden && $('[data-use-review]', root).checked ? got.reviewUrl : null;
     if (!words && !useLook) { start(); return; }
