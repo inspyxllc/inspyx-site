@@ -20,7 +20,7 @@ const INTRO = '446 report comments, grouped by house system. Copy any line into 
 const NOTE = "These are example comments from one inspector's report template. They are not advice for your home. Each inspector uses their own judgment, and state rules decide what goes in a report.";
 const CLOSE = ['Want comments like these to land in your report while you walk the house? ', 'See how that works', '.',
   'Use this library inside Gablewalk',
-  'Spex files findings like these as you talk through the house, so the report is mostly written by the time you leave. Pricing is spelled out in full: the first 10 founding inspectors pay $54.95/mo (30 days free), the next 100 inspectors pay $64.95/mo, and everyone after that pays $74.95/mo. Mia, the AI receptionist, is $24.95/mo. Faster reports, or three months free.',
+  'Spex files findings like these as you talk through the house, so the report is mostly written by the time you leave. Pricing is spelled out in full: the first 10 founding inspectors pay $54.95/mo (30 days free), the next 100 inspectors pay $64.95/mo, and everyone after that pays $74.95/mo. Mia, the AI receptionist, is $24.95/mo.',
   'Start your plan'];
 // The markup's blocks, and every @type in it, in the page's order.
 const BLOCKS = ['Organization', 'WebSite', 'WebPage'];
