@@ -13,7 +13,7 @@
   var all = function (sel, el) { return [].slice.call((el || card).querySelectorAll(sel)); };
   var tpl = function (name) { return document.querySelector('template[data-t="' + name + '"]').content; };
   var word = function (key, q) { return $('[data-w="' + key + '"]', tpl('look-words')).textContent.replace('{q}', function () { return q; }); };
-  var now = null, busy = false, waits = 0, readAt = null, reads = false;
+  var now = null, busy = false, waits = 0, timer = null, readAt = null, reads = false;
 
   var site = $('[data-look-website]');
   var shortOf = function (url) { return String(url || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); };
@@ -222,10 +222,13 @@
         return true;
       }
       if (body.action !== 'get') say(r.status === 429 ? 'slow' : r.status === 400 && r.json && (r.json.error === 'website' || r.json.error === 'own') ? r.json.error : 'failed');
-    }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (!done) now = before; if (now) draw(); return done; });
+    }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (!done) { now = before; if (now && now.reading) later(); } if (now) draw(); return done; });
   }
-  /* A website being read: asked again until it has been, for a minute at most. */
-  function later() { if (waits++ < 48) setTimeout(function () { send({ action: 'get' }); }, 2500); }
+  /* A website being read: asked again until it has been, for two minutes at most, also when one of the asks fails. */
+  function later() {
+    clearTimeout(timer);
+    if (waits++ < 48) timer = setTimeout(function () { if (busy) later(); else send({ action: 'get' }); }, 2500);
+  }
 
   all('[data-look-mode]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) send({ action: 'set', mode: r.value }, function (n) { n.mode = r.value; }); }); });
   function again() {

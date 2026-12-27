@@ -496,7 +496,7 @@
     saveTimer = setTimeout(save, 1500);
   }
   function save() {
-    if (saving) return;
+    if (saving) { saveSoon(); return; }
     var d = details();
     if (pickedTime === null && !(d.client.email && /@/.test(d.client.email))) return;
     saving = true;
@@ -766,6 +766,8 @@
     el.addEventListener('change', saveSoon);
     el.addEventListener('input', function () { drawSummary(); });
   });
+  // The inspector's own questions (book-form.js) are kept too.
+  main.addEventListener('change', function (e) { if (e.target.closest('.cf')) saveSoon(); });
   ['bk-sqft', 'bk-year', 'bk-found', 'bk-zip'].forEach(function (id) { $('#' + id).addEventListener('change', changed); });
   $('[data-book]', main).addEventListener('click', book);
   $('#bk-pay-ok').addEventListener('change', function () { payOkFor = this.checked ? payTerms : null; });
