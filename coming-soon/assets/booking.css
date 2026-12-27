@@ -32,6 +32,13 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkg-embed-say, .bkg-embed-off{margin:0; font-size:14.5px; color:var(--ink-soft)}
 .bkg-embed-off{color:#8C1D18}
 .bkg-embed-off[hidden]{display:none}
+.bkg-embed-steps{margin:0; padding-left:22px; display:grid; gap:6px; font-size:15px; line-height:1.45; color:var(--ink)}
+.bkg-embed-steps[hidden], .bkg-embed-say[hidden], .bkg-embed-row[hidden], .bkg-embed-found[hidden]{display:none}
+.bkg-embed-found{margin:0; font-size:15px; font-weight:600; color:#17924F}
+.bkg-embed#embed h3{margin-top:10px; padding-top:16px; border-top:1px solid var(--line)}
+.bkg-made{max-width:320px}
+.bkg-embed-message{width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#F7F8FA; color:var(--ink); font:14.5px/1.45 var(--font); resize:vertical}
+.bkg-embed-mail{font-size:14.5px; font-weight:600; color:var(--navy)}
 .bkg-embed-preview{margin:0; padding:16px; border-radius:14px; background:#EEF4FF}
 .bkg-samples{display:grid; gap:14px}
 .bkg-samples[hidden]{display:none}
@@ -212,3 +219,12 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkl-check input{flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy)}
 .bkl-add{display:grid; gap:12px; justify-items:start; margin-top:12px}
 .bkl-add .bkg-field{width:100%; max-width:480px}
+/* Showing a website to be theirs: a code by email, or their booking button on it. */
+.bkl-prove{display:grid; gap:10px}
+.bkl-prove[hidden], .bkl-prove [hidden]{display:none}
+.bkl-prove > div{display:grid; gap:10px; justify-items:start}
+.bkl-prove .bkl-address{width:100%}
+.bkl-mails{display:flex; flex-wrap:wrap; gap:8px}
+.bkl-mails .btn{height:auto; max-width:100%; padding:9px 16px; white-space:normal; text-align:left; overflow-wrap:anywhere}
+.bkl-prove .bkl-bad{color:#8C1D18}
+.bkl-link{min-height:32px; padding:0; border:0; background:none; font:600 14.5px var(--font); color:var(--navy); text-decoration:underline; cursor:pointer}

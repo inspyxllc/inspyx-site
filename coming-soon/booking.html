@@ -91,7 +91,30 @@
 <p class="bkl-note bkl-bad" data-look-say="failed" role="alert" hidden>That couldn&rsquo;t be saved. Check your connection and try again.</p>
 </div>
 
-<p class="bkl-note bkl-flagged" data-look-unproven role="status" hidden>We took your website&rsquo;s colors and lettering, and nothing else yet. To bring over its prices, hours and the rest, we need to know the website is yours: sign in to Gablewalk with an email address that is shown on the website, or one at its own address, like you@yourcompany.com.</p>
+<div class="bkl-flagged bkl-prove" data-look-unproven hidden>
+<h3>Show us this is your website</h3>
+<p class="bkl-note">So far we took only its colors and lettering. Once we know it&rsquo;s yours, your prices, hours, logo and the rest come over too. We check so that nobody can copy another company&rsquo;s website.</p>
+<div data-prove="ask" hidden>
+<p class="bkl-note"><b>The quick way:</b> we email a code to an address your website shows.</p>
+<div class="bkl-mails" data-prove-mails></div>
+</div>
+<div data-prove="sent" hidden>
+<p class="bkl-note">We emailed a code to <strong data-prove-to></strong>. If it isn&rsquo;t there in a minute, look in the spam folder.</p>
+<div class="bkl-address">
+<label class="bkg-field">The 6-digit code
+<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" data-prove-code></label>
+<button class="btn small" type="button" data-prove-go>Bring everything over</button>
+</div>
+<button class="bkl-link" type="button" data-prove-again>Send another code</button>
+</div>
+<p class="bkl-note" data-prove="none" hidden>Your website doesn&rsquo;t show an email address, so we can&rsquo;t send a code there. There&rsquo;s another way:</p>
+<p class="bkl-note"><b data-prove="or" hidden>Can&rsquo;t open that mailbox?</b> <a href="#embed" data-prove-embed>Put your booking button on your website</a>, then press Look again. Only the owner can do that, so it shows us the website is yours.<span data-prove="save" hidden> First press Save further down this page, so your booking page has its address.</span></p>
+<p class="bkl-note bkl-bad" data-look-say="code" role="alert" hidden>That code isn&rsquo;t right. Check the email and type it again.</p>
+<p class="bkl-note bkl-bad" data-look-say="gone" role="alert" hidden>That code no longer works. Send another one.</p>
+<p class="bkl-note bkl-bad" data-look-say="wait" role="alert" hidden>We just sent a code. Give it a minute, then you can send another.</p>
+<p class="bkl-note bkl-bad" data-look-say="limit" role="alert" hidden>That&rsquo;s all the codes we can send today. Try again tomorrow, or use your booking button.</p>
+<p class="bkl-note bkl-bad" data-look-say="email" role="alert" hidden>The email couldn&rsquo;t be sent. Wait a minute, then try again.</p>
+</div>
 <p class="bkl-note bkl-flagged" data-look-changed role="status" hidden>Your website says something different now than when we brought it over. Nothing here was changed. Press Look again to bring the new prices and hours over.</p>
 
 <div class="bkl-offer" data-offer hidden>
@@ -196,23 +219,111 @@
 <p class="bkg-embed-say" data-look-only hidden><a href="#look">Choose how it looks</a>.</p>
 </section>
 
-<section class="bkg-card bkg-embed" data-embed hidden>
+<section class="bkg-card bkg-embed" id="embed" data-embed hidden>
 <h2>Put it on your website</h2>
-<p class="bkg-embed-off" data-embed-off hidden>Your page is off right now. These codes work once you turn it on.</p>
-<h3>A button</h3>
-<p class="bkg-embed-say">A button that opens your booking page. It works pasted anywhere.</p>
+<p class="bkg-embed-off" data-embed-off hidden>Your page is off right now. The button and the form work once you turn it on.</p>
+<p class="bkg-embed-found" data-embed-found role="status" hidden>Your booking page is on your website.</p>
+<p class="bkg-embed-say">Your website stays as it is. Only the booking button or form changes.</p>
+<label class="bkg-field bkg-made">My website is made with
+<select data-made>
+<option value="other">I&rsquo;m not sure, or something else</option>
+<option value="wix">Wix</option>
+<option value="squarespace">Squarespace</option>
+<option value="wordpress">WordPress</option>
+<option value="godaddy">GoDaddy Website Builder</option>
+</select></label>
+
+<h3>The easy way: use the button you already have</h3>
+<p class="bkg-embed-say">Your button opens your booking page. All you change is where it goes.</p>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="link">Copy booking link</button>
+<span class="bkg-copied" data-embed-copied="link" hidden role="status">Copied.</span>
+</div>
+<ol class="bkg-embed-steps" data-made-for="wix" hidden>
+<li>Open your site in the Wix editor and click your booking button.</li>
+<li>Click <b>Link</b> (a small chain), then the page or address it goes to now.</li>
+<li>Choose <b>Web address</b> (the globe), paste your booking link and click <b>Done</b>.</li>
+<li>Click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="squarespace" hidden>
+<li>Open the page and click <b>Edit</b>. Click your booking button, then the link icon (a small chain).</li>
+<li>Click <b>Edit</b>, take out the old address and paste your booking link.</li>
+<li>Turn on <b>Open link in new tab</b> and click <b>Save</b>.</li>
+<li>Is the button at the very top of every page? Click <b>Edit site header</b>, then the button, and change its link there.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="wordpress" hidden>
+<li>In your dashboard, open <b>Pages</b> and edit the page with your booking button.</li>
+<li>Click the button, then the link icon (a small chain), then the pencil. Paste your booking link in place of the old one and press Enter.</li>
+<li>Click <b>Save</b> or <b>Update</b>.</li>
+<li>Built with Elementor or Divi? Open the page there, click the button, and change its <b>Link</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="godaddy" hidden>
+<li>Click <b>Edit Website</b> and click your booking button.</li>
+<li>On the right, set <b>Link to</b> to <b>Website URL</b> and paste your booking link.</li>
+<li>Click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="other">
+<li>Open your website&rsquo;s editor and click your booking button.</li>
+<li>Find its <b>link</b>, take out the old address and paste your booking link.</li>
+<li>Save or publish.</li>
+</ol>
+<details class="bkl-more">
+<summary>No booking button yet?</summary>
+<p class="bkg-embed-say">Add a button in your website&rsquo;s editor and give it your booking link. Or paste this ready-made one into an &ldquo;HTML&rdquo;, &ldquo;Code&rdquo; or &ldquo;Embed&rdquo; block:</p>
 <p class="bkg-embed-preview"><a data-embed-button href="#" target="_blank" rel="noopener">Book an inspection</a></p>
 <div class="bkg-embed-row">
 <button class="btn small" type="button" data-embed-copy="button">Copy button code</button>
 <span class="bkg-copied" data-embed-copied="button" hidden role="status">Copied.</span>
 </div>
-<h3>Your booking page inside your website</h3>
-<p class="bkg-embed-say">Clients book without leaving your page. It grows to fit.</p>
-<div class="bkg-embed-row">
-<button class="btn small" type="button" data-embed-copy="frame">Copy embed code</button>
+</details>
+
+<h3>Or put the form inside your website</h3>
+<p class="bkg-embed-say">Clients book without leaving your website.</p>
+<div class="bkg-embed-row" data-made-not="wix">
+<button class="btn small" type="button" data-embed-copy="frame">Copy form code</button>
 <span class="bkg-copied" data-embed-copied="frame" hidden role="status">Copied.</span>
 </div>
-<p class="bkg-embed-say">Where to paste: the &ldquo;Embed&rdquo; or &ldquo;Custom HTML&rdquo; block in Wix, Squarespace, WordPress or GoDaddy. The button&rsquo;s link also goes in your Google Business Profile booking link and your email signature.</p>
+<ol class="bkg-embed-steps" data-made-for="wix" hidden>
+<li>Copy your booking link with the button above.</li>
+<li>Open the page the form goes on. Click <b>Add</b>, search for <b>Embed a site</b> and click it.</li>
+<li>Click the box&rsquo;s <b>Settings</b> (the gear), or <b>Enter Website Address</b> in the older editor. Paste your booking link and click <b>Apply</b>.</li>
+<li>Drag the sides until the box is as wide as the page. Drag the bottom down until you see <b>Book this inspection</b>. If the form gets longer than the box, clients scroll inside it.</li>
+<li>Click the phone at the top, check the box there too, and click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="squarespace" hidden>
+<li>Edit the page the form goes on. Click <b>Add Block</b> and choose <b>Code</b>.</li>
+<li>Click the pencil on the block, take out what&rsquo;s there and paste the code.</li>
+<li>Drag the side of the block until it&rsquo;s as wide as the page.</li>
+<li>Click <b>Save</b>. The form grows to fit.</li>
+</ol>
+<p class="bkg-embed-say" data-made-for="squarespace" hidden>Squarespace allows this on its Core plan and higher. On the Basic plan, use the button.</p>
+<ol class="bkg-embed-steps" data-made-for="wordpress" hidden>
+<li>Edit the page the form goes on. Click <b>+</b>, search for <b>Custom HTML</b> and click it.</li>
+<li>Paste the code into the block. If you see <b>Edit HTML</b>, click it first, then <b>Update</b>.</li>
+<li>Click <b>Save</b> or <b>Update</b>. The form grows to fit.</li>
+</ol>
+<p class="bkg-embed-say" data-made-for="wordpress" hidden>If the form is gone after you save, your WordPress plan doesn&rsquo;t allow code like this. Use the button.</p>
+<ol class="bkg-embed-steps" data-made-for="godaddy" hidden>
+<li>Go to the page the form goes on, add a section and choose <b>HTML</b>.</li>
+<li>Paste the code into <b>Custom Code</b> and leave <b>Forced Height</b> empty.</li>
+<li>Click <b>Preview</b>. If the form is cut off, type 1600 in <b>Forced Height</b>. Then click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="other">
+<li>Open the page the form goes on and add an &ldquo;HTML&rdquo;, &ldquo;Code&rdquo; or &ldquo;Embed&rdquo; block.</li>
+<li>Paste the code into it.</li>
+<li>Save or publish. The form grows to fit.</li>
+</ol>
+
+<h3>Does someone else run your website?</h3>
+<p class="bkg-embed-say">Send them this. It has the link, the code and what to do.</p>
+<textarea class="bkg-embed-message" rows="8" readonly data-embed-message aria-label="A message for the person who runs your website"></textarea>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="message">Copy message</button>
+<a class="bkg-embed-mail" data-embed-mail href="#">Open it in my email</a>
+<span class="bkg-copied" data-embed-copied="message" hidden role="status">Copied.</span>
+</div>
+
+<p class="bkg-embed-say"><b>Once it&rsquo;s up:</b> take your old booking form or link off your website, so clients can&rsquo;t book in two places. Appointments you already have stay where they are. Your booking link also goes well in your Google Business Profile and your email signature.</p>
 </section>
 
 <!-- Ro, 2026-12-26: an inspector's own page of sample reports (/samples/<the same name>). Always shown, so the link from
@@ -385,6 +496,21 @@
 <template data-t="look-check">
 <li><span data-what></span> <a data-at="prices" href="/prices" hidden>Fix it in Prices</a><a data-at="hours" href="#hours" hidden>Fix it below</a></li>
 </template>
+<template data-t="web-message"><b data-m="subject">Please put our new booking page on our website</b><pre data-m="body">Hi,
+
+We now take bookings online with Gablewalk. Could you please make one of these two changes on our website?
+
+1. The easy one: make our booking button go to this link, opening in a new tab:
+{link}
+
+2. Or put the booking form inside the page. Paste this code where the old booking form is, in an HTML, Code or Embed block:
+{code}
+
+Please also take the old booking form or link off, so clients can't book in two places. Everything else on the website stays as it is.
+
+Thank you,
+{company}</pre></template>
+<template data-t="look-mail"><button class="btn small" type="button">Email a code to <span data-mail></span></button></template>
 <template data-t="look-words">
 <div>
 <span data-w="p-said">Your website: “{q}”</span><span data-w="p-upto">Up to {q} sq ft</span><span data-w="p-over">Over {q} sq ft</span><span data-w="p-span">{q} sq ft</span>

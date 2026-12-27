@@ -78,6 +78,7 @@
       own.appendChild(li);
     });
     see();
+    if (made) install();
   }
   /* What came over from their website into their account and onto their page, and what the site gives no set price for. */
   var money = function (c) { return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0 }); };
@@ -105,7 +106,7 @@
     }
     var put = function (ul, list) { ul.textContent = ''; list.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); };
     var shown = !!o && !now.reading, priced = shown && o.prices ? o.services : [];
-    $('[data-look-unproven]').hidden = !(now.unproven && !now.reading);
+    prove();
     $('[data-look-changed]').hidden = !(now.changed && !now.reading);
     box.hidden = lines.length === 0;
     // What to look at first: what the two readings didn't both state.
@@ -157,6 +158,45 @@
     put($('[data-offer-left]'), left);
     $('[data-offer-skipped-box]').hidden = skipped.length === 0;
     put($('[data-offer-skipped]'), skipped);
+  }
+  /* A website not shown to be theirs yet: a code to an address it shows, or their booking button on it. */
+  var another = false;
+  function prove() {
+    var on = !!now.unproven && !now.reading, p = now.prove || { mails: [], sent: null }, link = document.querySelector('[data-link]');
+    $('[data-look-unproven]').hidden = !on;
+    if (!on) { another = false; return; }
+    var step = p.sent && !another ? 'sent' : p.mails.length ? 'ask' : 'none';
+    ['ask', 'sent', 'none'].forEach(function (k) { $('[data-prove="' + k + '"]').hidden = k !== step; });
+    $('[data-prove="or"]').hidden = step === 'none';
+    $('[data-prove="save"]').hidden = !link || !link.hidden;
+    if (p.sent) $('[data-prove-to]').textContent = p.sent.to;
+    var box = $('[data-prove-mails]');
+    box.textContent = '';
+    p.mails.forEach(function (m) {
+      var b = tpl('look-mail').firstElementChild.cloneNode(true);
+      $('[data-mail]', b).textContent = m; b.disabled = busy;
+      b.addEventListener('click', function () { send({ action: 'prove', to: m }).then(function (done) { if (done) { another = false; draw(); $('[data-prove-code]').value = ''; $('[data-prove-code]').focus(); } }); });
+      box.appendChild(b);
+    });
+    $('[data-prove-go]').disabled = busy;
+  }
+  function tryCode() {
+    var code = $('[data-prove-code]').value.trim();
+    if (!code || busy) return;
+    // The right code makes it theirs; reading it again is what brings everything over.
+    send({ action: 'code', code: code }).then(function (done) { if (done && !now.unproven) send({ action: 'read' }, function (n) { n.reading = true; }); });
+  }
+  $('[data-prove-go]').addEventListener('click', tryCode);
+  $('[data-prove-code]').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tryCode(); } });
+  $('[data-prove-again]').addEventListener('click', function () { another = true; say(''); prove(); });
+  /* What the website is made with opens that maker's steps in "Put it on your website", unless they picked one. */
+  var made = document.querySelector('[data-made]'), picked = false;
+  if (made) made.addEventListener('change', function (e) { if (e.isTrusted) picked = true; });
+  function install() {
+    document.querySelector('[data-embed-found]').hidden = !now.linked;
+    if (picked || !now.builder || made.value === now.builder || !made.querySelector('option[value="' + now.builder + '"]')) return;
+    made.value = now.builder;
+    made.dispatchEvent(new Event('change'));
   }
   /* "08:00" as "8 AM"; a week as lines, days that share their hours said together. */
   function clock(t) {
@@ -221,7 +261,7 @@
         if (now.reading) reads = true;
         return true;
       }
-      if (body.action !== 'get') say(r.status === 429 ? 'slow' : r.status === 400 && r.json && (r.json.error === 'website' || r.json.error === 'own') ? r.json.error : 'failed');
+      if (body.action !== 'get') say(r.status === 429 ? (r.json && r.json.error === 'limit' ? 'limit' : body.action === 'prove' ? 'wait' : 'slow') : r.status === 410 ? 'gone' : r.json && r.json.error === 'code' ? 'code' : r.json && r.json.error === 'email' ? 'email' : r.status === 400 && r.json && (r.json.error === 'website' || r.json.error === 'own') ? r.json.error : 'failed');
     }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (!done) { now = before; if (now && now.reading) later(); } if (now) draw(); return done; });
   }
   /* A website being read: asked again until it has been, for two minutes at most, also when one of the asks fails. */
@@ -252,6 +292,6 @@
   });
   // The page's address and switch can change under the link.
   var link = document.querySelector('[data-link]');
-  if (link && window.MutationObserver) new MutationObserver(function () { if (now) { see(); turn(); } }).observe(link, { attributes: true, subtree: true });
+  if (link && window.MutationObserver) new MutationObserver(function () { if (now) { see(); turn(); prove(); } }).observe(link, { attributes: true, subtree: true });
   if (auth.stored && auth.stored()) send({ action: 'get' });
 })();

@@ -256,6 +256,7 @@ async function open(browser, o) {
     // Put it on your website (2026-12-17): the button and the frame, with this page's saved address and company.
     await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
     const copyOf = async (which) => {
+      if (which === 'button') await o.page.evaluate(() => { document.querySelector('[data-embed-copy="button"]').closest('details').open = true; });
       await o.page.click('[data-embed-copy="' + which + '"]');
       await o.page.waitForSelector('[data-embed-copied="' + which + '"]:not([hidden])', { timeout: 2000 });
       return o.page.evaluate(() => navigator.clipboard.readText());
@@ -265,6 +266,15 @@ async function open(browser, o) {
     const btnCode = await copyOf('button'), frameCode = await copyOf('frame');
     ok('the button code is one self-contained link with inline styles and this page\'s address', /^<a href="https:\/\/gablewalk\.com\/book\/morales" target="_blank" rel="noopener" style="[^"]+">Book an inspection<\/a>$/.test(btnCode) && !/<script|<style|class=/.test(btnCode), btnCode);
     ok('the embed code is the frame with this page\'s address and company, and the embed script', frameCode === '<iframe data-gablewalk src="https://gablewalk.com/book/morales" style="width:100%;min-height:900px;border:0" title="Book an inspection with Morales Home Inspections" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script><p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>', frameCode);
+    // The link by itself, and the message for whoever runs their website.
+    const linkOnly = await copyOf('link'), message = await copyOf('message');
+    ok('the booking link is copied by itself', linkOnly === 'https://gablewalk.com/book/morales', linkOnly);
+    ok('the message holds the link, the whole code and the company, with nothing left to fill in', message.includes('\n' + linkOnly + '\n') && message.includes(frameCode) && message.endsWith('Morales Home Inspections') && !/[{}]/.test(message) && message === (await o.page.inputValue('[data-embed-message]')), message);
+    const mail = new URL(await o.page.getAttribute('[data-embed-mail]', 'href'));
+    ok('it opens in their own email, to nobody yet, whole', mail.protocol === 'mailto:' && mail.pathname === '' && new URLSearchParams(mail.search.replace(/\+/g, '%2B')).get('body').replace(/\r\n/g, '\n') === message);
+    ok('before a website builder is known, the steps that fit any of them', (await o.page.$$eval('[data-made-for]', (els) => [...new Set(els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-made-for')))].join())) === 'other');
+    await o.page.selectOption('[data-made]', 'wordpress');
+    ok('a pick shows that one\'s steps alone', (await o.page.$$eval('[data-made-for]', (els) => [...new Set(els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-made-for')))].join())) === 'wordpress');
     // The saved address changes: the codes follow it; a company name cannot break out of its attribute.
     await o.page.fill('[data-f="slug"]', 'morales-two');
     await o.page.click('[data-save]');

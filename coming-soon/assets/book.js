@@ -54,6 +54,29 @@
   }
   // The answer to Book takes the form's place, at the top of the page.
   function toTop() { window.scrollTo(0, 0); showInHost(null); }
+  // A website builder's own box (Wix's "Embed a site") has no embed.js to ask: it stays as tall as it was made and can't be
+  // scrolled from here, so an answer at the top would be off the client's screen. There it goes where they are looking.
+  var hosted = false;   // true once the host's embed.js has spoken
+  function answer(which) {
+    if (!framed || hosted || typeof IntersectionObserver !== 'function') { state(which); toTop(); return; }
+    var said = false;
+    var put = function (seen) {
+      if (said) return;
+      said = true;
+      var from = window.pageYOffset, box = $('[data-state="' + which + '"]', main);
+      state(which);
+      box.style.marginTop = '0';
+      var top = seen ? Math.max(0, Math.round(from + seen.top + (seen.height - box.offsetHeight) / 2)) : 0;
+      box.style.marginTop = top + 'px';
+      window.scrollTo(0, seen ? from : 0);
+    };
+    // The part of this page that is on the client's screen, as only the browser can say across two websites.
+    new IntersectionObserver(function (list, watch) {
+      watch.disconnect();
+      put(list[0].isIntersecting ? list[0].intersectionRect : null);
+    }).observe(document.documentElement);
+    setTimeout(function () { put(null); }, 1000);
+  }
   // Stripe refuses frames, and a page inside another site's frame may not read or steer the window above it. So in a
   // frame the payment goes to a tab opened by the click itself (only a click's own moment may open one: after the
   // booking call the browser would block it), then to the top window (written, never read), then to a link the client taps.
@@ -61,10 +84,10 @@
   function openPayTab() {
     closePayTab();
     if (framed) { try {
+        // No noopener (it would give the tab an empty copy of this tab's storage and lose the client's email). The link back
+        // is cut in leave(), not here: in a sandboxed frame (Wix) a browser lets this page close or steer only a tab that
+        // still names it as its opener, and the client would be left with an empty tab.
         payTab = window.open('', '_blank');
-        // No noopener at open (it would give the tab an empty copy of this tab's storage and lose the client's email), so the
-        // link back is cut here, while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
-        if (payTab) payTab.opener = null;
       } catch (e) { payTab = null; } }
   }
   function closePayTab() {
@@ -74,7 +97,10 @@
   function leave(url) {
     if (!framed) { window.location.assign(url); return; }
     var tab = payTab; payTab = null;
-    if (tab && !tab.closed) { try { tab.location.href = url; return; } catch (e) { /* fall through to the next way */ } }
+    if (tab && !tab.closed) { try {
+        // The link back is cut while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
+        tab.location.href = url; tab.opener = null; return;
+      } catch (e) { /* fall through to the next way */ } }
     try { window.top.location.href = url; return; } catch (e) { /* a frame that may not steer the page above it */ }
     var link = $('[data-pay-open]', main);
     link.href = url; $('[data-pay-open-box]', main).hidden = false;
@@ -100,6 +126,7 @@
     // page above is answered, and at the address it came from.
     window.addEventListener('message', function (event) {
       if (event.source !== window.parent || !event.data || event.data.type !== 'gablewalk-ping') return;
+      hosted = true;
       try { window.parent.postMessage({ type: 'gablewalk-height', height: Math.ceil(main.getBoundingClientRect().height) }, event.origin); } catch (e) { /* no parent to tell */ }
     });
   }
@@ -160,7 +187,7 @@
   }
   // What was picked, said again on "You're booked".
   var booked = { service: '', total: '' };
-  function drawBooked() {
+  function drawBooked(booked) {
     var box = $('[data-done-what]', main);
     if (!box) return;
     $('[data-done-service]', box).textContent = booked.service;
@@ -578,6 +605,8 @@
   function send(d, btn) {
     var body = { action: 'book', slug: slug, serviceIds: pickedIds(), facts: facts(), details: d, startsAt: pickedTime };
     withAnswers(body);
+    // "You're booked" repeats what was sent, whatever is changed on the form while the answer is on its way.
+    var sent = booked;
     if (code) body.discountCode = code;
     if (draftKey) body.draftKey = draftKey;
     if (d.client.smsOk) body.smsConsentVersion = SMS_CONSENT_VERSION;
@@ -597,9 +626,8 @@
       if (r.status === 200 && r.body.state === 'booked') {
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
-        drawBooked();
-        state('booked');
-        toTop();
+        drawBooked(sent);
+        answer('booked');
         return;
       }
       if (r.status === 409 && r.body.error === 'taken') {
@@ -613,8 +641,8 @@
         }
         drawDays(); say('taken'); return;
       }
-      if (r.status === 404) { state('gone'); toTop(); return; }
-      if (r.status === 429) { state('slow'); toTop(); return; }
+      if (r.status === 404) { answer('gone'); return; }
+      if (r.status === 429) { answer('slow'); return; }
       if (r.status === 400 && r.body.error === 'details') { say((r.body.missing || []).indexOf('client.phone') >= 0 ? 'phone' : 'missing'); return; }
       say('failed');
     });

@@ -247,6 +247,7 @@
     var url = bookUrl(slug);
     var who = company ? ' with ' + esc(company) : '';
     return {
+      link: url,
       sample: '<a href="' + samplesUrl(slug) + '">See our sample reports</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>',
       button: '<a href="' + url + '" target="_blank" rel="noopener" style="' + BUTTON_STYLE + '">Book an inspection</a>',
       frame: '<iframe data-gablewalk src="' + url + '" style="width:100%;min-height:900px;border:0" title="Book an inspection' + who +
@@ -254,7 +255,7 @@
         '<p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>'
     };
   }
-  var embedCode = { button: '', frame: '', sample: '' };
+  var embedCode = { link: '', button: '', frame: '', sample: '', message: '' };
   function embedShown(s, ok) {
     var box = $('[data-embed]', main);
     box.hidden = !ok;
@@ -265,6 +266,11 @@
     a.href = bookUrl(s.slug);
     a.style.cssText = BUTTON_STYLE;
     $('[data-embed-off]', box).hidden = s.on === true;
+    // The message for whoever runs their website: the words are the page's, the link and the code are this page's own.
+    var words = document.querySelector('template[data-t="web-message"]').content, put = { link: embedCode.link, code: embedCode.frame, company: company };
+    embedCode.message = $('[data-m="body"]', words).textContent.replace(/\{(link|code|company)\}/g, function (_, k) { return put[k]; }).trim();
+    $('[data-embed-message]', box).value = embedCode.message;
+    $('[data-embed-mail]', box).href = 'mailto:?subject=' + encodeURIComponent($('[data-m="subject"]', words).textContent) + '&body=' + encodeURIComponent(embedCode.message.replace(/\n/g, '\r\n'));
   }
   // What the sample reports page still needs before it carries this company: its name, and a saved address. Online
   // booking may be off, with nothing sold (booking/index.ts, the "samples" action).
@@ -340,6 +346,12 @@
       }
       say(/slug|taken/.test(String(skip.reason || '')) ? 'taken' : 'refused');
     }, function () { say('failed'); }).then(function () { save.disabled = readOnly(); });
+  });
+  // What their website is made with: only its own steps show (assets/booking-look.js picks it when the website said so).
+  var made = $('[data-made]', main);
+  made.addEventListener('change', function () {
+    all('[data-made-for]', main).forEach(function (el) { el.hidden = el.getAttribute('data-made-for') !== made.value; });
+    all('[data-made-not]', main).forEach(function (el) { el.hidden = el.getAttribute('data-made-not') === made.value; });
   });
   all('[data-embed-copy]', main).forEach(function (btn) {
     btn.addEventListener('click', function () {
