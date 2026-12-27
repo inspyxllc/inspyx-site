@@ -258,7 +258,9 @@
   var lookSign = editor($('[data-look] [data-sign]'), { sign: true });
   $('[data-sign-save]').addEventListener('click', function () {
     if (!look) return;
-    setLook(signed(look, lookSign)).then(function (kept) { $('[data-sign-bad]').hidden = kept; if (kept) { lookSign.touched = false; drawLook(); } });
+    var sent = lookSign.get();
+    // Typed on while it was on its way: the newer words stay, for the next save.
+    setLook(signed(look, lookSign)).then(function (kept) { $('[data-sign-bad]').hidden = kept; if (kept && lookSign.get() === sent) { lookSign.touched = false; drawLook(); } });
   });
   $('[data-look-off]').addEventListener('click', function () { setLook(null); });
   $('[data-look-back]').addEventListener('click', function () { if (put) setLook(put); });
@@ -267,18 +269,29 @@
   var source = null, got = null, subjectBox, bodyBox, signBox, timer = 0, round = 0;
   function step(name) { showOne(root, 'data-step', name); }
   function bad(which) { showOne(root, 'data-bring-bad', which || ''); }
+  /* Nothing on the review can be pressed or typed while an answer that changes it is on its way. */
+  function hold(on) { $('[data-step="review"]', root).inert = on; }
   function read(what, as) {
     source = what; bad('');
     var mine = ++round, send = { action: 'read' };
     Object.keys(what).forEach(function (k) { send[k] = what[k]; });
-    if (as) send.as = as; else step('reading');
+    if (as) { send.as = as; hold(true); $('[data-use-bad]', root).hidden = true; } else step('reading');
     return ask(send).then(function (r) {
       if (mine !== round) return;
-      if (r.status === 200 && r.json && r.json.email) { got = r.json.email; review(); return; }
+      hold(false);
+      if (r.status === 200 && r.json && r.json.email) {
+        // Another use for the same email: words already changed, or questions answered, stay as they are.
+        var mended = !!as && !!got && bodyBox && (subjectBox.touched || bodyBox.touched), asks = got && got.asks;
+        got = r.json.email;
+        if (mended) got.asks = asks;
+        review(mended); return;
+      }
+      if (as) { stay(); return; }
       step('start');
       bad(r.status === 413 ? 'large' : r.status === 410 ? 'gone' : r.status === 400 ? (r.json && r.json.error === 'mail' ? 'mail' : 'empty') : 'down');
-    }, function () { if (mine === round) { step('start'); bad('down'); } });
+    }, function () { if (mine !== round) return; hold(false); if (as) { stay(); return; } step('start'); bad('down'); });
   }
+  function stay() { $('[data-kind]', root).value = got.kind; $('[data-use-bad]', root).hidden = false; }
   var paste = $('[data-paste]', root), readIt = $('[data-read]', root), file = $('[data-file]', root), dropAt = $('[data-drop]', root);
   paste.addEventListener('paste', function (e) {
     var c = e.clipboardData; if (!c) return;
@@ -319,7 +332,7 @@
   });
 
   var isMessage = function () { return E.ids.indexOf(got.kind) >= 0; };
-  function review() {
+  function review(mended) {
     step('review');
     var kind = $('[data-kind]', root); kind.value = got.kind;
     showOne(root, 'data-kind-say', got.kind === 'report' ? 'report' : got.kind === 'other' ? 'other' : got.sure ? '' : 'unsure');
@@ -331,9 +344,11 @@
       bodyBox = editor($('[data-words]', root), { change: later });
       signBox = editor($('[data-sign]', root), { sign: true, change: later });
     }
-    subjectBox.set(got.subject || (standard[got.kind] && standard[got.kind].subject) || '');
-    bodyBox.set(got.body, got.asks);
-    signBox.set(got.look.sign.join('\n'));
+    if (!mended) {
+      subjectBox.set(got.subject || (standard[got.kind] && standard[got.kind].subject) || '');
+      bodyBox.set(got.body, got.asks);
+    }
+    if (!mended || !signBox.touched) signBox.set(got.look.sign.join('\n'));
     questions(words);
     var watch = $('[data-watch]', root), list = $('[data-watch-list]', root);
     watch.hidden = got.watch.length === 0; list.textContent = '';
@@ -368,7 +383,7 @@
         if (p === 'blank' && !q.blank) return;
         var b = make('button', 'emb-pick', word('pick-' + p)); b.type = 'button'; b.dataset.pick = p;
         b.setAttribute('aria-pressed', String(q.pick === p));
-        b.addEventListener('click', function () { q.pick = p; all('[data-pick]', acts).forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.pick === p)); }); bodyBox.asks(q); later(); });
+        b.addEventListener('click', function () { q.pick = p; bodyBox.touched = true; all('[data-pick]', acts).forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.pick === p)); }); bodyBox.asks(q); later(); });
         acts.appendChild(b);
       });
       li.addEventListener('mouseenter', function () { bodyBox.focusAsk(q.id, true); });
@@ -412,8 +427,7 @@
     var useLook = $('[data-use-look]', root).checked, link = !$('[data-review-row]', root).hidden && $('[data-use-review]', root).checked ? got.reviewUrl : null;
     if (!words && !useLook) { start(); return; }
     // Nothing can be typed that this save would miss.
-    var held = $('[data-step="review"]', root);
-    held.inert = true;
+    hold(true);
     button.disabled = true; $('[data-use-bad]', root).hidden = true;
     var from = source && source.id;
     (useLook ? setLook(signed(got.look, signBox)) : Promise.resolve(true)).then(function (kept) {
@@ -424,7 +438,7 @@
         if (link) d.googleReviewUrl = link;
       });
     }).then(function (kept) {
-      held.inert = false; button.disabled = false;
+      hold(false); button.disabled = false;
       if (!kept) { $('[data-use-bad]', root).hidden = false; return; }
       if (from) ask({ action: 'drop', id: from }).then(state, state);
       E.again();

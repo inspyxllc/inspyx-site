@@ -43,8 +43,10 @@ async function open(browser, o) {
   // The inspector's own emails: what is kept (its look), and the reading of one.
   const asked = [];
   let look = o.look || null, inbox = o.inbox || [];
-  await page.route('**/functions/v1/email-bring', (r) => {
+  await page.route('**/functions/v1/email-bring', async (r) => {
     const b = JSON.parse(r.request().postData() || '{}'); asked.push(b);
+    if (o.slowBring && b.action !== 'get') await new Promise((d) => setTimeout(d, o.slowBring));
+    if (o.failAs && b.as) return r.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     const send = (status, body) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     if (b.action === 'read') { if (o.unread) return send(400, { error: o.unread }); return send(200, { email: Object.assign({}, OLD, b.as ? { kind: b.as, sure: true } : {}) }); }
     if (b.action === 'look') { look = b.look; return send(200, { look }); }
@@ -246,6 +248,36 @@ async function open(browser, o) {
     await card.locator('[data-words-save]').click();
     await o.page.waitForTimeout(1200);
     ok('…and the next save takes them', o.pushes[o.pushes.length - 1].data.messages.booking_confirmed.body === 'Typed while it saved' && o.pushes.length === 2 && o.errs.length === 0, JSON.stringify([o.pushes.length, o.errs]));
+    await o.ctx.close();
+    // Another use picked on a slow connection: nothing can be saved under the old one meanwhile, and words already changed stay.
+    o = await open(browser, { slowBring: 700 });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.locator('[data-step="review"] [data-words] .emb-box').evaluate((b) => { b.firstElementChild.textContent = 'My own first line'; b.dispatchEvent(new Event('input', { bubbles: true })); });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.click('[data-use]', { timeout: 300 }).catch(() => null);
+    const during = o.pushes.length;
+    await o.page.waitForTimeout(900);
+    await o.page.click('[data-use]');
+    await o.page.waitForSelector('[data-step="done"]:not([hidden])', { timeout: 5000 });
+    const picked = o.pushes[o.pushes.length - 1].data.messages;
+    ok('another use picked: nothing is saved under the old one while it is asked', during === 0 && o.pushes.length === 1 && picked.booking_confirmed.body === null, JSON.stringify([during, o.pushes.length, picked.booking_confirmed]));
+    ok('…and the words already changed go to the new one', /^My own first line/.test(picked.day_before.body || ''), JSON.stringify(picked.day_before));
+    // The signature, typed on while it saves.
+    const sig = o.page.locator('[data-look] [data-sign] .emb-box'), typed = (t) => sig.evaluate((b, w) => { b.innerHTML = '<div>' + w + '</div>'; b.dispatchEvent(new Event('input', { bubbles: true })); }, t);
+    await o.page.locator('[data-look-edit] summary').click();
+    await typed('Dave, one'); await o.page.click('[data-sign-save]'); await o.page.waitForTimeout(150); await typed('Dave, two');
+    await o.page.waitForTimeout(1000);
+    ok('a signature typed on while it saves stays', (await sig.textContent()) === 'Dave, two' && o.asked.filter((a) => a.action === 'look').pop().look.sign[0] === 'Dave, one' && o.errs.length === 0, JSON.stringify([await sig.textContent(), o.errs]));
+    await o.ctx.close();
+    o = await open(browser, { failAs: true });
+    await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
+    await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
+    await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
+    await o.page.selectOption('[data-step="review"] [data-kind]', 'day_before');
+    await o.page.waitForTimeout(400);
+    ok('another use that could not be asked: said, and the email is still there under the first', await o.page.isVisible('[data-step="review"]') && await o.page.isVisible('[data-use-bad]') && (await o.page.inputValue('[data-step="review"] [data-kind]')) === 'booking_confirmed');
     await o.ctx.close();
     // Nothing to read: said, and the page is where it was.
     o = await open(browser, { unread: 'empty' });
