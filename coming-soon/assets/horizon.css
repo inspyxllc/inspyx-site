@@ -1,0 +1,54 @@
+/* gablewalk.com/gablewalk-vs-horizon: moving off Carson Dunlop's Horizon. The base (type, header width, main) is samples.css. */
+.hz-hero{display:grid; grid-template-columns:minmax(0, 1fr); gap:36px; align-items:center}
+.hz-words{display:flex; flex-direction:column; align-items:flex-start; gap:18px}
+.hz-words h1{font-size:clamp(40px, 4.5vw, 58px)}
+.hz-words > p{max-width:30em; font-size:clamp(18px, 1.8vw, 21px); color:var(--ink-soft)}
+main h2{font-size:clamp(30px, 3.6vw, 44px); line-height:1.1; letter-spacing:-.03em; font-weight:800; color:var(--ink); text-wrap:balance}
+main h3{font-size:21px; line-height:1.25; letter-spacing:-.018em; font-weight:700; color:var(--ink)}
+main p a, .hz-more a{color:inherit; text-underline-offset:3px}
+.hz-sec{display:flex; flex-direction:column; gap:22px}
+.hz-soft{font-size:17px; color:var(--ink-soft); max-width:46em}
+
+/* The orange key is home.css's .key, as a link. */
+.hz-key{--drop:7px; position:relative; display:inline-block; padding-bottom:var(--drop); border-radius:34px; isolation:isolate; color:#1B0E00; font-weight:700; font-size:20px; line-height:1; text-decoration:none; box-shadow:0 18px 28px -12px rgba(8,30,60,.45), 0 4px 8px rgba(8,30,60,.18)}
+.hz-key::after{content:""; position:absolute; z-index:-1; inset:var(--drop) 0 0; border-radius:inherit; background:#C25700}
+.hz-key span{display:flex; align-items:center; justify-content:center; min-height:60px; padding:0 34px; border-radius:inherit; background:linear-gradient(180deg, #FFA63D, #FF8A1F 62%); box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.08); transition:transform .12s ease}
+.hz-key:hover span{transform:translateY(2px)}
+.hz-key:active span{transform:translateY(calc(var(--drop) - 1px))}
+
+/* The picture: a page of a made-up Horizon-style report, and the same finding in Gablewalk's own preview. */
+.hz-pic{display:flex; flex-direction:column; gap:12px; min-width:0}
+.hz-stage{position:relative; padding:24px 24px 28px; border-radius:32px; background:#E3E9F1; overflow:hidden}
+.hz-page{display:block; width:88%; height:auto; border-radius:6px; background:#fff; box-shadow:0 20px 40px -18px rgba(16,24,40,.45)}
+.hz-card{display:block; position:relative; width:66%; height:auto; margin:-13% 0 0 auto; border-radius:18px; background:#fff; box-shadow:0 26px 50px -16px rgba(16,24,40,.6), 0 0 0 1px rgba(16,24,40,.08)}
+.hz-pic figcaption{font-size:15px; color:var(--ink-soft)}
+
+.hz-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:16px}
+.hz-cards > li, .hz-steps > li{display:flex; flex-direction:column; gap:8px; padding:24px; border-radius:24px; background:#fff; box-shadow:0 18px 40px -26px rgba(16,24,40,.35), 0 0 0 1px rgba(0,0,0,.08); color:var(--ink-soft); list-style:none; overflow-wrap:break-word}
+.hz-steps{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap:16px; counter-reset:s}
+.hz-steps > li{background:#E3E9F1; box-shadow:none; color:#3A3F47; counter-increment:s}
+.hz-steps > li::before{content:counter(s); font-size:40px; line-height:1; font-weight:800; letter-spacing:-.04em; color:#1F5FB8}
+
+.hz-spex{display:grid; grid-template-columns:minmax(0, 1fr); border-radius:32px; background:#0B0D10; overflow:hidden}
+.hz-spex-words{display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:16px; padding:clamp(28px, 4.4vw, 56px); font-size:18px; line-height:1.5; color:#C9CED6}
+.hz-spex h2{color:#fff}
+.hz-spex img{width:100%; height:100%; min-height:260px; max-height:460px; object-fit:cover}
+.hz-spex .sm-go{background:#fff; color:#0B0D10}
+
+.hz-faq{border-top:1px solid rgba(0,0,0,.12)}
+.hz-faq > div{display:grid; gap:6px; padding:20px 0; border-bottom:1px solid rgba(0,0,0,.12); color:var(--ink-soft); font-size:17px}
+.hz-end{display:flex; flex-direction:column; align-items:center; gap:22px; padding:clamp(36px, 5vw, 64px) 24px; border-radius:32px; background:#E3E9F1; text-align:center}
+.hz-end p{color:#3A3F47; overflow-wrap:anywhere}
+.hz-more{display:grid; gap:10px; font-size:15px; color:var(--ink-soft)}
+@media (min-width:900px){
+  .hz-hero{grid-template-columns:minmax(0, 1fr) minmax(0, 1.12fr); gap:48px}
+  .hz-stage{padding:32px 32px 36px}
+  .hz-spex{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr)}
+}
+@media (max-width:479px){
+  .hz-stage{margin:0 -8px; padding:16px 16px 20px; border-radius:26px}
+  .hz-page{width:100%}
+  .hz-card{width:80%; margin-top:-9%; border-radius:14px}
+  .hz-key{align-self:stretch; text-align:center}
+}
+@media (prefers-reduced-motion:reduce){ .hz-key span{transition:none} }
