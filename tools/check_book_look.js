@@ -145,6 +145,23 @@ async function settings(browser, answers, o = {}) {
     await ctx.close();
   });
 
+  await group('their own form, which asks for no phone', async () => {
+    const { ctx, page, calls, errs } = await book(browser, { form: Object.assign({}, FORM, { items: FORM.items.filter((i) => i.id !== 'q4' && i.id !== 'q7') }) });
+    ok('no phone is asked for until they want texts', await page.isHidden('#bk-phone'));
+    await page.fill('.cf input[autocomplete="given-name"]', 'Jordan'); await page.fill('.cf input[autocomplete="family-name"]', 'Lee'); await page.fill('#bk-email', 'jordan@example.com');
+    for (const [id, v] of [['street', '1842 Willow Creek Dr'], ['city', 'Austin'], ['state', 'TX'], ['zip', '78704']]) await page.fill('#bk-' + id, v);
+    await page.check('input[name="bk-main"][value="home"]'); await page.click('.bk-time >> nth=0');
+    await page.check('#bk-sms');
+    ok('a yes to texts asks for the number, right under it', await page.isVisible('#bk-phone') && await page.evaluate(() => document.querySelector('.bk-consent').contains(document.querySelector('#bk-phone'))));
+    await page.click('[data-book]');
+    ok('without one it says so', (await page.isVisible('[data-say="phone"]')) && !calls.some((c) => c.action === 'book'));
+    await page.fill('#bk-phone', '512-555-0188'); await page.click('[data-book]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])');
+    const b = calls.filter((c) => c.action === 'book').pop();
+    ok('and with one it books, the yes and the number together', b.details.client.smsOk === true && b.details.client.phone === '512-555-0188' && errs.length === 0, [b.details.client, errs]);
+    await ctx.close();
+  });
+
   for (const w of [1280, 390]) await group('their own form, ' + w + ' wide', async () => {
     const { ctx, page, errs, calls } = await book(browser, { form: FORM }, { w });
     const labels = await page.$$eval('.cf .cf-label', (l) => l.map((e) => e.textContent.replace(' *', '')));

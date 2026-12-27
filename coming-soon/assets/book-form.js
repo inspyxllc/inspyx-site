@@ -215,6 +215,14 @@
     if (!hasNotes) lacking();
     if (split) rest();
 
+    // A yes to texts needs a number to text: where their form asks for none, ours is asked under the tick, once it is on.
+    if (!asked['client.phone']) {
+      var q = plainRow('client.phone', 12, true), ring = row(q, false), sms = $('#bk-sms', main), box = $(BOX['client.phone'], main);
+      put(ring, box, q, false);
+      ring.el.classList.add('cf-ring'); ring.el.hidden = !sms.checked;
+      sms.addEventListener('change', function () { ring.el.hidden = !sms.checked; if (!sms.checked) { box.value = ''; tell(box); } });
+      $('.bk-consent', main).appendChild(ring.el);
+    }
     // The texting yes and the price stand just above the button, and so does what is said when a home has no price.
     [$('.bk-consent', main), $('[data-size]', main), $('[data-quote]', main)].forEach(function (e) { grid.parentNode.insertBefore(e, $('[data-pay]', main)); });
     [].forEach.call(flow.querySelectorAll('.bk-step'), function (s) { s.hidden = true; });

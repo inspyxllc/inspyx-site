@@ -183,6 +183,8 @@ p.bk-state { margin: 0; }
 .bk-copied .bk-band { --bk-wide: 860px; }
 .bk-copied .bk-lede { display: none; }
 .bk-copied .bk-consent { margin: 0 0 24px; }
+.cf-ring { margin-top: 14px; max-width: 320px; }
+.cf-ring[hidden] { display: none; }
 .bk-copied .bk-quote { margin: 0 0 24px; }
 .cf h2.cf-title { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 4px; }
 /* Their form on a colored panel of its own: the panel's two colors stand in for the page's inside it. */
