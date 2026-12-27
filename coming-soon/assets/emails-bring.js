@@ -340,7 +340,9 @@
     $('[data-swaps]', root).hidden = !words || got.swaps.length === 0; $('[data-left]', root).hidden = !words || got.left.length === 0;
     var url = got.reviewUrl, offer = !!url && !E.reviewProblem(url) && !E.reviewUrl();
     $('[data-review-row]', root).hidden = !offer; $('[data-review-link]', root).textContent = offer ? url : '';
-    $('[data-use-look]', root).checked = !look || !words;
+    // The first look brought in stays, unless this one has their logo or their colors and that one had none.
+    var drawn = function (l) { return (l.logo ? 2 : 0) + (l.top || l.foot || l.page !== l.card ? 1 : 0); };
+    $('[data-use-look]', root).checked = !look || !words || drawn(got.look) > drawn(look);
     signs();
     $('[data-no-logo]', root).hidden = !got.logoMissing;
     $('[data-use-bad]', root).hidden = true; showOne(root, 'data-words-bad', '');
