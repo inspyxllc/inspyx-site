@@ -123,6 +123,11 @@ async function settings(browser, answers, o = {}) {
     await bad.ctx.close();
     const extra = await book(browser, { extra: [ask('x1', 'Is there a gate code?', 'text', { required: true })] });
     ok('a question the inspector added is on our own form too', await extra.page.isVisible('text=Is there a gate code?'));
+    const saves = () => extra.calls.filter((c) => c.action === 'save');
+    await extra.page.fill('#bk-email', 'jordan@example.com'); await extra.page.locator('#bk-email').blur(); await extra.page.waitForSelector('[data-saved]:not([hidden])');
+    const before = saves().length;
+    await extra.page.fill('.cf input[type="text"]', '4411'); await extra.page.locator('.cf input[type="text"]').blur(); await extra.page.waitForTimeout(2000);
+    ok('its answer alone is kept with the rest of what they typed', saves().length > before && JSON.stringify(saves().pop()).includes('4411'), saves());
     await extra.ctx.close();
     const as = await book(browser, {}, { path: '/book/rivera?as=copy' });
     ok('a preview asks for that way by name, and nothing else in the address is passed on', as.calls[0].as === 'copy');
@@ -331,6 +336,15 @@ async function settings(browser, answers, o = {}) {
     ok('a wrong address is said so, and stays to be put right', (await page.inputValue('[data-look-website]')) === 'nope' && JSON.stringify(asks[4]) === '{"action":"set","website":"nope"}');
     ok('no errors', errs.length === 0, errs);
     await shot(page, 'settings'); await ctx.close();
+  });
+
+  await group('the settings card, when asking how the reading went fails once', async () => {
+    let gets = 0;
+    const { ctx, page } = await settings(browser, (b) => { gets += b.action === 'get'; return gets === 2 ? { status: 503, body: { error: 'down' } } : { body: state({ reading: gets < 3 }) }; });
+    await page.waitForSelector('[data-look-state="reading"]:not([hidden])');
+    await page.waitForSelector('[data-look-state="reading"]', { state: 'hidden' });
+    ok('it asks again, and shows what was found', gets === 3 && (await page.isEnabled('[data-look-again]')), gets);
+    await ctx.close();
   });
 
   await group('the settings card, other ways it can go', async () => {
