@@ -244,10 +244,50 @@ async function settings(browser, answers, o = {}) {
     ok('no errors on the look screen', card.errs.length === 0, card.errs);
     await card.ctx.close();
     // Not shown to be theirs: its colors, a plain word why, and nothing to turn on.
-    const stranger = await settings(browser, { body: state({ unproven: true, offer: null, form: null }) }, { off: true });
+    const stranger = await settings(browser, { body: state({ unproven: true, offer: null, form: null, prove: { mails: [], sent: null } }) }, { off: true });
     await stranger.page.waitForSelector('[data-look-unproven]:not([hidden])');
-    ok('a website not shown to be theirs gives colors and says how to show it is', (await stranger.page.textContent('[data-look-unproven]')).includes('we need to know the website is yours') && (await stranger.page.isHidden('[data-offer]')) && (await stranger.page.isHidden('[data-offer-turn]')));
+    ok('a website not shown to be theirs gives colors and says how to show it is', (await stranger.page.textContent('[data-look-unproven]')).includes('Put your booking button on your website') && (await stranger.page.isHidden('[data-offer]')) && (await stranger.page.isHidden('[data-offer-turn]')));
+    ok('with no address shown on the website, only the button way is offered', (await stranger.page.isVisible('[data-prove="none"]')) && (await stranger.page.isHidden('[data-prove="ask"]')) && (await stranger.page.isHidden('[data-prove="sent"]')) && (await stranger.page.isHidden('[data-prove="save"]')));
     await stranger.ctx.close();
+    // Proving it with a code: the addresses the website shows, the code's box, what can go wrong, and everything coming over.
+    let codeSays = [429, { error: 'slow' }];
+    const proving = { mails: ['info@riverahomeinspections.com', 'marco.rivera.with.a.rather.long.name@riverahomeinspections.com'], sent: null };
+    const owner = await settings(browser, (b) => {
+      if (b.action === 'prove') { if (codeSays) { const [status, body] = codeSays; codeSays = null; return { status, body }; } proving.sent = { to: b.to, until: Date.now() + 1800000 }; }
+      if (b.action === 'code' && b.code !== '123456') return { status: 400, body: { error: 'code' } };
+      if (b.action === 'code') return { body: state({ unproven: false, offer: null, form: null, prove: null }) };
+      if (b.action === 'read') return { body: state({ offer }) };
+      return { body: state({ unproven: true, offer: null, form: null, prove: proving }) };
+    }, { off: true, w: 390 });
+    const op = owner.page;
+    await op.waitForSelector('[data-prove="ask"]:not([hidden])');
+    ok('a code is offered to each address the website shows, and nothing runs off a phone', (await op.$$eval('[data-prove-mails] button', (b) => b.map((x) => x.textContent))).join('|') === 'Email a code to ' + proving.mails[0] + '|Email a code to ' + proving.mails[1] && (await op.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+    await op.click('[data-prove-mails] button');
+    await op.waitForSelector('[data-look-say="wait"]:not([hidden])');
+    ok('asked too soon: said, and the page is as it was', await op.isVisible('[data-prove="ask"]'));
+    await op.click('[data-prove-mails] button');
+    await op.waitForSelector('[data-prove="sent"]:not([hidden])');
+    ok('then the box for the code, and where it went', (await op.textContent('[data-prove-to]')) === proving.mails[0] && (await op.isHidden('[data-prove="ask"]')) && (await op.isHidden('[data-look-say="wait"]')));
+    await shot(op, 'prove-code');
+    await op.click('[data-prove-again]');
+    ok('another code can be asked for', await op.isVisible('[data-prove="ask"]'));
+    await op.click('[data-prove-mails] button');
+    await op.waitForSelector('[data-prove="sent"]:not([hidden])');
+    await op.fill('[data-prove-code]', '000000'); await op.click('[data-prove-go]');
+    await op.waitForSelector('[data-look-say="code"]:not([hidden])');
+    await op.fill('[data-prove-code]', '123456'); await op.press('[data-prove-code]', 'Enter');
+    await op.waitForSelector('[data-offer]:not([hidden])');
+    ok('the right code brings everything over by itself', (await op.isHidden('[data-look-unproven]')) && (await op.isHidden('[data-look-say="code"]')) && owner.asks.filter((a) => a.action).map((a) => a.action).slice(-2).join() === 'code,read', owner.asks);
+    ok('no errors while proving', owner.errs.length === 0, owner.errs);
+    await owner.ctx.close();
+    // What the website is made with opens that maker's steps; a pick of their own stays; and the page found on it is said.
+    const wix = await settings(browser, { body: state({ offer, builder: 'wix', linked: true }) });
+    await wix.page.waitForFunction(() => document.querySelector('[data-made]').value === 'wix');
+    const steps = () => wix.page.$$eval('[data-made-for]', (els) => [...new Set(els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-made-for')))].join());
+    ok('their website builder is picked for them, with only its steps, and no code where Wix needs none', (await steps()) === 'wix' && (await wix.page.isHidden('[data-embed-copy="frame"]')) && (await wix.page.isVisible('[data-embed-found]')));
+    await wix.page.selectOption('[data-made]', 'squarespace');
+    ok('another one can be picked', (await steps()) === 'squarespace' && (await wix.page.isVisible('[data-embed-copy="frame"]')));
+    await shot(wix.page, 'install'); await wix.ctx.close();
     // The website changed later: said, and nothing touched until they ask.
     const later = await settings(browser, { body: state({ offer, changed: true }) });
     await later.page.waitForSelector('[data-look-changed]:not([hidden])');
