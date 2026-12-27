@@ -41,6 +41,10 @@ const LATE_PAGE = '<!DOCTYPE html><html><body><iframe id="a" data-gablewalk src=
 const LONG_PAGE = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><div style="height:700px">Menu</div>' +
   '<iframe id="a" data-gablewalk src="' + SITE + '/book/morales" style="width:100%;min-height:900px;border:0" title="Book"></iframe><script src="' + SITE + '/assets/embed.js" async></script>' +
   '<div style="height:900px">Footer</div></body></html>';
+// A website builder's own box, as Wix makes it ("Embed a site"): a sandboxed frame of a set height with no embed.js.
+const boxPage = (height) => '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><div style="height:700px">Menu</div>' +
+  '<iframe id="a" src="' + SITE + '/book/morales" sandbox="allow-same-origin allow-forms allow-popups allow-modals allow-scripts allow-pointer-lock" style="width:100%;height:' + height + 'px;border:0" title="Book"></iframe>' +
+  '<div style="height:900px">Footer</div></body></html>';
 const FULL = { kind: 'full', nowCents: 60000, laterCents: 0, holdMinutes: 30, refundHoursBefore: null, consentVersion: null, consentWords: null };
 
 async function newContext(browser, opts) {
@@ -76,6 +80,7 @@ async function newContext(browser, opts) {
     if (u.origin === 'https://checkout.stripe.com') return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe stand-in</title>' });
     if (u.origin === HOST && u.pathname === '/late') return route.fulfill({ status: 200, contentType: 'text/html', body: LATE_PAGE });
     if (u.origin === HOST && u.pathname === '/long') return route.fulfill({ status: 200, contentType: 'text/html', body: LONG_PAGE });
+    if (u.origin === HOST && u.pathname === '/box') return route.fulfill({ status: 200, contentType: 'text/html', body: boxPage(Number(u.searchParams.get('h'))) });
     if (u.origin === HOST) return route.fulfill({ status: 200, contentType: 'text/html', body: HOST_PAGE });
     if (u.origin === SITE) {
       const r = await fetch(LOCAL + u.pathname + u.search);
@@ -252,6 +257,38 @@ async function newContext(browser, opts) {
       const top = page.url();
       ok('when no tab can be opened: the top window is taken to the payment page, or a link to it is shown (target=_blank)', (originOf(top) === 'https://checkout.stripe.com') || (link.shown && originOf(link.href) === 'https://checkout.stripe.com' && link.target === '_blank'), JSON.stringify({ top, link }));
       ok('...and the frame is never the one that goes to Stripe', link.detached ? originOf(top) === 'https://checkout.stripe.com' : originOf(frameUrl) === SITE, frameUrl + ' ' + top);
+    }
+    await ctx.close();
+  }
+
+  // ---- in a website builder's own box (Wix): the box can't grow or scroll for us, taller or shorter than the form
+  for (const [width, height, h, pay] of [[1000, 800, 2600, null], [1000, 800, 700, null], [390, 780, 3600, null], [390, 780, 640, null], [1000, 800, 2600, FULL]]) {
+    const { ctx } = await newContext(browser, { booked: !pay, pay, quoteDelay: 600 });
+    const page = await ctx.newPage();
+    await page.setViewportSize({ width, height });
+    await page.goto(HOST + '/box?h=' + h);
+    await page.evaluate(() => document.getElementById('a').scrollIntoView());
+    await page.waitForTimeout(300);
+    const f = page.frames().find((x) => x.parentFrame() && x.url().includes('/book/morales'));
+    await f.waitForSelector('.bk-open:not([hidden])', { timeout: 10000 });
+    await f.click('.bk-time >> nth=0');
+    await f.check('input[name="bk-main"][value="home"]');
+    for (const [id, v] of [['name', 'Jordan Lee'], ['email', 'jordan@example.com'], ['phone', '(512) 555-0142'], ['street', '1842 Willow Creek Dr'], ['city', 'Austin'], ['state', 'TX'], ['zip', '78704']]) await f.fill('#bk-' + id, v);
+    const at = width + ' wide, a box ' + h + ' tall';
+    // Pressed while the price is still on its way, so a tab for paying is held ready and must be let go of.
+    await f.click('[data-book]');
+    if (pay) {
+      await page.waitForTimeout(2500);
+      const urls = ctx.pages().slice(1).map((x) => x.url());
+      ok('in a builder\'s box, paying opens the payment page in its tab (' + at + ')', urls.length === 1 && originOf(urls[0]) === 'https://checkout.stripe.com', JSON.stringify(urls));
+      ok('...and that tab has no link back to the booking page', urls.length === 1 && await ctx.pages()[1].evaluate(() => window.opener === null));
+    } else {
+      await f.waitForSelector('[data-state="booked"]:not([hidden])', { timeout: 6000 });
+      await page.waitForTimeout(500);
+      const b = await f.evaluate(() => { const c = document.querySelector('[data-state="booked"] h1').getBoundingClientRect(); return { top: c.top, bottom: c.bottom, inner: window.innerHeight }; });
+      const top = await page.evaluate(() => document.getElementById('a').getBoundingClientRect().top);
+      ok('in a builder\'s box, "You\'re booked" comes up where the client is looking (' + at + ')', top + b.top >= 0 && top + b.bottom <= height && b.top >= 0 && b.bottom <= b.inner, JSON.stringify({ top: Math.round(top + b.top), bottom: Math.round(top + b.bottom), inFrame: Math.round(b.top) }));
+      ok('...and no empty tab is left open (' + at + ')', ctx.pages().length === 1, String(ctx.pages().length));
     }
     await ctx.close();
   }
