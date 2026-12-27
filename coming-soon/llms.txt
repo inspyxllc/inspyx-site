@@ -1,12 +1,12 @@
 # Gablewalk
 
-> Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx) is the iPhone app for home inspectors and inspection companies.
+> Stop writing reports at night. Gablewalk (formerly Inspyx) is the iPhone app for home inspectors and inspection companies.
 
-Run a fully staffed inspection business without hiring anyone. Mia answers your phone, Spex Office runs your office and Spex writes your reports. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
+Stop writing reports at night. Mia answers your phone, Spex Office runs your office and Spex writes your reports. Gablewalk is made by INSPYX LLC, a Florida company based in Miami Gardens, Florida. Contact: support@gablewalk.com, (888) 772-2919.
 
 ## Core Pages
 
-- [Home](https://gablewalk.com/): Run a fully staffed inspection business without hiring anyone. Gablewalk (formerly Inspyx): Mia answers your phone, Spex writes your reports.
+- [Home](https://gablewalk.com/): Stop writing reports at night. Gablewalk (formerly Inspyx): Mia answers your phone, Spex writes your reports.
 - [Pricing](https://gablewalk.com/pricing): Pricing: $54.95/mo ($593/yr) for the first 10 founding inspectors (30 days free), $64.95/mo ($701/yr) for the next 100, $74.95/mo ($809/yr) regular. Your own AI plan: $19.99/mo ($215/yr). Mia, AI receptionist: $24.95/mo (100 min included, $0.15/min after).
 - [Connect your own AI (MCP)](https://gablewalk.com/connect-ai): Connect Claude, ChatGPT, or Gemini to your Gablewalk account using the remote MCP server at https://gablewalk.com/mcp.
 - [Switch to Gablewalk](https://gablewalk.com/switch): Moving from your current home inspection software? Export first, confirm what can be brought over with support@gablewalk.com, then inspect by talking with Gablewalk.
@@ -30,7 +30,7 @@ Run a fully staffed inspection business without hiring anyone. Mia answers your 
 - [Spectora alternative](https://gablewalk.com/spectora-alternative): Gablewalk compared for solo inspectors switching from Spectora.
 - [HomeGauge alternative](https://gablewalk.com/homegauge-alternative): Gablewalk compared for inspectors switching from HomeGauge.
 - [Palm-Tech alternative](https://gablewalk.com/palm-tech-alternative): Gablewalk compared for inspectors switching from Palm-Tech.
-- [Gablewalk vs Horizon](https://gablewalk.com/gablewalk-vs-horizon): Migration comparison for solo inspectors moving after the December 15, 2026 Horizon shutdown.
+- [Moving from Horizon](https://gablewalk.com/gablewalk-vs-horizon): Carson Dunlop closed Horizon on December 15, 2026. How inspectors send their saved Horizon reports and get their template set up in Gablewalk, free.
 - [Gablewalk vs Home Inspector Pro](https://gablewalk.com/gablewalk-vs-home-inspector-pro): Voice-drafted reports and phone answering compared with Home Inspector Pro's template workflow.
 - [Gablewalk vs ISN](https://gablewalk.com/gablewalk-vs-isn): One app for a solo inspector compared with ISN's multi-inspector back-office platform.
 - [Gablewalk vs Tap Inspect](https://gablewalk.com/gablewalk-vs-tap-inspect): Talking through inspections and AI phone answering compared with Tap Inspect's iOS checklist app.
