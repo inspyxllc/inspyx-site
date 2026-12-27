@@ -69,6 +69,7 @@ async function open(browser, path, o = {}) {
       ? { state: 'booked', startsAt: T0, endsAt: T0 + 210 * 60000, paidCents: 10000, totalCents: 60000, kind: 'deposit' }
       : { state: o.paid || 'unpaid' });
     if (body.action === 'book') {
+      if (o.slowBook) await new Promise((r) => setTimeout(r, o.slowBook));
       if (o.taken) return reply(409, { error: 'taken', days: [{ date: '2026-12-02', times: [T0 + 3 * 3600000] }] });
       if (o.bookPay) return reply(200, { state: 'pay', url: 'https://checkout.stripe.com/c/pay/cs_test_1', payUntil: Date.now() + 1860000 });
       return reply(200, { state: 'booked', startsAt: body.startsAt, endsAt: body.startsAt + 210 * 60000, totalCents: 60000 });
@@ -131,6 +132,21 @@ const lastBook = (calls) => calls.filter((c) => c.action === 'book').pop();
     ok('"You\'re booked" repeats the services and the total', what === 'Full home inspection, Radon test · $600' && await page.isVisible('[data-done-what]'), what);
     ok('the done page says when', (await page.textContent('[data-v="when"]')).includes('Wednesday, December 2'));
     ok('no errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  });
+
+  // Codex on site PR 386: a choice changed while the booking was on its way stood on the booked screen as if it was booked.
+  await group('a choice changed while the booking is on its way', async () => {
+    const { ctx, page, calls } = await open(browser, '/book/rivera', { slowBook: 2500 });
+    await page.waitForSelector('[data-state="open"]:not([hidden])');
+    await fill(page);
+    await page.waitForFunction(() => { const t = document.querySelector('[data-v="total"]'); return t && t.textContent === '$600'; });
+    await page.click('[data-book]');
+    while (!lastBook(calls)) await page.waitForTimeout(20);
+    await page.uncheck('.bk-addons input[value="radon"]');
+    await page.waitForSelector('[data-state="booked"]:not([hidden])');
+    const what = (await page.textContent('[data-done-what]')).replace(/\s+/g, ' ').trim();
+    ok('"You\'re booked" repeats what was booked', what === 'Full home inspection, Radon test · $600', what);
     await ctx.close();
   });
 

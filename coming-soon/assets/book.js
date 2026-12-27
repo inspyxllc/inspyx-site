@@ -187,7 +187,7 @@
   }
   // What was picked, said again on "You're booked".
   var booked = { service: '', total: '' };
-  function drawBooked() {
+  function drawBooked(booked) {
     var box = $('[data-done-what]', main);
     if (!box) return;
     $('[data-done-service]', box).textContent = booked.service;
@@ -605,6 +605,8 @@
   function send(d, btn) {
     var body = { action: 'book', slug: slug, serviceIds: pickedIds(), facts: facts(), details: d, startsAt: pickedTime };
     withAnswers(body);
+    // "You're booked" repeats what was sent, whatever is changed on the form while the answer is on its way.
+    var sent = booked;
     if (code) body.discountCode = code;
     if (draftKey) body.draftKey = draftKey;
     if (d.client.smsOk) body.smsConsentVersion = SMS_CONSENT_VERSION;
@@ -624,7 +626,7 @@
       if (r.status === 200 && r.body.state === 'booked') {
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
-        drawBooked();
+        drawBooked(sent);
         answer('booked');
         return;
       }
