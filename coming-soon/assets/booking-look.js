@@ -7,7 +7,8 @@
   'use strict';
   var card = document.querySelector('[data-look]'), auth = window.InspyxAuth;
   if (!card || !auth) return;
-  var DEADLINE = 60000, HEX = /^#[0-9a-f]{6}$/i;
+  // A reading of their website may take a minute and a half: its pages, then the model that reads the prices along.
+  var DEADLINE = 120000, HEX = /^#[0-9a-f]{6}$/i;
   var $ = function (sel, el) { return (el || card).querySelector(sel); };
   var all = function (sel, el) { return [].slice.call((el || card).querySelectorAll(sel)); };
   var tpl = function (name) { return document.querySelector('template[data-t="' + name + '"]').content; };
@@ -224,7 +225,7 @@
     }, function () { if (body.action !== 'get') say('failed'); }).then(function (done) { busy = false; if (!done) now = before; if (now) draw(); return done; });
   }
   /* A website being read: asked again until it has been, for a minute at most. */
-  function later() { if (waits++ < 24) setTimeout(function () { send({ action: 'get' }); }, 2500); }
+  function later() { if (waits++ < 48) setTimeout(function () { send({ action: 'get' }); }, 2500); }
 
   all('[data-look-mode]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) send({ action: 'set', mode: r.value }, function (n) { n.mode = r.value; }); }); });
   function again() {
