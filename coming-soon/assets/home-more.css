@@ -10,3 +10,24 @@
 @media (min-width:390px) and (max-width:409px){
   .bar{padding-left:8px}
 }
+
+/* "Stop writing reports at night." (2026-12-27) is about three quarters as wide as the headline before it, so on a wide
+   screen its letters are a third larger: the words keep their width beside the In/Out board. --head is the headline's
+   own width (6.8 times its letters, in Apple's font too), which the board's size and place are counted from. */
+@media (min-width:960px) and (min-height:520px){
+  .hero h1{font-size:clamp(44px, min(4.8vw, 8.6vh), 96px)}
+  .bd{--head:calc(6.8 * clamp(44px, min(4.8vw, 8.6vh), 96px))}
+}
+/* A long last word breaks when someone has made the letters much larger, and is never cut off. */
+.wait h2{overflow-wrap:anywhere;text-wrap:balance}
+
+/* The promise about an inspector's clients (2026-12-27), in the privacy page's own words. */
+.keep{position:relative;z-index:2;background:var(--bg);padding:0 max(24px,env(safe-area-inset-right,0px)) 64px max(24px,env(safe-area-inset-left,0px));text-align:center}
+.keep h2{margin:0;font-size:33px;line-height:1.1;letter-spacing:-.026em;font-weight:800;text-wrap:balance;overflow-wrap:break-word}
+.keep p{max-width:34em;margin:14px auto 0;font-size:16px;line-height:1.45;color:var(--ink-soft);text-wrap:balance}
+.keep a{display:inline-block;margin:-11px 0;padding:11px 0;color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+@media (min-width:960px) and (min-height:520px){
+  .keep{padding-bottom:112px}
+  .keep h2{font-size:52px}
+  .keep p{margin-top:18px;font-size:18px}
+}

@@ -52,3 +52,7 @@ main p a, .hz-more a{color:inherit; text-underline-offset:3px}
   .hz-key{align-self:stretch; text-align:center}
 }
 @media (prefers-reduced-motion:reduce){ .hz-key span{transition:none} }
+/* Until the section has its picture: words alone, in the middle. */
+.hz-words-only{grid-template-columns:minmax(0, 1fr)}
+.hz-words-only .hz-spex-words{align-items:center; text-align:center}
+.hz-words-only p{max-width:32em}
