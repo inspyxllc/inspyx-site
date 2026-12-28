@@ -11,3 +11,5 @@ main .sc-words p{margin:0 0 10px; color:#424245; font-size:16px; line-height:1.4
 .sc-go{display:inline-flex; align-items:center; justify-content:center; min-height:48px; margin-top:auto; padding:0 22px; border-radius:999px; background:#000; color:#fff; font-size:16px; font-weight:600; text-decoration:none}
 .sc-go:hover{background:#2A2A2D}
 main a.sc-go:focus-visible{border-radius:999px}
+/* The pricing box now opens with its heading: no empty space above it. */
+main .pricing > h2:first-child{margin-top:0}
