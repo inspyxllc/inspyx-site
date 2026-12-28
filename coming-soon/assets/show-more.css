@@ -176,3 +176,7 @@ main:not(.doc) > .sh-set{margin:8px 0 30px}
 
 /* Report writing page: the photo-sorting video (Ro 2026-12-26). */
 .rw-sort{display:block;width:100%;height:auto;margin:12px 0 24px;border-radius:16px;background:#0F141D}
+
+/* A small line under the chips that belongs to one recording: seen while that one is picked, its room kept for the rest. */
+.sh-about{color:#55606E; font-size:13px; line-height:1.45}
+@media (max-width:479px){ .sh-nocards .sh-chip:nth-child(3){grid-column:1 / -1} }   /* a third chip takes a row of its own */
