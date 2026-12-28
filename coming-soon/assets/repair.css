@@ -127,7 +127,7 @@ html.has-rr body{padding-bottom:84px}
 @media (max-width: 560px){ .rr-how{grid-template-columns:1fr} }
 
 /* ---- the shared document ---- */
-body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 var(--rr-font)}
+body.rd{-webkit-text-size-adjust:100%; text-size-adjust:100%; margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 var(--rr-font)}
 /* Sideways, a phone's camera cutout covers one edge: the page starts clear of it. */
 #doc{max-width:820px; margin:0 auto; padding:24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px))}
 .rd-state{padding:24px; text-align:center; color:var(--rr-muted)}
