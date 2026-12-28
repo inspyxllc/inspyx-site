@@ -7,7 +7,7 @@
   'use strict';
   var API = 'https://btxlrfvqifnrnxffohsz.supabase.co/functions/v1/report';
   var KEY = /^[A-Za-z0-9_-]{22}$/;
-  var KEPT = 'inspyx.repair.key';
+  var KEPT = 'inspyx.repair.key', PRINT = 'inspyx.repair.print';
   var doc = document;
   var $ = function (s) { return doc.querySelector(s); };
   var all = function (s) { return [].slice.call(doc.querySelectorAll(s)); };
@@ -63,7 +63,7 @@
 
   /* ---- a photo, large: arrows, a swipe or the keys step through its finding's photos; a tap beside it, Esc or the
      phone's Back closes it ---- */
-  var box = $('[data-rd-view]'), big = $('[data-rd-big]'), from = null, list = [], at = 0;
+  var box = $('[data-rd-view]'), big = $('[data-rd-big]'), from = null, list = [], at = 0, wentBack = false;
   function paint() {
     var p = list[at], f = fileOf(p.file);
     big.hidden = !f; $('[data-rd-lost]').hidden = !!f;
@@ -104,7 +104,7 @@
       if (history.state && history.state.photo) history.back();
       if (from && doc.contains(from)) from.focus({ preventScroll: true });
     });
-    window.addEventListener('popstate', function () { if (box.open && !(history.state && history.state.photo)) box.close(); });
+    window.addEventListener('popstate', function () { if (box.open && !(history.state && history.state.photo)) { wentBack = true; box.close(); } });
   }
 
   function set(name, text) { all('[data-rd-v="' + name + '"]').forEach(function (e) { e.textContent = text; }); }
@@ -156,11 +156,38 @@
     if (!key) return state('gone');
     state('wait');
     ask().then(function (a) {
-      if (a && a.state === 'repair_doc' && a.doc && typeof a.doc === 'object') return draw(a.doc);
+      if (a && a.state === 'repair_doc' && a.doc && typeof a.doc === 'object') { draw(a.doc); return printAfterLoad(); }
       state(a && a.state === 'gone' ? 'gone' : 'failed');
     }, function () { state('failed'); });
   }
   var again = $('[data-rd-again]'); if (again) again.addEventListener('click', open);
-  var print = $('[data-rd-print]'); if (print) print.addEventListener('click', function () { window.print(); });
+
+  /* ---- Save as PDF: the browser's own print. After its Back closed a photo, Safari on an iPhone takes no notice of
+     being asked (seen in the simulator, 2026-12-28): no print starts, and only a fresh page prints again. So then the
+     page loads itself anew and asks once its photos are there. ---- */
+  function keptKey() { try { return key !== null && sessionStorage.getItem(KEPT) === key; } catch (e) { return false; } }
+  function printNow() {
+    if (!wentBack || !keptKey()) return window.print();
+    var started = false, mark = function () { started = true; };
+    window.addEventListener('beforeprint', mark);
+    window.print();
+    setTimeout(function () {
+      window.removeEventListener('beforeprint', mark);
+      if (started) return;
+      try { sessionStorage.setItem(PRINT, '1'); } catch (e) { return; }
+      location.reload();
+    }, 400);
+  }
+  function printAfterLoad() {
+    try { if (sessionStorage.getItem(PRINT) !== '1') return; sessionStorage.removeItem(PRINT); } catch (e) { return; }
+    // Each photo is there or has failed; one that hangs is not waited for longer than this. Then a moment for the page to
+    // be drawn: asked at once, Safari's preview came out empty one time in nine.
+    var late = new Promise(function (done) { setTimeout(done, 8000); });
+    var loaded = Promise.all(all('.rd-ph img').map(function (i) {
+      return i.decode ? i.decode().catch(function () { /* lost: printed without it */ }) : null;
+    }));
+    Promise.race([loaded, late]).then(function () { setTimeout(function () { window.print(); }, 600); });
+  }
+  var print = $('[data-rd-print]'); if (print) print.addEventListener('click', printNow);
   open();
 })();

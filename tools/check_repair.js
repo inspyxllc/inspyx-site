@@ -167,6 +167,8 @@ const shot = async (page, sel, name) => {
       ok(label + ': shared, it gives the document\'s link to send, and says Inspyx sends nothing',
         await until(async () => /^https:\/\/gablewalk\.com\/repair#[A-Za-z0-9_-]{22}$/.test(await page.locator('[data-rr-link]').inputValue().catch(() => ''))) &&
         /Gablewalk doesn’t send it to anyone/.test(await page.locator('[data-rr-done]').textContent()));
+      ok(label + ': the link is in view as soon as it is there, not under the button', await page.locator('[data-rr-done]').evaluate((e) => {
+        const r = e.getBoundingClientRect(), b = e.closest('.rr-sheet').getBoundingClientRect(); return r.bottom <= b.bottom && r.top >= b.top; }));
       ok(label + ': the share went after the last save', asked.findIndex((b) => b.repair === 'share') > asked.map((b) => b.repair).lastIndexOf('save'));
       await shot(page, '[data-rr-sheet]', label + '-3-shared');
       const link = await page.locator('[data-rr-link]').inputValue();
@@ -436,6 +438,32 @@ const shot = async (page, sel, name) => {
       await d.ctx.close();
     });
   }
+
+  /* Safari on an iPhone starts no print after its Back closed a photo: the page loads itself anew, then prints. */
+  await group('Save as PDF after Back closed a photo', async () => {
+    for (const deaf of [true, false]) {
+      const label = deaf ? 'a browser that takes no notice' : 'a browser that prints';
+      const s = server(), KEY_DOC = 'DocToPrintDocToPrintDo';
+      s.shares[KEY_DOC] = { format: 1, role: 'client', address: '12 Palm Way', locality: '', inspected: '', company: 'Rivera Inspections', report: '', note: '', total_cents: 0,
+        files: { a: { url: STORE + 'a?token=a', w: 1600, h: 997 } }, items: [{ number: '2.2', title: 'Broken tile', place: '', category: 'MD', recommendation: '', ask: 'repair', cents: null, note: '', photos: [{ file: 'a', caption: '' }] }] };
+      const d = await open(browser, { server: s, at: 'repair#' + KEY_DOC }), p = d.page;
+      // Each page counts its prints; after a step back, a deaf one starts none.
+      const count = (isDeaf) => { let back = false; window.prints = 0; window.addEventListener('popstate', () => { back = true; });
+        window.print = () => { if (isDeaf && back) return; window.prints++; window.photosAtPrint = [...document.querySelectorAll('.rd-ph img')].every((i) => i.complete && i.naturalWidth > 0); window.dispatchEvent(new Event('beforeprint')); }; };
+      await p.addInitScript(count, deaf); await p.evaluate(count, deaf);
+      await p.locator('[data-rd-sheet]').waitFor();
+      await p.evaluate(() => { window.first = true; });
+      await p.locator('.rd-ph').click(); await p.locator('[data-rd-view]').waitFor(); await p.goBack();
+      await until(async () => !(await p.locator('[data-rd-view]').isVisible()));
+      await p.locator('[data-rd-print]').click();
+      await until(async () => (await p.evaluate(() => window.prints).catch(() => 0)) === 1);
+      await p.waitForTimeout(900);
+      const got = await p.evaluate(() => [window.prints, window.photosAtPrint, !!window.first]);
+      ok(label + ': one print, with the photo in it' + (deaf ? ', from a fresh page' : ', without loading again'), got[0] === 1 && got[1] === true && got[2] === !deaf, JSON.stringify(got));
+      if (deaf) { await p.reload(); await p.locator('[data-rd-sheet]').waitFor(); await p.waitForTimeout(1200); ok(label + ': loaded again by hand, it does not print by itself', (await p.evaluate(() => window.prints)) === 0); }
+      await d.ctx.close();
+    }
+  });
 
   await group('a long address beside Save as PDF', async () => {
     for (const w of [600, 736, 1280]) {
