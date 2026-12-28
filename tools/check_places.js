@@ -116,19 +116,10 @@ async function open(browser, where, opts) {
       JSON.stringify({ visible: r.state.pills.map((x) => x.visible), errs: r.errs, away: r.away }));
   }
 
-  // 6. BYOAI: linked from the home page; $19.99/mo, $215/yr and /signup?want=ownai on /pricing's hero + #own-ai
+  // 6. BYOAI (off the home page's last section since 2026-12-28, which opens /pricing): $19.99/mo, $215/yr and /signup?want=ownai on /pricing's hero + #own-ai
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
-    await page.goto(url, { waitUntil: 'load' });
-    const home = await page.evaluate(() => {
-      const w = document.getElementById('waitlist');
-      const btn = w && w.querySelector('a[href="/signup?want=ownai"]');
-      return { btnText: btn ? btn.textContent.trim() : '' };
-    });
-    ok('/ home page #waitlist: links directly to /signup?want=ownai as "Bring your own AI"',
-      home.btnText === 'Bring your own AI',
-      JSON.stringify({ btnText: home.btnText }));
     await page.goto(url + 'pricing', { waitUntil: 'load' });
     const pricing = await page.evaluate(() => {
       const alt = document.querySelector('.hero-alt');

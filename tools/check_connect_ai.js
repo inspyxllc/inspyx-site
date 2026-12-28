@@ -87,7 +87,6 @@ async function open(browser, where, opts) {
 
   // 3. Verify "Learn more" links to /connect-ai exist on every BYO AI surface across public pages
   for (const [label, where, sel] of [
-    ['Home #waitlist', '', '#waitlist a[href="/connect-ai"]'],
     ['Pricing hero + #own-ai', 'pricing', '#own-ai a[href="/connect-ai"]'],
     ['Signup page', 'signup', 'a[href="/connect-ai"]'],
     ['AI software answer page', 'ai-home-inspection-software', '#your-own-ai ~ p a[href="/connect-ai"]'],
