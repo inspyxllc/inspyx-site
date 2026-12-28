@@ -207,7 +207,8 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the last section (launch day, 2026-12-11): the waitlist form is gone; the plan buttons, plan links, and App Store link stay
+  // ---- the last section (the badge board, 2026-12-28, Ro's pick): one plan button, as at the top, and the App Store link; every
+  //      way to buy (the plan, with Mia, Mia only, your own AI) is one tap away on the pricing page
   {
     const { ctx, page, calls } = await open(browser);
     const s = await page.evaluate(() => {
@@ -216,8 +217,11 @@ async function open(browser, opts) {
       return { sec: !!sec, labelled: sec && sec.getAttribute('aria-labelledby'), links: links.join(' '), form: !!document.querySelector('[data-join], [data-joined]'), email: !!document.getElementById('ix-email'),
         text: sec ? sec.textContent.replace(/\s+/g, ' ') : '' };
     });
-    ok('the last section keeps its #waitlist anchor, its two plan buttons, the pricing link and two plan links, and the App Store link', s.sec && s.labelled === 'wait-h' &&
-      s.links === '/signup?want=plan /signup?want=both /pricing /signup?want=ownai /signup?want=mia https://apps.apple.com/app/id6834978525', s.links);
+    ok('the last section keeps its #waitlist anchor, and holds "Start your plan" and the App Store link', s.sec && s.labelled === 'wait-h' &&
+      s.links.replace(/ mailto:support@gablewalk\.com$/, '') === '/pricing https://apps.apple.com/app/id6834978525', s.links);
+    await page.goto(url + 'pricing', { waitUntil: 'load' });
+    const ways = await page.evaluate(() => ['plan', 'both', 'mia', 'ownai'].filter((w) => !document.querySelector('a[href="/signup?want=' + w + '"]')));
+    ok('the pricing page it opens sells every plan: the plan, plan + Mia, Mia only and your own AI', ways.length === 0, 'missing: ' + ways.join(' '));
     ok('the waitlist form, its taps and its "on the list" message are gone, and the page sends nothing to the waitlist', !s.form && !s.email && !/waitlist|on the list|pilot opens/i.test(s.text) && calls.length === 0, s.text.slice(0, 120));
     await ctx.close();
   }
@@ -276,7 +280,7 @@ async function open(browser, opts) {
       seen.push(a.t);
       if (!/^solid 3px/.test(a.o)) ring = false;
     }
-    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'See sample reports', 'Inspection teams', 'Large companies', 'See the sample forms', 'Read our privacy promise', 'Start Gablewalk plan', 'Start plan + Mia', 'See pricing', 'Bring your own AI', 'Get Mia only', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Horizon closed? Move free', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Sample reports', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
+    const want = ['Skip to content', 'Gablewalk, home', 'Pricing', 'Sign in', 'Start your plan', 'Start your plan', 'Try Spex now Talk to the app, ', 'Try Mia now Call our AI recept', 'Call Mia', 'Meet the Booker', 'See a finished report', 'You', 'Play the video', 'Hear Mia', 'Play the video', 'Play the video', 'Hear Spex', 'Play the video', 'Try it yourself', 'Pause', 'See sample reports', 'Inspection teams', 'Large companies', 'See the sample forms', 'Read our privacy promise', 'Start your plan', 'Download on the App Store', 'Best for solo inspectors', 'Spectora alternative', 'Horizon closed? Move free', 'Best AI home inspection softwa', 'AI answering service', 'Voice-to-report', 'iPhone app', 'Cost guide', 'Florida', 'Texas', 'California', 'Home inspection software by st', 'Gablewalk, home', 'Instagram', 'YouTube', 'Facebook', 'LinkedIn', 'X', 'Threads', 'Pricing', 'Sample reports', 'Switch to Gablewalk', 'Inspect by voice', 'AI receptionist', 'AI inspection software', 'Report writing software', 'Comment library', 'About', 'Support', 'Sign in', 'support@gablewalk.com', '(888) 772-2919', 'Terms', 'Privacy', 'Cancellation and refunds'];
     const norm = seen.map((t) => (t === '' ? 'badge' : t === 'Pause the video' ? 'Play the video' : t));
     ok('Tab reaches every control in page order (' + seen.length + ' stops)', JSON.stringify(norm) === JSON.stringify(want), norm.join(' > '));
     ok('each stop shows a focus ring', ring);
@@ -341,21 +345,31 @@ async function open(browser, opts) {
   }
 
   // The closing sections (2026-12-21, his "Build them"): touch rows of at least 44 px, no footer close on the home
-  // page, and the plan buttons stand in one centred column.
+  // page, and on a wide screen the board stands beside the words, never under them.
   for (const [w, h] of [[390, 844], [820, 1180]]) {
     const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
-      const links = Array.from(document.querySelectorAll('.guides-home a, .wait-more a'));
+      const links = Array.from(document.querySelectorAll('.guides-home a, .wait .btn, .wait-app'));
       const short = links.filter((a) => a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 24) + ' ' + Math.round(a.getBoundingClientRect().height));
       return { n: links.length, short, cta: document.querySelectorAll('footer.sf .sf-cta').length };
     });
-    ok(w + ' x ' + h + ': every guides and "See pricing / own AI / Mia only" link is at least 44 px tall, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
+    ok(w + ' x ' + h + ': every guides link and closing button is at least 44 px tall, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
   {
     const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const r = await page.evaluate(() => ['.wait h2', '.wait-side', '.wait-more a:nth-child(2)'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return Math.round(b.left + b.width / 2 - document.documentElement.clientWidth / 2); }));
-    ok('a wide screen: the closing heading, buttons and links stand in one centred column', Math.abs(r[0]) <= 1 && Math.abs(r[1]) <= 1 && Math.abs(r[2]) <= 60 && errs.length === 0, JSON.stringify(r));
+    const board = () => page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(), t = [...document.querySelectorAll('.eb-badge, .eb-sh')];
+      const you = box('.eb-badge[style="--k:3"]'), h = box('.wait h2'), sec = box('.wait'), a = box('.wait-acts');
+      return { gap: Math.round(h.left - you.right), low: Math.round(sec.bottom - you.bottom), right: Math.round(document.documentElement.clientWidth - a.right), hidden: document.querySelector('.eb').getAttribute('aria-hidden'),
+        pics: [...document.querySelectorAll('.eb img')].every((i) => i.complete && i.naturalWidth > 0), turned: t.filter((e) => !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(getComputedStyle(e).transform)).length };
+    });
+    await page.evaluate(() => document.querySelector('.wait').scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await page.waitForTimeout(900);
+    const swing = await board();
+    await page.waitForTimeout(2400);
+    const r = await board();
+    ok('a wide screen: the closing board stands beside the words, inside the section, its badges swing once and come to rest', r.gap >= 20 && r.low >= 0 && r.right >= 0 && r.hidden === 'true' && r.pics && swing.turned > 0 && r.turned === 0 && errs.length === 0, JSON.stringify([swing, r]));
     await ctx.close();
   }
 
@@ -384,10 +398,10 @@ async function open(browser, opts) {
     const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const edge = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return Math.round(b.left) + '-' + Math.round(b.right); };
-      return { bands: ['.nrows', '.sheet', '.who', '.wait', '.guides-home', '.foot'].map(edge), cols: ['.sheet-in', '.wait-side'].map(edge), sw: document.documentElement.scrollWidth };
+      return { bands: ['.nrows', '.sheet', '.who', '.wait', '.guides-home', '.foot'].map(edge), cols: ['.sheet-in', '.wait-acts'].map(edge), sw: document.documentElement.scrollWidth };
     });
     const col = (n) => Math.round((w - n) / 2) + '-' + Math.round((w + n) / 2);
-    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': every band runs edge to edge; the report sheet and the closing buttons keep a centred column', r.bands.every((b) => b === '0-' + w) && r.cols[0] === col(680) && r.cols[1] === col(400) && r.sw === w && errs.length === 0, JSON.stringify(r));
+    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': every band runs edge to edge; the report sheet and the closing buttons keep a centred column', r.bands.every((b) => b === '0-' + w) && r.cols[0] === col(680) && r.cols[1] === col(440) && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 

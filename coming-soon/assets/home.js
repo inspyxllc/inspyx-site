@@ -316,18 +316,33 @@ Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i
 })();
 
 /* ------------------------------------------------------------------
+   The closing board: your badge settles on its hook, once, when the board comes into view
+   ------------------------------------------------------------------ */
+(function () {
+  'use strict';
+  var end = document.querySelector('.eb');
+  if (!end || !window.IntersectionObserver) return;
+  var io = new IntersectionObserver(function (es) {
+    if (!es[es.length - 1].isIntersecting) return;
+    io.disconnect();
+    end.classList.add('is-in');
+  }, { threshold: 0.3 });
+  io.observe(end);
+})();
+
+/* ------------------------------------------------------------------
    The page's own ground: what an iPhone shows past the page's ends and behind Safari's bars
    ------------------------------------------------------------------ */
 (function () {
   'use strict';
-  var rows = document.querySelector('.nrows'), wait = document.querySelector('.wait');
-  if (!rows || !wait) return;
+  var rows = document.querySelector('.nrows'), end = document.querySelector('.guides-home');
+  if (!rows || !end) return;
   var now = '';
-  /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the closing
-     section on (the footer's black), at every width */
+  /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the guides
+     on (the footer's black), at every width */
   function ground() {
     var h = window.innerHeight, c = '';
-    if (wait.getBoundingClientRect().top < h) c = '#000';
+    if (end.getBoundingClientRect().top < h) c = '#000';
     else if (rows.getBoundingClientRect().top < h / 2) c = '#fff';
     if (c === now) return;
     now = c;
