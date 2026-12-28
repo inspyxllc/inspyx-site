@@ -42,6 +42,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   The Spex video (`pool-*`, 2026-12-27, in place of the attic) is drawn from the same scene as the attic's (commit
   b71b396, `tools/scenes/`) with photos of the Tampa sample house's pool heater. The red circle an inspector had drawn
   on the close photo and the maker's name on the heater are retouched out.
+  Its sound is the attic file's, except the caption line, recorded 2026-12-28 in the same voice (Umbriel).
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
 - **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
