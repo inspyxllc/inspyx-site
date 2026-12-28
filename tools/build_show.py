@@ -7,6 +7,7 @@
 # and its style sheets and scripts between <!-- show:head --> and <!-- /show:head --> (first run: before </head>).
 # Two kinds. "call": the phone's screen is a call drawn in the page; "exchanges" are {"ask", "answer"}, the page's own
 # words. "recordings": one to three {"key", "title", "lines" (may be left out), "shows" (the screen reader's sentence)};
+# "note" (may be left out) is a small line under the chips while that recording is picked;
 # "lines" are {"label", "text"}, each label a card (lines of one label in a row share it), the label one of LABELS.
 # One recording gets no chips; its title stands in a pill on the stage, unless the page says "pill": false. The files are /assets/show/<key>.mp4 and /assets/show/<key>-poster.jpg. "try" is "mia", "spex" or left out; "tel": true adds the tap-to-call link.
 import html, json, os, re, subprocess, sys
@@ -119,6 +120,8 @@ def block(d):
     lines += ['</div>', '</div>', '</div>']
     if len(items) > 1:
         lines.append('<div class="sh-chips" role="group" aria-label="%s" hidden>%s</div>' % (_a(group), ''.join(chips)))
+    if not call and any(r.get('note') for r in items):
+        lines.append('<div class="sh-about">%s</div>' % _stack([_t(r.get('note', '')) for r in items]))
     if acts:
         lines.append('<div class="sh-acts">%s</div>' % ''.join(acts))
     return '<!-- show:stage -->\n' + '\n'.join(lines + ['</div>']) + '\n<!-- /show:stage -->\n\n'

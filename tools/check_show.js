@@ -89,7 +89,7 @@ const shown = (page) => page.evaluate(() => {
 });
 // The labels each recording's cards must carry, written here too so that a slip in the definitions is caught.
 const SPEECH = { 'mia-call': ['Caller asks', 'Mia answers'], 'spex-hey': ['You say', 'Spex says'], 'spex-photo': ['You ask', 'Spex says'], 'spex-polish': ['You wrote', 'Spex’s version'], 'spex-go': ['You say', 'Spex says'], 'template-bring': ['Spex says'],
-  'report-send': [], 'photo-mark': [], 'booking-hours': [], 'service-price': [], 'agreement-sign': [] };
+  'report-send': [], 'photo-mark': [], 'booking-hours': [], 'service-price': [], 'agreement-sign': [], 'booking-page': [] };
 // Every card and pill that is seen keeps clear of the phone, where the recording shows what happens.
 const covered = (page) => page.evaluate(() => {
   const a = document.querySelector('.sh-face').getBoundingClientRect();
