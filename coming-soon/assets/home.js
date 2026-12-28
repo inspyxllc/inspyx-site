@@ -76,7 +76,7 @@ Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i
       if (loud) it.heard = true;   /* once it has been pressed, it has been found */
       it.nudge(on && it.seen && !it.heard);
       it.hear.setAttribute('aria-pressed', String(loud));
-      it.hear.querySelector('span').textContent = loud ? 'Sound off' : it.hear.getAttribute('data-hear');
+      it.hear.querySelector('span').textContent = loud ? 'Turn sound off' : it.hear.getAttribute('data-hear');
     }
   }
   /* play() is asked for at once: Safari loads nothing until it is */
