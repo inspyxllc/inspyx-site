@@ -54,3 +54,6 @@ footer a{color:#555}
  .btn{display:block;margin:8px auto;max-width:320px}
  td:first-child{white-space:normal}
 }
+
+.cta p a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.cta .cta-ask{font-size:16px;font-weight:500;margin:20px 0 0}
