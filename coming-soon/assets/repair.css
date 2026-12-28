@@ -144,6 +144,30 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
 .rd-table tr.cat-SH th[scope="row"]{border-left-color:#B3261E} .rd-table tr.cat-MD th[scope="row"]{border-left-color:#A35407} .rd-table tr.cat-MN th[scope="row"]{border-left-color:#33691E}
 .rd-place, .rd-rec, .rd-inote{display:block; font-size:13.5px; color:var(--rr-muted)}
 .rd-rec{margin-top:2px}
+/* A finding's photos, as the report shows them (2026-12-28): three to a row on a computer, two on a phone. They take
+   no part in how wide the table's columns are, so the words and the columns stay where they were. */
+.rd-photos{contain:inline-size; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px}
+.rd-fig{display:block; min-width:0}
+.rd-ph{position:relative; display:block; width:100%; aspect-ratio:4 / 3; padding:0; border:0; border-radius:12px; overflow:hidden; background:var(--rr-wash); cursor:zoom-in; -webkit-tap-highlight-color:transparent}
+.rd-ph::after{content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(16,22,30,.09); pointer-events:none}
+.rd-ph img{display:block; width:100%; height:100%; object-fit:cover}
+.rd-ph-tall img{object-fit:contain}
+.rd-ph.is-missing img{display:none}
+.rd-ph:focus-visible{outline:3px solid #9CC3EA; outline-offset:2px}
+.rd-cap{display:block; margin-top:4px; color:var(--rr-muted); font-size:13px; line-height:1.35; overflow-wrap:anywhere}
+/* One opened large, as the report's: whole, on the dark. */
+.rd-view{box-sizing:border-box; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#0D1117; color:#FFFFFF}
+.rd-view[open]{display:flex; flex-direction:column}
+.rd-view button{flex:none; width:44px; height:44px; border:0; border-radius:50%; background:none; color:#FFFFFF; font:28px/1 var(--rr-font); cursor:pointer}
+.rd-view button:disabled{opacity:.3; cursor:default}
+.rd-view button[hidden]{display:block; visibility:hidden}
+.rd-view button:focus-visible{outline:3px solid #9CC4EA; outline-offset:-3px}
+.rd-view-bar{flex:none; display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 6px) 6px 6px 16px; font-size:14.5px; color:#C9D1DA}
+.rd-view-stage{flex:1; min-height:0; display:grid; grid-template:minmax(0, 1fr) / minmax(0, 1fr); place-items:center; overflow:hidden; touch-action:pan-y pinch-zoom}
+.rd-view-stage img{display:block; max-width:100%; max-height:100%; object-fit:contain}
+.rd-view-stage [hidden]{display:none}
+.rd-view-foot{flex:none; display:flex; align-items:center; gap:6px; min-height:56px; padding:6px 6px calc(6px + env(safe-area-inset-bottom, 0px))}
+.rd-view-foot p{flex:1; min-width:0; margin:0; text-align:center; font-size:14.5px; color:#DDE3EA; overflow-wrap:anywhere}
 .rd-ask{font-weight:700}
 .rd-inote{font-style:italic}
 .rd-num{text-align:right; white-space:nowrap}
@@ -160,6 +184,7 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
   .rd-table tr{padding:8px 0; border-bottom:1px solid #EBEEF2}
   .rd-table th, .rd-table td{border:0; padding:4px 8px}
   .rd-num{text-align:left}
+  .rd-photos{grid-template-columns:repeat(2, minmax(0, 1fr))}
   .rd-table tfoot tr{display:flex; justify-content:space-between}
 }
 @media print{
@@ -167,5 +192,8 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
   #doc{max-width:none; padding:0}
   .rd-sheet{box-shadow:none; padding:0}
   .rd-print{display:none}
-  .rd-table tr{break-inside:avoid}
+  .rd-table tr, .rd-fig{break-inside:avoid}
+  /* The total is said once, at the end: a table's foot would repeat on every page. */
+  .rd-table tfoot{display:table-row-group}
+  .rd-view{display:none !important}
 }
