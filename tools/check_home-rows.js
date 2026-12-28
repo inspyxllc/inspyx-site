@@ -165,7 +165,11 @@ async function size(browser, wh) {
     await sleep(200);
     const s = (await state(page))[i];
     say(name + ': from the start, with sound', !s.muted && s.volume > 0 && s.t < 1.4 && await moves(page, i), JSON.stringify(s));
-    say(name + ': the label and the pressed state change', await label(i) === 'true Sound off', await label(i));
+    say(name + ': the label and the pressed state change', await label(i) === 'true Turn sound off', await label(i));
+    say(name + ': the longer label keeps clear of the pause button, on one line', await hear(i).evaluate((h) => {
+      const a = h.getBoundingClientRect(), b = h.closest('.nr-media').querySelector('.nv-pp').getBoundingClientRect(), t = h.querySelector('span');
+      return a.right + 8 <= b.left && t.getClientRects().length === 1 && t.getBoundingClientRect().height < 40;
+    }));
     say(name + ': one sound at a time', (await state(page)).filter((v) => !v.muted && !v.paused).length === 1);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     say(name + ': silent once out of view', await until(async () => { const v = (await state(page))[i]; return v.muted && v.paused; }) && await label(i) === 'false ' + name, await label(i));
@@ -236,7 +240,7 @@ async function turned(browser) {
   await turn(667, 375, 0);
   const went = await moves(page, 0), s = (await state(page))[0];
   const label = await page.locator('.nv-hear').first().evaluate((b) => b.getAttribute('aria-pressed') + ' ' + b.textContent.trim());
-  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Sound off'), JSON.stringify(s) + ' ' + label);
+  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Turn sound off'), JSON.stringify(s) + ' ' + label);
   ok('turning: no errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
