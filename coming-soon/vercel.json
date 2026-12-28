@@ -36,7 +36,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|wind-mitigation-inspection-florida)",
+      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-repair-requests|home-inspection-software-for-teams|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|sample-home-inspection-report|spectora-alternative|support|switch|switching-inspection-software|terms|trec-inspection-report-software-texas|voice-inspection-reports|wind-mitigation-inspection-florida)",
       "has": [
         {
           "type": "host",
@@ -47,7 +47,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|spectora-alternative|support|switch|switching-inspection-software|terms|voice-inspection-reports|wind-mitigation-inspection-florida)",
+      "source": "/:page(about|ai-home-inspection-report-accuracy|ai-home-inspection-software|ai-receptionist-for-home-inspectors|best-home-inspection-software-for-solo-inspectors|connect-ai|founders|four-point-inspection-software-florida|gablewalk-vs-home-inspector-pro|gablewalk-vs-horizon|gablewalk-vs-isn|gablewalk-vs-tap-inspect|hiring-vs-ai-home-inspection-business|home-inspection-comment-library|home-inspection-photo-documentation|home-inspection-repair-requests|home-inspection-software-for-teams|home-inspection-report-templates|home-inspection-report-writing-software|home-inspection-scheduling-software|home-inspection-software-by-state|home-inspection-software-florida|home-inspection-software-for-new-inspectors|home-inspector-tools-equipment-checklist|homegauge-alternative|how-much-does-home-inspection-software-cost|how-to-evaluate-home-inspection-software|how-to-get-google-reviews-home-inspector|how-to-start-a-home-inspection-business|inspection-software-online-booking-payments|iphone-home-inspection-app|missed-calls-cost-home-inspectors|palm-tech-alternative|pricing|privacy|refunds|sample-home-inspection-report|spectora-alternative|support|switch|switching-inspection-software|terms|trec-inspection-report-software-texas|voice-inspection-reports|wind-mitigation-inspection-florida)",
       "has": [
         {
           "type": "host",
@@ -639,6 +639,10 @@
       "destination": "/sample"
     },
     {
+      "source": "/samples/:name",
+      "destination": "/samples"
+    },
+    {
       "source": "/signin/link",
       "destination": "/signin-link"
     },
@@ -706,7 +710,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co https://chat---spex-relay-yu5bdad2fa-uc.a.run.app wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co https://chat---spex-relay-yu5bdad2fa-uc.a.run.app wss://chat---spex-relay-yu5bdad2fa-uc.a.run.app; worker-src 'self'; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -715,7 +719,7 @@
       ]
     },
     {
-      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|how-to-start-a-home-inspection-business|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding)",
+      "source": "/(about|founders|connect-ai|pricing|privacy|refunds|support|switch|terms|home-inspection-comment-library|best-home-inspection-software-for-solo-inspectors|how-much-does-home-inspection-software-cost|spectora-alternative|homegauge-alternative|palm-tech-alternative|how-to-start-a-home-inspection-business|missed-calls-cost-home-inspectors|switching-inspection-software|forwarding|home-inspection-repair-requests|home-inspection-software-for-teams|trec-inspection-report-software-texas|sample-home-inspection-report)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -865,7 +869,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         }
       ]
     },
@@ -1336,7 +1340,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://btxlrfvqifnrnxffohsz.supabase.co/storage/v1/object/public/email-brand/; connect-src https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -1357,6 +1361,31 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/report-demo",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },
@@ -1411,11 +1440,61 @@
       ]
     },
     {
+      "source": "/samples",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/samples/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/book/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors https:"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://btxlrfvqifnrnxffohsz.supabase.co/storage/v1/object/public/email-brand/; connect-src https://btxlrfvqifnrnxffohsz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors https:"
         },
         {
           "key": "Referrer-Policy",
@@ -1556,7 +1635,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.e7e0f856.css",
+      "source": "/assets/home.min.36d3ebad.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1565,7 +1644,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.d8282f69.js",
+      "source": "/assets/home.min.cbff973e.js",
       "headers": [
         {
           "key": "Cache-Control",

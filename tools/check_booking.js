@@ -62,6 +62,8 @@ async function open(browser, o) {
     slugAsks.push(JSON.parse(route.request().postData() || '{}'));
     route.fulfill({ status: o.slugStatus || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
   });
+  // How the page looks (assets/booking-look.js) is tools/check_book_look.js's to check: here it isn't served.
+  await page.route('**/functions/v1/booking-look', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   await page.route('**/functions/v1/spex-business', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}');
     const res = body.action === 'settings' ? { on: false, address: '' }
@@ -254,6 +256,7 @@ async function open(browser, o) {
     // Put it on your website (2026-12-17): the button and the frame, with this page's saved address and company.
     await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
     const copyOf = async (which) => {
+      if (which === 'button') await o.page.evaluate(() => { document.querySelector('[data-embed-copy="button"]').closest('details').open = true; });
       await o.page.click('[data-embed-copy="' + which + '"]');
       await o.page.waitForSelector('[data-embed-copied="' + which + '"]:not([hidden])', { timeout: 2000 });
       return o.page.evaluate(() => navigator.clipboard.readText());
@@ -263,15 +266,33 @@ async function open(browser, o) {
     const btnCode = await copyOf('button'), frameCode = await copyOf('frame');
     ok('the button code is one self-contained link with inline styles and this page\'s address', /^<a href="https:\/\/gablewalk\.com\/book\/morales" target="_blank" rel="noopener" style="[^"]+">Book an inspection<\/a>$/.test(btnCode) && !/<script|<style|class=/.test(btnCode), btnCode);
     ok('the embed code is the frame with this page\'s address and company, and the embed script', frameCode === '<iframe data-gablewalk src="https://gablewalk.com/book/morales" style="width:100%;min-height:900px;border:0" title="Book an inspection with Morales Home Inspections" loading="lazy"></iframe><script src="https://gablewalk.com/assets/embed.js" async></script><p style="margin:8px 0 0;font:13px/1.4 -apple-system,Segoe UI,sans-serif;text-align:center"><a href="https://gablewalk.com/" style="color:inherit">Online booking by Gablewalk</a></p>', frameCode);
+    // The link by itself, and the message for whoever runs their website.
+    const linkOnly = await copyOf('link'), message = await copyOf('message');
+    ok('the booking link is copied by itself', linkOnly === 'https://gablewalk.com/book/morales', linkOnly);
+    ok('the message holds the link, the whole code and the company, with nothing left to fill in', message.includes('\n' + linkOnly + '\n') && message.includes(frameCode) && message.endsWith('Morales Home Inspections') && !/[{}]/.test(message) && message === (await o.page.inputValue('[data-embed-message]')), message);
+    const mail = new URL(await o.page.getAttribute('[data-embed-mail]', 'href'));
+    ok('it opens in their own email, to nobody yet, whole', mail.protocol === 'mailto:' && mail.pathname === '' && new URLSearchParams(mail.search.replace(/\+/g, '%2B')).get('body').replace(/\r\n/g, '\n') === message);
+    ok('before a website builder is known, the steps that fit any of them', (await o.page.$$eval('[data-made-for]', (els) => [...new Set(els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-made-for')))].join())) === 'other');
+    await o.page.selectOption('[data-made]', 'wordpress');
+    ok('a pick shows that one\'s steps alone', (await o.page.$$eval('[data-made-for]', (els) => [...new Set(els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-made-for')))].join())) === 'wordpress');
     // The saved address changes: the codes follow it; a company name cannot break out of its attribute.
     await o.page.fill('[data-f="slug"]', 'morales-two');
     await o.page.click('[data-save]');
     await o.page.waitForTimeout(500);
     const frame2 = await copyOf('frame');
     ok('the codes follow the address when it is saved', frame2.includes('https://gablewalk.com/book/morales-two"') && (await copyOf('button')).includes('https://gablewalk.com/book/morales-two"'), frame2);
-    // The sample report link (2026-12-19, Moises's yes, marketing item 4): a link to the sample page for the same name, and the small link back.
+    // Your sample reports (Ro, 2026-12-26): the plain link, and the same as code with the small link back.
+    const samples = async (page) => page.evaluate(() => ({
+      need: [...document.querySelectorAll('[data-samples-need]')].filter((e) => !e.hidden).map((e) => e.getAttribute('data-samples-need')).join(),
+      link: document.querySelector('[data-samples-ready]').hidden ? null : document.querySelector('[data-samples-a]').textContent }));
+    const sm = await samples(o.page);
+    ok('sample reports: the link for this name, with nothing left to do', sm.need === '' && sm.link === 'gablewalk.com/samples/morales-two', JSON.stringify(sm));
+    await o.page.click('[data-samples-copy]');
+    await o.page.waitForSelector('[data-samples-copied]:not([hidden])', { timeout: 2000 });
+    const plain = await o.page.evaluate(() => navigator.clipboard.readText());
+    ok('sample reports: Copy link copies the plain link', plain === 'https://gablewalk.com/samples/morales-two', plain);
     const sampleCode = await copyOf('sample');
-    ok('the sample report code is the sample link for this name and a "Made with Gablewalk" link', sampleCode === '<a href="https://gablewalk.com/sample/morales-two">See a sample inspection report</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>' && (await o.page.evaluate(() => document.querySelector('[data-embed-sample]').href)) === 'https://gablewalk.com/sample/morales-two', sampleCode);
+    ok('sample reports: the code is the link for this name and a "Made with Gablewalk" link', sampleCode === '<a href="https://gablewalk.com/samples/morales-two">See our sample reports</a> \u00b7 Made with <a href="https://gablewalk.com/">Gablewalk</a>', sampleCode);
     ok('the page loads under its own rule with nothing refused', o.errs.length === 0, JSON.stringify(o.errs));
     await o.ctx.close();
 
@@ -282,10 +303,18 @@ async function open(browser, o) {
     await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
     const e2 = await o.page.evaluate(() => ({ shown: !document.querySelector('[data-embed]').hidden, off: !document.querySelector('[data-embed-off]').hidden }));
     ok('an off page still shows the codes, with the note that they work once the page is on', e2.shown && e2.off, JSON.stringify(e2));
+    const smOff = await samples(o.page);
+    ok('sample reports, page off: the link is there, with nothing left to do', smOff.need === '' && smOff.link !== null, JSON.stringify(smOff));
     await o.page.click('[data-embed-copy="frame"]');
     const q = await o.page.evaluate(() => navigator.clipboard.readText());
     ok('a company name with quotes, brackets and an ampersand cannot break out of the title attribute', q.includes('title="Book an inspection with Mo &quot;The &lt;Best&gt;&quot; &amp; Sons"') && (q.match(/<iframe/g) || []).length === 1 && (q.match(/<script/g) || []).length === 1, q);
     await o.ctx.close();
+    for (const [need, rows] of [['address', [profile]], ['', [profile, saved]], ['name', [saved]], ['name', []]]) {
+      o = await open(browser, { rows });
+      const got = await samples(o.page);
+      ok('sample reports: says what is missing (' + (need || 'nothing, with no service') + ')', got.need === need && rows.includes(saved) === (got.link !== null), JSON.stringify(got));
+      await o.ctx.close();
+    }
 
     // Inspector read-only, owner positive control (#160).
     o = await open(browser, { rows: [profile, service, saved], member: { role: 'inspector', money: true, members: 2, at: Date.now() } });

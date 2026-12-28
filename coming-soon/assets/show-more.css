@@ -150,6 +150,8 @@
   .sh-quote{font-size:19px}
   .sh-recordings .sh-wave{display:flex}
   .sh-recordings .sh-orb{width:40px; height:40px}
+  /* The example note sits under Mia's answer, turned with it, so the edge of the picture never cuts it. */
+  .sh-recordings .sh-note{position:absolute; top:470px; left:calc(50% + var(--pw) / 2 + 44px); width:min(320px, calc(50% - var(--pw) / 2 - 70px)); margin:0; text-align:left; transform:translateZ(96px) rotateY(-11deg)}
 }
 
 /* A page of plain text (not a .doc one): its own paragraph rules stay out of the stage. */
@@ -171,3 +173,10 @@ main:not(.doc) > .sh-set{margin:8px 0 30px}
   .sh-recordings .sh-play .sh-say .sh-glass{animation-delay:0s}
   .sh-recordings .sh-play .sh-ask .sh-glass, .sh-recordings .sh-play .sh-report .sh-glass{animation-delay:.7s}
 }
+
+/* Report writing page: the photo-sorting video (Ro 2026-12-26). */
+.rw-sort{display:block;width:100%;height:auto;margin:12px 0 24px;border-radius:16px;background:#0F141D}
+
+/* A small line under the chips that belongs to one recording: seen while that one is picked, its room kept for the rest. */
+.sh-about{color:#55606E; font-size:13px; line-height:1.45}
+@media (max-width:479px){ .sh-nocards .sh-chip:nth-child(3){grid-column:1 / -1} }   /* a third chip takes a row of its own */

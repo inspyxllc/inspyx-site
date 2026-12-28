@@ -17,6 +17,7 @@
 <script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/booking.js" defer></script>
+<script src="/assets/booking-look.js" defer></script>
 <script src="/assets/spex-biz.js" defer></script>
 <script src="/assets/spex-sent.js" defer></script>
 </head>
@@ -65,6 +66,134 @@
 </div>
 <p class="bkg-warn" data-warn="no-services" hidden>Your page shows once you sell something: <a href="/prices">add a service on Prices</a>.</p>
 
+<section class="bkg-card bkl" id="look" data-look hidden>
+<h2>Your website</h2>
+<p class="bkg-embed-say">Type its address and that&rsquo;s all: your booking page takes its look, and your services, prices, hours and the rest come over by themselves.</p>
+
+<div class="bkl-site">
+<div class="bkl-found" data-look-found hidden>
+<span class="bkl-colors" aria-hidden="true"><i data-look-c="top"></i><i data-look-c="btn"></i><i data-look-c="page"></i></span>
+<p>Matched to <strong data-look-address></strong><span data-look-logo="no" hidden>. We couldn&rsquo;t find your logo there, so your page shows the one in your company profile.</span></p>
+</div>
+<p class="bkl-note" data-look-state="reading" role="status" hidden>Looking at your website. This can take a minute or two.</p>
+<p class="bkl-note" data-look-state="none" role="status" hidden>We don&rsquo;t know your website yet.</p>
+<p class="bkl-note" data-look-state="refused" role="status" hidden>Your website didn&rsquo;t let us in to look, so we couldn&rsquo;t read it. Your page shows your logo and color.</p>
+<p class="bkl-note" data-look-state="down" role="status" hidden>We couldn&rsquo;t read your website just now. We&rsquo;ll try again tomorrow, or you can press Look again.</p>
+<p class="bkl-note" data-look-state="empty" role="status" hidden>We opened your website, but found almost no words on it to read. Some websites only show their words once a browser has drawn them, and we can&rsquo;t read those yet. Nothing was brought over.</p>
+<p class="bkl-note" data-look-state="address" role="status" hidden>We couldn&rsquo;t find a website at that address. Check it and try again.</p>
+<div class="bkl-address">
+<label class="bkg-field">Your website&rsquo;s address
+<input type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" data-look-website placeholder="yourcompany.com"></label>
+<button class="btn small" type="button" data-look-again><span data-look-go="first">Bring it over</span><span data-look-go="again" hidden>Look again</span></button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="website" role="alert" hidden>That doesn&rsquo;t look like a website address. It should be like yourcompany.com.</p>
+<p class="bkl-note bkl-bad" data-look-say="slow" role="alert" hidden>We just looked. Give it half a minute, then try again.</p>
+<p class="bkl-note bkl-bad" data-look-say="failed" role="alert" hidden>That couldn&rsquo;t be saved. Check your connection and try again.</p>
+</div>
+
+<div class="bkl-flagged bkl-prove" data-look-unproven hidden>
+<h3>Show us this is your website</h3>
+<p class="bkl-note">So far we took only its colors and lettering. Once we know it&rsquo;s yours, your prices, hours, logo and the rest come over too. We check so that nobody can copy another company&rsquo;s website.</p>
+<div data-prove="ask" hidden>
+<p class="bkl-note"><b>The quick way:</b> we email a code to an address your website shows.</p>
+<div class="bkl-mails" data-prove-mails></div>
+</div>
+<div data-prove="sent" hidden>
+<p class="bkl-note">We emailed a code to <strong data-prove-to></strong>. If it isn&rsquo;t there in a minute, look in the spam folder.</p>
+<div class="bkl-address">
+<label class="bkg-field">The 6-digit code
+<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" data-prove-code></label>
+<button class="btn small" type="button" data-prove-go>Bring everything over</button>
+</div>
+<button class="bkl-link" type="button" data-prove-again>Send another code</button>
+</div>
+<p class="bkl-note" data-prove="none" hidden>Your website doesn&rsquo;t show an email address, so we can&rsquo;t send a code there. There&rsquo;s another way:</p>
+<p class="bkl-note"><b data-prove="or" hidden>Can&rsquo;t open that mailbox?</b> <a href="#embed" data-prove-embed>Put your booking button on your website</a>, then press Look again. Only the owner can do that, so it shows us the website is yours.<span data-prove="save" hidden> First press Save further down this page, so your booking page has its address.</span></p>
+<p class="bkl-note bkl-bad" data-look-say="code" role="alert" hidden>That code isn&rsquo;t right. Check the email and type it again.</p>
+<p class="bkl-note bkl-bad" data-look-say="gone" role="alert" hidden>That code no longer works. Send another one.</p>
+<p class="bkl-note bkl-bad" data-look-say="wait" role="alert" hidden>We just sent a code. Give it a minute, then you can send another.</p>
+<p class="bkl-note bkl-bad" data-look-say="limit" role="alert" hidden>That&rsquo;s all the codes we can send today. Try again tomorrow, or use your booking button.</p>
+<p class="bkl-note bkl-bad" data-look-say="email" role="alert" hidden>The email couldn&rsquo;t be sent. Wait a minute, then try again.</p>
+</div>
+<p class="bkl-note bkl-flagged" data-look-changed role="status" hidden>Your website says something different now than when we brought it over. Nothing here was changed. Press Look again to bring the new prices and hours over.</p>
+
+<div class="bkl-offer" data-offer hidden>
+<h3>Brought over from your website</h3>
+<p class="bkl-note" data-offer-off hidden>Your booking page is filled in and still off. Look over what we read, fix anything that&rsquo;s off, then turn it on.</p>
+<div class="bkl-flagged" data-offer-check-box hidden>
+<h3>Look at these first</h3>
+<p class="bkl-note">We read your website more than once, in different ways. These didn&rsquo;t come out the same each time, so we may have them wrong.</p>
+<ul class="bkl-changes" data-offer-check></ul>
+</div>
+<div data-offer-prices-box hidden>
+<h3>Your prices <a class="bkl-fix" href="/prices">Change a price</a></h3>
+<table class="bkl-prices"><tbody data-offer-prices></tbody></table>
+<p class="bkl-note" data-offer-untimed hidden>Your website doesn&rsquo;t say how long these take, so each has our usual length. Change it in <a href="/prices">Prices</a>.</p>
+</div>
+<div data-offer-hours-box hidden>
+<h3>Your inspection hours <a class="bkl-fix" href="#hours">Change your hours</a></h3>
+<ul class="bkl-changes" data-offer-hours></ul>
+</div>
+<p class="bkl-note" data-offer-nohours hidden>We didn&rsquo;t find hours for inspections on your website, so your page uses <a href="#hours">the hours set below</a>.</p>
+<p class="bkl-note" data-offer-usual hidden></p>
+<h3 data-offer-rest hidden>Also brought over</h3>
+<ul class="bkl-changes" data-offer-list></ul>
+<div class="bkl-turn" data-offer-turn hidden>
+<button class="btn" type="button" data-offer-on>Turn on my booking page</button>
+<p class="bkl-note">Already have appointments somewhere else? In the Gablewalk app on your phone, open your calendar and switch on &ldquo;Only let clients book when I&rsquo;m free&rdquo;. Until you do, your page only knows the appointments booked through Gablewalk, so a client could pick a time when you&rsquo;re busy.</p>
+</div>
+<div data-offer-left-box hidden>
+<h3>Not brought over</h3>
+<p class="bkg-embed-say">Your website gives no set price for these, so clients can&rsquo;t book them yet. Add a price in <a href="/prices">Prices</a> if you want them on your page.</p>
+<ul class="bkl-changes" data-offer-left></ul>
+</div>
+<div data-offer-skipped-box hidden>
+<h3>Amounts we left out</h3>
+<p class="bkg-embed-say">Your website shows these amounts, but they didn&rsquo;t read as the price of something a client books, so we left them out. If one is a real price, add it in <a href="/prices">Prices</a>.</p>
+<ul class="bkl-changes" data-offer-skipped></ul>
+</div>
+</div>
+
+<fieldset class="bkl-ways"><legend>Your page shows</legend>
+<label><input type="radio" name="look" value="site" data-look-mode><span><b>My website&rsquo;s look</b><small>Our booking form in your website&rsquo;s colors, logo and lettering.</small></span></label>
+<label><input type="radio" name="look" value="copy" data-look-mode><span><b>My website&rsquo;s own booking form</b><small>The same questions in the same order, with your real open times and prices. It books straight into your calendar.</small>
+<small class="bkl-why" data-look-why="none" hidden>We didn&rsquo;t find a booking form on your website. If it has one, type the address of the page it&rsquo;s on above.</small>
+<small class="bkl-why" data-look-why="other" hidden>Your website books through <span data-look-other></span>. That form is theirs, so we can&rsquo;t copy it. Your website&rsquo;s look works, and you can add your own questions below.</small></span></label>
+<label><input type="radio" name="look" value="plain" data-look-mode><span><b>Plain</b><small>A clean white page with your logo and color.</small></span></label>
+</fieldset>
+<p class="bkl-row"><a class="btn small" data-look-see href="#" target="_blank" rel="noopener" hidden>See your page</a> <span class="bkg-copied" data-look-say="saved" role="status" hidden>Saved.</span></p>
+
+<details class="bkl-more" data-look-questions hidden>
+<summary>The questions we copied</summary>
+<p class="bkg-embed-say">Turn off any you don&rsquo;t need.</p>
+<ul class="bkl-list" data-look-list></ul>
+<div data-look-dropped hidden>
+<h3>What we changed</h3>
+<ul class="bkl-changes" data-look-changes></ul>
+</div>
+</details>
+
+<details class="bkl-more" data-look-own>
+<summary>Your own questions</summary>
+<p class="bkg-embed-say">Ask clients anything else you need to know. Their answers come with the booking.</p>
+<ul class="bkl-list" data-look-own-list></ul>
+<div class="bkl-add">
+<label class="bkg-field">Question<input type="text" maxlength="160" data-own="label" placeholder="Is there a gate code?"></label>
+<label class="bkg-field">They answer with<select data-own="kind">
+<option value="text">A short answer</option>
+<option value="long">A longer answer</option>
+<option value="pick">One pick from a list</option>
+<option value="ticks">Any picks from a list</option>
+<option value="tick">A box to tick</option>
+</select></label>
+<label class="bkg-field" data-own-options hidden>The list, one per line<textarea rows="4" maxlength="2000" data-own="options"></textarea></label>
+<label class="bkl-check"><input type="checkbox" data-own="required"> They must answer it</label>
+<button class="btn small" type="button" data-own-add>Add question</button>
+</div>
+<p class="bkl-note bkl-bad" data-look-say="own" role="alert" hidden>Type the question, and the list to pick from if it has one.</p>
+</details>
+</section>
+
 <form class="bkg-form" data-form hidden novalidate>
 <section class="bkg-card">
 <div class="bkg-row">
@@ -87,35 +216,138 @@
 <button class="btn small" type="button" data-copy>Copy link</button>
 <span class="bkg-copied" data-copied hidden role="status">Copied.</span>
 </div>
+<p class="bkg-embed-say" data-look-only hidden><a href="#look">Choose how it looks</a>.</p>
 </section>
 
-<section class="bkg-card bkg-embed" data-embed hidden>
+<section class="bkg-card bkg-embed" id="embed" data-embed hidden>
 <h2>Put it on your website</h2>
-<p class="bkg-embed-off" data-embed-off hidden>Your page is off right now. These codes work once you turn it on.</p>
-<h3>A button</h3>
-<p class="bkg-embed-say">A button that opens your booking page. It works pasted anywhere.</p>
+<p class="bkg-embed-off" data-embed-off hidden>Your page is off right now. The button and the form work once you turn it on.</p>
+<p class="bkg-embed-found" data-embed-found role="status" hidden>Your booking page is on your website.</p>
+<p class="bkg-embed-say">Your website stays as it is. Only the booking button or form changes.</p>
+<label class="bkg-field bkg-made">My website is made with
+<select data-made>
+<option value="other">I&rsquo;m not sure, or something else</option>
+<option value="wix">Wix</option>
+<option value="squarespace">Squarespace</option>
+<option value="wordpress">WordPress</option>
+<option value="godaddy">GoDaddy Website Builder</option>
+</select></label>
+
+<h3>The easy way: use the button you already have</h3>
+<p class="bkg-embed-say">Your button opens your booking page. All you change is where it goes.</p>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="link">Copy booking link</button>
+<span class="bkg-copied" data-embed-copied="link" hidden role="status">Copied.</span>
+</div>
+<ol class="bkg-embed-steps" data-made-for="wix" hidden>
+<li>Open your site in the Wix editor and click your booking button.</li>
+<li>Click <b>Link</b> (a small chain), then the page or address it goes to now.</li>
+<li>Choose <b>Web address</b> (the globe), paste your booking link and click <b>Done</b>.</li>
+<li>Click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="squarespace" hidden>
+<li>Open the page and click <b>Edit</b>. Click your booking button, then the link icon (a small chain).</li>
+<li>Click <b>Edit</b>, take out the old address and paste your booking link.</li>
+<li>Turn on <b>Open link in new tab</b> and click <b>Save</b>.</li>
+<li>Is the button at the very top of every page? Click <b>Edit site header</b>, then the button, and change its link there.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="wordpress" hidden>
+<li>In your dashboard, open <b>Pages</b> and edit the page with your booking button.</li>
+<li>Click the button, then the link icon (a small chain), then the pencil. Paste your booking link in place of the old one and press Enter.</li>
+<li>Click <b>Save</b> or <b>Update</b>.</li>
+<li>Built with Elementor or Divi? Open the page there, click the button, and change its <b>Link</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="godaddy" hidden>
+<li>Click <b>Edit Website</b> and click your booking button.</li>
+<li>On the right, set <b>Link to</b> to <b>Website URL</b> and paste your booking link.</li>
+<li>Click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="other">
+<li>Open your website&rsquo;s editor and click your booking button.</li>
+<li>Find its <b>link</b>, take out the old address and paste your booking link.</li>
+<li>Save or publish.</li>
+</ol>
+<details class="bkl-more">
+<summary>No booking button yet?</summary>
+<p class="bkg-embed-say">Add a button in your website&rsquo;s editor and give it your booking link. Or paste this ready-made one into an &ldquo;HTML&rdquo;, &ldquo;Code&rdquo; or &ldquo;Embed&rdquo; block:</p>
 <p class="bkg-embed-preview"><a data-embed-button href="#" target="_blank" rel="noopener">Book an inspection</a></p>
 <div class="bkg-embed-row">
 <button class="btn small" type="button" data-embed-copy="button">Copy button code</button>
 <span class="bkg-copied" data-embed-copied="button" hidden role="status">Copied.</span>
 </div>
-<h3>Your booking page inside your website</h3>
-<p class="bkg-embed-say">Clients book without leaving your page. It grows to fit.</p>
-<div class="bkg-embed-row">
-<button class="btn small" type="button" data-embed-copy="frame">Copy embed code</button>
+</details>
+
+<h3>Or put the form inside your website</h3>
+<p class="bkg-embed-say">Clients book without leaving your website.</p>
+<div class="bkg-embed-row" data-made-not="wix">
+<button class="btn small" type="button" data-embed-copy="frame">Copy form code</button>
 <span class="bkg-copied" data-embed-copied="frame" hidden role="status">Copied.</span>
 </div>
-<h3>A sample report link</h3>
-<p class="bkg-embed-say">Shows visitors what your report looks like, with a small &ldquo;Made with Gablewalk&rdquo; link.</p>
-<p class="bkg-embed-preview"><a data-embed-sample href="#" target="_blank" rel="noopener">See a sample inspection report</a></p>
+<ol class="bkg-embed-steps" data-made-for="wix" hidden>
+<li>Copy your booking link with the button above.</li>
+<li>Open the page the form goes on. Click <b>Add</b>, search for <b>Embed a site</b> and click it.</li>
+<li>Click the box&rsquo;s <b>Settings</b> (the gear), or <b>Enter Website Address</b> in the older editor. Paste your booking link and click <b>Apply</b>.</li>
+<li>Drag the sides until the box is as wide as the page. Drag the bottom down until you see <b>Book this inspection</b>. If the form gets longer than the box, clients scroll inside it.</li>
+<li>Click the phone at the top, check the box there too, and click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="squarespace" hidden>
+<li>Edit the page the form goes on. Click <b>Add Block</b> and choose <b>Code</b>.</li>
+<li>Click the pencil on the block, take out what&rsquo;s there and paste the code.</li>
+<li>Drag the side of the block until it&rsquo;s as wide as the page.</li>
+<li>Click <b>Save</b>. The form grows to fit.</li>
+</ol>
+<p class="bkg-embed-say" data-made-for="squarespace" hidden>Squarespace allows this on its Core plan and higher. On the Basic plan, use the button.</p>
+<ol class="bkg-embed-steps" data-made-for="wordpress" hidden>
+<li>Edit the page the form goes on. Click <b>+</b>, search for <b>Custom HTML</b> and click it.</li>
+<li>Paste the code into the block. If you see <b>Edit HTML</b>, click it first, then <b>Update</b>.</li>
+<li>Click <b>Save</b> or <b>Update</b>. The form grows to fit.</li>
+</ol>
+<p class="bkg-embed-say" data-made-for="wordpress" hidden>If the form is gone after you save, your WordPress plan doesn&rsquo;t allow code like this. Use the button.</p>
+<ol class="bkg-embed-steps" data-made-for="godaddy" hidden>
+<li>Go to the page the form goes on, add a section and choose <b>HTML</b>.</li>
+<li>Paste the code into <b>Custom Code</b> and leave <b>Forced Height</b> empty.</li>
+<li>Click <b>Preview</b>. If the form is cut off, type 1600 in <b>Forced Height</b>. Then click <b>Publish</b>.</li>
+</ol>
+<ol class="bkg-embed-steps" data-made-for="other">
+<li>Open the page the form goes on and add an &ldquo;HTML&rdquo;, &ldquo;Code&rdquo; or &ldquo;Embed&rdquo; block.</li>
+<li>Paste the code into it.</li>
+<li>Save or publish. The form grows to fit.</li>
+</ol>
+
+<h3>Does someone else run your website?</h3>
+<p class="bkg-embed-say">Send them this. It has the link, the code and what to do.</p>
+<textarea class="bkg-embed-message" rows="8" readonly data-embed-message aria-label="A message for the person who runs your website"></textarea>
 <div class="bkg-embed-row">
-<button class="btn small" type="button" data-embed-copy="sample">Copy sample link code</button>
-<span class="bkg-copied" data-embed-copied="sample" hidden role="status">Copied.</span>
+<button class="btn small" type="button" data-embed-copy="message">Copy message</button>
+<a class="bkg-embed-mail" data-embed-mail href="#">Open it in my email</a>
+<span class="bkg-copied" data-embed-copied="message" hidden role="status">Copied.</span>
 </div>
-<p class="bkg-embed-say">Where to paste: the &ldquo;Embed&rdquo; or &ldquo;Custom HTML&rdquo; block in Wix, Squarespace, WordPress or GoDaddy. The button&rsquo;s link also goes in your Google Business Profile booking link and your email signature.</p>
+
+<p class="bkg-embed-say"><b>Once it&rsquo;s up:</b> take your old booking form or link off your website, so clients can&rsquo;t book in two places. Appointments you already have stay where they are. Your booking link also goes well in your Google Business Profile and your email signature.</p>
 </section>
 
-<section class="bkg-card">
+<!-- Ro, 2026-12-26: an inspector's own page of sample reports (/samples/<the same name>). Always shown, so the link from
+     Account and the dashboard lands on something; until the page can carry the inspector's company it says what is left. -->
+<section class="bkg-card bkg-embed" id="samples" data-samples>
+<h2>Your sample reports</h2>
+<p class="bkg-embed-say">One page that shows clients what they&rsquo;ll get, with your company&rsquo;s name on it: a home inspection, a 4-point, a wind mitigation and a Texas report.</p>
+<p class="bkg-embed-off" data-samples-need="address">Check your address at the top of this page, then press Save below. Your link shows here after that. Online booking can stay off.</p>
+<p class="bkg-embed-off" data-samples-need="name" hidden><a href="/profile">Add your company&rsquo;s name</a> first. Until then, your sample reports show a made-up company&rsquo;s name.</p>
+<div class="bkg-samples" data-samples-ready hidden>
+<div class="bkg-link">
+<a data-samples-a href="#" target="_blank" rel="noopener"></a>
+<button class="btn small" type="button" data-samples-copy>Copy link</button>
+<span class="bkg-copied" data-samples-copied hidden role="status">Copied.</span>
+</div>
+<p class="bkg-embed-say">Paste it anywhere a client looks: a &ldquo;Sample reports&rdquo; button or menu link on your website, your emails, or a text.</p>
+<div class="bkg-embed-row">
+<button class="btn small" type="button" data-embed-copy="sample">Copy as website code</button>
+<span class="bkg-copied" data-embed-copied="sample" hidden role="status">Copied.</span>
+</div>
+</div>
+</section>
+
+<section class="bkg-card" id="hours">
 <h2>Hours you can be booked</h2>
 <label class="bkg-field bkg-tz">Time zone
 <select data-f="timeZone">
@@ -136,7 +368,7 @@
 <ol class="bkg-days" data-days></ol>
 </section>
 
-<section class="bkg-card">
+<section class="bkg-card" id="limits">
 <h2>Limits</h2>
 <div class="bkg-limits">
 <label class="bkg-field">Inspections a day, at most<input type="number" data-f="maxPerDay" min="1" max="20" step="1"></label>
@@ -157,6 +389,10 @@
 </div>
 </div>
 </form>
+
+<!-- Ro, 2026-12-26: the booking page takes on the look of the inspector's own website, or copies the booking form that
+     website already has (assets/booking-look.js; inspyx-mobile backend/supabase/functions/booking-look). Each choice is
+     kept as it is made. -->
 
 <form class="bkg-form" data-pay-form hidden novalidate>
 <section class="bkg-card">
@@ -195,7 +431,7 @@
      (assets/spex-biz.js: data-spex-biz-only). Words approved by Moises (switch dialog 2026-12-12, full copy 2026-12-15). -->
 <section class="bkg-card sb" data-spex-biz-only data-sb hidden>
 <div class="bkg-row">
-<h2>Spex answers new clients</h2>
+<h2>The Booker</h2>
 <label class="bkg-switch"><input type="checkbox" data-sb-on><span class="bkg-switch-ui" aria-hidden="true"></span><span class="bkg-switch-text"><span data-sb-on-text="on" hidden>On: Spex answers new clients</span><span data-sb-on-text="off">Off: Spex only drafts</span></span></label>
 </div>
 <p class="sb-lede">When someone new writes to your address or asks a question on your booking page, Spex can reply with your open times, your price and your booking link.</p>
@@ -245,6 +481,59 @@
 <p class="bkg-day-closed" data-closed>Closed</p>
 <button class="link" type="button" data-add-span>Add hours</button>
 </li>
+</template>
+<template data-t="look-question">
+<li><label class="bkl-check"><input type="checkbox" data-on> <span data-label></span></label>
+<small data-why="needed" hidden>Every booking needs this one.</small>
+<small data-why="sometimes" hidden>Your form asks this only after another answer. Turn it on to ask everyone.</small></li>
+</template>
+<template data-t="look-own">
+<li><span data-label></span> <small data-must hidden>Must answer</small> <button class="link" type="button" data-remove>Remove</button></li>
+</template>
+<template data-t="look-price">
+<tr><th scope="row"><span data-name></span> <small data-addon hidden>Add-on</small> <span class="bkl-flag" data-flag hidden>Check this</span></th><td data-price></td><td data-long></td></tr>
+</template>
+<template data-t="look-check">
+<li><span data-what></span> <a data-at="prices" href="/prices" hidden>Fix it in Prices</a><a data-at="hours" href="#hours" hidden>Fix it below</a></li>
+</template>
+<template data-t="web-message"><b data-m="subject">Please put our new booking page on our website</b><pre data-m="body">Hi,
+
+We now take bookings online with Gablewalk. Could you please make one of these two changes on our website?
+
+1. The easy one: make our booking button go to this link, opening in a new tab:
+{link}
+
+2. Or put the booking form inside the page. Paste this code where the old booking form is, in an HTML, Code or Embed block:
+{code}
+
+Please also take the old booking form or link off, so clients can't book in two places. Everything else on the website stays as it is.
+
+Thank you,
+{company}</pre></template>
+<template data-t="look-mail"><button class="btn small" type="button">Email a code to <span data-mail></span></button></template>
+<template data-t="look-words">
+<div>
+<span data-w="p-said">Your website: “{q}”</span><span data-w="p-upto">Up to {q} sq ft</span><span data-w="p-over">Over {q} sq ft</span><span data-w="p-span">{q} sq ft</span>
+<span data-w="m-min">{q} min</span><span data-w="m-h">{q} hr</span>
+<span data-w="h-to"> to </span><span data-w="h-closed">Closed</span>
+<span data-w="u-lead">Your website doesn&rsquo;t say {q}, so we set our usual. Change it under Limits below.</span>
+<span data-w="u-perDay">how many inspections you take a day</span><span data-w="u-noticeHours">how much notice you need</span><span data-w="u-daysAhead">how far ahead clients can book</span>
+<span data-w="u-and"> or </span>
+<span data-w="calendar">{q}: your clients pick from your real open times instead.</span>
+<span data-w="service">{q}: your clients pick from your own services and prices instead.</span>
+<span data-w="file">{q}: files can&rsquo;t be sent with a booking, so this one is left out.</span>
+<span data-w="texts">Your words about texting: our own are shown, because the texts come from us.</span>
+<span data-w="o-own-prices">You already have your own price list here, so we left it as it is.</span>
+<span data-w="o-codes">Discount code {q}</span>
+<span data-w="o-own-hours">You already set your own hours here, so we left them as they are.</span>
+<span data-w="o-closed">Your days off: {q}</span>
+<span data-w="o-extra">{q}</span>
+<span data-w="o-fees">Your other fees and rules, in your own words, at the bottom of your page</span>
+<span data-w="o-told">Also on your page: {q}</span>
+<span data-w="o-contact">Your contact details</span>
+<span data-w="t-areas">where you inspect ({q} places)</span><span data-w="t-faq">{q} questions with your answers</span><span data-w="t-reviews">{q} reviews</span><span data-w="t-about">about you</span>
+<span data-w="d-new_years">New Year&rsquo;s Day</span><span data-w="d-new_years_eve">New Year&rsquo;s Eve</span><span data-w="d-mlk">Martin Luther King Day</span><span data-w="d-presidents">Presidents&rsquo; Day</span><span data-w="d-easter">Easter</span><span data-w="d-memorial">Memorial Day</span><span data-w="d-juneteenth">Juneteenth</span><span data-w="d-july4">Independence Day</span><span data-w="d-labor">Labor Day</span><span data-w="d-columbus">Columbus Day</span><span data-w="d-veterans">Veterans Day</span><span data-w="d-thanksgiving">Thanksgiving</span><span data-w="d-after_thanksgiving">the day after Thanksgiving</span><span data-w="d-christmas_eve">Christmas Eve</span><span data-w="d-christmas">Christmas Day</span>
+</div>
 </template>
 <template data-t="span">
 <div class="bkg-span">

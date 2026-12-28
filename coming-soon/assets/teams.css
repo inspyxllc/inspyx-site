@@ -1,0 +1,20 @@
+/* /home-inspection-software-for-teams (2026-12-26, Ro: "Do both"): the page Ro saw as a before and after.
+   Two rows of words beside a real app picture (the same pictures as the home page's team tiles), then two cards. */
+main.tm{max-width:1040px}
+.tm h1{max-width:16ch}
+.tm .lead{max-width:40em}
+.tm-go{margin:6px 0 40px}
+.tm-btn{display:inline-block;background:#000;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:650;font-size:16px}
+.tm-btn:hover{background:#222}
+.tm-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px;align-items:center;margin:0 0 48px}
+.tm-row img{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:18px;background:#f2f2f2}
+.tm-row h2,.tm-end h2{margin:0 0 10px;font-size:27px}
+.tm-row p,.tm-end p{margin:0}
+.tm-end{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:8px 0 0}
+.tm-end div{background:#f7f8f8;border-radius:18px;padding:26px}
+.tm-end h2{font-size:23px}
+@media(max-width:760px){
+ .tm-row,.tm-end{grid-template-columns:minmax(0,1fr);gap:20px}
+ .tm-row{margin-bottom:40px}
+ .tm-btn{display:block;text-align:center;max-width:320px}
+}

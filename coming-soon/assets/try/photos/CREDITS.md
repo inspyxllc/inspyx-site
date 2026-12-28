@@ -12,4 +12,3 @@ Each one is licensed for commercial use on the web: public domain or CC0, Creati
 | electrical-panel.jpg | Electrical panel and subpanel with cover removed from subpanel.jpg | Gvolk | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Electrical_panel_and_subpanel_with_cover_removed_from_subpanel.jpg |
 | attic.jpg | Attic insulation between wooden rafters | Canada's Restoration Services | Unsplash License | https://unsplash.com/photos/attic-insulation-between-wooden-rafters-Nr1Z8LPPt9c |
 
-The sample report (sample-public/) uses the same photos, some cropped and with an arrow or a circle added (tools/build_sample_report.py). The pictures made from a CC BY-SA photo stay under that licence. They are credited on that page.

@@ -1,0 +1,42 @@
+/* gablewalk.com/samples: every sample report in one place. The header pill is marketing.css. */
+:root{color-scheme:light; --ink:#1D1D1F; --ink-soft:#424245; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif; --gap:clamp(14px, 4vw, 64px)}
+*{margin:0; padding:0; box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font); color:var(--ink); background:linear-gradient(#F7F8F8, #fff 420px) no-repeat #fff; line-height:1.45; -webkit-font-smoothing:antialiased}
+p{text-wrap:pretty}
+img{display:block}
+a:focus-visible{outline:3px solid #1F5FB8; outline-offset:2px}
+.skip{position:absolute; left:16px; top:-60px; z-index:20; padding:12px 16px; border-radius:10px; background:#000; color:#fff}
+.skip:focus{top:12px}
+header.gw-head{max-width:1152px}
+main{display:flex; flex-direction:column; gap:clamp(28px, 3.6vw, 44px); width:100%; max-width:calc(1152px + 2 * var(--gap)); margin:0 auto; padding:clamp(40px, 6vw, 76px) max(var(--gap), env(safe-area-inset-right, 0px)) 56px max(var(--gap), env(safe-area-inset-left, 0px))}
+
+.sm-top{display:flex; flex-direction:column; gap:12px; font-size:clamp(17px, 1.7vw, 20px); color:var(--ink-soft)}
+.sm-company{font-weight:600; color:var(--ink); overflow-wrap:anywhere}
+h1{font-size:clamp(38px, 5vw, 56px); line-height:1.05; letter-spacing:-.035em; font-weight:800; color:var(--ink)}
+.sm-go{display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:999px; background:#000; color:#fff; font-size:16px; font-weight:600; text-decoration:none}
+.sm-go:hover{background:#2A2A2D}
+
+.sm-home{display:flex; flex-wrap:wrap; align-items:center; gap:28px 40px; padding:clamp(24px, 3.6vw, 48px); border-radius:32px; background:#E3E9F1; overflow:hidden}
+.sm-home-words{flex:1 1 280px; display:flex; flex-direction:column; align-items:flex-start; gap:12px; font-size:18px; line-height:1.5; color:#3A3F47}
+.sm-home h2{font-size:clamp(30px, 3.4vw, 42px); line-height:1.1; letter-spacing:-.03em; font-weight:800; color:var(--ink)}
+.sm-count{margin-bottom:12px; font-size:16px}
+.sm-home .sm-go{min-height:52px; padding:0 26px; font-size:17px}
+.sm-screens{position:relative; flex:2 1 300px; min-width:0; padding:0 0 26px 7%}
+.sm-computer{width:100%; height:auto; border:8px solid #0B0D10; border-radius:16px; background:#fff; box-shadow:0 30px 60px -20px rgba(16,24,40,.5)}
+.sm-phone{position:absolute; left:0; bottom:0; width:23%; height:auto; border:5px solid #0B0D10; border-radius:20px; background:#fff; box-shadow:0 24px 40px -14px rgba(16,24,40,.6)}
+
+.sm-forms{display:flex; flex-direction:column; gap:20px}
+.sm-forms h2{font-size:28px; line-height:1.2; letter-spacing:-.025em; font-weight:700}
+.sm-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:24px}
+.sm-card{display:flex; flex-direction:column; border-radius:24px; overflow:hidden; background:#fff; box-shadow:0 18px 40px -22px rgba(16,24,40,.35), 0 0 0 1px rgba(0,0,0,.07)}
+.sm-pic{position:relative; height:230px; overflow:hidden; background:#E9EDF3}
+.sm-photo{width:100%; height:100%; object-fit:cover}
+.sm-page{position:absolute; right:22px; top:40px; width:46%; max-width:170px; height:auto; border-radius:5px; background:#fff; box-shadow:0 16px 30px -8px rgba(0,0,0,.6)}
+.sm-words{display:flex; flex-direction:column; flex-grow:1; align-items:flex-start; gap:8px; padding:22px 24px 24px; color:var(--ink-soft)}
+.sm-words h3{font-size:21px; line-height:1.25; letter-spacing:-.018em; font-weight:700; color:var(--ink)}
+.sm-words p{margin-bottom:10px}
+.sm-words .sm-go{margin-top:auto}
+.sm-note, .sm-made{font-size:16px; color:var(--ink-soft)}
+.sm-made a{color:inherit; display:inline-flex; align-items:center; min-height:44px}

@@ -26,11 +26,11 @@ const DOCS = [...POLICIES, 'about', 'support', ...ANSWERS];
 // The footer's links, on every page. The history of what they are: Sign in (2026-11-15, Moises: "Unhide the web
 // dash"), Switch to Gablewalk (2026-12-10, "Yes, publish"), the two answer pages (2026-12-11, "Yes, publish both"),
 // answer pages 3 and 4 and the comment library (2026-12-12), and the four social profiles (2026-12-19, "Do this task
-// here"), X and Threads (2026-12-23, "Yes, add them"). 2026-12-20 the footer was redesigned (Moises: "I want the entire footer section designed better"): the same
+// here"), X and Threads (2026-12-23, "Yes, add them"), Sample reports (2026-12-26, Ro's yes). 2026-12-20 the footer was redesigned (Moises: "I want the entire footer section designed better"): the same
 // links, grouped. In the order the page gives them: the social profiles under the logo, then the Product and Company
 // lists, then the policies on the last line.
 const FOOT_IG = [['https://www.instagram.com/gablewalk/', 'Instagram'], ['https://www.youtube.com/@gablewalk', 'YouTube'], ['https://www.facebook.com/profile.php?id=61596652405827', 'Facebook'], ['https://www.linkedin.com/company/gablewalk/', 'LinkedIn'], ['https://x.com/gablewalkapp', 'X'], ['https://www.threads.com/@gablewalk', 'Threads'],
-  ['/pricing', 'Pricing'], ['/switch', 'Switch to Gablewalk'], ['/voice-inspection-reports', 'Inspect by voice'], ['/ai-receptionist-for-home-inspectors', 'AI receptionist'], ['/ai-home-inspection-software', 'AI inspection software'], ['/home-inspection-report-writing-software', 'Report writing software'], ['/home-inspection-comment-library', 'Comment library'],
+  ['/pricing', 'Pricing'], ['/samples', 'Sample reports'], ['/switch', 'Switch to Gablewalk'], ['/voice-inspection-reports', 'Inspect by voice'], ['/ai-receptionist-for-home-inspectors', 'AI receptionist'], ['/ai-home-inspection-software', 'AI inspection software'], ['/home-inspection-report-writing-software', 'Report writing software'], ['/home-inspection-comment-library', 'Comment library'],
   ['/about', 'About'], ['/support', 'Support'], ['/signin', 'Sign in'],
   ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/refunds', 'Cancellation and refunds']];
 const NAV = [['/pricing', 'Pricing'], ['/refunds', 'Cancellation and refunds'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
@@ -169,7 +169,7 @@ async function open(browser, name, opts) {
     ok('signed-in pages: none of the eleven carries the directory badge row', badged.length === 0, badged.join(', '));
   });
 
-  // ---- "Featured on" (the directory badges) is on the home page and on no other page (2026-12-23)
+  // ---- "Featured on" (the directory badges) is on no page (off the home page too since 2026-12-25)
   await group('featured on', async () => {
     const all = fs.readdirSync(path.join(__dirname, '..', 'coming-soon')).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5));
     const badged = [];
@@ -177,7 +177,7 @@ async function open(browser, name, opts) {
       const res = await fetch(url + (name === 'index' ? '' : name === '404' ? 'no-such-page' : name));
       if (/foot-badge|>Featured on</.test(await res.text())) badged.push(name);
     }
-    ok('featured on: on the home page and on no other page', same(badged, ['index']), all.length + ' pages looked at, carried by: ' + badged.join(', '));
+    ok('featured on: on no page', same(badged, []), all.length + ' pages looked at, carried by: ' + badged.join(', '));
   });
 
   // ---- the pricing page: the plan, and its card

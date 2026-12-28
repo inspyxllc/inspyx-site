@@ -1,4 +1,4 @@
-// Self-checks for the home page's four videos (2026-12-24): their words, when their files are asked for, playing and
+// Self-checks for the home page's four videos (2026-12-24; 2026-12-25: the Report Writer's in place of the finished report's): their words, when their files are asked for, playing and
 // pausing, the sound, the buttons, refused autoplay, "reduce motion", a file that fails, and no script at all.
 // usage: node tools/serve.js &   then   node tools/check_home-rows.js
 //        (the page served somewhere else: URL=http://localhost:4174/ node tools/check_home-rows.js)
@@ -9,10 +9,10 @@ const url = process.env.URL || 'http://localhost:4173/';
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  [' + extra + ']' : '')); };
 
-// the words of the four rows, as inspyx.com had them beside the film ("In the film" now reads "In the video")
+// the words of the rows: the first three as inspyx.com had them beside the film ("In the film" now reads "In the video"),
+// then the Report Writer's
 const WORDS = [
  [
-  "Available now",
   "Mia, your voice receptionist",
   "Keep your calendar filled without answering the phone.",
   "Mia picks up every call, answers the usual questions and books the job on your calendar while you stay on the roof.",
@@ -24,7 +24,6 @@ const WORDS = [
   "Booked on your calendar: tomorrow at 9:00 AM."
  ],
  [
-  "Available now",
   "Spex Office, your office",
   "Grow your inspection business and leave the office to us.",
   "A new client's request comes in by email or through your booking page. The Booker writes back with your open times, your price and your booking link.",
@@ -38,7 +37,6 @@ const WORDS = [
   "Booked on your calendar: Monday at 10:00 AM."
  ],
  [
-  "Working today",
   "Spex, your inspection companion",
   "Let your voice do the paperwork.",
   "Say what you see. Spex takes the photo, marks it and files the finding in the right room while you keep moving.",
@@ -51,16 +49,19 @@ const WORDS = [
   "Spex: Got it.",
   "You: Draw a circle around the pipe.",
   "You: Change it to white.",
-  "You: Add a caption: water stain at the vent pipe.",
-  "Filed under Attic. Photo taken at 4×."
+  "You: Add a caption: the pipe has pulled apart.",
+  "Filed under Pool. Photo taken at 4×."
  ],
  [
-  "The finished report",
-  "More inspections on your calendar, not more nights at your laptop.",
-  "Every finding Spex files goes straight into the report, so there is far less left to write when you get home."
+  "The Report Writer, part of Spex Office",
+  "Drop in your photos and walk away.",
+  "Back at your computer, hand over the whole day at once. The Report Writer sorts it by house and by room and drafts the findings. Nothing goes in a report until you approve it.",
+  "In the video, 36 photos and a page of notes from two inspections go in as one pile, and Spex sorts the photos by house, 26 and 10, and then by room.",
+  "It asks about a date it can't read for sure, writes up the problems, and you approve them one by one.",
+  "A real run on two sample houses. It took 3 minutes and 20 seconds, and the video is sped up."
  ]
 ];
-const NAMES = ['mia', 'business', 'attic', 'report'];
+const NAMES = ['mia', 'business', 'pool', 'sort'];
 // an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
 const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
@@ -100,7 +101,7 @@ async function open(browser, size, opts) {
 }
 
 async function words(page) {
-  return page.evaluate(() => [...document.querySelectorAll('[data-row-video] .nr-words')].map((w) => [...w.querySelectorAll('span, p, h2')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)));
+  return page.evaluate(() => [...document.querySelectorAll('[data-row-video] .nr-words')].map((w) => [...w.querySelectorAll('span, p, h2, h3')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)));
 }
 
 // words beside or above their picture, rows one after another, buttons apart, nothing wider than the screen
@@ -127,10 +128,11 @@ async function size(browser, wh) {
   const { ctx, page, errs, asked } = await open(browser, wh);
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   say('no video file is asked for on load', asked.length === 0, asked.join(' '));
-  const hero = await page.evaluate(() => { const i = document.querySelector('.story-n .hero-bg img'); return { done: i.complete && i.naturalWidth > 0, lazy: i.loading === 'lazy', first: i.getAttribute('fetchpriority'), src: i.currentSrc }; });
-  say('the first picture is in the page itself, asked for first and there once it has loaded', hero.done && !hero.lazy && hero.first === 'high' && hero.src.includes(wh[0] >= 960 && wh[1] >= 520 ? 'street-wide.' : 'street-phone.'), JSON.stringify(hero));
+  const hero = await page.evaluate(() => [...document.querySelectorAll('.bd-rail, .bd-badge:first-of-type img, img[fetchpriority]')].map((i) => ({ done: i.complete && i.naturalWidth > 0, lazy: i.loading === 'lazy', first: i.getAttribute('fetchpriority'), src: i.currentSrc })));
+  const tallBoard = wh[0] <= 640 || (wh[0] > wh[1] && wh[1] < 520);
+  say('the board\'s rail and first badge are in the page itself, asked for first and there once it has loaded', hero.length >= 2 && hero.every((i) => i.done && !i.lazy && i.first === 'high') && hero.some((i) => i.src.includes(tallBoard ? 'rail-tall-s.' : 'rail-wide.')), JSON.stringify(hero));
   const w = await words(page);
-  say('the four rows say exactly the live page\'s words', JSON.stringify(w) === JSON.stringify(WORDS), JSON.stringify(w) === JSON.stringify(WORDS) ? '' : JSON.stringify(w).slice(0, 300));
+  say('the rows say exactly the approved words', JSON.stringify(w) === JSON.stringify(WORDS), JSON.stringify(w) === JSON.stringify(WORDS) ? '' : JSON.stringify(w).slice(0, 300));
   const l = await layout(page);
   say('no sideways scroll and nothing overlaps', l.wide <= 0 && l.bad.length === 0, l.wide + ' ' + l.bad.join(', '));
   const buttons = await page.evaluate(() => [...document.querySelectorAll('[data-row-video] button')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, name: b.getAttribute('aria-label') || b.textContent.trim() }; }));
@@ -139,11 +141,11 @@ async function size(browser, wh) {
   // the last row's file waits until it is about a screen away
   await page.evaluate(() => scrollTo({ top: 2, behavior: 'instant' }));
   await sleep(500);
-  say('a row far down has not been asked for', !asked.includes('report-' + kind), asked.join(' '));
+  say('a row far down has not been asked for', !asked.includes('sort-' + kind), asked.join(' '));
   await goto(page, 3, 0.6);
-  say('it is asked for before it comes on screen', await until(() => asked.includes('report-' + kind), 4000) && (await state(page))[3].paused, asked.join(' '));
+  say('it is asked for before it comes on screen', await until(() => asked.includes('sort-' + kind), 4000) && (await state(page))[3].paused, asked.join(' '));
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < NAMES.length; i++) {
     await goto(page, i);
     const went = await moves(page, i);
     const s = await state(page);
@@ -163,7 +165,11 @@ async function size(browser, wh) {
     await sleep(200);
     const s = (await state(page))[i];
     say(name + ': from the start, with sound', !s.muted && s.volume > 0 && s.t < 1.4 && await moves(page, i), JSON.stringify(s));
-    say(name + ': the label and the pressed state change', await label(i) === 'true Sound off', await label(i));
+    say(name + ': the label and the pressed state change', await label(i) === 'true Turn sound off', await label(i));
+    say(name + ': the longer label keeps clear of the pause button, on one line', await hear(i).evaluate((h) => {
+      const a = h.getBoundingClientRect(), b = h.closest('.nr-media').querySelector('.nv-pp').getBoundingClientRect(), t = h.querySelector('span');
+      return a.right + 8 <= b.left && t.getClientRects().length === 1 && t.getBoundingClientRect().height < 40;
+    }));
     say(name + ': one sound at a time', (await state(page)).filter((v) => !v.muted && !v.paused).length === 1);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     say(name + ': silent once out of view', await until(async () => { const v = (await state(page))[i]; return v.muted && v.paused; }) && await label(i) === 'false ' + name, await label(i));
@@ -209,10 +215,10 @@ const fit = (page, i) => page.evaluate((i) => {
 async function sideways(browser, wh) {
   const at = wh.join('x');
   const { ctx, page, errs, asked } = await open(browser, wh);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < NAMES.length; i++) {
     await goto(page, i);
     const went = await moves(page, i), f = await fit(page, i), s = (await state(page))[i];
-    ok(at + ': ' + NAMES[i] + ' fits the window, centred, with the wide file, and plays', went && f.h <= f.ih * 0.8 + 1 && Math.abs(f.w / f.h - 4 / 3) < 0.02 && Math.abs(f.mid) <= 1 && f.still && f.video && f.sw <= 0 && s.src.includes(NAMES[i] + '-wide.mp4'), JSON.stringify(f) + ' ' + s.src);
+    ok(at + ': ' + NAMES[i] + ' fits the window, centred, with the wide file, and plays', went && f.h <= f.ih * 0.8 + 1 && Math.abs(f.w / f.h - (i < 3 ? 4 / 3 : 16 / 10)) < 0.02 && Math.abs(f.mid) <= 1 && f.still && f.video && f.sw <= 0 && s.src.includes(NAMES[i] + '-wide.mp4'), JSON.stringify(f) + ' ' + s.src);
     ok(at + ': ' + NAMES[i] + ' still shows its wide picture', await page.evaluate((i) => document.querySelectorAll('.nv-still img')[i].currentSrc.includes('-wide.jpg'), i));
   }
   ok(at + ': no upright file asked for, no errors', asked.every((a) => a.endsWith('wide')) && errs.length === 0, asked.join(' ') + ' ' + errs.join(' | '));
@@ -234,18 +240,18 @@ async function turned(browser) {
   await turn(667, 375, 0);
   const went = await moves(page, 0), s = (await state(page))[0];
   const label = await page.locator('.nv-hear').first().evaluate((b) => b.getAttribute('aria-pressed') + ' ' + b.textContent.trim());
-  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Sound off'), JSON.stringify(s) + ' ' + label);
+  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Turn sound off'), JSON.stringify(s) + ' ' + label);
   ok('turning: no errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 
-// the page's ground: the sky on the first screen, white over the rows and sections, black from the closing section on
+// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the closing section on
 async function grounds(browser, wh) {
   const { ctx, page } = await open(browser, wh);
   const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };
   const got = [await at(0), await at('mid'), await at('end'), await at(0)];
   const two = (c) => 'rgb(' + c + ')/rgb(' + c + ')';
-  ok(wh.join('x') + ': the ground is the sky at the top, white in the middle, black at the footer, and the sky again', got.join(' ') === [two('148, 178, 203'), two('255, 255, 255'), two('0, 0, 0'), two('148, 178, 203')].join(' '), got.join(' '));
+  ok(wh.join('x') + ': the ground is the wall\'s colour at the top, white in the middle, black at the footer, and the wall\'s again', got.join(' ') === [two('247, 248, 248'), two('255, 255, 255'), two('0, 0, 0'), two('247, 248, 248')].join(' '), got.join(' '));
   await ctx.close();
 }
 
@@ -254,12 +260,12 @@ async function others(browser, wh) {
   const say = (n, c, x) => ok(at + ': ' + n, c, x);
   const stills = (page) => page.evaluate(() => [...document.querySelectorAll('.nv-still img')].every((i) => i.complete && i.naturalWidth > 0));
   const bigs = (page) => page.evaluate(() => [...document.querySelectorAll('.nv-big')].filter((b) => getComputedStyle(b).display !== 'none').length);
-  const through = async (page) => { for (let i = 0; i < 4; i++) { await goto(page, i); await sleep(350); } };
+  const through = async (page) => { for (let i = 0; i < NAMES.length; i++) { await goto(page, i); await sleep(350); } };
   const tap = async (page) => { await goto(page, 0); await sleep(200); await page.locator('.nv-big').first().click(); return moves(page, 0); };
   {
     const { ctx, page, errs, asked } = await open(browser, wh, { still: true });
     await through(page);
-    say('reduce motion: nothing is asked for, a still picture and a large play button in every row', asked.length === 0 && await until(() => stills(page)) && await bigs(page) === 4, asked.join(' ') + ' ' + await bigs(page));
+    say('reduce motion: nothing is asked for, a still picture and a large play button in every row', asked.length === 0 && await until(() => stills(page)) && await bigs(page) === NAMES.length, asked.join(' ') + ' ' + await bigs(page));
     say('reduce motion: one tap plays', await tap(page));
     await goto(page, 1); await sleep(300);
     const big = page.locator('.nv-big').nth(1);
@@ -276,7 +282,7 @@ async function others(browser, wh) {
       HTMLMediaElement.prototype.play = function () { return touched ? real.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
     } });
     await through(page);
-    say('refused autoplay: a still picture and a large play button', await until(async () => await bigs(page) === 4) && await stills(page), String(await bigs(page)));
+    say('refused autoplay: a still picture and a large play button', await until(async () => await bigs(page) === NAMES.length) && await stills(page), String(await bigs(page)));
     say('refused autoplay: one tap plays', await tap(page));
     await ctx.close();
   }
@@ -286,7 +292,7 @@ async function others(browser, wh) {
     const gone = () => page.evaluate(() => [...document.querySelectorAll('.nr-media')].every((b) => b.classList.contains('failed') && !b.classList.contains('started') && [...b.querySelectorAll('button')].every((x) => getComputedStyle(x).display === 'none')));
     say('a file that fails: the still picture stays and no button is left', await until(gone) && await stills(page));
     const boxes = [];
-    for (let i = 0; i < 4; i++) boxes.push(await fit(page, i));
+    for (let i = 0; i < NAMES.length; i++) boxes.push(await fit(page, i));
     say('a file that fails: each still fills its box, with no empty strip', boxes.every((f) => f.still && f.h > 100), JSON.stringify(boxes));
     await ctx.close();
   }
@@ -294,11 +300,11 @@ async function others(browser, wh) {
     const { ctx, page, errs, asked } = await open(browser, wh, { noscript: true });
     await page.locator('.nr-media').last().scrollIntoViewIfNeeded();
     const boxes = [];
-    for (let i = 0; i < 4; i++) boxes.push(await fit(page, i));
+    for (let i = 0; i < NAMES.length; i++) boxes.push(await fit(page, i));
     say('no script: each still fills its box, with no empty strip', boxes.every((f) => f.still && f.h > 100), JSON.stringify(boxes));
     say('every video is muted and inline in the page itself', await page.evaluate(() => [...document.querySelectorAll('[data-row-video] video')].every((v) => v.hasAttribute('muted') && v.hasAttribute('playsinline'))));
     const w = await words(page);
-    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-row-video] h2, [data-row-video] .say')].every((e) => e.offsetParent && e.getBoundingClientRect().height > 0));
+    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-row-video] h2, [data-row-video] h3, [data-row-video] .say')].every((e) => e.offsetParent && e.getBoundingClientRect().height > 0));
     say('no script: the words and the still pictures are all there, and no button', JSON.stringify(w) === JSON.stringify(WORDS) && seen && await until(() => stills(page)) && await bigs(page) === 0 && await page.evaluate(() => [...document.querySelectorAll('.nr-media button')].every((b) => getComputedStyle(b).display === 'none')) && asked.length === 0);
     say('no script: no errors', errs.length === 0, errs.join(' | '));
     await ctx.close();

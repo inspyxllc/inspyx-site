@@ -1,0 +1,7 @@
+/* The report inside the home page's phone, tablet and laptop (report-demo.html). The report's own look is report.css and
+   repair.css; here is only what a screen in a picture needs: no scroll bars, and the email the phone starts on. */
+html{scroll-behavior:auto; scrollbar-width:none; -webkit-text-size-adjust:100%}
+html::-webkit-scrollbar,.sheet-in::-webkit-scrollbar,.rr-sheet::-webkit-scrollbar{display:none}
+.sheet-in,.rr-sheet{scrollbar-width:none}
+.demo-mail{position:fixed; inset:0; z-index:90; overflow:hidden; background:#F5F5F7; transform-origin:50% 66%; transition:transform .5s cubic-bezier(.3,.7,.2,1), opacity .38s ease, visibility 0s .5s}
+.demo-mail.is-gone{transform:scale(1.12); opacity:0; visibility:hidden}

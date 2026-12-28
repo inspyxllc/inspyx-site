@@ -12,22 +12,26 @@
   box-shadow:inset 0 0 0 1.5px #BFD3E8}
 .rr-add::before{content:"+"; font-weight:700}
 .rr-add[aria-pressed="true"]{background:var(--rr-navy); color:#FFFFFF; box-shadow:none}
-.rr-add[aria-pressed="true"]::before{content:"✓"}
+/* The tick is two edges of a small box, so it can be drawn when a finding is picked. */
+.rr-add[aria-pressed="true"]::before{content:""; flex:none; width:6px; height:11px; margin:-3px 3px 0 2px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg)}
 .rr-add:focus-visible, .rr-open:focus-visible, .rr-share:focus-visible, .rr-asks button:focus-visible{outline:3px solid #9CC3EA; outline-offset:2px}
 html.has-rr body{padding-bottom:84px}
 .rr-bar{position:fixed; z-index:40; left:max(12px, env(safe-area-inset-left, 0px)); right:max(12px, env(safe-area-inset-right, 0px));
   bottom:max(12px, env(safe-area-inset-bottom, 0px)); display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px;
   max-width:760px; margin:0 auto; padding:10px 10px 10px 18px; border-radius:18px; background:#0F2238; color:#FFFFFF;
-  box-shadow:0 12px 32px rgba(15,34,56,.35); font:15px var(--rr-font)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(15,34,56,.18), 0 18px 40px -8px rgba(15,34,56,.45); font:15px var(--rr-font)}
 .rr-bar[hidden]{display:none}
+/* While a finding is open over the page the bar stands in it (repair.js, placeBar): the finding's end clears it. */
+.sheet-finding:has(> .rr-bar:not([hidden])) .sheet-in{padding-bottom:132px}
 .rr-bar p{margin:0}
 .rr-bar-total{flex:1 1 auto; font-weight:600}
 .rr-open{min-height:42px; padding:0 18px; border:0; border-radius:999px; background:#FFFFFF; color:#0F2238; font:700 15px var(--rr-font); cursor:pointer}
-.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); padding:0; border:0; border-radius:20px;
+/* margin:auto keeps it in the middle: report.css takes every dialog's own margin away. */
+.rr-sheet{width:min(720px, calc(100vw - 24px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:0; border-radius:20px;
   color:var(--rr-ink); font:15px/1.45 var(--rr-font); box-shadow:0 24px 60px rgba(15,34,56,.35); overflow:auto}
 .rr-sheet::backdrop{background:rgba(15,34,56,.45)}
 .rr-sheet > *{margin-left:20px; margin-right:20px}
-.rr-h{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:16px 20px 4px; position:sticky; top:0; background:#FFFFFF}
+.rr-h{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:16px 20px 4px; position:sticky; top:0; z-index:3; background:#FFFFFF}
 .rr-h h2{margin:0; font-size:20px}
 .rr-x{width:40px; height:40px; border:0; border-radius:50%; background:var(--rr-wash); font-size:22px; cursor:pointer}
 .rr-intro{color:var(--rr-muted); margin-top:4px}
@@ -57,14 +61,39 @@ html.has-rr body{padding-bottom:84px}
 .rr-share, .rr-reload{display:block; width:calc(100% - 40px); min-height:48px; margin-bottom:16px; border:0; border-radius:14px;
   background:var(--rr-navy); color:#FFFFFF; font:700 16px var(--rr-font); cursor:pointer}
 .rr-share:disabled{opacity:.45; cursor:default}
-.rr-done{margin-bottom:20px; padding:14px; border-radius:14px; background:#EEF6E6}
+.rr-done{scroll-margin-bottom:20px; margin-bottom:20px; padding:14px; border-radius:14px; background:#EEF6E6}
 .rr-done p{margin:0 0 6px}
 .rr-done-t{font-weight:700}
 .rr-link{width:100%; box-sizing:border-box; font:14px ui-monospace, SFMono-Regular, Menlo, monospace; padding:8px 10px; border:1px solid var(--rr-line); border-radius:10px; background:#FFFFFF}
 .rr-done-b{display:flex; gap:10px; margin-top:10px}
 .rr-copy, .rr-go{display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border:0; border-radius:999px; background:var(--rr-navy); color:#FFFFFF; font:600 14.5px var(--rr-font); text-decoration:none; cursor:pointer}
 .rr-go{background:#FFFFFF; color:var(--rr-navy); box-shadow:inset 0 0 0 1.5px #BFD3E8}
-@media (prefers-reduced-motion: no-preference){ .rr-bar{transition:transform .2s ease} }
+/* Movement (2026-12-25): the tick draws itself, the bar rises when the first finding is picked, the sheet glides open
+   and closed, and what can be pressed gives a little. */
+@media (prefers-reduced-motion: no-preference){
+  .rr-add, .rr-open, .rr-share, .rr-copy, .rr-go, .rr-x, .rr-asks button{transition:scale .16s ease-out, background-color .18s ease-out, color .18s ease-out, box-shadow .18s ease-out}
+  .rr-add:active, .rr-open:active, .rr-share:not(:disabled):active, .rr-copy:active, .rr-go:active, .rr-x:active, .rr-asks button:active{scale:.96}
+  .rr-add.is-new{animation:rr-pop .34s ease-out}
+  .rr-add.is-new::before{animation:rr-tick .34s .06s ease-out both}
+  .rr-bar{transition:translate .36s cubic-bezier(.2,.85,.25,1)}
+  .rr-sheet{z-index:50; transition:translate .3s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .2s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
+  .rr-sheet::backdrop{transition:background-color .26s ease-out, overlay .3s allow-discrete, display .3s allow-discrete}
+  /* Closed, it stays out of sight until the glide ends, as report.css says of its own sheets. */
+  .rr-sheet:not([open]){position:fixed; inset:0; display:block; visibility:hidden; translate:0 28px; scale:.98; opacity:0; pointer-events:none; transition:translate .3s cubic-bezier(.2,.85,.25,1), scale .24s ease-out, opacity .2s ease-out, overlay .3s allow-discrete, visibility 0s .3s}
+  .rr-sheet:not([open])::backdrop{background-color:transparent}
+  @starting-style{
+    .rr-bar.is-new{translate:0 calc(100% + 40px)}
+    .rr-sheet[open]{translate:0 28px; scale:.98; opacity:0}
+    .rr-sheet[open]::backdrop{background-color:transparent}
+  }
+}
+@keyframes rr-pop{ 0%{scale:.96} 55%{scale:1.035} 100%{scale:1} }
+@keyframes rr-tick{ 0%{clip-path:inset(calc(100% - 2px) 100% 0 0)} 35%{clip-path:inset(calc(100% - 2px) 0 0 0)} 100%{clip-path:inset(0)} }
+.rr-add, .rr-open, .rr-share, .rr-copy, .rr-go, .rr-x, .rr-asks button{-webkit-tap-highlight-color:transparent}
+@media (hover:hover){
+  .rr-add:not([aria-pressed="true"]):hover, .rr-go:hover, .rr-asks button:not([aria-checked="true"]):hover, .rr-open:hover{background:#EAF2FA}
+  .rr-share:not(:disabled):hover, .rr-copy:hover{background:#2A5F91}
+}
 /* Its how-to: a finger adds a finding, picks a credit, and the link to send appears. 9 s, looping; still on the
    result with less motion. */
 .rr-how{display:grid; grid-template-columns:minmax(0, 220px) 1fr; gap:10px 16px; align-items:center; margin-top:4px; margin-bottom:12px; padding:10px; border-radius:14px; background:var(--rr-wash)}
@@ -98,8 +127,9 @@ html.has-rr body{padding-bottom:84px}
 @media (max-width: 560px){ .rr-how{grid-template-columns:1fr} }
 
 /* ---- the shared document ---- */
-body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 var(--rr-font)}
-#doc{max-width:820px; margin:0 auto; padding:24px 16px 48px}
+body.rd{-webkit-text-size-adjust:100%; text-size-adjust:100%; margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 var(--rr-font)}
+/* Sideways, a phone's camera cutout covers one edge: the page starts clear of it. */
+#doc{max-width:820px; margin:0 auto; padding:24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px))}
 .rd-state{padding:24px; text-align:center; color:var(--rr-muted)}
 .rd-state[hidden], .rd-sheet[hidden], .rd-note[hidden]{display:none}
 .rd-sheet{background:#FFFFFF; border-radius:20px; padding:24px 22px; box-shadow:0 10px 30px rgba(15,34,56,.08)}
@@ -115,6 +145,31 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
 .rd-table tr.cat-SH th[scope="row"]{border-left-color:#B3261E} .rd-table tr.cat-MD th[scope="row"]{border-left-color:#A35407} .rd-table tr.cat-MN th[scope="row"]{border-left-color:#33691E}
 .rd-place, .rd-rec, .rd-inote{display:block; font-size:13.5px; color:var(--rr-muted)}
 .rd-rec{margin-top:2px}
+/* A finding's photos, as the report shows them (2026-12-28): three to a row on a computer, two on a phone. They take
+   no part in how wide the table's columns are, so the words and the columns stay where they were. */
+.rd-photos{contain:inline-size; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px}
+.rd-fig{display:block; min-width:0}
+.rd-ph{position:relative; display:block; width:100%; aspect-ratio:4 / 3; padding:0; border:0; border-radius:12px; overflow:hidden; background:var(--rr-wash); cursor:zoom-in; -webkit-tap-highlight-color:transparent}
+.rd-ph::after{content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(16,22,30,.09); pointer-events:none}
+/* Placed on its frame, not given a height of 100%: in a table's cell Safari makes that nothing, and the photo is a blank box. */
+.rd-ph img{position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover}
+.rd-ph-tall img{object-fit:contain}
+.rd-ph.is-missing img{display:none}
+.rd-ph:focus-visible{outline:3px solid #9CC3EA; outline-offset:2px}
+.rd-cap{display:block; margin-top:4px; color:var(--rr-muted); font-size:13px; line-height:1.35; overflow-wrap:anywhere}
+/* One opened large, as the report's: whole, on the dark. */
+.rd-view{box-sizing:border-box; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#0D1117; color:#FFFFFF}
+.rd-view[open]{display:flex; flex-direction:column}
+.rd-view button{flex:none; width:44px; height:44px; border:0; border-radius:50%; background:none; color:#FFFFFF; font:28px/1 var(--rr-font); cursor:pointer}
+.rd-view button:disabled{opacity:.3; cursor:default}
+.rd-view button[hidden]{display:block; visibility:hidden}
+.rd-view button:focus-visible{outline:3px solid #9CC4EA; outline-offset:-3px}
+.rd-view-bar{flex:none; display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 6px) max(6px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); font-size:14.5px; color:#C9D1DA}
+.rd-view-stage{flex:1; min-height:0; display:grid; grid-template:minmax(0, 1fr) / minmax(0, 1fr); place-items:center; overflow:hidden; touch-action:pan-y pinch-zoom}
+.rd-view-stage img{display:block; max-width:100%; max-height:100%; object-fit:contain}
+.rd-view-stage [hidden]{display:none}
+.rd-view-foot{flex:none; display:flex; align-items:center; gap:6px; min-height:56px; padding:6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px))}
+.rd-view-foot p{flex:1; min-width:0; margin:0; text-align:center; font-size:14.5px; color:#DDE3EA; overflow-wrap:anywhere}
 .rd-ask{font-weight:700}
 .rd-inote{font-style:italic}
 .rd-num{text-align:right; white-space:nowrap}
@@ -123,6 +178,8 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
 .rd-note p{margin:0; white-space:pre-wrap}
 .rd-disc{margin:18px 0 6px; font-size:13.5px; color:var(--rr-muted)}
 .rd-f{font-size:12.5px; color:var(--rr-muted)}
+/* The button stands at the top right: the lines beside it end before it, so a long address wraps instead of meeting it. */
+@media (min-width: 561px){ .rd-kicker, .rd-h h1{padding-right:136px} .rd-h h1{text-wrap:balance} }
 @media (max-width: 560px){
   .rd-sheet{padding:18px 14px}
   .rd-print{position:static; margin-top:10px}
@@ -131,6 +188,7 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
   .rd-table tr{padding:8px 0; border-bottom:1px solid #EBEEF2}
   .rd-table th, .rd-table td{border:0; padding:4px 8px}
   .rd-num{text-align:left}
+  .rd-photos{grid-template-columns:repeat(2, minmax(0, 1fr))}
   .rd-table tfoot tr{display:flex; justify-content:space-between}
 }
 @media print{
@@ -138,5 +196,8 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
   #doc{max-width:none; padding:0}
   .rd-sheet{box-shadow:none; padding:0}
   .rd-print{display:none}
-  .rd-table tr{break-inside:avoid}
+  .rd-table tr, .rd-fig{break-inside:avoid}
+  /* The total is said once, at the end: a table's foot would repeat on every page. */
+  .rd-table tfoot{display:table-row-group}
+  .rd-view{display:none !important}
 }

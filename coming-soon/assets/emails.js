@@ -6,7 +6,7 @@
    its default (automation_rules.dart automationDefaults). Each change writes the row whole at once, checked first
    against the server's twin rules (automation_rules.dart): a "when" from the message's own choices, roles from the
    three in their order with no repeat, a review link that is https on a Google host, as written, at most 500
-   characters. Wording the inspector wrote on the phone (subject/body) is kept as it is; it's edited on the phone.
+   characters. Wording the inspector wrote (subject/body) is kept as it is; it's edited in emails-bring.js, or on the phone.
    The preview is the automation-preview function's text, with the account's own saved settings.
    This file says no words: the page holds every sentence. */
 (function () {
@@ -105,6 +105,7 @@
       $('[data-on]', li).disabled = ro;
       $('[data-when]', li).disabled = ro || WHEN[id].length < 2;
       all('[data-who] input', li).forEach(function (box) { box.disabled = ro; });
+      $('[data-edit]', li).hidden = ro;
     });
     $('[data-review-url]', main).disabled = ro;
     $('[data-review-save]', main).hidden = ro;
@@ -112,7 +113,8 @@
   function save(change) {
     if (readOnly()) return Promise.resolve();
     saving++;
-    queue = queue.then(function () { return saveNow(change); }).then(function () { saving--; shown(); });
+    // Answers whether it was kept.
+    queue = queue.then(function () { return saveNow(change); }).then(function (kept) { saving--; shown(); return kept === true; });
     return queue;
   }
   function saveNow(change) {
@@ -130,7 +132,8 @@
       // Kept, it is the row now: a second change made before the server's echo builds on it, never on the old one.
       if (!skip) take({ kind: KIND, id: ID, updated_at: at, deleted_at: null, data: data });
       say(skip ? 'refused' : 'saved');
-    }, function () { say('failed'); });
+      return !skip;
+    }, function () { say('failed'); return false; });
   }
   function say(which) { showOne(main, 'data-say', which || ''); }
 
@@ -182,6 +185,7 @@
     // A link typed and not yet saved stays, whatever redraws the page (Codex on #77).
     if (!reviewDraft) $('[data-review-url]', box).value = url || '';
     applyReadOnly();
+    document.dispatchEvent(new Event('inspyx:emails'));
   }
   function preview(id, li) {
     $('[data-mail]', li).hidden = true; $('[data-mail-wait]', li).hidden = false; $('[data-mail-failed]', li).hidden = true;
@@ -200,7 +204,7 @@
       $('[data-mail-note="plain"]', li).hidden = designed;
       $('[data-mail-note="designed"]', li).hidden = !designed;
       $('[data-mail-designed]', li).hidden = !designed;
-      if (designed) showDesigned(li, r.json.html);
+      if (designed) showDesigned($('[data-mail-designed]', li), $('summary', $('[data-preview]', li)).textContent, r.json.html);
       $('[data-mail]', li).hidden = false;
     }, function () { $('[data-mail-wait]', li).hidden = true; $('[data-mail-failed]', li).hidden = false; });
   }
@@ -208,13 +212,13 @@
   /* The designed email in its own sandboxed frame (/email-frame: scripts, but its own opaque origin, so it reaches
      nothing of this page): sent the html once it says it's ready, and sized to the height it reports. */
   var frames = [];   // { frame, html, ready }
-  function showDesigned(li, html) {
-    var box = $('[data-mail-designed]', li), f = frames.filter(function (x) { return x.box === box; })[0];
+  function showDesigned(box, title, html) {
+    var f = frames.filter(function (x) { return x.box === box; })[0];
     if (!f) {
       var frame = document.createElement('iframe');
       frame.setAttribute('sandbox', 'allow-scripts');
       frame.setAttribute('referrerpolicy', 'no-referrer');
-      frame.title = $('summary', li).textContent;
+      frame.title = title;
       f = { box: box, frame: frame, html: html, ready: false };
       frames.push(f);
       box.appendChild(frame);
@@ -256,6 +260,15 @@
     list.hidden = false;
     if (saving === 0) draw();
   }
+
+  /* What emails-bring.js needs of this page: the settings, one way to save them, and the frame an email shows in. */
+  window.InspyxEmails = {
+    ids: IDS, cards: cards, words: words, settingOf: settingOf, save: save, readOnly: readOnly, hasAgreement: hasAgreement, showDesigned: showDesigned,
+    reviewUrl: function () { var h = held(); return h && typeof h.googleReviewUrl === 'string' ? h.googleReviewUrl : null; },
+    reviewProblem: reviewProblem, loaded: function () { return loaded; },
+    /* The open previews made again: the look or the words changed. */
+    again: function () { IDS.forEach(function (id) { if ($('[data-preview]', cards[id]).open) preview(id, cards[id]); }); },
+  };
 
   var who = auth.who();
   if (!who) { window.location.replace('/signin'); return; }

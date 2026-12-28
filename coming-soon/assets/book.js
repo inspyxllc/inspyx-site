@@ -36,6 +36,7 @@
     });
     if (shown && typeof shown.scrollIntoView === 'function') {
       try { shown.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { shown.scrollIntoView(); }
+      showInHost(shown);
     }
   };
 
@@ -44,6 +45,38 @@
   // A try: reading window.top is allowed cross-origin, but a sandboxed frame may refuse anything else.
   var framed = false;
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  // This page can't scroll the site it is shown in, so the host's embed.js is asked to: to [el], or to the top. A spot is
+  // no secret, and the host may be any site.
+  function showInHost(el) {
+    if (!framed) return;
+    var top = el ? Math.max(0, Math.round(el.getBoundingClientRect().top + window.pageYOffset)) : 0;
+    try { window.parent.postMessage({ type: 'gablewalk-show', top: top }, '*'); } catch (e) { /* no parent to tell */ }
+  }
+  // The answer to Book takes the form's place, at the top of the page.
+  function toTop() { window.scrollTo(0, 0); showInHost(null); }
+  // A website builder's own box (Wix's "Embed a site") has no embed.js to ask: it stays as tall as it was made and can't be
+  // scrolled from here, so an answer at the top would be off the client's screen. There it goes where they are looking.
+  var hosted = false;   // true once the host's embed.js has spoken
+  function answer(which) {
+    if (!framed || hosted || typeof IntersectionObserver !== 'function') { state(which); toTop(); return; }
+    var said = false;
+    var put = function (seen) {
+      if (said) return;
+      said = true;
+      var from = window.pageYOffset, box = $('[data-state="' + which + '"]', main);
+      state(which);
+      box.style.marginTop = '0';
+      var top = seen ? Math.max(0, Math.round(from + seen.top + (seen.height - box.offsetHeight) / 2)) : 0;
+      box.style.marginTop = top + 'px';
+      window.scrollTo(0, seen ? from : 0);
+    };
+    // The part of this page that is on the client's screen, as only the browser can say across two websites.
+    new IntersectionObserver(function (list, watch) {
+      watch.disconnect();
+      put(list[0].isIntersecting ? list[0].intersectionRect : null);
+    }).observe(document.documentElement);
+    setTimeout(function () { put(null); }, 1000);
+  }
   // Stripe refuses frames, and a page inside another site's frame may not read or steer the window above it. So in a
   // frame the payment goes to a tab opened by the click itself (only a click's own moment may open one: after the
   // booking call the browser would block it), then to the top window (written, never read), then to a link the client taps.
@@ -51,10 +84,10 @@
   function openPayTab() {
     closePayTab();
     if (framed) { try {
+        // No noopener (it would give the tab an empty copy of this tab's storage and lose the client's email). The link back
+        // is cut in leave(), not here: in a sandboxed frame (Wix) a browser lets this page close or steer only a tab that
+        // still names it as its opener, and the client would be left with an empty tab.
         payTab = window.open('', '_blank');
-        // No noopener at open (it would give the tab an empty copy of this tab's storage and lose the client's email), so the
-        // link back is cut here, while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
-        if (payTab) payTab.opener = null;
       } catch (e) { payTab = null; } }
   }
   function closePayTab() {
@@ -64,7 +97,10 @@
   function leave(url) {
     if (!framed) { window.location.assign(url); return; }
     var tab = payTab; payTab = null;
-    if (tab && !tab.closed) { try { tab.location.href = url; return; } catch (e) { /* fall through to the next way */ } }
+    if (tab && !tab.closed) { try {
+        // The link back is cut while the tab is still a blank page of this site: Stripe's page then cannot steer this one.
+        tab.location.href = url; tab.opener = null; return;
+      } catch (e) { /* fall through to the next way */ } }
     try { window.top.location.href = url; return; } catch (e) { /* a frame that may not steer the page above it */ }
     var link = $('[data-pay-open]', main);
     link.href = url; $('[data-pay-open-box]', main).hidden = false;
@@ -90,6 +126,7 @@
     // page above is answered, and at the address it came from.
     window.addEventListener('message', function (event) {
       if (event.source !== window.parent || !event.data || event.data.type !== 'gablewalk-ping') return;
+      hosted = true;
       try { window.parent.postMessage({ type: 'gablewalk-height', height: Math.ceil(main.getBoundingClientRect().height) }, event.origin); } catch (e) { /* no parent to tell */ }
     });
   }
@@ -100,7 +137,7 @@
 
   var page = null;       // the page's answer: inspector, timeZone, services, questions, days
   var pickedTime = null; // UTC ms
-  var activeDayDate = null; // YYYY-MM-DD selected in the Day Ribbon
+  var activeDayDate = null; // YYYY-MM-DD whose times show
   var mainId = null;     // the picked main service
   var addOns = {};       // id → true
   var draftKey = null;
@@ -112,41 +149,7 @@
   var payTerms = '';     // the deposit's terms as last drawn: the amounts, the refund rule and the consent's words
   var payOkFor = null;   // the terms the client ticked the consent box for, or null: not ticked for these
   var lastTotalText = '';
-  var stage = null;
 
-  function initStudioStage() {
-    if (stage || !window.GablewalkBookStage) return;
-    var canvas = $('[data-stage-canvas]', main);
-    var badge = $('[data-stage-badge]', main);
-    if (canvas) stage = window.GablewalkBookStage.init(canvas, badge);
-    // Subtle 3D tilt-glare physics on the live Architectural Booking Pass
-    var pass = $('[data-pass]', main);
-    var reduce = false;
-    try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
-    if (pass && !reduce) {
-      pass.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'touch') return;
-        var r = pass.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        var nx = (e.clientX - r.left) / r.width - 0.5;
-        var ny = (e.clientY - r.top) / r.height - 0.5;
-        pass.style.transform = 'perspective(900px) rotateX(' + (-ny * 4.5).toFixed(2) + 'deg) rotateY(' + (nx * 5.5).toFixed(2) + 'deg)';
-      });
-      pass.addEventListener('pointerleave', function () { pass.style.transform = ''; });
-    }
-  }
-
-  function hourInTz(ms) {
-    try {
-      var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz(), hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(ms);
-      var h = 10, m = 0;
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].type === 'hour') h = Number(parts[i].value) || 0;
-        if (parts[i].type === 'minute') m = Number(parts[i].value) || 0;
-      }
-      return h + m / 60;
-    } catch (e) { return 10; }
-  }
   function shortDayParts(ms) {
     try {
       var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric' }).formatToParts(ms);
@@ -159,90 +162,38 @@
       return { wk: wk, mo: mo, dy: dy };
     } catch (e) { return { wk: '', mo: '', dy: '' }; }
   }
-  function serviceBadge(name) {
-    var s = String(name || '').toLowerCase();
-    if (/pool|spa/.test(s)) return 'POOL';
-    if (/wind|mitig/.test(s)) return 'WIND';
-    if (/4[- ]?point|four[- ]?point/.test(s)) return '4-PT';
-    if (/re-?inspect/.test(s)) return 'RE-IN';
-    return 'FULL';
+  // "Your booking", beside the form: what is picked so far. Each line's empty words are the page's own.
+  var EMPTY = {};
+  function sumLine(name, text) {
+    var el = $('[data-pass-' + name + ']', main);
+    if (!(name in EMPTY)) EMPTY[name] = el.textContent;
+    el.textContent = text || EMPTY[name];
+    el.classList.toggle('is-empty', !text);
   }
-  function syncStudio(pulse) {
-    var pickedSvc = null;
-    if (page && mainId) {
-      (page.services || []).forEach(function (s) { if (s.id === mainId) pickedSvc = s; });
-    }
-    var addCount = Object.keys(addOns).filter(function (k) { return addOns[k]; }).length;
-    var passWhen = $('[data-pass-when]', main);
-    if (passWhen) {
-      if (pickedTime !== null) {
-        passWhen.textContent = dayLabel(pickedTime) + ' · ' + timeLabel(pickedTime);
-        passWhen.classList.remove('is-empty');
-      } else {
-        passWhen.textContent = 'Select a day & time';
-        passWhen.classList.add('is-empty');
-      }
-    }
-    var passSvc = $('[data-pass-service]', main);
-    if (passSvc) {
-      if (pickedSvc) {
-        passSvc.textContent = pickedSvc.name + (addCount ? ' (+' + addCount + ')' : '');
-        passSvc.classList.remove('is-empty');
-      } else {
-        passSvc.textContent = 'Choose your inspection';
-        passSvc.classList.add('is-empty');
-      }
-    }
-    var street = $('#bk-street') ? $('#bk-street').value.trim() : '';
-    var city = $('#bk-city') ? $('#bk-city').value.trim() : '';
-    var passAddr = $('[data-pass-addr]', main);
-    if (passAddr) {
-      if (street) {
-        passAddr.textContent = city ? street + ', ' + city : street;
-        passAddr.classList.remove('is-empty');
-      } else {
-        passAddr.textContent = 'Enter home address';
-        passAddr.classList.add('is-empty');
-      }
-    }
-    var passTotal = $('[data-pass-total]', main);
-    if (passTotal) {
-      var shownTotal = lastTotalText || (pickedSvc ? money(pickedSvc.feeCents) : '—');
-      if (passTotal.textContent !== shownTotal) {
-        passTotal.textContent = shownTotal;
-        passTotal.classList.remove('is-pop');
-        void passTotal.offsetWidth;
-        passTotal.classList.add('is-pop');
-      }
-    }
-    var stat = $('[data-stage-stat]', main);
-    if (stat) {
-      if (pickedSvc && pickedTime !== null) {
-        stat.textContent = pickedSvc.name + ' · ' + dayLabel(pickedTime) + ' at ' + timeLabel(pickedTime);
-      } else if (pickedSvc) {
-        stat.textContent = pickedSvc.name + ' selected · Pick a time to light the scene';
-      } else if (pickedTime !== null) {
-        stat.textContent = dayLabel(pickedTime) + ' at ' + timeLabel(pickedTime) + ' · Now pick your inspection';
-      } else {
-        stat.textContent = 'Pick a time & inspection to preview in 3D';
-      }
-    }
-    // Progress rail states
-    var d = details();
-    var done1 = pickedTime !== null;
-    var done2 = !!pickedSvc;
-    var done3 = !!(d.client.name && d.client.email && d.property.street && d.property.city && d.property.state && d.property.zip);
-    var states = [done1, done2, done3];
-    var activeIdx = !done1 ? 0 : !done2 ? 1 : 2;
-    all('[data-rail-step]', main).forEach(function (el, idx) {
-      el.classList.toggle('is-done', states[idx]);
-      el.classList.toggle('is-active', idx === activeIdx);
-    });
-    if (stage) {
-      var patch = { serviceName: pickedSvc ? pickedSvc.name : '', pulse: !!pulse };
-      if (pickedTime !== null) patch.hour = hourInTz(pickedTime);
-      stage.setState(patch);
-    }
+  function drawSummary() {
+    var picked = null;
+    if (page && mainId) (page.services || []).forEach(function (s) { if (s.id === mainId) picked = s; });
+    var extras = (page && page.services || []).filter(function (s) { return addOns[s.id]; }).map(function (s) { return s.name; });
+    var street = $('#bk-street').value.trim(), city = $('#bk-city').value.trim();
+    sumLine('when', pickedTime !== null ? dayLabel(pickedTime) + words('at') + timeLabel(pickedTime) : '');
+    sumLine('service', picked ? [picked.name].concat(extras).join(', ') : '');
+    sumLine('addr', street ? street + (city ? ', ' + city : '') : '');
+    var total = picked ? lastTotalText || money(picked.feeCents) : '';
+    sumLine('total', total);
+    // The same total by the Book button, for a phone, where "Your booking" isn't on the screen.
+    var by = $('[data-book-total]', main);
+    if (by) { $('[data-book-total-v]', by).textContent = total; by.hidden = !total; }
+    booked = { service: picked ? [picked.name].concat(extras).join(', ') : '', total: total };
+  }
+  // What was picked, said again on "You're booked".
+  var booked = { service: '', total: '' };
+  function drawBooked(booked) {
+    var box = $('[data-done-what]', main);
+    if (!box) return;
+    $('[data-done-service]', box).textContent = booked.service;
+    $('[data-done-total]', box).textContent = booked.total;
+    $('[data-done-total-box]', box).hidden = !booked.total;
+    box.hidden = !booked.service;
   }
 
   function call(body) {
@@ -309,7 +260,7 @@
     return tz();
   }
 
-  // ---- step 1: the times (Day Ribbon + focused slot stage) -------------------------------------------------------------
+  // ---- step 1: the times (a row of days, and the picked day's times) -------------------------------------------------------------
   function drawDays() {
     var days = (fitting || page.days || []).filter(function (d) { return d.times && d.times.length; });
     var tabsBox = $('[data-day-tabs]', main);
@@ -339,7 +290,6 @@
         var wk = document.createElement('span'); wk.className = 'bk-dt-wk'; wk.textContent = dp.wk; tab.appendChild(wk);
         var dy = document.createElement('span'); dy.className = 'bk-dt-num'; dy.textContent = dp.dy; tab.appendChild(dy);
         var mo = document.createElement('span'); mo.className = 'bk-dt-mo'; mo.textContent = dp.mo; tab.appendChild(mo);
-        var cnt = document.createElement('span'); cnt.className = 'bk-dt-cnt'; cnt.textContent = d.times.length + ' open'; tab.appendChild(cnt);
         tab.addEventListener('click', function () { activeDayDate = d.date; drawDays(); });
         tabsBox.appendChild(tab);
       }
@@ -352,7 +302,9 @@
         b.textContent = timeLabel(t); b.setAttribute('aria-pressed', String(t === pickedTime));
         b.setAttribute('data-time', String(t));
         b.addEventListener('click', function () {
-          pickedTime = t; activeDayDate = d.date; say(null); drawDays(); syncStudio(true); saveSoon();
+          pickedTime = t; activeDayDate = d.date; say(null); drawDays(); drawSummary();
+          // A weekend day may add its fee: the price is asked again for the time picked.
+          if (page.dayFees && mainId) changed(); else saveSoon();
         });
         list.appendChild(b);
       });
@@ -360,7 +312,7 @@
     });
     if (tabsBox) tabsBox.hidden = !any;
     $('[data-none]', main).hidden = any;
-    syncStudio(false);
+    drawSummary();
   }
 
   // ---- step 2: the services, the questions and the price -----------------------------------------------------------------
@@ -375,9 +327,8 @@
       var lab = document.createElement('label');
       lab.className = 'bk-svc' + (selected ? ' is-selected' : '');
       var r = document.createElement('input'); r.type = 'radio'; r.name = 'bk-main'; r.value = s.id; r.checked = selected;
-      r.addEventListener('change', function () { mainId = s.id; addOns = {}; lastTotalText = ''; drawServices(); syncStudio(true); changed(); });
+      r.addEventListener('change', function () { mainId = s.id; addOns = {}; lastTotalText = ''; drawServices(); drawSummary(); changed(); });
       lab.appendChild(r);
-      var badge = document.createElement('span'); badge.className = 'bk-svc-tag'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = serviceBadge(s.name); lab.appendChild(badge);
       var t = document.createElement('span'); t.className = 'bk-svc-name'; t.textContent = s.name; lab.appendChild(t);
       var f = document.createElement('span'); f.className = 'bk-svc-fee'; f.textContent = money(s.feeCents) + (s.minutes ? ' · ' + length(s.minutes) : ''); lab.appendChild(f);
       if (s.description) { var d = document.createElement('span'); d.className = 'bk-svc-desc'; d.textContent = s.description; lab.appendChild(d); }
@@ -390,7 +341,7 @@
           var l = document.createElement('label'); l.className = 'bk-check';
           var c = document.createElement('input'); c.type = 'checkbox'; c.value = a.id; c.checked = !!addOns[a.id];
           // An add-on can bring its own price questions: show (or drop) them before the price is asked again.
-          c.addEventListener('change', function () { addOns[a.id] = c.checked; drawAsks(); syncStudio(true); changed(); });
+          c.addEventListener('change', function () { addOns[a.id] = c.checked; drawAsks(); drawSummary(); changed(); });
           l.appendChild(c);
           var n = document.createElement('span'); n.textContent = ' ' + a.name + ' · ' + money(a.feeCents); l.appendChild(n);
           add.appendChild(l);
@@ -399,7 +350,7 @@
       }
     });
     drawAsks();
-    syncStudio(false);
+    drawSummary();
   }
 
   function asksNeeded() {
@@ -413,7 +364,8 @@
     var need = asksNeeded();
     var shown = false;
     ['squareFeet', 'yearBuilt', 'foundation'].forEach(function (k) {
-      var el = $('[data-ask="' + k + '"]', main); el.hidden = !need[k]; shown = shown || !!need[k];
+      // On the inspector's own form (book-form.js) a box may already stand under their words: it isn't asked twice.
+      var el = $('[data-ask="' + k + '"]', main), here = need[k] && !!$('input', el); el.hidden = !here; shown = shown || here;
     });
     var qbox = $('[data-questions]', main);
     var keep = {};
@@ -468,7 +420,17 @@
   // total at once, and Book waits until a price for the current choices has come back.
   // pending: the price being asked for pendingKey's choices; it settles true when that price came back.
   var asked = 0, quotedFor = null, pending = null, pendingKey = null;
-  function choicesKey() { return JSON.stringify([pickedIds(), facts(), code]); }
+  function choicesKey() { return JSON.stringify([pickedIds(), facts(), code, page && page.dayFees ? pickedTime : null]); }
+  // The choices whose home is larger than any the inspector has a price for: said, and never booked at a guess.
+  var tooLargeFor = null;
+  function drawSize(most) {
+    $('[data-size]', main).hidden = most === null;
+    if (most === null) return;
+    setAll('most', most.toLocaleString('en-US'));
+    lastTotalText = words('ask');
+    $('[data-quote]', main).hidden = true;
+    drawSummary();
+  }
   // The code's line under the price: on (it took money off), off (it took nothing off these choices), or none.
   var codeSay = function (which) { all('[data-code-say]', main).forEach(function (el) { el.hidden = el.getAttribute('data-code-say') !== which; }); };
   function changed() {
@@ -479,7 +441,7 @@
     box.classList.add('bk-pending'); box.setAttribute('aria-busy', 'true');
     var ids = pickedIds();
     if (!ids.length || preview) {
-      if (preview) { drawQuote(sampleQuote()); quotedFor = choicesKey(); }
+      if (preview) { drawQuote(sampleQuote()); drawTravel(null); quotedFor = choicesKey(); }
       pending = null; pendingKey = null;
       return Promise.resolve(quotedFor !== null);
     }
@@ -490,15 +452,19 @@
     // on the next try (Codex on site PR 64).
     var q = { action: 'quote', slug: slug, serviceIds: ids, facts: f };
     if (code) q.discountCode = code;
+    if (page.dayFees && pickedTime !== null) q.startsAt = pickedTime;
     codeSay(null);
     var thisOne = call(q).then(function (r) {
       var priced = mine === asked && r.status === 200 && !!r.body.quote;
       if (priced) {
+        tooLargeFor = null; drawSize(null);
         drawQuote(r.body.quote); quotedFor = key;
+        drawTravel(r.body.travel || null, f.zip);
         drawPay(r.body.pay || null);
         setAll('code', code || '');
         codeSay(!code ? null : r.body.quote.discount === true ? 'on' : 'off');
       }
+      if (mine === asked && r.status === 409 && r.body.error === 'size') { tooLargeFor = key; drawSize(r.body.most); }
       if (pending === thisOne) { pending = null; pendingKey = null; }
       return priced;
     });
@@ -509,11 +475,19 @@
       if (mine !== asked || r.status !== 200 || !r.body.days) return;
       fitting = r.body.days;
       var still = pickedTime !== null && fitting.some(function (d) { return (d.times || []).indexOf(pickedTime) >= 0; });
-      if (pickedTime !== null && !still) { pickedTime = null; say('moved'); }
+      var lost = pickedTime !== null && !still;
+      if (lost) { pickedTime = null; if (page.dayFees) changed(); say('moved'); }
       drawDays();
     });
     saveSoon();
     return pending;
+  }
+  /* A fee by the mile (the server works out the miles, in a straight line, and what they add): said under the total,
+     or said to be left out when the home's ZIP code isn't known yet or couldn't be placed. */
+  function drawTravel(t, zip) {
+    var which = !t ? '' : typeof t.miles === 'number' ? (t.cents > 0 ? 'fee' : 'free') : zip ? 'unknown' : 'zip';
+    [].forEach.call(main.querySelectorAll('[data-travel]'), function (p) { p.hidden = p.getAttribute('data-travel') !== which; });
+    if (which === 'fee' || which === 'free') { setAll('miles', String(t.miles)); setAll('travel', money(t.cents || 0)); }
   }
   function drawQuote(q) {
     var box = $('[data-quote]', main), list = $('[data-lines]', box);
@@ -529,7 +503,7 @@
     setAll('total', tot);
     box.hidden = false;
     box.classList.remove('bk-pending'); box.removeAttribute('aria-busy');
-    syncStudio(false);
+    drawSummary();
   }
 
   // ---- step 3: the details, the draft, and booking ------------------------------------------------------------------------
@@ -549,11 +523,12 @@
     saveTimer = setTimeout(save, 1500);
   }
   function save() {
-    if (saving) return;
+    if (saving) { saveSoon(); return; }
     var d = details();
     if (pickedTime === null && !(d.client.email && /@/.test(d.client.email))) return;
     saving = true;
     var body = { action: 'save', slug: slug, serviceIds: pickedIds(), facts: facts(), details: d };
+    withAnswers(body);
     if (code) body.discountCode = code;
     if (draftKey) body.draftKey = draftKey;
     call(body).then(function (r) {
@@ -564,11 +539,25 @@
       }
     });
   }
+  // The answers to the questions only this inspector asks, by the question's id: the server knows their words. The home's
+  // size and year go along where their form asks them, whether or not they change the price.
+  function withAnswers(body) {
+    if (!window.BookForm) return;
+    var a = window.BookForm.answers();
+    if (Object.keys(a).length) body.answers = a;
+    if (!page || !page.form) return;
+    var home = {}, sq = $('#bk-sqft').value.trim(), yr = $('#bk-year').value.trim(), fd = $('#bk-found').value.trim();
+    if (sq) home.sqft = sq.slice(0, 40);
+    if (yr) home.year = yr.slice(0, 40);
+    if (fd) home.foundation = fd.slice(0, 40);
+    if (Object.keys(home).length) body.home = home;
+  }
   // What's wrong with the form as it stands now, or null: checked when Book is pressed and again just before sending.
   function problem(d) {
     if (pickedTime === null || !mainId) return 'pick';
     if (!d.client.name || !d.client.email || !d.property.street || !d.property.city || !d.property.state || !d.property.zip) return 'missing';
     if (d.client.smsOk && !d.client.phone) return 'phone';
+    if (window.BookForm && window.BookForm.missing()) return 'asked';
     return null;
   }
   // While a booking is on its way, the code can't change under it (Codex on #124): the booking goes with the code its
@@ -598,7 +587,11 @@
     if (mayPay && val('bk-email')) { try { sessionStorage.setItem('bk-email', val('bk-email')); } catch (e) { /* none kept: the line is worded without it */ } }
     if (mayPay) openPayTab(); else closePayTab();
     ready.then(function (priced) {
-      if (!priced || quotedFor !== choicesKey()) { closePayTab(); lockBooking(btn, false); say('price'); return; }
+      if (!priced || quotedFor !== choicesKey()) {
+        closePayTab(); lockBooking(btn, false); say(tooLargeFor === choicesKey() ? null : 'price');
+        if (tooLargeFor === choicesKey()) $('[data-size]', main).scrollIntoView({ block: 'center' });
+        return;
+      }
       // The form may have changed while the price was on its way (the text box unticked, a new phone): send what it
       // says now, checked again (Codex on site PR 64).
       var d = details(), now = problem(d);
@@ -611,6 +604,9 @@
   }
   function send(d, btn) {
     var body = { action: 'book', slug: slug, serviceIds: pickedIds(), facts: facts(), details: d, startsAt: pickedTime };
+    withAnswers(body);
+    // "You're booked" repeats what was sent, whatever is changed on the form while the answer is on its way.
+    var sent = booked;
     if (code) body.discountCode = code;
     if (draftKey) body.draftKey = draftKey;
     if (d.client.smsOk) body.smsConsentVersion = SMS_CONSENT_VERSION;
@@ -628,11 +624,10 @@
       if (r.status === 400 && r.body.error === 'consent') { say('consent'); return; }
       if (r.status === 502 && r.body.error === 'pay') { say('pay'); return; }
       if (r.status === 200 && r.body.state === 'booked') {
-        if (stage) stage.celebrate();
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
-        state('booked');
-        window.scrollTo(0, 0);
+        drawBooked(sent);
+        answer('booked');
         return;
       }
       if (r.status === 409 && r.body.error === 'taken') {
@@ -646,8 +641,8 @@
         }
         drawDays(); say('taken'); return;
       }
-      if (r.status === 404) { state('gone'); return; }
-      if (r.status === 429) { state('slow'); return; }
+      if (r.status === 404) { answer('gone'); return; }
+      if (r.status === 429) { answer('slow'); return; }
       if (r.status === 400 && r.body.error === 'details') { say((r.body.missing || []).indexOf('client.phone') >= 0 ? 'phone' : 'missing'); return; }
       say('failed');
     });
@@ -731,18 +726,46 @@
   }
 
   // ---- the page -------------------------------------------------------------------------------------------------------
+  /* What their own website tells beside its prices, in its own words: fees and rules, where they work, answers, what
+     clients said, and about them. On their own site (a frame) it is all around the page already. */
+  function drawAbout(a) {
+    var box = $('[data-about]', main), any = false;
+    var el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
+    var part = function (name, list, into, make) {
+      var sec = $('[data-about-part="' + name + '"]', box), on = !framed && !!list && list.length > 0;
+      sec.hidden = !on;
+      if (!on) return;
+      any = true;
+      var to = $(into, sec); to.textContent = '';
+      list.forEach(function (x) { to.appendChild(make(x)); });
+    };
+    a = a || {};
+    part('fees', a.fees, 'ul', function (x) { return el('li', x); });
+    part('areas', a.areas, 'ul', function (x) { return el('li', x); });
+    part('faq', a.faq, 'div', function (x) { var d = document.createElement('details'); d.appendChild(el('summary', x.q)); d.appendChild(el('p', x.a)); return d; });
+    part('reviews', a.reviews, 'div', function (x) { var q = document.createElement('blockquote'); q.appendChild(el('p', x.text)); q.appendChild(el('cite', x.by)); return q; });
+    var about = $('[data-about-part="about"]', box); about.hidden = framed || !a.about;
+    if (!about.hidden) { any = true; $('p', about).textContent = a.about; }
+    box.hidden = !any;
+    var more = $('[data-foot-more]', main), said = [a.address, a.phone, a.email, a.license ? words('license').split('{n}').join(a.license) : null].concat(a.associations || []).filter(Boolean);
+    more.hidden = said.length === 0; more.textContent = said.join(' · ');
+  }
+
   var askStarted = false;
   function show(p) {
     page = p;
     setAll('company', (p.inspector && (p.inspector.company || p.inspector.name)) || '');
     setAll('inspector', (p.inspector && p.inspector.company && p.inspector.name) ? p.inspector.name : '');
     setAll('zone', zoneName());
+    if (window.BookLook) window.BookLook.wear(main, p.look, p.inspector);
+    if (window.BookForm) window.BookForm.wear(main, p.form || null, p.extra || null);
     document.title = $('h1', main.querySelector('[data-state="open"]')).textContent;
+    drawAbout(p.about);
     drawDays(); drawServices();
-    $('[data-code]', main).hidden = !(p.services && p.services.length);
+    // Their own form asks for a code only where theirs does.
+    $('[data-code]', main).hidden = !(p.services && p.services.length) || (!!p.form && !$('.cf [data-code]', main));
     state('open');
-    initStudioStage();
-    syncStudio(false);
+    drawSummary();
     if (!askStarted) { askStarted = true; askStart(); }
     if (!preview && preselect()) changed();
   }
@@ -769,8 +792,10 @@
   ['bk-name', 'bk-email', 'bk-phone', 'bk-street', 'bk-city', 'bk-state', 'bk-zip', 'bk-agent-name', 'bk-agent-email', 'bk-agent-phone', 'bk-notes'].forEach(function (id) {
     var el = $('#' + id);
     el.addEventListener('change', saveSoon);
-    el.addEventListener('input', function () { syncStudio(false); });
+    el.addEventListener('input', function () { drawSummary(); });
   });
+  // The inspector's own questions (book-form.js) are kept too.
+  main.addEventListener('change', function (e) { if (e.target.closest('.cf')) saveSoon(); });
   ['bk-sqft', 'bk-year', 'bk-found', 'bk-zip'].forEach(function (id) { $('#' + id).addEventListener('change', changed); });
   $('[data-book]', main).addEventListener('click', book);
   $('#bk-pay-ok').addEventListener('change', function () { payOkFor = this.checked ? payTerms : null; });
@@ -835,8 +860,11 @@
       state('still-paying');
     });
   }
+  // "?as=" is the inspector looking at one of the three ways their page can look (their settings' "See your page").
+  var askPage = { action: 'page', slug: slug }, as = (location.search.match(/[?&]as=(site|copy|plain)(?:&|$)/) || [])[1];
+  if (as) askPage.as = as;
   function openPage(then) {
-    call({ action: 'page', slug: slug }).then(function (r) {
+    call(askPage).then(function (r) {
       if (r.status === 200 && r.body.state === 'open') { show(r.body); then(); return; }
       if (r.status === 404) { state('gone'); return; }
       if (r.status === 429) { state('slow'); return; }
@@ -846,7 +874,7 @@
   $('[data-check-again]', main).addEventListener('click', function () { this.disabled = true; state('paying'); paidBack(10); });
   if (paidSession) { state('paying'); openPage(function () { state('paying'); paidBack(10); }); return; }
   if (unpaid) { openPage(function () { say('unpaid'); }); return; }
-  call({ action: 'page', slug: slug }).then(function (r) {
+  call(askPage).then(function (r) {
     if (r.status === 200 && r.body.state === 'open') { show(r.body); return; }
     if (r.status === 404) { state('gone'); return; }
     if (r.status === 429) { state('slow'); return; }

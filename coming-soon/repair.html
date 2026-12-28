@@ -34,11 +34,17 @@
     <p class="rd-disc">These are the amounts being asked for. The inspector doesn’t price repairs or approve credits.</p>
     <footer class="rd-f"><span data-rd-v="footer"></span> Amounts are requests, not estimates.</footer>
   </article>
+  <dialog class="rd-view" data-rd-view aria-label="Photo">
+    <div class="rd-view-bar"><span data-rd-v="view-n"></span><button type="button" data-rd-close aria-label="Close">×</button></div>
+    <div class="rd-view-stage" data-rd-stage><img data-rd-big alt="" hidden><p data-rd-lost hidden>This photo couldn’t be loaded.</p></div>
+    <div class="rd-view-foot"><button type="button" data-rd-prev aria-label="Previous photo">‹</button><p data-rd-v="view-cap"></p><button type="button" data-rd-next aria-label="Next photo">›</button></div>
+  </dialog>
   <div data-rd-words hidden>
     <span data-w="repair">Repair</span><span data-w="replace">Replace</span><span data-w="credit">Credit</span>
     <span data-w="by-client">Prepared by the client from the inspection report by </span>
     <span data-w="by-agent">Prepared by the buyer’s agent from the inspection report by </span>
     <span data-w="report">Report </span><span data-w="inspected">Inspected </span><span data-w="none">—</span>
+    <span data-w="photo-open">Open photo</span>
   </div>
 </main>
 <script src="/assets/repair-doc.js" defer></script>

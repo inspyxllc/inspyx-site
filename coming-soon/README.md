@@ -26,22 +26,50 @@ GitHub changed nothing live.
 
 A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; its history is in git).
 
-- **First screen:** the words stand over a picture of the house (`assets/home/street-{wide|phone}.<hash>.webp`;
-  wide is from 960 x 520 px up).
-- **Four rows** of words and video (Mia, Spex Office, Spex, the finished report). `assets/rows/<name>-{wide|phone}`
+- **First screen:** the words on a plain wall (CSS) and the office In/Out board: at their right from 960 x 520 px up
+  (landscape) and on a phone held sideways where it fits, under them otherwise. The staff's badges swing and the tags
+  slide (`assets/home.js`; the page's own markup is the final state).
+- **The board's pieces** (`assets/home/<piece>.<first 8 of its SHA-256>.webp`, `-s` = smaller files) are see-through
+  pictures rendered in Blender from `~/inspyx-lanes/site-film/badges/` (`sprites.py`; `proto.html` assembles them).
+  The board is measured in centimetres of the real thing times one CSS length, `--u`, from the first peg; the pegs are
+  10.7 cm apart, and a badge turns about its peg. Two boards: wide (four in a row, 43.7 cm) and tall (You on top,
+  33 cm) for upright phones and phones held sideways.
+- **Four rows** of words and video (Mia, Spex Office, Spex, the Report Writer). `assets/rows/<name>-{wide|phone}`
   `.mp4` and `.jpg` (the phone files are for upright screens under 720 px; a phone held sideways takes the wide ones). Every address carries `?v=<first 8 of the file's SHA-256>`: change a file,
   change its address. A video is muted, inline and looping; its file is asked for about a screen before it is wanted,
-  never while the page loads; it plays at half in view. "Hear Mia" / "Hear Spex" start it over with sound. Where
+  never while the page loads; it plays at half in view. The Report Writer's (sorting two inspections) is 16:10, and 4:5 on an upright phone (`.nr-clip`). "Hear Mia" / "Hear Spex" start it over with sound. Where
   play() is refused, with "reduce motion", or if a file fails, the still picture stands. Without script, words and stills.
+  The Spex video (`pool-*`, 2026-12-27, in place of the attic) is drawn from the same scene as the attic's (commit
+  b71b396, `tools/scenes/`) with photos of the Tampa sample house's pool heater. The red circle an inspector had drawn
+  on the close photo and the maker's name on the heater are retouched out.
+  Its sound is the attic file's, except the caption line, recorded 2026-12-28 in the same voice (Umbriel).
 - **Source and served copies:** edit `assets/home.js` and `assets/home.css`, then `esbuild <file> --minify`, name the
   result `home.min.<first 8 of its SHA-256>.<js|css>`, and put that name in `index.html` and `vercel.json`.
-- **The report's product shot** uses pictures taken from the real report page: `tools/report_sample_touch.js` prepares
-  the private sample (not in this repo), then `tools/report_pictures.js` takes them.
-- **The Spex Photo Walk section** (`.walk`, `assets/home-walk.css`, pictures in `assets/walk/`; 2026-12-24) stands
-  between the report's product shot and the app tour, with no script. It shows three spoken lines and the finding each
-  becomes. A finding there has only what the walk's sort writes: a title, a category, the place, and one text of one or
-  two sentences. Its words were approved by Ro on 2026-12-24; change them only with a yes. It says "every plan that
-  includes Spex" because the Your own AI plan has no Spex. Check: `check_home-more.js`.
+- **The Spex Photo Walk section** (`.walk`, `assets/home-walk.css` and `.js`, pictures in `assets/walk/`) stands between
+  the video rows and the agents. Three spoken lines, each followed by the finding it becomes, play in a loop with a pause
+  button; the markup is the finished state. A finding there has only what the walk's sort writes: a title, a category, the
+  place, and one text of one or two sentences. It says "every plan that includes Spex" because the Your own AI plan has
+  no Spex. Ro approved the words on 2026-12-24; change them only with a yes. Check: `check_home-more.js`.
+- **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
+  blue button to /samples. No other words: Ro had them taken off (2026-12-26).
+  "Try it yourself" is a raised orange key on the foot of the device in front; it presses itself in short bursts while
+  the devices play (`nudge` in home.js), never with less motion asked for or after Pause.
+  The board's Report Writer badge
+  goes to this section's heading.
+- **The first screen's buttons:** "Start your plan" alone on its line; "Try Spex now" and "Try Mia now" under it, a
+  quieter matching pair. On an upright phone too short for the words and the whole board, the board is drawn smaller.
+- **Who Gablewalk is for** (`.who`): three tiles (solo, teams, large companies), a picture over words, and one line
+  under them; a sideways swipe row under 960 px. Pictures: `assets/home/who-*.webp` (a photo; the real `/calendar` day
+  and `/today` review list captured with stand-in server answers and made-up data, framed as a window).
+- **Between phone and computer** (521-959 px, or a low wide window): every section's ground runs the window's width;
+  the first screen keeps the phone's column and the sections under it a 680 px one.
+- **The report on three devices** (`.ag-show`, 2026-12-25): a phone, a tablet and a laptop, each holding `/report-demo`, the
+  real report page and repair request on the made-up sample (`report-demo.html`, `assets/report-demo.js`). The one in front
+  plays itself and the next follows; "Try it yourself" hands it over, at full size on a phone. Nothing is sent, and no
+  step goes into the Back button. The still pictures: `tools/agent_pictures.js`. Checks: `tools/check_home_report.js`.
+- **After the rows:** the agents section, who Gablewalk is for, the plan buttons in one centred column, the guide links
+  (a small row on the footer's black, `nav.guides-home`) and the footer. The home page shows no prices (they are on /pricing). `tools/report_sample_touch.js` and
+  `tools/report_pictures.js` made the pictures of the product shot that stood here until 2026-12-25.
 - **The waitlist form** sends the email and the two taps to `join_waitlist()` in Inspyx's own
   database (Supabase), with the project's publishable key. See `../backend/waitlist/schema.sql`.
   That database piece was applied to the company's own project on 2026-11-11 (the migration `website_waitlist`),
@@ -59,9 +87,9 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
 
 ```
 node tools/serve.js &              # the site at http://localhost:4173/, with clean URLs like Vercel's
-node tools/check_home.js           # promise and terms, calculator, Stripe messages, keyboard, tap targets, report shot
-node tools/check_home-rows.js      # the four videos; BROWSER=webkit for Safari's engine
-node tools/check_home-more.js      # the header's button, the app banner, the tour
+node tools/check_home.js           # the In/Out board (check_board.js), Stripe messages, keyboard, tap targets
+node tools/check_home-rows.js      # the page's videos; BROWSER=webkit for Safari's engine
+node tools/check_home-more.js      # the header's button, the app banner, the Report Writer's row
 node tools/make-images.js          # redraws the tab icons and the link-preview picture (save share.png as share.jpg, quality 88)
 python3 -I tools/undo_checks.py . --rows    # breaks the page one way at a time and sees that a check fails (commit first)
 ```
@@ -221,8 +249,7 @@ entry brings its section up and marks it).
 **Changing a word on these pages.** Only with Moises's approval. Change the page, then run
 `node tools/check_pages.js --keep` to write the new `tools/page_words.json`, and name his approval and its
 date in the commit. A changed word without that fails the checks, which is the point.
-One check on the home page (`check_home.js`) looks for the promise's lines in `pricing.html` as they are
-written, tags included: `<h2>Faster reports, or three months free</h2>` must stay bare, with no class or id.
+The "three months free" promise came off every page on Moises's word (2026-12-26); `check_home.js` checks it stays off.
 
 ## Signing in on the website (/signin and /account)
 
