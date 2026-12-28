@@ -180,12 +180,13 @@
   }
   function printAfterLoad() {
     try { if (sessionStorage.getItem(PRINT) !== '1') return; sessionStorage.removeItem(PRINT); } catch (e) { return; }
-    // Each photo is there or has failed; one that hangs is not waited for longer than this.
+    // Each photo is there or has failed; one that hangs is not waited for longer than this. Then a moment for the page to
+    // be drawn: asked at once, Safari's preview came out empty one time in nine.
     var late = new Promise(function (done) { setTimeout(done, 8000); });
     var loaded = Promise.all(all('.rd-ph img').map(function (i) {
-      return i.complete ? null : new Promise(function (done) { i.addEventListener('load', done); i.addEventListener('error', done); });
+      return i.decode ? i.decode().catch(function () { /* lost: printed without it */ }) : null;
     }));
-    Promise.race([loaded, late]).then(function () { window.print(); });
+    Promise.race([loaded, late]).then(function () { setTimeout(function () { window.print(); }, 600); });
   }
   var print = $('[data-rd-print]'); if (print) print.addEventListener('click', printNow);
   open();

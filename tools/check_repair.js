@@ -460,7 +460,7 @@ const shot = async (page, sel, name) => {
       await p.waitForTimeout(900);
       const got = await p.evaluate(() => [window.prints, window.photosAtPrint, !!window.first]);
       ok(label + ': one print, with the photo in it' + (deaf ? ', from a fresh page' : ', without loading again'), got[0] === 1 && got[1] === true && got[2] === !deaf, JSON.stringify(got));
-      if (deaf) { await p.reload(); await p.locator('[data-rd-sheet]').waitFor(); await p.waitForTimeout(500); ok(label + ': loaded again by hand, it does not print by itself', (await p.evaluate(() => window.prints)) === 0); }
+      if (deaf) { await p.reload(); await p.locator('[data-rd-sheet]').waitFor(); await p.waitForTimeout(1200); ok(label + ': loaded again by hand, it does not print by itself', (await p.evaluate(() => window.prints)) === 0); }
       await d.ctx.close();
     }
   });
