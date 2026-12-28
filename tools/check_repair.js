@@ -437,6 +437,19 @@ const shot = async (page, sel, name) => {
     });
   }
 
+  await group('a long address beside Save as PDF', async () => {
+    for (const w of [600, 736, 1280]) {
+      const s = server();
+      s.shares.LongAddressLongAddress = { format: 1, role: 'client', address: '12345 Northwest Martin Luther King Boulevard, Miami Gardens, FL 33015', locality: '', inspected: 'December 3, 2026', company: 'Rivera Inspections', report: '', note: '', total_cents: 0, items: [] };
+      const d = await open(browser, { server: s, w, at: 'repair#LongAddressLongAddress' });
+      await d.page.locator('[data-rd-sheet]').waitFor();
+      const at = await d.page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.rd-h h1')); const a = r.getBoundingClientRect(), b = document.querySelector('.rd-print').getBoundingClientRect(); return [a.right, b.left]; });
+      ok(w + ': the address wraps before the button', at[0] <= at[1] - 8, JSON.stringify(at));
+      ok(w + ': with no town line, the date starts its line without a dot', (await d.page.locator('.rd-sub').textContent()) === 'Inspected December 3, 2026', await d.page.locator('.rd-sub').textContent());
+      await d.ctx.close();
+    }
+  });
+
   await group('no builder where the link isn\'t open to it, and none for a gone document', async () => {
     const s = server();
     const { page, ctx } = await open(browser, { server: s, key: LOCKED });

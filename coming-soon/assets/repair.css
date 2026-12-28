@@ -176,6 +176,8 @@ body.rd{margin:0; background:var(--rr-wash); color:var(--rr-ink); font:15px/1.5 
 .rd-note p{margin:0; white-space:pre-wrap}
 .rd-disc{margin:18px 0 6px; font-size:13.5px; color:var(--rr-muted)}
 .rd-f{font-size:12.5px; color:var(--rr-muted)}
+/* The button stands at the top right: the lines beside it end before it, so a long address wraps instead of meeting it. */
+@media (min-width: 561px){ .rd-kicker, .rd-h h1{padding-right:136px} .rd-h h1{text-wrap:balance} }
 @media (max-width: 560px){
   .rd-sheet{padding:18px 14px}
   .rd-print{position:static; margin-top:10px}

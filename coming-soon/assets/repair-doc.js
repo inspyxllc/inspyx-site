@@ -112,7 +112,7 @@
     files = d.files && typeof d.files === 'object' ? d.files : {}; drawnAt = Date.now();
     set('address', d.address || '');
     set('locality', d.locality || '');
-    set('inspected', d.inspected ? ' · ' + word('inspected') + d.inspected : '');
+    set('inspected', d.inspected ? (d.locality ? ' · ' : '') + word('inspected') + d.inspected : '');
     set('by', word(d.role === 'agent' ? 'by-agent' : 'by-client') + (d.company || ''));
     set('footer', (d.report ? word('report') + d.report + '.' : ''));
     set('total', money(typeof d.total_cents === 'number' ? d.total_cents : 0));
