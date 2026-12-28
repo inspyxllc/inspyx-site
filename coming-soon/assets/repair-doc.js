@@ -1,6 +1,7 @@
 /* A shared repair request (2026-11-24, his list item 11): inspyx.com/repair#<key>. The key is read once and taken out
    of the address at once; the report function answers what the request said when it was shared ({"repair_doc"}).
-   Read-only: nothing here changes or sends anything. "Save as PDF" is the browser's own print. This file says no
+   Read-only: nothing here changes or sends anything. Each finding's photos (2026-12-28) stand under its words, and a
+   tapped one opens large; one is loaded only from Gablewalk's own addresses. "Save as PDF" is the browser's own print. This file says no
    words: the page holds every sentence. */
 (function () {
   'use strict';
@@ -27,8 +28,88 @@
     try { var k = sessionStorage.getItem(KEPT); if (k && KEY.test(k)) return k; } catch (e) { /* storage off */ }
     return null;
   })();
+  /* An address for a photo, or null when it is not one of Gablewalk's own. */
+  var OWN = [new URL(API).origin, location.origin];
+  function ownUrl(value) {
+    if (typeof value !== 'string' || !value) return null;
+    try { var u = new URL(value, location.href); return OWN.indexOf(u.origin) < 0 ? null : u.href; } catch (e) { return null; }
+  }
+  /* The addresses work for two hours: after that a photo opened large asks for the document again, for new ones. */
+  var FRESH_MS = 110 * 60 * 1000;
+  var files = {}, drawnAt = 0;
+  function fileOf(sha) {
+    var f = Object.prototype.hasOwnProperty.call(files, sha) ? files[sha] : null, full = f && ownUrl(f.url);
+    return full ? { full: full, small: ownUrl(f.thumb) || full, tall: f.w > 0 && f.h > 0 && f.w / f.h < 1.2 } : null;
+  }
+  function photosRow(list) {
+    var shown = (Array.isArray(list) ? list : []).filter(function (p) { return p && fileOf(p.file); });
+    if (!shown.length) return null;
+    var row = doc.createElement('span'); row.className = 'rd-photos';
+    shown.forEach(function (p, n) {
+      var f = fileOf(p.file), fig = doc.createElement('span'); fig.className = 'rd-fig';
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'rd-ph' + (f.tall ? ' rd-ph-tall' : '');
+      b.setAttribute('aria-label', word('photo-open') + (p.caption ? ': ' + p.caption : ' ' + (n + 1)));
+      // Never lazy: a photo not scrolled to yet would be missing from the PDF.
+      var img = doc.createElement('img'); img.alt = ''; img.decoding = 'async'; img.src = f.small;
+      img.addEventListener('error', function () { b.classList.add('is-missing'); });
+      b.appendChild(img);
+      b.addEventListener('click', function () { view(shown, n, b); });
+      fig.appendChild(b);
+      if (p.caption) { var c = doc.createElement('span'); c.className = 'rd-cap'; c.textContent = p.caption; fig.appendChild(c); }
+      row.appendChild(fig);
+    });
+    return row;
+  }
+
+  /* ---- a photo, large: arrows, a swipe or the keys step through its finding's photos; a tap beside it, Esc or the
+     phone's Back closes it ---- */
+  var box = $('[data-rd-view]'), big = $('[data-rd-big]'), from = null, list = [], at = 0;
+  function paint() {
+    var p = list[at], f = fileOf(p.file);
+    big.hidden = !f; $('[data-rd-lost]').hidden = !!f;
+    if (f) { big.alt = p.caption || ''; big.src = f.full; } else big.removeAttribute('src');
+    set('view-cap', p.caption || '');
+    set('view-n', list.length > 1 ? (at + 1) + ' / ' + list.length : '');
+    $('[data-rd-prev]').hidden = $('[data-rd-next]').hidden = list.length < 2;
+    $('[data-rd-prev]').disabled = at === 0; $('[data-rd-next]').disabled = at === list.length - 1;
+  }
+  function step(by) { if (at + by >= 0 && at + by < list.length) { at += by; paint(); } }
+  function view(photos, n, button) {
+    list = photos; at = n; from = button;
+    var show = function () {
+      paint();
+      if (box.open) return;
+      try { history.pushState({ photo: true }, ''); } catch (e) { /* its own button still closes it */ }
+      box.showModal();
+    };
+    if (Date.now() - drawnAt > FRESH_MS) ask().then(function (a) { if (a && a.doc) { files = a.doc.files || {}; drawnAt = Date.now(); } show(); }, show);
+    else show();
+  }
+  if (box) {
+    big.addEventListener('error', function () { if (big.getAttribute('src')) { big.hidden = true; $('[data-rd-lost]').hidden = false; } });
+    $('[data-rd-close]').addEventListener('click', function () { box.close(); });
+    $('[data-rd-prev]').addEventListener('click', function () { step(-1); });
+    $('[data-rd-next]').addEventListener('click', function () { step(1); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+    var x0 = null, y0 = 0, swiped = false;
+    var stage = $('[data-rd-stage]');
+    stage.addEventListener('touchstart', function (e) { swiped = false; x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; step(dx < 0 ? 1 : -1); }
+    }, { passive: true });
+    stage.addEventListener('click', function (e) { if (e.target !== big && !swiped) box.close(); });
+    box.addEventListener('close', function () {
+      if (history.state && history.state.photo) history.back();
+      if (from && doc.contains(from)) from.focus({ preventScroll: true });
+    });
+    window.addEventListener('popstate', function () { if (box.open && !(history.state && history.state.photo)) box.close(); });
+  }
+
   function set(name, text) { all('[data-rd-v="' + name + '"]').forEach(function (e) { e.textContent = text; }); }
   function draw(d) {
+    files = d.files && typeof d.files === 'object' ? d.files : {}; drawnAt = Date.now();
     set('address', d.address || '');
     set('locality', d.locality || '');
     set('inspected', d.inspected ? ' · ' + word('inspected') + d.inspected : '');
@@ -44,6 +125,7 @@
       var t = doc.createElement('strong'); t.textContent = (i.number ? i.number + ' ' : '') + (i.title || ''); th.appendChild(t);
       if (i.place) { var p = doc.createElement('span'); p.className = 'rd-place'; p.textContent = i.place; th.appendChild(p); }
       if (i.recommendation) { var r = doc.createElement('span'); r.className = 'rd-rec'; r.textContent = i.recommendation; th.appendChild(r); }
+      var photos = photosRow(i.photos); if (photos) th.appendChild(photos);
       var askTd = doc.createElement('td');
       var a = doc.createElement('span'); a.className = 'rd-ask'; a.textContent = word(i.ask) || ''; askTd.appendChild(a);
       if (i.note) { var n = doc.createElement('span'); n.className = 'rd-inote'; n.textContent = i.note; askTd.appendChild(n); }
@@ -59,10 +141,8 @@
     $('[data-rd-sheet]').hidden = false;
     $('#doc').removeAttribute('aria-busy');
   }
-  function open() {
-    if (!key) return state('gone');
-    state('wait');
-    fetch(API, {
+  function ask() {
+    return fetch(API, {
       method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({ repair_doc: key })
@@ -70,7 +150,12 @@
       if (res.status === 404) return { state: 'gone' };
       if (!res.ok) throw new Error('status ' + res.status);
       return res.json();
-    }).then(function (a) {
+    });
+  }
+  function open() {
+    if (!key) return state('gone');
+    state('wait');
+    ask().then(function (a) {
       if (a && a.state === 'repair_doc' && a.doc && typeof a.doc === 'object') return draw(a.doc);
       state(a && a.state === 'gone' ? 'gone' : 'failed');
     }, function () { state('failed'); });
