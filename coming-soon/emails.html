@@ -18,6 +18,7 @@
 <script src="/assets/role.js" defer></script>
 <script src="/assets/page.js" defer></script>
 <script src="/assets/emails.js" defer></script>
+<script src="/assets/emails-bring.js" defer></script>
 </head>
 <body class="has-dash">
 <header class="bar">
@@ -33,7 +34,7 @@
 
 <main class="bkg eml" data-eml hidden>
 <h1>Emails</h1>
-<p class="bkg-lede">Gablewalk sends these for you. Each one is already set up. Change any of them, or turn it off.</p>
+<p class="bkg-lede">Gablewalk sends these for you. Each one is already set up. Change any of them, bring your own, or turn it off.</p>
 <p class="role-ro" data-role-ro hidden>Only the owner or office can change company settings.</p>
 
 <figure class="bkg-how eml-how" aria-label="How it works, in three steps">
@@ -62,6 +63,100 @@
 <p data-state="failed" hidden>Your automations couldn't be read just now. Check your connection; this page keeps trying.</p>
 </div>
 <p class="eml-night" data-ready hidden>Never sent between 9 PM and 7 AM, except your booking confirmation.</p>
+
+<section class="bkg-card emb" data-bring hidden aria-labelledby="emb-h">
+<div data-step="start">
+<h2 id="emb-h">Already have your own emails?</h2>
+<p class="emb-lede">Bring them over. Gablewalk keeps your words, your logo and your colors, and fills in each new client's name, date and address by itself.</p>
+<div class="emb-ways">
+<div class="emb-way emb-paste" data-drop>
+<label class="emb-paste-l"><b>Paste one here</b><span>Open an email you sent a client. Select all of it, copy it, and paste it here.</span>
+<textarea data-paste rows="4" autocomplete="off" spellcheck="false" placeholder="Paste your email"></textarea></label>
+<div class="bkg-actions"><button class="btn small" type="button" data-read hidden>Read this email</button><button class="btn quiet small" type="button" data-pick>Or choose an email file</button></div>
+<input type="file" data-file accept=".eml,.html,.htm,.txt,message/rfc822,text/html,text/plain" hidden>
+</div>
+<div class="emb-way" data-forward hidden>
+<b>Or forward it</b><span>Forward an old email from your own email address to:</span>
+<p class="emb-address"><code data-address></code><button class="btn quiet small" type="button" data-copy><span data-copy-l="copy">Copy</span><span data-copy-l="copied" hidden>Copied</span></button></p>
+<small>It shows up here within a minute. Only emails from your own address are let in, and each one is deleted once you've used it, or after 7 days.</small>
+</div>
+</div>
+<div class="emb-inbox" data-inbox hidden>
+<h3>Forwarded by you</h3>
+<ul data-inbox-list></ul>
+</div>
+<p class="eml-bad" role="alert" data-bring-bad="empty" hidden>There were no words to read in that. Open the email itself, select all of it, copy it, and paste it here.</p>
+<p class="eml-bad" role="alert" data-bring-bad="mail" hidden>That file isn't an email Gablewalk can open. Paste the email instead.</p>
+<p class="eml-bad" role="alert" data-bring-bad="large" hidden>That file is too big. Paste the email instead.</p>
+<p class="eml-bad" role="alert" data-bring-bad="gone" hidden>That email is no longer here. Forward it again, or paste it.</p>
+<p class="eml-bad" role="alert" data-bring-bad="down" hidden>Gablewalk couldn't be reached just now. Try again in a minute.</p>
+</div>
+
+<div data-step="reading" hidden><p class="emb-reading" role="status"><span class="emb-dot" aria-hidden="true"></span>Reading your email…</p></div>
+
+<div data-step="review" hidden>
+<h2 tabindex="-1" data-review-h>Here's your email, ready for new clients</h2>
+<div class="emb-two">
+<div class="emb-left">
+<label class="bkg-field emb-kind">Send this as your<select data-kind><option value="booking_confirmed">Booking confirmed email</option><option value="booking_rescheduled">Inspection rescheduled email</option><option value="sign_and_pay">Sign and pay reminder</option><option value="day_before">Day-before reminder</option><option value="review_request">Review request</option><option value="report">Report is ready email</option><option value="other">None of these</option></select></label>
+<p class="eml-note" data-kind-say="unsure" hidden>Gablewalk wasn't sure which email this is. Check that it's the right one.</p>
+<p class="eml-note" data-kind-say="report" hidden>Gablewalk writes this one itself when you send a report. Your logo, colors and signature go on it, so there's no need to bring the words.</p>
+<p class="eml-note" data-kind-say="other" hidden>Gablewalk doesn't send an email like this one yet. You can still use its logo, colors and signature, or pick one of the emails above.</p>
+
+<div class="emb-asks" data-asks hidden>
+<h3>A few quick questions</h3>
+<p>These looked like they were about one client. Your answer is used in every email.</p>
+<ol data-asks-list></ol>
+</div>
+
+<div data-wording>
+<label class="bkg-field">Subject<span class="emb-edit emb-subject" data-subject></span></label>
+<div class="bkg-field"><span id="emb-body-l">Your words</span><div class="emb-edit" data-words></div></div>
+<p class="emb-tip">The <span class="emb-chip">blue parts</span> fill themselves in for each client. Click anywhere to change your words.</p>
+<p class="eml-bad" data-words-bad="empty" hidden>The subject and the words can't be empty.</p>
+<p class="eml-bad" data-words-bad="long" hidden>That's too long. Keep the subject under 200 letters and the words under 5,000.</p>
+<div class="bkg-field" data-sign-row hidden><span>Your signature, on every email</span><div class="emb-edit emb-sign" data-sign></div></div>
+<div class="emb-watch" data-watch hidden><b>Look at these once.</b> They'll be the same in every email you send: <span data-watch-list></span></div>
+</div>
+
+<details class="emb-more" data-swaps hidden><summary>What was filled in for you</summary><ul data-swaps-list></ul></details>
+<details class="emb-more" data-left hidden><summary>What was left out</summary><ul data-left-list></ul></details>
+
+<div class="emb-ticks">
+<label class="tick"><input type="checkbox" data-use-look checked><span>Use this logo, these colors and this signature on every email Gablewalk sends for you</span></label>
+<label class="tick" data-review-row hidden><input type="checkbox" data-use-review checked><span>Use the Google review link from this email: <i data-review-link></i></span></label>
+</div>
+<p class="eml-note" data-no-logo hidden>The logo couldn't be copied out of that email, so the logo from your Gablewalk profile is used.</p>
+</div>
+<div class="emb-right">
+<p class="emb-right-l">What a new client gets<small>With made-up details filled in.</small></p>
+<p class="eml-mail-subject" data-pre-subject></p>
+<div class="eml-mail-designed" data-pre></div>
+<p class="eml-mail-wait" data-pre-failed hidden>The preview couldn't be made just now.</p>
+</div>
+</div>
+<div class="bkg-actions emb-acts"><button class="btn" type="button" data-use><span data-use-l="words">Use this email</span><span data-use-l="look" hidden>Use this look</span></button><button class="btn quiet" type="button" data-cancel>Not now</button></div>
+<p class="emb-only" data-client-only>Your words go to your client. Agents get Gablewalk's short version, in your look.</p>
+<p class="eml-bad" role="alert" data-use-bad hidden>That didn't go through. Try again.</p>
+</div>
+
+<div data-step="done" hidden>
+<h2 tabindex="-1" data-done-h><span data-done="words">That one is yours now.</span><span data-done="look" hidden>Your look is on every email now.</span></h2>
+<p data-done-say="words">Your <b data-done-name></b> goes out in your own words from now on.</p>
+<div class="bkg-actions"><button class="btn small" type="button" data-again>Bring another email</button></div>
+</div>
+</section>
+
+<section class="bkg-card emb-look" data-look hidden>
+<div class="bkg-row"><div><h2>Your look</h2>
+<p data-look-say="on">Every email Gablewalk sends for you has your own logo, colors and signature.</p>
+<p data-look-say="off" hidden>Your emails are back in Gablewalk's look.</p></div>
+<div class="bkg-actions"><button class="btn quiet small" type="button" data-look-off>Use Gablewalk's look instead</button><button class="btn quiet small" type="button" data-look-back hidden>Put my look back</button></div></div>
+<details class="eml-words" data-look-edit>
+<summary>Change your signature</summary>
+<div class="eml-words-in"><div class="emb-edit emb-sign" data-sign></div><div class="bkg-actions"><button class="btn small" type="button" data-sign-save>Save the signature</button></div><p class="eml-bad" role="alert" data-sign-bad hidden>That didn't save. Try again.</p></div>
+</details>
+</section>
 
 <ol class="eml-list" data-list></ol>
 
@@ -106,6 +201,17 @@
 <p class="eml-mail-wait" data-mail-wait>Loading the preview…</p>
 <p class="eml-mail-wait" data-mail-failed hidden>The preview couldn't be made just now.</p>
 </details>
+<details class="eml-words" data-edit>
+<summary>Change the words<span class="eml-yours" data-yours hidden>Your words</span></summary>
+<div class="eml-words-in">
+<label class="bkg-field">Subject<span class="emb-edit emb-subject" data-subject></span></label>
+<div class="bkg-field"><span>Message to your client</span><div class="emb-edit" data-words></div></div>
+<p class="emb-tip">The <span class="emb-chip">blue parts</span> fill themselves in for each client.</p>
+<p class="eml-bad" data-words-bad="empty" hidden>The subject and the words can't be empty.</p>
+<p class="eml-bad" data-words-bad="long" hidden>That's too long. Keep the subject under 200 letters and the words under 5,000.</p>
+<div class="bkg-actions"><button class="btn small" type="button" data-words-save>Save the words</button><button class="btn quiet small" type="button" data-words-std>Back to the standard words</button></div>
+</div>
+</details>
 </li>
 </template>
 <template data-t="words">
@@ -116,6 +222,12 @@
 <span data-w="when-day_before-1d">The day before, at 5 PM</span><span data-w="when-day_before-2d">2 days before, at 5 PM</span><span data-w="when-day_before-same_day">The morning of, at 7 AM</span>
 <span data-w="when-review_request-right_after">1 hour after the report is first opened</span><span data-w="when-review_request-1d">The next day, at 10 AM</span><span data-w="when-review_request-3d">3 days after, at 10 AM</span>
 <span data-w="role-client">Client</span><span data-w="role-buyer_agent">Buyer's agent</span><span data-w="role-listing_agent">Listing agent</span>
+<span data-w="blank-client_first_name">Client's first name</span><span data-w="blank-client_name">Client's name</span><span data-w="blank-address">Address</span><span data-w="blank-city">City</span><span data-w="blank-date">Date</span><span data-w="blank-time">Time</span><span data-w="blank-date_time">Date and time</span><span data-w="blank-hours">Hours</span><span data-w="blank-services">Services</span><span data-w="blank-total">Total</span><span data-w="blank-inspector_name">Your name</span><span data-w="blank-company">Company</span><span data-w="blank-company_phone">Company phone</span><span data-w="blank-link">Link</span><span data-w="blank-pay_link">Pay link</span>
+<span data-w="button-say">Button</span><span data-w="add-blank">Add a blank</span><span data-w="add-bold">Bold</span><span data-w="edit-subject">Subject</span><span data-w="edit-body">Message to your client</span><span data-w="edit-sign">Your signature</span>
+<span data-w="pick-keep">Keep it</span><span data-w="pick-drop">Take it out</span><span data-w="pick-blank">Fill in the new one</span>
+<span data-w="say-name">A name</span><span data-w="say-date">A date</span><span data-w="say-time">A time</span><span data-w="say-address">An address</span><span data-w="say-price">A price</span><span data-w="say-agent">An agent</span><span data-w="say-order">An order number</span><span data-w="say-code">A door or lockbox code</span><span data-w="say-phone">A phone number</span><span data-w="say-email">An email address</span><span data-w="say-house">About one house</span><span data-w="say-mark">A blank from your old program</span><span data-w="say-person">A person</span><span data-w="say-service">What was booked</span>
+<span data-w="why-picture">a picture</span><span data-w="why-old_date">the date of the old email</span><span data-w="why-end_time">the time it would end</span><span data-w="why-order">an order number</span><span data-w="why-second_button">a second button to the same place</span><span data-w="why-calendar">a calendar link for the old date</span><span data-w="why-map">a map to the old house</span><span data-w="why-report_link">a link to the old report</span><span data-w="why-link">a link into your old program</span><span data-w="why-one_client">about that one client</span><span data-w="why-program">a line about your old program</span><span data-w="why-mark">a blank nothing here can fill</span>
+<span data-w="inbox-look">Look at it</span><span data-w="inbox-drop">Delete it</span><span data-w="inbox-none">No subject</span><span data-w="frame-title">What a new client gets</span>
 <span data-w="note-day_before">The listing agent gets the arrival notice: when you arrive, and that the home should be open with the utilities on.</span>
 <span data-w="note-sign_and_pay">If it's still not done, a last reminder goes at 8 AM the day before.</span>
 </div>

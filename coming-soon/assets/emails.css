@@ -48,3 +48,86 @@
 @keyframes eml-fly{0%,66%{transform:none; opacity:1} 80%{transform:translate(90px, -40px) rotate(-12deg); opacity:.2} 82%{transform:none; opacity:0} 90%,100%{opacity:1}}
 @media (prefers-reduced-motion: reduce){ .eml-how-mail, .eml-how-pill2{animation:none !important} }
 @media (max-width: 760px){ .eml-grid{grid-template-columns:1fr} }
+
+/* Bring your own emails (2026-12-27, emails-bring.js), and the editor both it and each message use. */
+.emb[hidden], .emb [hidden], .emb-look[hidden], .emb-look [hidden], .eml-words[hidden], .eml-words [hidden]{display:none}
+.emb{margin-top:14px; scroll-margin-top:84px}
+.emb > div{display:grid; gap:14px; min-width:0}
+.emb h2:focus{outline:none}
+.emb h3{margin:0; font-size:16px}
+.emb-lede{max-width:62ch; font-size:16px; color:var(--ink-soft)}
+.emb-ways{display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr); gap:14px}
+.emb-ways:has([data-forward][hidden]){grid-template-columns:minmax(0, 1fr)}
+.emb-way{display:grid; gap:10px; align-content:start; padding:16px; border-radius:16px; background:#F5F5F7; font-size:14.5px; color:var(--ink-soft)}
+.emb-way b{font-size:16px; color:var(--ink)}
+.emb-way small{font-size:12.5px; color:var(--ink-faint)}
+.emb-paste-l{display:grid; gap:6px}
+.emb-paste textarea{width:100%; box-sizing:border-box; min-height:96px; margin-top:4px; padding:12px; border:2px dashed #B9BCC6; border-radius:12px; background:#fff; color:var(--ink); font:16px/1.45 var(--font); resize:vertical}
+.emb-paste textarea:focus, .emb-over textarea{border-color:var(--navy); outline:none}
+.emb-paste .bkg-actions .btn{min-height:44px; padding:0 18px; font-size:15px}
+.emb-address{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:0}
+.emb-address code{padding:10px 12px; border-radius:10px; background:#fff; color:var(--ink); font:600 14.5px/1.3 ui-monospace, Menlo, Consolas, monospace; overflow-wrap:anywhere}
+.emb-inbox{display:grid; gap:8px}
+.emb-inbox ul{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.emb-inbox li{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:10px 14px; border-radius:12px; box-shadow:inset 0 0 0 1px var(--line)}
+.emb-inbox li span{flex:1 1 200px; min-width:0; overflow-wrap:anywhere; font-size:15px; color:var(--ink)}
+.emb-reading{display:flex; gap:12px; align-items:center; margin:18px 0; font-size:17px; color:var(--ink)}
+.emb-dot{width:12px; height:12px; border-radius:50%; background:var(--navy); animation:emb-beat 1s ease-in-out infinite alternate}
+@keyframes emb-beat{from{transform:scale(.6); opacity:.4} to{transform:none; opacity:1}}
+.emb-two{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:22px; align-items:start}
+.emb-left, .emb-right{display:grid; gap:14px; min-width:0}
+.emb-right{position:sticky; top:84px; gap:8px; padding:14px; border-radius:16px; background:#F5F5F7}
+.emb-right-l{display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; margin:0; font-weight:700; color:var(--ink)}
+.emb-right-l small{font-weight:400; font-size:12.5px; color:var(--ink-faint)}
+.emb-right .eml-mail-designed{max-height:calc(100vh - 190px); overflow:auto; border-radius:12px; background:#fff}
+.emb-kind select{font-weight:600}
+.emb-asks{display:grid; gap:8px; padding:16px; border-radius:16px; background:#FFF8E8; box-shadow:inset 0 0 0 1px #F0DDAE}
+.emb-asks p{margin:0; font-size:14px; color:var(--ink-soft)}
+.emb-asks ol{list-style:none; margin:4px 0 0; padding:0; display:grid; gap:12px}
+.emb-asks li{display:grid; gap:4px; padding-top:10px; border-top:1px solid #F0DDAE}
+.emb-asks li small{font-size:12.5px; color:#7A5A12}
+.emb-asks .emb-q{font-size:15px; color:var(--ink); overflow-wrap:anywhere}
+.emb mark{padding:1px 4px; border-radius:5px; background:#FFE39A; color:inherit}
+.emb-picks{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px}
+.emb-pick{min-height:40px; padding:0 14px; border:1px solid #C9C9D0; border-radius:999px; background:#fff; color:var(--ink); font:600 14px var(--font); cursor:pointer}
+.emb-pick[aria-pressed="true"]{border-color:var(--ink); background:var(--ink); color:#fff}
+[data-wording]{display:grid; gap:12px}
+.emb-edit{display:grid; gap:8px; min-width:0}
+.emb-box{min-height:44px; box-sizing:border-box; padding:10px 14px; border:1px solid #C9C9D0; border-radius:12px; background:#fff; color:var(--ink); font:16px/1.55 var(--font); overflow-wrap:anywhere; cursor:text}
+.emb-box:focus{outline:2px solid var(--navy); outline-offset:1px}
+[data-words] .emb-box{min-height:140px}
+.emb-box [data-kind="h"]{font-weight:700; font-size:19px}
+.emb-box [data-kind="li"]{position:relative; padding-left:20px}
+.emb-box [data-kind="li"]::before{content:"•"; position:absolute; left:5px}
+.emb-chip{display:inline-block; padding:0 8px; border-radius:7px; background:#DCEBFF; color:#123A72; font-weight:600; font-size:.92em; line-height:1.5; white-space:nowrap}
+.emb-btn{display:inline-block; margin:2px 0; padding:4px 16px; border-radius:999px; background:var(--ink); color:#fff; font-weight:600}
+.emb-btn b{font-weight:inherit}
+.emb-a{color:var(--navy); text-decoration:underline}
+.emb-ask{border-radius:5px; box-shadow:inset 0 -2px 0 #F2C24B}
+.emb-ask.emb-gone{box-shadow:none}
+.emb-ask.emb-lit{background:#FFE39A}
+.emb-box > .emb-gone{display:none}
+.emb-tools{display:flex; flex-wrap:wrap; gap:8px}
+.emb-tools select, .emb-bold{min-height:36px; padding:4px 12px; border:1px solid #D6D6DC; border-radius:10px; background:#fff; color:var(--ink); font:600 13.5px var(--font); cursor:pointer}
+.emb-tip{margin:0; font-size:13.5px; color:var(--ink-faint)}
+.emb-watch{padding:12px 14px; border-radius:12px; background:#FFF8E8; font-size:14.5px; color:var(--ink-soft)}
+.emb-watch mark{margin-right:6px}
+.emb-more summary{min-height:40px; display:flex; align-items:center; color:var(--navy); font-weight:600; font-size:14.5px; cursor:pointer}
+.emb-more ul{list-style:none; margin:0; padding:0; display:grid; gap:8px; font-size:14.5px; color:var(--ink-soft)}
+.emb-more li{display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; overflow-wrap:anywhere}
+.emb-more s{color:var(--ink-faint)}
+.emb-more small{color:var(--ink-faint)}
+.emb-ticks{display:grid; gap:6px}
+.emb-ticks .tick{display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink); cursor:pointer}
+.emb-ticks input{flex:none; width:20px; height:20px; margin:1px 0 0}
+.emb-ticks i{overflow-wrap:anywhere; color:var(--ink-soft)}
+.emb-acts{padding-top:4px}
+.emb-only{margin:0; font-size:13.5px; color:var(--ink-faint)}
+.emb-look{margin-top:14px}
+.emb-sign .emb-box{min-height:44px}
+.emb-look p{margin:4px 0 0; font-size:15px; color:var(--ink-soft)}
+.eml-words summary{min-height:44px; display:flex; gap:10px; align-items:center; color:var(--navy); font-weight:600; font-size:14.5px; cursor:pointer}
+.eml-yours{padding:2px 9px; border-radius:8px; background:#E2F4EA; color:#0F6B39; font-size:12.5px}
+.eml-words-in{display:grid; gap:12px; padding-bottom:8px}
+@media (prefers-reduced-motion: reduce){ .emb-dot{animation:none} }
+@media (max-width: 900px){ .emb-two, .emb-ways{grid-template-columns:minmax(0, 1fr)} .emb-right{position:static} .emb-right .eml-mail-designed{max-height:none} }
