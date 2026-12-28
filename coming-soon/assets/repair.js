@@ -279,7 +279,7 @@
       [state.role === 'agent' ? WORDS.shareAgent : WORDS.shareClient]);
     share.disabled = state.order.length === 0 || anyBadAmount() || problem === WORDS.changed;
     sheet.appendChild(share);
-    if (after) sheet.appendChild(after);
+    if (after) { sheet.appendChild(after); after.scrollIntoView({ block: 'nearest' }); }   // under the button: brought into view
   }
   /* Its how-to (his rule: every feature gets one): a finger adds a finding, picks a credit, and the link appears. */
   function howTo() {

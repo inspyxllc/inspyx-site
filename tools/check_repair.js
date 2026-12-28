@@ -167,6 +167,8 @@ const shot = async (page, sel, name) => {
       ok(label + ': shared, it gives the document\'s link to send, and says Inspyx sends nothing',
         await until(async () => /^https:\/\/gablewalk\.com\/repair#[A-Za-z0-9_-]{22}$/.test(await page.locator('[data-rr-link]').inputValue().catch(() => ''))) &&
         /Gablewalk doesn’t send it to anyone/.test(await page.locator('[data-rr-done]').textContent()));
+      ok(label + ': the link is in view as soon as it is there, not under the button', await page.locator('[data-rr-done]').evaluate((e) => {
+        const r = e.getBoundingClientRect(), b = e.closest('.rr-sheet').getBoundingClientRect(); return r.bottom <= b.bottom && r.top >= b.top; }));
       ok(label + ': the share went after the last save', asked.findIndex((b) => b.repair === 'share') > asked.map((b) => b.repair).lastIndexOf('save'));
       await shot(page, '[data-rr-sheet]', label + '-3-shared');
       const link = await page.locator('[data-rr-link]').inputValue();
