@@ -49,8 +49,8 @@ const WORDS = [
   "Spex: Got it.",
   "You: Draw a circle around the pipe.",
   "You: Change it to white.",
-  "You: Add a caption: water stain at the vent pipe.",
-  "Filed under Attic. Photo taken at 4×."
+  "You: Add a caption: the pipe has pulled apart.",
+  "Filed under Pool. Photo taken at 4×."
  ],
  [
   "The Report Writer, part of Spex Office",
@@ -61,7 +61,7 @@ const WORDS = [
   "A real run on two sample houses. It took 3 minutes and 20 seconds, and the video is sped up."
  ]
 ];
-const NAMES = ['mia', 'business', 'attic', 'sort'];
+const NAMES = ['mia', 'business', 'pool', 'sort'];
 // an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
 const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
