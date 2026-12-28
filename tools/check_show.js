@@ -256,7 +256,9 @@ async function demoChecks(browser, slug, d, w) {
     const html = fs.readFileSync(path.join(ROOT, 'coming-soon', slug + '.html'), 'utf8');
     if (d.kind === 'recordings') ok(slug + ': each recording\'s cards carry the labels expected of it', d.recordings.every((r) => JSON.stringify([...new Set((r.lines || []).map((l) => l.label.replace(/'/g, '’')))]) === JSON.stringify(SPEECH[r.key])), JSON.stringify(d.recordings.map((r) => (r.lines || []).map((l) => l.label))));
     ok(slug + ': the file holds its definition\'s block, once, with no style attribute', html.split('<!-- show:stage -->').length === 2 && html.includes(py(d).stdout.trim()) && !/<[^>]+\sstyle=/.test(py(d).stdout));
-    ok(slug + ': the stage stands after the lead or the answer, before the next words', /(<p class="lead">(?:(?!<\/p>).)*<\/p>|<p class="updated">(?:(?!<\/p>).)*<\/p>\s*<\/section>)\s*<!-- show:stage -->/s.test(html));
+    // The online booking page opens with how the booking page is made (section.bs), so its recordings stand further down, before the payments.
+    if (slug === 'inspection-software-online-booking-payments') ok(slug + ': the three steps stand after the lead, and the stage before the payments', /<p class="lead">(?:(?!<\/p>).)*<\/p>\s*<section class="bs"/s.test(html) && /<!-- \/show:stage -->\s*<h2>Payments: what to check/.test(html));
+    else ok(slug + ': the stage stands after the lead or the answer, before the next words', /(<p class="lead">(?:(?!<\/p>).)*<\/p>|<p class="updated">(?:(?!<\/p>).)*<\/p>\s*<\/section>)\s*<!-- show:stage -->/s.test(html));
     if (d.kind === 'call') {
       const article = html.slice(html.indexOf('<article>'), html.indexOf('</article>'));
       ok(slug + ': every line on the stage is the page\'s own', d.exchanges.every((x) => article.includes(x.ask) && article.includes(x.answer)) && (!d.note || article.includes(d.note)));
