@@ -51,7 +51,7 @@ async function open(browser, o) {
     if (b.action === 'read') { if (o.unread) return send(400, { error: o.unread }); return send(200, { email: Object.assign({}, OLD, o.email || {}, b.as ? { kind: b.as, sure: true } : {}) }); }
     if (b.action === 'look') { look = b.look; return send(200, { look }); }
     if (b.action === 'drop') { inbox = inbox.filter((m) => m.id !== b.id); return send(200, { result: 'dropped' }); }
-    send(200, { look, address: 'rivera+emails@book.gablewalk.com', inbox, standard: { booking_confirmed: { subject: 'You\'re booked: {{date}} at {{time}}', body: 'Hi {{client_first_name}},\n\nStandard words for {{address}}.' } } });
+    send(200, { look, address: 'rivera+emails@book.gablewalk.com', inbox, turned: o.turned, standard: { booking_confirmed: { subject: 'You\'re booked: {{date}} at {{time}}', body: 'Hi {{client_first_name}},\n\nStandard words for {{address}}.' } } });
   });
   // Inspyx's stored logo (the only pictures the frame may show), and any other address, counted.
   const away = [];
@@ -206,6 +206,7 @@ async function open(browser, o) {
     o = await open(browser, { rows: [{ kind: 'automation_settings', id: 'automation', updated_at: 5, deleted_at: null, data: { id: 'automation', ownerAccountId: ME, design: 'bold_1', brandColor: null, googleReviewUrl: null, messages: { booking_confirmed: { on: true, when: 'now', to: ['client'], subject: null, body: null } }, updatedAt: 5, deletedAt: null } }] });
     await o.page.waitForSelector('[data-bring]:not([hidden])', { timeout: 5000 });
     ok('their own emails: the address to forward to is theirs', (await o.page.textContent('[data-address]')) === 'rivera+emails@book.gablewalk.com');
+    ok('nothing was turned away: nothing is said of it', !(await o.page.isVisible('[data-turned="other"]')) && !(await o.page.isVisible('[data-turned="unproved"]')));
     await paste(o.page, '<p>Hey Dana</p>', 'Hey Dana');
     await o.page.waitForSelector('[data-step="review"]:not([hidden])', { timeout: 5000 });
     const read = o.asked.find((a) => a.action === 'read');
@@ -314,6 +315,17 @@ async function open(browser, o) {
     await paste(o.page, '<img src="x">', ' ');
     await o.page.waitForSelector('[data-bring-bad="empty"]:not([hidden])', { timeout: 5000 }).catch(() => null);
     ok('an email of no words: said, and nothing saved', await o.page.isVisible('[data-bring-bad="empty"]') && await o.page.isVisible('[data-step="start"]') && o.pushes.length === 0);
+    await o.ctx.close();
+    // A forwarded email that wasn't let in: said, with where to send it from. Only ever as text.
+    o = await open(browser, { turned: { why: 'other', from: 'dave.home<i>@mail.example', own: ['dave@example.com', 'office@rivera.example'] } });
+    await o.page.waitForSelector('[data-turned="other"]:not([hidden])', { timeout: 5000 }).catch(() => null);
+    const away = (await o.page.innerText('[data-turned="other"]')).trim();
+    ok('an email from another address: said, with whose it was and which are let in', away === 'An email from dave.home<i>@mail.example was turned away. Only your own address is let in. Forward it from dave@example.com or office@rivera.example, or paste it instead.' && !(await o.page.isVisible('[data-turned="unproved"]')), away);
+    if (process.env.SHOTS) await o.page.locator('[data-bring]').screenshot({ path: process.env.SHOTS + '/emails-turned.png' });
+    await o.ctx.close();
+    o = await open(browser, { turned: { why: 'unproved', from: 'dave@example.com', own: ['dave@example.com'] } });
+    await o.page.waitForSelector('[data-turned="unproved"]:not([hidden])', { timeout: 5000 }).catch(() => null);
+    ok('one that says it is theirs and can\'t be proved: said, and to paste it', await o.page.isVisible('[data-turned="unproved"]') && !(await o.page.isVisible('[data-turned="other"]')));
     await o.ctx.close();
     // Only the owner or the office brings emails in.
     o = await open(browser, { member: { role: 'inspector', money: true, members: 2, at: Date.now() }, look: LOOK });
