@@ -611,6 +611,21 @@
       "source": "/contact",
       "destination": "/support",
       "statusCode": 307
+    },
+    {
+      "source": "/\\)",
+      "destination": "/",
+      "statusCode": 307
+    },
+    {
+      "source": "/pricing\\)",
+      "destination": "/pricing",
+      "statusCode": 307
+    },
+    {
+      "source": "/about\\)",
+      "destination": "/about",
+      "statusCode": 307
     }
   ],
   "rewrites": [
