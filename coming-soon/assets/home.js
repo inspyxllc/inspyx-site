@@ -316,21 +316,6 @@ Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i
 })();
 
 /* ------------------------------------------------------------------
-   The closing board: your badge settles on its hook, once, when the board comes into view
-   ------------------------------------------------------------------ */
-(function () {
-  'use strict';
-  var end = document.querySelector('.eb');
-  if (!end || !window.IntersectionObserver) return;
-  var io = new IntersectionObserver(function (es) {
-    if (!es[es.length - 1].isIntersecting) return;
-    io.disconnect();
-    end.classList.add('is-in');
-  }, { threshold: 0.3 });
-  io.observe(end);
-})();
-
-/* ------------------------------------------------------------------
    The page's own ground: what an iPhone shows past the page's ends and behind Safari's bars
    ------------------------------------------------------------------ */
 (function () {

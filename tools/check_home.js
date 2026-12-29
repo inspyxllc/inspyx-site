@@ -207,7 +207,7 @@ async function open(browser, opts) {
     await ctx.close();
   }
 
-  // ---- the last section (the badge board, 2026-12-28, Ro's pick): one plan button, as at the top, and the App Store link; every
+  // ---- the last section ("Our future testimonials.", 2026-12-29, Ro's pick): one plan button, as at the top, and the App Store link; every
   //      way to buy (the plan, with Mia, Mia only, your own AI) is one tap away on the pricing page
   {
     const { ctx, page, calls } = await open(browser);
@@ -356,20 +356,16 @@ async function open(browser, opts) {
     ok(w + ' x ' + h + ': every guides link and closing button is at least 44 px tall, and the footer has no close block', r.n >= 13 && r.short.length === 0 && r.cta === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
-  {
-    const { ctx, page, errs } = await open(browser, { w: 1440, h: 900, desktop: true });
-    const board = () => page.evaluate(() => {
-      const box = (q) => document.querySelector(q).getBoundingClientRect(), t = [...document.querySelectorAll('.eb-badge, .eb-sh')];
-      const you = box('.eb-badge[style="--k:3"]'), h = box('.wait h2'), sec = box('.wait'), a = box('.wait-acts');
-      return { gap: Math.round(h.left - you.right), low: Math.round(sec.bottom - you.bottom), right: Math.round(document.documentElement.clientWidth - a.right), hidden: document.querySelector('.eb').getAttribute('aria-hidden'),
-        pics: [...document.querySelectorAll('.eb img')].every((i) => i.complete && i.naturalWidth > 0), turned: t.filter((e) => !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(getComputedStyle(e).transform)).length };
+  // The testimonials are ours until customers write real ones: the line above them and every name must keep saying so.
+  for (const [w, h, desktop] of [[320, 640, false], [390, 844, false], [768, 1024, false], [960, 600, true], [1440, 900, true]]) {
+    const { ctx, page, errs } = await open(browser, { w, h, desktop });
+    const r = await page.evaluate(() => {
+      const sec = document.querySelector('.wait'), box = (e) => e.getBoundingClientRect(), S = box(sec), cards = [...sec.querySelectorAll('.fut li')];
+      const parts = [...sec.querySelectorAll('h2, .wait-sub, .fut li, .fut q, .fut-by, .wait-acts a')];
+      return { n: cards.length, said: sec.querySelector('.wait-sub').textContent, by: cards.map((c) => c.querySelector('.fut-by').textContent), across: new Set(cards.map((c) => Math.round(box(c).top))).size === 1,
+        cut: parts.filter((e) => { const b = box(e); return b.left < 0 || b.right > document.documentElement.clientWidth || b.top < S.top || b.bottom > S.bottom || e.scrollWidth > e.clientWidth + 1; }).length, pics: sec.querySelectorAll('img').length };
     });
-    await page.evaluate(() => document.querySelector('.wait').scrollIntoView({ block: 'end', behavior: 'instant' }));
-    await page.waitForTimeout(900);
-    const swing = await board();
-    await page.waitForTimeout(2400);
-    const r = await board();
-    ok('a wide screen: the closing board stands beside the words, inside the section, its badges swing once and come to rest', r.gap >= 20 && r.low >= 0 && r.right >= 0 && r.hidden === 'true' && r.pics && swing.turned > 0 && r.turned === 0 && errs.length === 0, JSON.stringify([swing, r]));
+    ok(w + ' x ' + h + ': the three future testimonials say they are ours, stand ' + (w >= 960 ? 'side by side' : 'one under the other') + ', and nothing is cut off', r.n === 3 && /^We wrote these ourselves\./.test(r.said) && r.by.every((t) => /^A future /.test(t)) && r.across === (w >= 960) && r.cut === 0 && r.pics === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
@@ -398,10 +394,10 @@ async function open(browser, opts) {
     const { ctx, page, errs } = await open(browser, { w, h });
     const r = await page.evaluate(() => {
       const edge = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return Math.round(b.left) + '-' + Math.round(b.right); };
-      return { bands: ['.nrows', '.sheet', '.who', '.wait', '.guides-home', '.foot'].map(edge), cols: ['.sheet-in', '.wait-acts'].map(edge), sw: document.documentElement.scrollWidth };
+      return { bands: ['.nrows', '.sheet', '.who', '.wait', '.guides-home', '.foot'].map(edge), cols: ['.sheet-in'].map(edge), acts: [...document.querySelectorAll('.wait-acts a')].map((e) => e.getBoundingClientRect()).reduce((t, b, i, l) => Math.round(l[0].left - (document.documentElement.clientWidth - l[l.length - 1].right)), 0), sw: document.documentElement.scrollWidth };
     });
     const col = (n) => Math.round((w - n) / 2) + '-' + Math.round((w + n) / 2);
-    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': every band runs edge to edge; the report sheet and the closing buttons keep a centred column', r.bands.every((b) => b === '0-' + w) && r.cols[0] === col(680) && r.cols[1] === col(440) && r.sw === w && errs.length === 0, JSON.stringify(r));
+    ok('tablet' + (w === 768 ? '' : ' (' + w + ' x ' + h + ')') + ': every band runs edge to edge; the report sheet and the closing buttons keep a centred column', r.bands.every((b) => b === '0-' + w) && r.cols[0] === col(680) && Math.abs(r.acts) <= 1 && r.sw === w && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 
