@@ -357,15 +357,15 @@ async function open(browser, opts) {
     await ctx.close();
   }
   // The testimonials are ours until customers write real ones: the line above them and every name must keep saying so.
-  for (const [w, h, desktop] of [[320, 640, false], [390, 844, false], [768, 1024, false], [960, 600, true], [1440, 900, true]]) {
+  for (const [w, h, desktop] of [[320, 640, false], [390, 844, false], [768, 1024, false], [960, 600, true], [1440, 900, true], [2560, 1440, true]]) {
     const { ctx, page, errs } = await open(browser, { w, h, desktop });
     const r = await page.evaluate(() => {
       const sec = document.querySelector('.wait'), box = (e) => e.getBoundingClientRect(), S = box(sec), cards = [...sec.querySelectorAll('.fut li')];
       const parts = [...sec.querySelectorAll('h2, .wait-sub, .fut li, .fut q, .fut-by, .wait-acts a')];
       return { n: cards.length, said: sec.querySelector('.wait-sub').textContent, by: cards.map((c) => c.querySelector('.fut-by').textContent), across: new Set(cards.map((c) => Math.round(box(c).top))).size === 1,
-        cut: parts.filter((e) => { const b = box(e); return b.left < 0 || b.right > document.documentElement.clientWidth || b.top < S.top || b.bottom > S.bottom || e.scrollWidth > e.clientWidth + 1; }).length, pics: sec.querySelectorAll('img').length };
+        cut: parts.filter((e) => { const b = box(e); return b.left < 0 || b.right > document.documentElement.clientWidth || b.top < S.top || b.bottom > S.bottom || e.scrollWidth > e.clientWidth + 1; }).length, off: ['h2', '.fut', '.wait-acts'].map((q) => { const b = box(sec.querySelector(q)); return Math.abs(b.left + b.right - document.documentElement.clientWidth); }).filter((n) => n > 2).length, pics: sec.querySelectorAll('img').length };
     });
-    ok(w + ' x ' + h + ': the three future testimonials say they are ours, stand ' + (w >= 960 ? 'side by side' : 'one under the other') + ', and nothing is cut off', r.n === 3 && /^We wrote these ourselves\./.test(r.said) && r.by.every((t) => /^A future /.test(t)) && r.across === (w >= 960) && r.cut === 0 && r.pics === 0 && errs.length === 0, JSON.stringify(r));
+    ok(w + ' x ' + h + ': the three future testimonials say they are ours, stand ' + (w >= 960 ? 'side by side' : 'one under the other') + ', in the middle of the page, and nothing is cut off', r.n === 3 && /^We wrote these ourselves\./.test(r.said) && r.by.every((t) => /^A future /.test(t)) && r.across === (w >= 960) && r.cut === 0 && r.off === 0 && r.pics === 0 && errs.length === 0, JSON.stringify(r));
     await ctx.close();
   }
 

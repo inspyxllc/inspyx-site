@@ -227,7 +227,7 @@ a.logo{min-height:44px}
   .kicker{margin-top:8px; font-size:clamp(15px, 1.2vw, 19px)}
   .sheet{border-radius:56px 56px 0 0; padding:0 40px 96px}
   .sheet-in{width:100%; max-width:1040px; margin:0 auto}
-  .wait-in{max-width:1120px; padding:104px 32px 112px}
+  .wait-in{max-width:1120px; margin:0 auto; padding:104px 32px 112px}
   .wait h2{font-size:60px; line-height:1.05; letter-spacing:-.034em}
   .wait-sub{margin-top:18px; font-size:21px}
   .fut{grid-template-columns:repeat(3,1fr); gap:20px; max-width:none; margin-top:44px}
