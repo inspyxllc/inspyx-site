@@ -154,6 +154,12 @@
     "key": "agreement-sign",
     "title": "Signing the agreement",
     "shows": "The inspection front page; a hand taps Sign now, the phone is handed over, a signature is drawn on the agreement, Sign is tapped, and the signed agreement is kept with the inspection."
+   },
+   {
+    "key": "booking-page",
+    "title": "Getting your booking page",
+    "shows": "The booking page settings; a website's address is typed, a hand taps Bring it over, that website's prices and hours come over, Turn on my booking page is tapped, and a client's phone shows the booking page in the website's own colors and logo.",
+    "note": "Saltgrass is a made-up company. Prices and hours come over when your website shows them and we know it’s yours."
    }
   ]
  }

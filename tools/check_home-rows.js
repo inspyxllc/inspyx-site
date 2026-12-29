@@ -49,8 +49,8 @@ const WORDS = [
   "Spex: Got it.",
   "You: Draw a circle around the pipe.",
   "You: Change it to white.",
-  "You: Add a caption: water stain at the vent pipe.",
-  "Filed under Attic. Photo taken at 4×."
+  "You: Add a caption: the pipe has pulled apart.",
+  "Filed under Pool. Photo taken at 4×."
  ],
  [
   "The Report Writer, part of Spex Office",
@@ -61,7 +61,7 @@ const WORDS = [
   "A real run on two sample houses. It took 3 minutes and 20 seconds, and the video is sped up."
  ]
 ];
-const NAMES = ['mia', 'business', 'attic', 'sort'];
+const NAMES = ['mia', 'business', 'pool', 'sort'];
 // an upright phone takes the upright files; the page's <source>, its stylesheet and its script use this one rule
 const upright = (wh) => wh[0] < 720 && wh[1] >= wh[0];
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844], [375, 667]];
@@ -165,7 +165,11 @@ async function size(browser, wh) {
     await sleep(200);
     const s = (await state(page))[i];
     say(name + ': from the start, with sound', !s.muted && s.volume > 0 && s.t < 1.4 && await moves(page, i), JSON.stringify(s));
-    say(name + ': the label and the pressed state change', await label(i) === 'true Sound off', await label(i));
+    say(name + ': the label and the pressed state change', await label(i) === 'true Turn sound off', await label(i));
+    say(name + ': the longer label keeps clear of the pause button, on one line', await hear(i).evaluate((h) => {
+      const a = h.getBoundingClientRect(), b = h.closest('.nr-media').querySelector('.nv-pp').getBoundingClientRect(), t = h.querySelector('span');
+      return a.right + 8 <= b.left && t.getClientRects().length === 1 && t.getBoundingClientRect().height < 40;
+    }));
     say(name + ': one sound at a time', (await state(page)).filter((v) => !v.muted && !v.paused).length === 1);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     say(name + ': silent once out of view', await until(async () => { const v = (await state(page))[i]; return v.muted && v.paused; }) && await label(i) === 'false ' + name, await label(i));
@@ -236,12 +240,12 @@ async function turned(browser) {
   await turn(667, 375, 0);
   const went = await moves(page, 0), s = (await state(page))[0];
   const label = await page.locator('.nv-hear').first().evaluate((b) => b.getAttribute('aria-pressed') + ' ' + b.textContent.trim());
-  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Sound off'), JSON.stringify(s) + ' ' + label);
+  ok('turned with the sound on: the wide file plays on, one sound at most, and the button says what is heard', went && s.src.includes('mia-wide') && (await state(page)).filter((v) => !v.paused && !v.muted).length <= 1 && label === (s.muted ? 'false Hear Mia' : 'true Turn sound off'), JSON.stringify(s) + ' ' + label);
   ok('turning: no errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 
-// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the closing section on
+// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the guides on
 async function grounds(browser, wh) {
   const { ctx, page } = await open(browser, wh);
   const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };

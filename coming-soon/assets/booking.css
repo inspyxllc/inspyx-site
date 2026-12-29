@@ -215,6 +215,7 @@ html{scroll-padding-bottom:160px}   /* what is scrolled to never hides under the
 .bkl-offer > .bkl-note, .bkl-offer div > .bkl-note{margin-top:8px}
 .bkl-flagged{margin-top:10px}
 .bkl-turn{display:grid; gap:10px; justify-items:start; margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
+.bkl-turn .btn{border:0; font:600 16.5px var(--font); cursor:pointer}
 .bkl-check{display:flex; gap:10px; align-items:center; min-height:32px; font-size:15.5px; color:var(--ink); cursor:pointer}
 .bkl-check input{flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy)}
 .bkl-add{display:grid; gap:12px; justify-items:start; margin-top:12px}

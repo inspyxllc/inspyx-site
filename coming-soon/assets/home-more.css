@@ -10,6 +10,11 @@
 @media (min-width:390px) and (max-width:409px){
   .bar{padding-left:8px}
 }
+/* "Sign in" gives up a little too, so the button keeps the same margin inside the bar at its end as above and below it
+   (2026-12-27: it stood 1 to 4 px from the end at 390 to 412 px wide, less in Android's font than in Apple's). */
+@media (min-width:390px) and (max-width:429px){
+  .bar .bar-in{padding:0 5px}
+}
 
 /* "Stop writing reports at night." (2026-12-27) is about three quarters as wide as the headline before it, so on a wide
    screen its letters are a third larger: the words keep their width beside the In/Out board. --head is the headline's
@@ -22,12 +27,15 @@
 .wait h2{overflow-wrap:anywhere;text-wrap:balance}
 
 /* The promise about an inspector's clients (2026-12-27), in the privacy page's own words. */
-.keep{position:relative;z-index:2;background:var(--bg);padding:0 max(24px,env(safe-area-inset-right,0px)) 64px max(24px,env(safe-area-inset-left,0px));text-align:center}
+/* It and the section after it lie 1 px over what is above them: past the guides the page's own ground is black, and showed as a
+   hairline where a section's edge fell between two of the screen's dots (2026-12-28). */
+.keep,.wait{margin-top:-1px}
+.keep{position:relative;z-index:2;background:var(--bg);padding:0 max(24px,env(safe-area-inset-right,0px)) 12px max(24px,env(safe-area-inset-left,0px));text-align:center}
 .keep h2{margin:0;font-size:33px;line-height:1.1;letter-spacing:-.026em;font-weight:800;text-wrap:balance;overflow-wrap:break-word}
 .keep p{max-width:34em;margin:14px auto 0;font-size:16px;line-height:1.45;color:var(--ink-soft);text-wrap:balance}
 .keep a{display:inline-block;margin:-11px 0;padding:11px 0;color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media (min-width:960px) and (min-height:520px){
-  .keep{padding-bottom:112px}
+  .keep{padding-bottom:40px}
   .keep h2{font-size:52px}
   .keep p{margin-top:18px;font-size:18px}
 }

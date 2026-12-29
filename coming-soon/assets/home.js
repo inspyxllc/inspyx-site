@@ -76,7 +76,7 @@ Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i
       if (loud) it.heard = true;   /* once it has been pressed, it has been found */
       it.nudge(on && it.seen && !it.heard);
       it.hear.setAttribute('aria-pressed', String(loud));
-      it.hear.querySelector('span').textContent = loud ? 'Sound off' : it.hear.getAttribute('data-hear');
+      it.hear.querySelector('span').textContent = loud ? 'Turn sound off' : it.hear.getAttribute('data-hear');
     }
   }
   /* play() is asked for at once: Safari loads nothing until it is */
@@ -320,14 +320,14 @@ Array.prototype.forEach.call(doc.querySelectorAll('.cta .key'), function (key, i
    ------------------------------------------------------------------ */
 (function () {
   'use strict';
-  var rows = document.querySelector('.nrows'), wait = document.querySelector('.wait');
-  if (!rows || !wait) return;
+  var rows = document.querySelector('.nrows'), end = document.querySelector('.guides-home');
+  if (!rows || !end) return;
   var now = '';
-  /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the closing
-     section on (the footer's black), at every width */
+  /* the stylesheet's sky on the first screen, white once the rows fill the lower half, black from the guides
+     on (the footer's black), at every width */
   function ground() {
     var h = window.innerHeight, c = '';
-    if (wait.getBoundingClientRect().top < h) c = '#000';
+    if (end.getBoundingClientRect().top < h) c = '#000';
     else if (rows.getBoundingClientRect().top < h / 2) c = '#fff';
     if (c === now) return;
     now = c;
