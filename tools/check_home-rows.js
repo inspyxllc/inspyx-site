@@ -245,7 +245,7 @@ async function turned(browser) {
   await ctx.close();
 }
 
-// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the closing section on
+// the page's ground: the wall's colour on the first screen, white over the rows and sections, black from the guides on
 async function grounds(browser, wh) {
   const { ctx, page } = await open(browser, wh);
   const at = async (y) => { await page.evaluate((y) => scrollTo({ top: y === 'end' ? document.documentElement.scrollHeight : y === 'mid' ? document.querySelectorAll('.nr')[1].getBoundingClientRect().top + scrollY : 0, behavior: 'instant' }), y); await sleep(250); return page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].join('/')); };

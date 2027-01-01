@@ -16,5 +16,7 @@ main.tm{max-width:1040px}
 @media(max-width:760px){
  .tm-row,.tm-end{grid-template-columns:minmax(0,1fr);gap:20px}
  .tm-row{margin-bottom:40px}
+ /* On a phone, each heading comes before its own picture. */
+ .tm-flip>div{order:-1}
  .tm-btn{display:block;text-align:center;max-width:320px}
 }
