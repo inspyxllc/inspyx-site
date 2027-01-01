@@ -49,7 +49,7 @@ A normal page since 2026-12-24 (Moises: he gave up on the scroll-driven film; it
   the video rows and the agents. Three spoken lines, each followed by the finding it becomes, play in a loop with a pause
   button; the markup is the finished state. A finding there has only what the walk's sort writes: a title, a category, the
   place, and one text of one or two sentences. It says "every plan that includes Spex" because the Your own AI plan has
-  no Spex. Ro approved the words on 2026-12-24; change them only with a yes. Check: `check_home-more.js`.
+  no Spex. The photos are the sample report's own, so each shows what its finding says; change the words only with a yes. Check: `check_home-more.js`.
 - **Reports agents will love** (`.agents`): the heading, the sample report playing on a phone, a tablet and a laptop, and a
   blue button to /samples. No other words: Ro had them taken off (2026-12-26).
   "Try it yourself" is a raised orange key on the foot of the device in front; it presses itself in short bursts while

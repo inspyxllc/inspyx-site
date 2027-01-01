@@ -226,6 +226,7 @@
       $('[data-forward]', root).hidden = !r.json.address;
       $('[data-address]', root).textContent = r.json.address || '';
       inbox(r.json.inbox || []);
+      turnedAway(r.json.turned || null);
       drawLook(); drawWords();
     }).catch(function () { /* asked again below */ });
   }
@@ -241,6 +242,15 @@
       drop.addEventListener('click', function () { drop.disabled = true; ask({ action: 'drop', id: m.id }).then(state, state); });
       ul.appendChild(li);
     });
+  }
+  /* The last forwarded email that wasn't let in, for a day or until one is: why, and where to send it from. */
+  function turnedAway(t) {
+    var why = t && (t.why === 'unproved' || (t.why === 'other' && Array.isArray(t.own) && t.own.length > 0)) ? t.why : '';
+    if (why === 'other') {
+      $('[data-turned-from]', root).textContent = t.from;
+      $('[data-turned-own]', root).textContent = t.own.join(word('turned-or'));
+    }
+    showOne(root, 'data-turned', why);
   }
   function drawLook() {
     var box = $('[data-look]');
