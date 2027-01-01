@@ -627,6 +627,7 @@
         setAll('when', fullLabel(r.body.startsAt));
         setAll('email', d.client.email);
         drawBooked(sent);
+        if (window.InspectorFace) window.InspectorFace.line($('[data-who]', main), r.body.inspector);
         answer('booked');
         return;
       }
@@ -848,6 +849,7 @@
         setAll('email', email || '');
         all('[data-booked-email]', main).forEach(function (el) { el.hidden = !email; });
         all('[data-booked-noemail]', main).forEach(function (el) { el.hidden = !!email; });
+        if (window.InspectorFace) window.InspectorFace.line($('[data-who]', main), r.body.inspector);
         state('booked');
         window.scrollTo(0, 0);
         return;

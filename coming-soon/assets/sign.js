@@ -266,6 +266,9 @@
       view = r.body;
       var company = (view.inspector && (view.inspector.company || view.inspector.name)) || '';
       setAll('company', company);
+      // Who comes, by face and name, beside the company; the company alone while that isn't settled.
+      var who = view.inspector || {};
+      if (window.InspectorFace) window.InspectorFace.line($('[data-who]'), who.name && who.name !== company ? who : null);
       // The inspection's day and place, on the page and in what happens next after signing, so a signed page always
       // has a next step. The agreement's own name is the inspector's working name for it: the page says "Your
       // inspection agreement", and the text carries its own heading.

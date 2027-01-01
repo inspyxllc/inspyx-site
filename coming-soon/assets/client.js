@@ -239,7 +239,7 @@
     var name = text(who.name) || company;
     one('[data-who]').hidden = name === '';
     fill('inspector', name);
-    fill('inspector-initials', initials(name));
+    if (window.InspectorFace) window.InspectorFace.draw(one('[data-face]'), { name: name, photo: text(who.name) ? who.photo : '' });
     fill('license', text(who.license));
     one('[data-license]').hidden = text(who.license) === '';
     var phone = text(job.company && job.company.phone).replace(/[^\d+]/g, '');
