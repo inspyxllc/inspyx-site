@@ -4,7 +4,7 @@
   if (!root) return;
   var week = root.querySelector('#mc-week'), fee = root.querySelector('#mc-fee'), share = root.querySelector('#mc-share');
   var month = root.querySelector('[data-mc-month]'), risk = root.querySelector('[data-mc-risk]');
-  function num(el) { var n = parseFloat(String(el.value).replace(/[^0-9.]/g, '')); return isFinite(n) && n >= 0 ? n : null; }
+  function num(el) { var n = el.value === '' ? NaN : el.valueAsNumber; return isFinite(n) && n >= 0 ? n : null; }
   function draw() {
     var w = num(week), f = num(fee), s = num(share);
     if (s !== null && s > 100) s = 100;
