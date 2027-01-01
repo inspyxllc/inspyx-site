@@ -611,6 +611,21 @@
       "source": "/contact",
       "destination": "/support",
       "statusCode": 307
+    },
+    {
+      "source": "/\\)",
+      "destination": "/",
+      "statusCode": 307
+    },
+    {
+      "source": "/pricing\\)",
+      "destination": "/pricing",
+      "statusCode": 307
+    },
+    {
+      "source": "/about\\)",
+      "destination": "/about",
+      "statusCode": 307
     }
   ],
   "rewrites": [
@@ -1635,7 +1650,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.36d3ebad.css",
+      "source": "/assets/home.min.ffd53533.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1644,7 +1659,7 @@
       ]
     },
     {
-      "source": "/assets/home.min.cbff973e.js",
+      "source": "/assets/home.min.25c02e5c.js",
       "headers": [
         {
           "key": "Cache-Control",

@@ -1,0 +1,25 @@
+/* Missed calls page: the worksheet people type their own numbers into. Boxes start empty. */
+.mc-calc{margin:22px 0 28px;border:1px solid #e3e3e8;border-radius:20px;overflow:hidden}
+.mc-in{padding:22px;display:grid;gap:18px}
+.mc-f{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;align-items:center;margin:0}
+.mc-l{font-weight:650;font-size:17px;line-height:1.35;color:#000}
+.mc-box{display:flex;align-items:center;gap:6px;height:54px;padding:0 16px;border:1.5px solid #85858c;border-radius:12px;background:#fff;cursor:text}
+.mc-box:focus-within{border-color:#000;box-shadow:0 0 0 3px rgba(0,0,0,.14)}
+.mc-box input{flex:1;width:100%;min-width:0;border:0;outline:0;padding:0;background:transparent;font:inherit;font-size:22px;font-weight:650;color:#111;-moz-appearance:textfield;appearance:textfield}
+.mc-box input::-webkit-outer-spin-button,.mc-box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mc-box input::placeholder{color:#b4b4ba;font-weight:500}
+.mc-u{color:#5d5d64;font-size:17px}
+.mc-out{background:#000;color:#fff;padding:20px 22px 22px}
+.mc-out>div{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.mc-out span{font-weight:600;font-size:17px;line-height:1.35}
+.mc-out small{display:block;font-weight:400;font-size:15px;color:#b9b9c0}
+.mc-m{padding-bottom:16px;border-bottom:1px solid #3a3a3f}
+.mc-m b{font-size:22px}
+.mc-t{padding-top:16px}
+.mc-t b{font-size:44px;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+@media(max-width:560px){
+ .mc-in,.mc-out{padding:18px}
+ .mc-f{grid-template-columns:minmax(0,1fr);gap:8px}
+ .mc-t{display:block!important}
+ .mc-t b{display:block;margin-top:10px;font-size:46px}
+}
