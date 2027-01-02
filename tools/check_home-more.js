@@ -1,5 +1,5 @@
 // Self-checks for the home page's additions (assets/home-more.css, 2026-12-22): the header's button,
-// the app banner and the Report Writer's row.
+// the app banner, the Report Writer's row and the Spex Photo Walk section.
 // usage: node tools/serve.js &   then   node tools/check_home-more.js
 const playwright = require('playwright');
 const engine = process.env.BROWSER === 'webkit' ? playwright.webkit : playwright.chromium;
@@ -38,6 +38,22 @@ async function open(browser, w, h, more) {
       all: document.querySelectorAll('[data-row-video]').length, last: ([...document.querySelectorAll('.nrows [data-row-video] h2')].pop() || {}).textContent }));
     ok(at + 'no "Inside the app"; four rows of video, the Report Writer\'s last (check_home-rows.js plays them)', rows.tour === 0 && rows.n === 4 && rows.all === 4 && rows.last === 'Drop in your photos and walk away.', JSON.stringify(rows));
 
+    const walk = await page.evaluate(async () => {
+      const s = document.querySelector('.walk'), pics = [...s.querySelectorAll('img')], pp = s.querySelector('.walk-pp');
+      pics.forEach((i) => { i.loading = 'eager'; });
+      await Promise.all(pics.map((i) => i.decode().catch(() => {})));
+      s.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 1200));
+      const last = s.querySelector('li:last-child h3'), playing = pp.getAttribute('aria-label') === 'Pause' && getComputedStyle(last).opacity === '0' && getComputedStyle(s.querySelector('.walk-q')).opacity === '1';
+      pp.click(); await new Promise((r) => setTimeout(r, 100));
+      const parts = [...s.querySelectorAll('.walk-q,img,.walk-ft > *')], box = s.getBoundingClientRect(), b = pp.getBoundingClientRect();
+      const stopped = pp.getAttribute('aria-label') === 'Play' && parts.every((e) => getComputedStyle(e).opacity === '1');
+      return { h: s.querySelector('h2').textContent, sub: s.querySelector('.walk-sub').textContent, pairs: s.querySelectorAll('.walk-pairs li').length, playing, stopped, button: b.width >= 44 && b.height >= 44,
+        pics: pics.length === 3 && pics.every((i) => i.naturalWidth === 720 && i.alt.length > 10),
+        text: [...s.querySelectorAll('h2,h3,p')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left + 16 && r.right <= box.right - 16 && e.scrollWidth <= e.clientWidth + 1; }),
+        clear: [...s.querySelectorAll('.walk-note span')].every((e) => { const r = e.getBoundingClientRect(); return r.right <= b.left || r.bottom <= b.top; }), next: s.nextElementSibling.className };
+    });
+    ok(at + 'the Spex Photo Walk section stands before the agents, plays, and shows all three findings when paused', walk.h === 'The new way to inspect.' && walk.sub === 'Walk and talk. Spex writes it up.' && walk.pairs === 3 && walk.playing && walk.stopped && walk.button && walk.pics && walk.text && walk.clear && walk.next === 'agents', JSON.stringify(walk));
     ok(at + 'no console errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
