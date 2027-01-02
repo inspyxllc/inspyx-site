@@ -1,0 +1,12 @@
+.gt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#000;color:#fff;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
+.gt-btn:focus-visible{outline:3px solid #000;outline-offset:3px}
+blockquote .gt-btn{margin-top:16px}
+blockquote p+p{margin-top:12px}
+.gt-print-here{margin:4px 0 8px}
+.gt-offscreen{position:fixed;left:-9999px;top:0;opacity:0}
+@media print{
+  .gt-btn,.gt-print-here{display:none !important}
+  html.gt-print-only body>*:not(main){display:none !important}
+  html.gt-print-only main>*:not([data-print-area]){display:none !important}
+  html.gt-print-only [data-print-area]{margin:0}
+}
